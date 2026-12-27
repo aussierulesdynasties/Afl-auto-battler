@@ -690,7 +690,7 @@ const CRAWL_VIEWS := [
 	["stats", ["Section_ladder"]], ["stats", ["Section_players"]], ["stats", ["Section_ratings"]],
 	["stats", ["Section_awards"]], ["stats", ["Section_fixture"]],
 	["offseason", []], ["offseason", ["Tab_agents"]], ["offseason", ["Tab_trade"]],
-	["draft", ["Choose_COL"]], ["draft", ["Choose_COL", "Tab_picks"]],
+	["draft", ["Choose_COL", "TakeClub"]], ["draft", ["Choose_COL", "TakeClub", "Tab_picks"]],
 ]
 const CRAWL_PER_SCREEN := 4
 
@@ -778,7 +778,7 @@ func _test_crawl() -> void:
 func _test_rest() -> void:
 	# Draft board: the screen's own Back, and a player sheet opened from the pool.
 	for way in WAYS:
-		await _open_view("draft", ["Choose_COL"])
+		await _open_view("draft", ["Choose_COL", "TakeClub"])
 		var scene := current_scene
 		var btn: Control = DraftBoard.back_to_menu_button(self, scene, true)
 		var why: String = await _leave(way, btn)
@@ -790,8 +790,8 @@ func _test_rest() -> void:
 	for p in _db.all_players_sorted():
 		pool_id = str(p["id"])
 		break
-	await _overlay_case("draft: player sheet", "draft", func(sc): sc.call("_open_player", pool_id), Callable(), ["Choose_COL"])
-	await _overlay_case("draft: recruiting meeting", "draft", func(sc): sc.call("_show_meeting"), Callable(), ["Choose_COL"])
+	await _overlay_case("draft: player sheet", "draft", func(sc): sc.call("_open_player", pool_id), Callable(), ["Choose_COL", "TakeClub"])
+	await _overlay_case("draft: recruiting meeting", "draft", func(sc): sc.call("_show_meeting"), Callable(), ["Choose_COL", "TakeClub"])
 	# Trade: the club chooser steps back to the trade view, then the screen leaves.
 	for way in WAYS:
 		await _open_view("offseason", ["Tab_trade"])
@@ -1004,7 +1004,7 @@ func _test_loading_cover() -> void:
 	var watch_list := func():
 		if bool(wipe.call("line_visible")):
 			texts[line.text] = true
-			if line.text == "Loading your list..." and _router.current() == "list" 					and current_scene != null and current_scene.get_instance_id() == hub_id:
+			if line.text == "Loading our list..." and _router.current() == "list" 					and current_scene != null and current_scene.get_instance_id() == hub_id:
 				list_seen[0] = true
 	_state.set("_dirty", true)
 	process_frame.connect(watch_list)
@@ -1012,7 +1012,7 @@ func _test_loading_cover() -> void:
 	await _wait_cover(wipe)
 	process_frame.disconnect(watch_list)
 	_check(list_seen[0], "loading cover: My list says it is loading before the screen is built")
-	_check(texts.keys() == ["Loading your list..."],
+	_check(texts.keys() == ["Loading our list..."],
 			"loading cover: the named line is never swapped for a generic one (%s)" % [texts.keys()])
 	_check(current_scene != null and current_scene.scene_file_path.ends_with("ListScene.tscn"),
 			"loading cover: My list opens under the cover")

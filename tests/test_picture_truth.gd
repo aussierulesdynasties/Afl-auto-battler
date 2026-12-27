@@ -391,14 +391,22 @@ func _on_event(ev: Dictionary) -> void:
 func _check_score(m: Control, ev: Dictionary, when: String) -> void:
 	var home: Label = m.get("_score_home")
 	var away: Label = m.get("_score_away")
-	if home == null or away == null:
+	if home == null or away == null or (m.get("_score_lines") as Array).size() != 2:
 		_ok("scoreboard", false, "The scoreboard exists (%s)" % when)
 		return
 	var eg: Array = ev.get("goals", _goals)
 	var eb: Array = ev.get("behinds", _behinds)
-	var f := Truth.score_fault(_goals, _behinds, eg, eb, home.text, away.text)
+	var f := Truth.score_fault(_goals, _behinds, eg, eb, _shown(m, 0), _shown(m, 1))
 	_ok("score", f == "", "The feed, the scoreboard and the match agree at %s (%s)" % [when, f])
 	_ok("score shown", home.is_visible_in_tree and away.is_visible_in_tree, "A score is on the screen at %s" % when)
+
+
+## A side's score as the scoreboard shows it, its goals and behinds and its points together, written as the
+## feed writes a score ("3.4 (22)").
+func _shown(m: Control, side: int) -> String:
+	var kicked := (m.get("_score_lines") as Array)[side] as Label
+	var points := (m.get("_score_home") if side == 0 else m.get("_score_away")) as Label
+	return "%s (%s)" % [kicked.text, points.text]
 
 
 ## The match's own score against what the screen has told, at a break.
@@ -410,13 +418,12 @@ func _check_engine(m: Control, when: String) -> void:
 		var b: Array = res.get("behinds", [])
 		_check(g.size() == 2 and b.size() == 2, "The finished match has its score (%s)" % when)
 		if g.size() == 2 and b.size() == 2:
-			_check(Truth.score_fault(_goals, _behinds, g, b, (m.get("_score_home") as Label).text,
-					(m.get("_score_away") as Label).text) == "",
+			_check(Truth.score_fault(_goals, _behinds, g, b, _shown(m, 0), _shown(m, 1)) == "",
 					"The result, the scoreboard and the feed agree at %s (%s %s against %s %s)" % [when, str(g), str(b), str(_goals), str(_behinds)])
 		return
 	var eg := [int(sim.goals(0)), int(sim.goals(1))]
 	var eb := [int(sim.behinds(0)), int(sim.behinds(1))]
-	var f := Truth.score_fault(_goals, _behinds, eg, eb, (m.get("_score_home") as Label).text, (m.get("_score_away") as Label).text)
+	var f := Truth.score_fault(_goals, _behinds, eg, eb, _shown(m, 0), _shown(m, 1))
 	_check(f == "", "The match engine, the scoreboard and the feed agree at %s (%s)" % [when, f])
 	_check(int(sim.score(0)) == _goals[0] * 6 + _behinds[0] and int(sim.score(1)) == _goals[1] * 6 + _behinds[1],
 			"The engine's points are the feed's at %s" % when)

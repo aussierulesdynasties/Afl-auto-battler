@@ -11,8 +11,9 @@
   "coaching": {
    "built": true,
    "clipped": 0,
-   "min_font": 18.0,
+   "min_font": 19.5,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "combine": {
@@ -26,8 +27,9 @@
   "draft": {
    "built": true,
    "clipped": 0,
-   "min_font": 18.0,
+   "min_font": 19.5,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "draft_night": {
@@ -41,21 +43,23 @@
   "forge": {
    "built": true,
    "clipped": 0,
-   "min_font": 22.5,
+   "min_font": 24.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "hub": {
    "built": true,
    "clipped": 0,
-   "min_font": 18.0,
+   "min_font": 19.5,
    "offscreen": 0,
-   "small": 0
+   "overlap": 0,
+   "small": 1
   },
   "interview": {
    "built": true,
    "clipped": 0,
-   "min_font": 22.5,
+   "min_font": 24.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -63,7 +67,7 @@
   "interview_question": {
    "built": true,
    "clipped": 0,
-   "min_font": 19.5,
+   "min_font": 21.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -71,22 +75,25 @@
   "list": {
    "built": true,
    "clipped": 0,
-   "min_font": 16.5,
+   "min_font": 21.0,
    "offscreen": 0,
-   "small": 0
+   "overlap": 0,
+   "small": 7
   },
   "main": {
    "built": true,
    "clipped": 0,
    "min_font": 19.5,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "match": {
    "built": true,
    "clipped": 0,
-   "min_font": 19.5,
+   "min_font": 21.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "merger_cut": {
@@ -102,32 +109,10 @@
    "clipped": 0,
    "min_font": 19.5,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "preseason": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 19.5,
-   "offscreen": 0,
-   "small": 41
-  },
-  "press": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 19.5,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "preview": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 19.5,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "scouting": {
    "built": true,
    "clipped": 0,
    "min_font": 21.0,
@@ -135,18 +120,44 @@
    "overlap": 0,
    "small": 0
   },
+  "press": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 21.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
+  "preview": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 21.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
+  "scouting": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 19.5,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
   "season_review": {
    "built": true,
    "clipped": 0,
-   "min_font": 18.0,
+   "min_font": 19.5,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "selection": {
    "built": true,
    "clipped": 0,
-   "min_font": 16.5,
+   "min_font": 19.5,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "staff": {
@@ -154,20 +165,23 @@
    "clipped": 0,
    "min_font": 19.5,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "stats": {
    "built": true,
    "clipped": 0,
-   "min_font": 18.0,
+   "min_font": 19.5,
    "offscreen": 0,
-   "small": 1
+   "overlap": 0,
+   "small": 18
   },
   "training": {
    "built": true,
    "clipped": 0,
-   "min_font": 18.0,
+   "min_font": 19.5,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   }
  },
@@ -183,7 +197,7 @@
   "coaching": {
    "built": true,
    "clipped": 0,
-   "min_font": 12.0,
+   "min_font": 14.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -194,7 +208,7 @@
    "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
-   "small": 0
+   "small": 14
   },
   "draft": {
    "built": true,
@@ -202,7 +216,7 @@
    "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
-   "small": 0
+   "small": 10
   },
   "draft_night": {
    "built": true,
@@ -210,12 +224,12 @@
    "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
-   "small": 0
+   "small": 10
   },
   "forge": {
    "built": true,
    "clipped": 0,
-   "min_font": 15.0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -223,7 +237,7 @@
   "hub": {
    "built": true,
    "clipped": 0,
-   "min_font": 13.0,
+   "min_font": 14.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -231,7 +245,7 @@
   "interview": {
    "built": true,
    "clipped": 0,
-   "min_font": 15.0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -239,7 +253,7 @@
   "interview_question": {
    "built": true,
    "clipped": 0,
-   "min_font": 13.0,
+   "min_font": 14.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -247,7 +261,7 @@
   "list": {
    "built": true,
    "clipped": 0,
-   "min_font": 11.0,
+   "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -263,7 +277,7 @@
   "match": {
    "built": true,
    "clipped": 0,
-   "min_font": 13.0,
+   "min_font": 14.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -274,7 +288,7 @@
    "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
-   "small": 0
+   "small": 26
   },
   "offseason": {
    "built": true,
@@ -287,28 +301,12 @@
   "preseason": {
    "built": true,
    "clipped": 0,
-   "min_font": 13.0,
+   "min_font": 14.0,
    "offscreen": 0,
    "overlap": 0,
-   "small": 61
+   "small": 0
   },
   "press": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 13.0,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "preview": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 13.0,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "scouting": {
    "built": true,
    "clipped": 0,
    "min_font": 14.0,
@@ -316,10 +314,26 @@
    "overlap": 0,
    "small": 0
   },
+  "preview": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 14.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
+  "scouting": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 13.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 13
+  },
   "season_review": {
    "built": true,
    "clipped": 0,
-   "min_font": 12.0,
+   "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -327,7 +341,7 @@
   "selection": {
    "built": true,
    "clipped": 0,
-   "min_font": 11.0,
+   "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -351,10 +365,10 @@
   "training": {
    "built": true,
    "clipped": 0,
-   "min_font": 12.0,
+   "min_font": 14.0,
    "offscreen": 0,
    "overlap": 0,
-   "small": 0
+   "small": 42
   }
  },
  "phone": {
@@ -369,8 +383,9 @@
   "coaching": {
    "built": true,
    "clipped": 0,
-   "min_font": 12.0,
+   "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "combine": {
@@ -384,8 +399,9 @@
   "draft": {
    "built": true,
    "clipped": 0,
-   "min_font": 12.0,
+   "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "draft_night": {
@@ -399,21 +415,23 @@
   "forge": {
    "built": true,
    "clipped": 0,
-   "min_font": 15.0,
+   "min_font": 16.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "hub": {
    "built": true,
    "clipped": 0,
-   "min_font": 12.0,
+   "min_font": 14.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "interview": {
    "built": true,
    "clipped": 0,
-   "min_font": 15.0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -421,7 +439,7 @@
   "interview_question": {
    "built": true,
    "clipped": 0,
-   "min_font": 13.0,
+   "min_font": 14.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -429,8 +447,9 @@
   "list": {
    "built": true,
    "clipped": 0,
-   "min_font": 11.0,
+   "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "main": {
@@ -438,14 +457,16 @@
    "clipped": 0,
    "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "match": {
    "built": true,
    "clipped": 0,
-   "min_font": 13.0,
+   "min_font": 14.0,
    "offscreen": 0,
-   "small": 6
+   "overlap": 0,
+   "small": 0
   },
   "merger_cut": {
    "built": true,
@@ -460,32 +481,10 @@
    "clipped": 0,
    "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "preseason": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 13.0,
-   "offscreen": 0,
-   "small": 79
-  },
-  "press": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 13.0,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "preview": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 13.0,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "scouting": {
    "built": true,
    "clipped": 0,
    "min_font": 14.0,
@@ -493,18 +492,44 @@
    "overlap": 0,
    "small": 0
   },
+  "press": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 14.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
+  "preview": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 14.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
+  "scouting": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 13.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
   "season_review": {
    "built": true,
    "clipped": 0,
-   "min_font": 12.0,
+   "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "selection": {
    "built": true,
    "clipped": 0,
-   "min_font": 11.0,
+   "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "staff": {
@@ -512,20 +537,23 @@
    "clipped": 0,
    "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "stats": {
    "built": true,
    "clipped": 0,
-   "min_font": 12.0,
+   "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   },
   "training": {
    "built": true,
    "clipped": 0,
-   "min_font": 12.0,
+   "min_font": 13.0,
    "offscreen": 0,
+   "overlap": 0,
    "small": 0
   }
  },
@@ -541,7 +569,7 @@
   "coaching": {
    "built": true,
    "clipped": 0,
-   "min_font": 14.0,
+   "min_font": 15.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -549,7 +577,7 @@
   "combine": {
    "built": true,
    "clipped": 0,
-   "min_font": 15.0,
+   "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -557,7 +585,7 @@
   "draft": {
    "built": true,
    "clipped": 0,
-   "min_font": 15.0,
+   "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -565,7 +593,7 @@
   "draft_night": {
    "built": true,
    "clipped": 0,
-   "min_font": 15.0,
+   "min_font": 13.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -573,7 +601,7 @@
   "forge": {
    "built": true,
    "clipped": 0,
-   "min_font": 17.0,
+   "min_font": 18.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -581,7 +609,7 @@
   "hub": {
    "built": true,
    "clipped": 0,
-   "min_font": 14.0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -589,7 +617,7 @@
   "interview": {
    "built": true,
    "clipped": 0,
-   "min_font": 17.0,
+   "min_font": 18.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -597,7 +625,7 @@
   "interview_question": {
    "built": true,
    "clipped": 0,
-   "min_font": 15.0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -605,7 +633,7 @@
   "list": {
    "built": true,
    "clipped": 0,
-   "min_font": 13.0,
+   "min_font": 15.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -621,7 +649,7 @@
   "match": {
    "built": true,
    "clipped": 0,
-   "min_font": 15.0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -644,29 +672,13 @@
   },
   "preseason": {
    "built": true,
-   "clipped": 1,
-   "min_font": 15.0,
+   "clipped": 0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
-   "small": 79
+   "small": 0
   },
   "press": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 15.0,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "preview": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 15.0,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "scouting": {
    "built": true,
    "clipped": 0,
    "min_font": 16.0,
@@ -674,10 +686,26 @@
    "overlap": 0,
    "small": 0
   },
+  "preview": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 16.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
+  "scouting": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 15.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
   "season_review": {
    "built": true,
    "clipped": 0,
-   "min_font": 14.0,
+   "min_font": 15.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -685,9 +713,9 @@
   "selection": {
    "built": true,
    "clipped": 0,
-   "min_font": 13.0,
+   "min_font": 15.0,
    "offscreen": 0,
-   "overlap": 0,
+   "overlap": 3,
    "small": 0
   },
   "staff": {
@@ -727,7 +755,7 @@
   "coaching": {
    "built": true,
    "clipped": 0,
-   "min_font": 16.0,
+   "min_font": 17.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -735,7 +763,7 @@
   "combine": {
    "built": true,
    "clipped": 0,
-   "min_font": 17.0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -743,7 +771,7 @@
   "draft": {
    "built": true,
    "clipped": 0,
-   "min_font": 17.0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -751,7 +779,7 @@
   "draft_night": {
    "built": true,
    "clipped": 0,
-   "min_font": 17.0,
+   "min_font": 16.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -759,7 +787,7 @@
   "forge": {
    "built": true,
    "clipped": 0,
-   "min_font": 20.0,
+   "min_font": 21.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -767,7 +795,7 @@
   "hub": {
    "built": true,
    "clipped": 0,
-   "min_font": 16.0,
+   "min_font": 18.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -775,7 +803,7 @@
   "interview": {
    "built": true,
    "clipped": 0,
-   "min_font": 20.0,
+   "min_font": 21.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -783,7 +811,7 @@
   "interview_question": {
    "built": true,
    "clipped": 0,
-   "min_font": 17.0,
+   "min_font": 18.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -791,9 +819,9 @@
   "list": {
    "built": true,
    "clipped": 0,
-   "min_font": 14.0,
+   "min_font": 17.0,
    "offscreen": 0,
-   "overlap": 0,
+   "overlap": 3,
    "small": 0
   },
   "main": {
@@ -807,7 +835,7 @@
   "match": {
    "built": true,
    "clipped": 0,
-   "min_font": 17.0,
+   "min_font": 18.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -830,29 +858,13 @@
   },
   "preseason": {
    "built": true,
-   "clipped": 2,
-   "min_font": 17.0,
+   "clipped": 0,
+   "min_font": 18.0,
    "offscreen": 0,
    "overlap": 0,
-   "small": 79
+   "small": 0
   },
   "press": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 17.0,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "preview": {
-   "built": true,
-   "clipped": 0,
-   "min_font": 17.0,
-   "offscreen": 0,
-   "overlap": 0,
-   "small": 0
-  },
-  "scouting": {
    "built": true,
    "clipped": 0,
    "min_font": 18.0,
@@ -860,10 +872,26 @@
    "overlap": 0,
    "small": 0
   },
+  "preview": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 18.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
+  "scouting": {
+   "built": true,
+   "clipped": 0,
+   "min_font": 17.0,
+   "offscreen": 0,
+   "overlap": 0,
+   "small": 0
+  },
   "season_review": {
    "built": true,
    "clipped": 0,
-   "min_font": 16.0,
+   "min_font": 17.0,
    "offscreen": 0,
    "overlap": 0,
    "small": 0
@@ -871,9 +899,9 @@
   "selection": {
    "built": true,
    "clipped": 0,
-   "min_font": 14.0,
+   "min_font": 17.0,
    "offscreen": 0,
-   "overlap": 0,
+   "overlap": 3,
    "small": 0
   },
   "staff": {

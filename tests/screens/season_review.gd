@@ -11,6 +11,16 @@ static func page(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ReviewPage", under, hidden)
 
 
+## The review's pages: "season", "ladder" (a screen too small to show it beside the season),
+## "awards" and "records". `views` is every tab there is, `open_view` puts one on by its name.
+static func views(t: SceneTree, under: Node = null) -> Array:
+	return S.find_all(t, "ReviewView_*", under, "Button")
+
+
+static func open_view(t: SceneTree, key: String, under: Node = null) -> String:
+	return await S.tap(t, "ReviewView_" + key, under)
+
+
 ## Where the club finished ("3rd, lost a preliminary final"), and its line.
 static func finish(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "SeasonFinish", under, hidden)

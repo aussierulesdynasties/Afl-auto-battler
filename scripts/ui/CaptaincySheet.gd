@@ -2,20 +2,24 @@ class_name CaptaincySheet
 extends RefCounted
 ## Your captain and up to two vice-captains (Captaincy.gd), over My list, and
 ## under them the club's culture (CultureSection: the old Culture sheet moved
-## here, TODO row 100). The spots and the culture scroll; what your pick would
-## cost, Confirm and Close stay pinned below them (on a wide screen the cost
-## sits beside the spots). The general
-## rules are one tap away ("How captaincy works"). The picker lists the whole
-## list by name with Leadership shown plainly: nothing is recommended.
-## Close or Back returns to My list.
+## here, TODO row 100). Each spot is its role, the man in it with his Leadership on
+## a plate, and a way to swap the role: under each other on a phone, side by side on
+## a wide screen. What your pick would cost comes up at the foot, beside Confirm, as
+## soon as you change a spot. The general rules are one tap away ("How captaincy
+## works"). The picker lists the whole list by name with Leadership shown plainly:
+## nothing is recommended. Close or Back returns to My list.
 
-## From this screen width the sheet is wide and the cost sits beside the spots.
+## From this screen width the spots and the culture's strands stand side by side.
 const WIDE := 760.0
+## The widest the sheet is: on a phone it takes the screen.
+const SHEET_W := [560.0, 1040.0]
+## The room one man takes on the picker, which sets how many stand side by side.
+const PICK_W := 400.0
 
 
 ## Opens the captaincy sheet over host and returns its overlay; on_close runs when it shuts.
 static func open(host: Control, on_close: Callable = Callable()) -> Control:
-	var box := UiKit.modal_box(host, 900.0 if UiKit.view_width(host) >= WIDE else 560.0, 0.0)
+	var box := UiKit.modal_box(host, SHEET_W[1 if UiKit.view_width(host) >= WIDE else 0])
 	var overlay: Control = box["overlay"]
 	overlay.name = "CaptaincySheet"
 	var state := {"draft": _current_slots(), "wide": UiKit.view_width(host) >= WIDE}
@@ -54,89 +58,73 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 	UiKit.clear(footer)
 	var wide: bool = state["wide"]
 	var draft: Array = state["draft"]
-	body.add_child(UiKit.lbl("Captaincy", 22, UiKit.TEXT, true))
 	var rec := GameState.captaincy_record(GameState.my_club)
 	var pv := GameState.captaincy_preview(draft)
 	var changed := JSON.stringify(draft) != JSON.stringify(Captaincy.slots(rec))
 
-	# What your pick would cost, in football words.
-	var notes := UiKit.vbox(UiKit.Space.CLOSE)
-	notes.name = "CaptaincyCosts"
-	if changed:
-		if not bool(pv["ok"]):
-			pass  # the reason sits right above Confirm, once
-		elif (pv["lines"] as Array).is_empty():
-			var free := UiKit.lbl("No consequence.", UiKit.BODY, UiKit.TEXT)
-			free.name = "CaptaincyNoCost"
-			notes.add_child(free)
-		else:
-			for line in pv["lines"]:
-				var cl := UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)
-				cl.name = "CaptaincyCost"
-				cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				notes.add_child(cl)
-	var how := _secondary("How captaincy works", UiKit.SMALL)
+	var head := UiKit.hbox(UiKit.GAP)
+	var title := UiKit.sheet_title("Captaincy")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title)
+	var how := UiKit.text_action("How captaincy works", UiKit.SECONDARY)
 	how.name = "CaptaincyHow"
-	how.custom_minimum_size = Vector2(0, 48)
 	how.pressed.connect(func(): _open_rules(host))
+	head.add_child(how)
+	body.add_child(head)
 
-	var spots := UiKit.vbox(0)
+	var spots: BoxContainer = UiKit.hbox(UiKit.Space.COLUMN) if wide else UiKit.vbox(UiKit.Space.TIGHT)
 	spots.name = "CaptaincySpots"
 	for i in range(Captaincy.MAX_LEADERS):
 		spots.add_child(_slot_row(host, box, state, done, i))
+	body.add_child(spots)
+	# The culture the leaders set, under them.
+	body.add_child(CultureSection.build(wide))
 
 	var confirm := UiKit.btn("Confirm", UiKit.NAME, true)
 	confirm.name = "CaptaincyConfirm"
-	confirm.custom_minimum_size = Vector2(0, 48)
 	confirm.disabled = not changed or not bool(pv["ok"])
 	confirm.pressed.connect(func():
 		var res := GameState.set_captaincy((state["draft"] as Array).duplicate(true))
 		if bool(res.get("ok", false)):
 			_build(host, box, state, done))
-	var close := _secondary("Close", UiKit.NAME)
+	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "CaptaincyClose"
-	close.custom_minimum_size = Vector2(0, 48)
 	close.pressed.connect(done)
-	# Why Confirm is off, once, right above it, saying what to do.
-	var off_why := ""
-	var off_bad := false
-	if confirm.disabled:
+	UiParts.foot(footer, _says(pv, draft, changed, confirm.disabled), [close, confirm], wide)
+
+
+## What stands beside Confirm: what your pick would cost, in football words, or, while
+## Confirm is off, why it is off and what to do.
+static func _says(pv: Dictionary, draft: Array, changed: bool, off: bool) -> Control:
+	if off:
+		var why := "Change a spot to continue"
 		if changed:
-			off_why = str(pv["why_not"])
-			off_bad = true
+			why = str(pv["why_not"])
 		elif draft.is_empty():
-			off_why = "Pick a captain to continue"
+			why = "Pick a captain to continue"
 		elif draft.size() < Captaincy.MAX_LEADERS:
-			off_why = "Pick a vice-captain to continue"
-		else:
-			off_why = "Change a spot to continue"
-	if wide:
-		var cols := UiKit.hbox(UiKit.SECTION)
-		spots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cols.add_child(spots)
-		var side := UiKit.vbox(UiKit.Space.ROOM)
-		side.custom_minimum_size = Vector2(300, 0)
-		side.add_child(notes)
-		side.add_child(how)
-		cols.add_child(side)
-		body.add_child(cols)
-	else:
-		body.add_child(spots)
-		footer.add_child(how)
-		footer.add_child(notes)
-	# The culture the leaders set, under them.
-	body.add_child(CultureSection.build(wide))
-	if off_why != "":
-		var ol := UiKit.lbl(off_why, UiKit.BODY if off_bad else UiKit.SMALL, UiKit.BAD if off_bad else UiKit.MUTED)
-		ol.name = "CaptaincyWhyNot" if off_bad else "CaptaincyConfirmWhy"
-		ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		footer.add_child(ol)
-	footer.add_child(confirm)
-	footer.add_child(close)
+			why = "Pick a vice-captain to continue"
+		var l := UiKit.lbl(why, UiKit.BODY, UiKit.BAD if changed else UiKit.MUTED)
+		l.name = "CaptaincyWhyNot" if changed else "CaptaincyConfirmWhy"
+		return l
+	var costs := UiKit.vbox(UiKit.Space.THIN)
+	costs.name = "CaptaincyCosts"
+	if (pv["lines"] as Array).is_empty():
+		var free := UiKit.lbl("No consequence.", UiKit.BODY, UiKit.TEXT)
+		free.name = "CaptaincyNoCost"
+		costs.add_child(free)
+		return costs
+	costs.add_child(UiKit.lbl("Consequence", UiKit.BODY, UiKit.stake_ink("Consequence"), true))
+	for line in pv["lines"]:
+		var cl := UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)
+		cl.name = "CaptaincyCost"
+		costs.add_child(UiParts.point(cl, UiKit.stake_ink("Consequence")))
+	return costs
 
 
-## One of the three spots: what it is, who is in it, his Leadership, one tap to
-## change, and a Captain / Vice-captain switch for him.
+## One of the three spots: what it is with a way to swap it (Captain or
+## Vice-captain), then who is in it with his Leadership, one tap to change him.
 static func _slot_row(host: Control, box: Dictionary, state: Dictionary, done: Callable, i: int) -> Control:
 	var draft: Array = state["draft"]
 	var named: Dictionary = draft[i] if i < draft.size() else {}
@@ -145,62 +133,51 @@ static func _slot_row(host: Control, box: Dictionary, state: Dictionary, done: C
 	for s in draft:
 		if str((s as Dictionary)["role"]) == "captain":
 			has_captain = true
-	var h := UiKit.hbox(UiKit.GAP)
-	var pick := Button.new()
-	pick.name = "CaptaincySlot_%d" % i
-	pick.focus_mode = Control.FOCUS_NONE
-	pick.custom_minimum_size = Vector2(0, 64)
-	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb := UiKit.line_row(st == "hover" or st == "pressed")
-		if p.is_empty():
-			# An empty spot is an outlined row you can see is a tap.
-			sb.border_color = UiKit.MUTED
-			sb.set_border_width_all(1)
-			sb.set_corner_radius_all(UiKit.RADIUS)
-			sb.content_margin_left = UiKit.Space.PAD
-		pick.add_theme_stylebox_override(st, sb)
-	var inner := UiKit.hbox(UiKit.GAP)
-	inner.set_anchors_preset(Control.PRESET_FULL_RECT)
-	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pick.add_child(inner)
-	var who := UiKit.vbox(0)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_child(who)
+	var is_cap := str(named.get("role", "")) == "captain" if not p.is_empty() else not has_captain
+	var v := UiKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := UiKit.hbox(UiKit.GAP)
+	head.custom_minimum_size.y = 44.0
+	var what := UiKit.subhead("Captain" if is_cap else "Vice-captain")
+	what.name = "SlotRole"
+	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	what.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(what)
+	v.add_child(head)
+	var pick: UiParts.RowButton
 	if p.is_empty():
-		var want := "Choose a captain" if not has_captain else "Choose a vice-captain"
-		var wl := UiKit.ellipsis(want, UiKit.BODY, UiKit.TEXT, true)
-		wl.add_theme_constant_override("outline_size", 0)
-		who.add_child(wl)
-		inner.offset_left = 12
+		pick = UiParts.link_row("Choose a captain" if is_cap else "Choose a vice-captain")
+		pick.least = 58.0
 	else:
-		var is_cap := str(named.get("role", "")) == "captain"
-		who.add_child(UiKit.ellipsis("Captain" if is_cap else "Vice-captain", UiKit.SMALL, UiKit.MUTED))
-		who.add_child(UiKit.ellipsis(GameDB.player_display_name(p), UiKit.BODY, UiKit.TEXT, true))
-		# Never ends in an ellipsis: the phone drops games, the wide screen has room.
-		var text := "Leadership %d  ·  Age %d" % [Leadership.of(p), int(p.get("age", 0))]
-		if bool(state["wide"]):
-			var games := Leadership.games(p)
-			text += "  ·  %d game%s" % [games, "" if games == 1 else "s"]
-		var sub := UiKit.lbl(text, UiKit.SMALL, UiKit.MUTED)
-		sub.name = "SlotLeadership"
-		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		who.add_child(sub)
-	pick.pressed.connect(func(): _open_picker(host, box, state, done, i))
-	h.add_child(pick)
-	if not p.is_empty():
-		var is_cap2 := str(named.get("role", "")) == "captain"
-		var role := _secondary("Make vice-captain" if is_cap2 else "Make captain", UiKit.SMALL)
+		var role := UiKit.text_action("Make vice-captain" if is_cap else "Make captain", UiKit.SECONDARY)
 		role.name = "CaptaincyRole_%d" % i
-		role.custom_minimum_size = Vector2(124, 48)
 		role.pressed.connect(func():
-			(state["draft"] as Array)[i]["role"] = "vice" if is_cap2 else "captain"
+			(state["draft"] as Array)[i]["role"] = "vice" if is_cap else "captain"
 			_build(host, box, state, done))
-		h.add_child(role)
-	return h
+		head.add_child(role)
+		pick = _leader_row(p)
+		pick.row.add_child(UiKit.chevron())
+	pick.name = "CaptaincySlot_%d" % i
+	pick.pressed.connect(func(): _open_picker(host, box, state, done, i))
+	v.add_child(pick)
+	return v
+
+
+## A man you could name, or have: who he is, how long he has played and his
+## Leadership on a plate, over the spot he already holds (`holds`) when he has one.
+static func _leader_row(p: Dictionary, holds := "") -> UiParts.RowButton:
+	var games := Leadership.games(p)
+	var row := UiParts.player_row(p, GameState.my_club,
+			"%d yo  ·  %d game%s" % [int(p.get("age", 0)), games, "" if games == 1 else "s"])
+	if holds != "":
+		var spot := UiKit.line(holds, UiKit.SECONDARY, UiKit.label_ink(), true)
+		spot.name = "Holds"
+		spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.find_child("Who", true, false).add_child(spot)
+	var lead := UiKit.plate(str(Leadership.of(p)), "Leadership")
+	lead.name = "SlotLeadership"
+	row.row.add_child(lead)
+	return row
 
 
 ## The general rules, one tap away.
@@ -210,24 +187,21 @@ static func _open_rules(host: Control) -> void:
 	overlay.name = "CaptaincyRules"
 	UiKit.close_on_outside_tap(box, func(): overlay.queue_free())
 	var b: VBoxContainer = box["body"]
-	b.add_child(UiKit.lbl("How captaincy works", 22, UiKit.TEXT, true))
+	b.add_child(UiKit.sheet_title("How captaincy works"))
 	for line in Captaincy.rules_text():
-		var rl := UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)
-		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.add_child(rl)
-	var ok := _secondary("Close", UiKit.NAME)
+		b.add_child(UiParts.point(UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)))
+	var ok := UiKit.btn("Close", UiKit.NAME)
 	ok.name = "RulesClose"
-	ok.custom_minimum_size = Vector2(0, 48)
 	ok.pressed.connect(func(): overlay.queue_free())
-	box["footer"].add_child(ok)
+	UiParts.foot(box["footer"], null, [ok], UiKit.view_width(host) >= WIDE)
 
 
-## Everyone on the list, by name, each with his Leadership: two or three to a
+## Everyone on the list, by surname, each with his Leadership: two or three to a
 ## row on a wide screen. A tap names him to this spot (and takes him out of
 ## another), or clears the spot.
 static func _open_picker(host: Control, sheet: Dictionary, state: Dictionary, done: Callable, i: int) -> void:
 	var wide := UiKit.view_width(host) >= WIDE
-	var box := UiKit.modal_box(host, 1100.0 if wide else 560.0, 0.0)
+	var box := UiKit.modal_box(host, 1160.0 if wide else SHEET_W[0])
 	var overlay: Control = box["overlay"]
 	overlay.name = "CaptaincyPicker"
 	var close := func(): overlay.queue_free()
@@ -241,47 +215,29 @@ static func _open_picker(host: Control, sheet: Dictionary, state: Dictionary, do
 		for s in (state["draft"] as Array):
 			if str((s as Dictionary)["role"]) == "captain":
 				want_captain = false
-	pb.add_child(UiKit.lbl("Choose a captain" if want_captain else "Choose a vice-captain", 22, UiKit.TEXT, true))
+	pb.add_child(UiKit.sheet_title("Choose a captain" if want_captain else "Choose a vice-captain"))
 	var people := GameState.my_list.duplicate()
-	people.sort_custom(func(a, b): return GameDB.player_display_name(a) < GameDB.player_display_name(b))
+	var by_name := func(p: Dictionary) -> String:
+		var whole := GameDB.player_display_name(p)
+		return "%s %s" % [UiKit.name_forms(whole)[-1], whole]
+	people.sort_custom(func(a, b): return str(by_name.call(a)) < str(by_name.call(b)))
 	var draft: Array = state["draft"]
 	var here := {}
 	for s in draft:
 		here[str((s as Dictionary)["id"])] = str((s as Dictionary)["role"])
 	var grid := GridContainer.new()
 	grid.name = "PickerGrid"
-	grid.columns = 3 if wide else 1
-	grid.add_theme_constant_override("h_separation", UiKit.Space.PAD)
-	grid.add_theme_constant_override("v_separation", 0)
+	grid.columns = clampi(int(UiKit.view_width(host) / PICK_W), 1, 3)
+	grid.add_theme_constant_override("h_separation", UiKit.GAP)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pb.add_child(grid)
-	pb.add_child(UiKit.spacer(UiKit.Space.LOOSE))
 	for p in people:
 		var id := str(p["id"])
-		var row := Button.new()
+		var row := _leader_row(p, str(Captaincy.ROLE_WORDS[here[id]]) if here.has(id) else "")
 		row.name = "Pick_" + id
-		row.focus_mode = Control.FOCUS_NONE
-		row.custom_minimum_size = Vector2(0, 60)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for st in ["normal", "hover", "pressed", "focus"]:
-			row.add_theme_stylebox_override(st, UiKit.line_row(st == "hover" or st == "pressed"))
-		var h := UiKit.hbox(UiKit.GAP)
-		h.set_anchors_preset(Control.PRESET_FULL_RECT)
-		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.offset_right = -NameLink.PROFILE_W
-		row.add_child(h)
+		row.inset(UiKit.Space.ROOM, int(NameLink.PROFILE_W), UiKit.GAP)
 		NameLink.profile_tap(row, id)
-		var who := UiKit.vbox(0)
-		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		who.alignment = BoxContainer.ALIGNMENT_CENTER
-		who.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(who)
-		who.add_child(UiKit.ellipsis(GameDB.player_display_name(p), UiKit.BODY, UiKit.TEXT, true))
-		var bits := PackedStringArray(["Leadership %d" % Leadership.of(p), "Age %d" % int(p.get("age", 0)),
-				"%d game%s" % [Leadership.games(p), "" if Leadership.games(p) == 1 else "s"]])
-		if here.has(id):
-			bits.append("named %s" % str(Captaincy.ROLE_WORDS[here[id]]).to_lower())
-		who.add_child(UiKit.ellipsis("  ·  ".join(bits), UiKit.SMALL, UiKit.MUTED))
 		row.pressed.connect(func():
 			if NameLink.on_profile_tap(row):
 				return
@@ -311,10 +267,13 @@ static func _open_picker(host: Control, sheet: Dictionary, state: Dictionary, do
 			overlay.queue_free()
 			_build(host, sheet, state, done))
 		grid.add_child(row)
+	var back := UiKit.btn("Back", UiKit.NAME)
+	back.name = "PickerBack"
+	back.pressed.connect(close)
+	var feet: Array = [back]
 	if i < draft.size():
-		var clear := _secondary("Leave this spot empty", UiKit.NAME)
+		var clear := UiKit.btn("Leave this spot empty", UiKit.NAME)
 		clear.name = "PickerClear"
-		clear.custom_minimum_size = Vector2(0, 48)
 		clear.pressed.connect(func():
 			var d: Array = state["draft"]
 			d.remove_at(i)
@@ -326,20 +285,5 @@ static func _open_picker(host: Control, sheet: Dictionary, state: Dictionary, do
 				d[0]["role"] = "captain"
 			overlay.queue_free()
 			_build(host, sheet, state, done))
-		box["footer"].add_child(clear)
-	var back := _secondary("Back", UiKit.NAME)
-	back.name = "PickerBack"
-	back.custom_minimum_size = Vector2(0, 48)
-	back.pressed.connect(close)
-	box["footer"].add_child(back)
-
-
-## A secondary button: an outline on the page, never a filled card; only
-## Confirm takes the accent.
-static func _secondary(text: String, fs: int) -> Button:
-	var b := UiKit.btn(text, fs)
-	var sb := UiKit.style(Color.TRANSPARENT, UiKit.GAP, UiKit.RADIUS, UiKit.MUTED)
-	sb.set_border_width_all(1)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(state, sb)
-	return b
+		feet.append(clear)
+	UiParts.foot(box["footer"], null, feet, wide)

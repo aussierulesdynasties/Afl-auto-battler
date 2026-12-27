@@ -108,7 +108,7 @@ func _who(state, code: String) -> Dictionary:
 		for t in part[1]:
 			who["tagger"] = bool(who["tagger"]) or str(t).contains(" is a tagger: ")
 			who["loose"] = bool(who["loose"]) or str(t).contains(" can roam behind the ball")
-			who["vs"] = bool(who["vs"]) or str(t).begins_with("Against you ")
+			who["vs"] = bool(who["vs"]) or str(t).begins_with("Against us ")
 		if str(part[0]) == "Their coach" and not (part[1] as Array).is_empty():
 			who["coach"] = str(part[1][0])
 	return who
@@ -286,7 +286,7 @@ func _wanted(line: String) -> bool:
 	var mood := false
 	for m in RR.MOODS.values():
 		mood = mood or line.ends_with(str(m))
-	return line.contains(", their answer to your ") and mood
+	return line.contains(", their answer to our ") and mood
 
 
 ## A side's midfield and ruck energy on the ground (MatchScene._group_energy).

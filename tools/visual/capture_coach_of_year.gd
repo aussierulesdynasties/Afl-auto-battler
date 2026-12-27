@@ -9,6 +9,18 @@ extends SceneTree
 const PHONE := Vector2i(390, 844)
 
 
+## Stands in for the Stats screen, which the record page asks how much room it has.
+class Page extends ColorRect:
+	func wide() -> bool:
+		return false
+
+	func content_width() -> float:
+		return size.x - 32.0
+
+	func content_height() -> float:
+		return size.y
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -77,7 +89,7 @@ func _run() -> void:
 
 
 func _host() -> Control:
-	var bg := ColorRect.new()
+	var bg := Page.new()
 	bg.color = load("res://scripts/ui/UiKit.gd").BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)

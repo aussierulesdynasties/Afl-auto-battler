@@ -64,7 +64,7 @@ static func break_line(res: Dictionary, me: int) -> String:
 	var now := int(leads[2])
 	if now == 0:
 		return ""
-	var stand := ("You lead by %d" % now) if now > 0 else ("You trail by %d" % -now)
+	var stand := ("We lead by %d" % now) if now > 0 else ("We trail by %d" % -now)
 	# 1. A turn since the early breaks: the match is not where it was.
 	var worst := 0
 	var worst_at := -1
@@ -85,7 +85,7 @@ static func break_line(res: Dictionary, me: int) -> String:
 	var run := goal_run(res)
 	if not run.is_empty() and ((int(run["n"]) >= RUN and absi(now) <= CLOSE) or int(run["n"]) >= LONG_RUN):
 		var mine := int(run["side"]) == me
-		var who := "you have" if mine else "they have"
+		var who := "we have" if mine else "they have"
 		var joiner := "but" if (mine != (now > 0)) else "and"
 		return "%s, %s %s kicked the last %s goals." % [stand, joiner, who, MatchNotes.count_word(int(run["n"]))]
 	# 3. A lead that has been eaten into, or a deficit cut, since half time.

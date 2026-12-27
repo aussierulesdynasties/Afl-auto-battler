@@ -112,6 +112,17 @@ static func candidates(t: SceneTree, under: Node = null, hidden := false) -> Arr
 	return _all(t, "Candidate_*", under, "Control", hidden)
 
 
+## What one side of a candidate's card says, "Gain" or "Consequence": the lines under its
+## heading, "" when the side, its heading or its lines are missing.
+static func candidate_side(card: Node, side: String) -> String:
+	var col := card.find_child("Gain" if side == "Gain" else "Cost", true, false)
+	var said := PackedStringArray()
+	for l in ([] if col == null else col.find_children("*", "Label", true, false)):
+		if (l as Label).text != "":
+			said.append((l as Label).text)
+	return " | ".join(said.slice(1)) if said.size() > 1 and said[0] == side else ""
+
+
 static func appoint_button(t: SceneTree, job: String, i: int, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Appoint_%s_%d" % [job, i], under, hidden)
 

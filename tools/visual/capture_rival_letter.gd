@@ -151,10 +151,17 @@ func _run() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 
-	# 1: the letter, its risk and the two answers.
+	# 1: the letter, its risk and the two answers. A PC keeps it behind a line on the page.
 	_season_with_letter()
 	var hub = await _hub()
-	await _at(hub, "RivalLetter", int(_size.y * 0.35), "1_open")
+	var line := hub.find_child("LetterLine", true, false) as Button
+	if line != null:
+		await _shot(_name("0_line"))
+		line.pressed.emit()
+		await _frames(10)
+		await _shot(_name("1_open"))
+	else:
+		await _at(hub, "RivalLetter", int(_size.y * 0.35), "1_open")
 	await _done(hub)
 	# 3: taken.
 	_season_with_letter()

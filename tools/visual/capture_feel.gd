@@ -39,6 +39,7 @@ extends SceneTree
 ## Seeded (2027): the same command films the same club and round.
 
 const Tap := preload("res://tests/tap.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
 
 var W := 390
 var H := 844
@@ -258,6 +259,7 @@ func _one(effect: String, out: String, secs: float, state, db, club: String) -> 
 			await _wait(0.5)
 			for n in ["SettingsVolume", "SettingsReducedMotion"]:
 				var row: Control = sheet.find_child(n, true, false)
+				await Sheets.turn_to(self, row)
 				var p := row.get_parent()
 				while p != null and not (p is ScrollContainer):
 					p = p.get_parent()
@@ -299,6 +301,7 @@ func _one(effect: String, out: String, secs: float, state, db, club: String) -> 
 					await _wait(1.0)
 					for name in ["HubSettings", "SettingsSpeed_2", "SettingsDone"]:
 						var b: Button = root.find_child(name, true, false)
+						await Sheets.turn_to(self, b)
 						print("FEEL tap %s: %s" % [name, "missing" if b == null else await Tap.tap(b)])
 						await _wait(0.55)
 						if name == "SettingsSpeed_2":

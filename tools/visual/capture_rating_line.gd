@@ -1,10 +1,10 @@
 extends SceneTree
-## The line under each club on the hub ("Wildcard. Team rating 68. On this list, 65 in three years."),
-## for a chosen club against a chosen opponent:
+## Each club's team rating on the hub, now and in three years, for a chosen club against a chosen
+## opponent (a phone gives each club a line; a PC sets the two side by side on the match poster):
 ##   godot --path . --script tools/visual/capture_rating_line.gd -- --out /tmp/rl --club FRE --opp MEL --size 390x844
 ## Plays rounds until the club's next opponent is --opp, then writes <out>_hub.png (the top, the
 ## opponent's line under the poster) and <out>_hub_bottom.png (scrolled to the end: your own line).
-## Prints the two lines. Needs a real renderer (capture.yml).
+## Prints the two lines and counts the words cut short. Needs a real renderer (capture.yml).
 
 var W := 390
 var H := 844
@@ -72,11 +72,17 @@ func _run() -> void:
 		(sc as ScrollContainer).scroll_vertical = 100000
 	await _shot(out + "_hub_bottom.png")
 	var clipped := 0
-	for n in current_scene.find_children("*", "Label", true, false):
-		var l := n as Label
-		if l.is_visible_in_tree() and l.name in ["MyTeamOutlook", "OppTeamOutlook"]:
-			print("RATING_LINE label %s: [%s] lines %d, clipped %s" % [l.name, l.text, l.get_line_count(), str(l.get_line_count() > l.get_visible_line_count())])
-			if l.get_line_count() > l.get_visible_line_count() or l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING and l.get_minimum_size().x > l.size.x + 1:
+	for called in ["MyTeamOutlook", "OppTeamOutlook", "PosterBoard"]:
+		var row := current_scene.find_child(called, true, false) as Control
+		if row == null or not row.is_visible_in_tree():
+			continue
+		for n in row.find_children("*", "Label", true, false):
+			var l := n as Label
+			var wide := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+			var cut := l.get_line_count() > l.get_visible_line_count() \
+					or l.autowrap_mode == TextServer.AUTOWRAP_OFF and wide > l.size.x + 1.0
+			print("RATING_LINE %s: [%s] cut %s" % [called, l.text, str(cut)])
+			if cut:
 				clipped += 1
 	print("RATING_LINE clipped %d" % clipped)
 	quit(0)

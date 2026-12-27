@@ -209,6 +209,18 @@ func _guide_away(key := "awards_night") -> void:
 		await process_frame
 
 
+## The week's cards (as over every hub button) are put off first, one after another, as a player
+## would: Later on one brings up the next new one.
+func _cards_away() -> void:
+	for i in range(8):
+		var card: Control = Hub.event_sheet(self, current_scene, true)
+		if card == null:
+			return
+		_check((await _tap(Hub.event_later(self, card, true))) == "", "The week's card is put off with Later")
+		await _settle(10)
+	_check(false, "The week's cards come to an end")
+
+
 func _beats() -> Array:
 	return _night.beats(int(_state.season_year))
 
@@ -334,10 +346,7 @@ func _test_hub_opens_once() -> void:
 	_check(await _on("hub"), "Back returns to the hub (%s)" % _router.current())
 	await _settle(120)
 	_check(_router.current() == "hub", "The hub does not open the night a second time (%s)" % _router.current())
-	# The week's card (as over every hub button) is put off first, as a player would.
-	var card: Control = Hub.event_sheet(self, current_scene, true)
-	if card != null:
-		_check((await _tap(Hub.event_later(self, card, true))) == "", "The week's card is put off with Later")
+	await _cards_away()
 	var btn := _find(current_scene, "AwardsNightButton")
 	_check(btn != null and btn.is_visible_in_tree() and _text(btn) == "AFL Awards night", "The hub offers the night while it is due")
 	var why := await _tap(btn)
@@ -648,9 +657,7 @@ func _test_club_night_screen() -> void:
 			"...keeping its place (%s)" % str(_state.awards_nights.get("club_at", {})))
 	await _settle(60)
 	_check(_router.current() == "hub", "The hub does not open it a second time")
-	var card: Control = Hub.event_sheet(self, current_scene, true)
-	if card != null:
-		_check((await _tap(Hub.event_later(self, card, true))) == "", "The week's card is put off with Later")
+	await _cards_away()
 	var btn := _find(current_scene, "ClubNightButton")
 	_check(btn != null and btn.is_visible_in_tree() and _text(btn) == award, "The hub offers it while it waits (%s)" % _text(btn))
 	var why := await _tap(btn)

@@ -71,9 +71,9 @@ static func rows(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TrainingRows", under, hidden)
 
 
-## The PC grid (TrainingGrid); there can be one per group.
+## A phone's columns of cards, one to a line (TrainingGrid_<role>).
 static func grids(t: SceneTree, under: Node = null, hidden := false) -> Array:
-	return _all(t, "TrainingGrid", under, "Control", hidden)
+	return _all(t, "TrainingGrid_*", under, "Control", hidden)
 
 
 static func role_tabs(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -84,13 +84,14 @@ static func group_hint(t: SceneTree, under: Node = null, hidden := false) -> Con
 	return S.find(t, "GroupHint", under, hidden)
 
 
-## Each line's band of cards (Band_<role>) and its heading (GroupHead_<role>).
+## Each line's band of rows (Band_<role>, a PC) and its heading (GroupHead_<role>: a
+## label on a PC, a heading with its count on a phone).
 static func bands(t: SceneTree, under: Node = null, hidden := false) -> Array:
 	return _all(t, "Band_*", under, "GridContainer", hidden)
 
 
 static func group_heads(t: SceneTree, under: Node = null, hidden := false) -> Array:
-	return _all(t, "GroupHead_*", under, "Label", hidden)
+	return _all(t, "GroupHead_*", under, "Control", hidden)
 
 
 ## A player's row or card, the button a finger taps (Trainee_<id>).
@@ -108,17 +109,18 @@ static func trainee_id(b: Node) -> String:
 	return str(b.name).trim_prefix("Trainee_") if b != null else ""
 
 
-## A player's card on the PC grid (Card_<id>, a PanelContainer).
+## A player's card on a phone: the button a finger taps is the whole card.
 static func card(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "Card_" + id, under, hidden)
+	return S.find(t, "Trainee_" + id, under, hidden)
 
 
 static func cards(t: SceneTree, under: Node = null, hidden := false) -> Array:
-	return _all(t, "Card_*", under, "PanelContainer", hidden)
+	return _all(t, "Trainee_*", under, "Button", hidden)
 
 
-## A part of a card or row, under `card_node`: "Position", "Rating", "Status",
-## "CardMiddle", "ClubBar", "TraineeName", "Ticked", "GridHole".
+## A part of a card or row, under `card_node`: "PlayerName", "Position", "RowOvr",
+## "RowPot", "RowStatus" (his DNA), "RowIdentity" (what is happening with him),
+## "TopThree", "Ticked".
 static func card_part(t: SceneTree, part: String, card_node: Node, hidden := false) -> Control:
 	return S.find(t, part, card_node, hidden)
 
@@ -128,10 +130,21 @@ static func ticks(t: SceneTree, under: Node = null, hidden := false) -> Array:
 	return _all(t, "Ticked", under, "Control", hidden)
 
 
-# --- group plans (the bulk row) --------------------------------------------------------
+# --- group plans (the group's bar, and the sheet or the PC page it opens) ---------------
 
+## What the picked players can all train as: on the sheet the bar opens, or the PC's page.
 static func bulk_row(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "BulkRow", under, hidden)
+
+
+## The bar under the list: how many are picked, Clear and Set training.
+static func bulk_bar(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BulkBar", under, hidden)
+
+
+## The bar's Set training button, which opens the sheet.
+static func bulk_open_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BulkOpen", under, hidden)
 
 
 static func group_plan(t: SceneTree, key: String, under: Node = null) -> Control:
@@ -157,6 +170,7 @@ static func player_name_link(t: SceneTree, under: Node = null, hidden := false) 
 	return S.find(t, "PlayerNameLink", under, hidden)
 
 
+## A PC's way back to the list (a phone's is the top bar's arrow).
 static func all_players_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "AllPlayers", under, hidden)
 
@@ -244,13 +258,13 @@ static func learn_full(t: SceneTree, under: Node = null, hidden := false) -> Con
 	return S.find(t, "LearnFull", under, hidden)
 
 
-## A sheet button's words and number (SheetWords, SheetNumber), under `b`.
+## A stat focus choice's words and figure (Words, Figure), under `b`.
 static func sheet_words(t: SceneTree, b: Node, hidden := false) -> Control:
-	return S.find(t, "SheetWords", b, hidden)
+	return S.find(t, "Words", b, hidden)
 
 
 static func sheet_number(t: SceneTree, b: Node, hidden := false) -> Control:
-	return S.find(t, "SheetNumber", b, hidden)
+	return S.find(t, "Figure", b, hidden)
 
 
 # --- the rises ---------------------------------------------------------------------------
@@ -302,8 +316,8 @@ static func season_plan_part(t: SceneTree, part: String, under: Node = null) -> 
 	return S.find(t, part, under)
 
 
-## A plan on the sheet: its button (Plan_<key>), row (PlanRow_) and effect line
-## (PlanEffect_).
+## A plan on the sheet: its button (Plan_<key>), row (PlanRow_) and what it
+## gains and costs (PlanEffect_).
 static func season_plan(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Plan_" + key, under, hidden)
 
@@ -364,7 +378,7 @@ static func open_player(t: SceneTree, id: String, under: Node = null) -> String:
 
 ## Back to the whole list from a player's page.
 static func all_players(t: SceneTree, under: Node = null) -> String:
-	return await S.tap(t, "AllPlayers", under)
+	return await S.tap(t, "AllPlayers" if S.find(t, "AllPlayers", under) != null else "TopBarBack", under)
 
 
 ## Stats | Training on a player's page.
@@ -395,8 +409,11 @@ static func choose_learn(t: SceneTree, key: String, under: Node = null) -> Strin
 	return await S.tap(t, "PlayerLearn_" + key, under)
 
 
-## A plan for every ticked player, and Clear.
+## A plan for every ticked player (its sheet opened first where the choices are not on the
+## page), and Clear.
 static func set_group_plan(t: SceneTree, key: String, under: Node = null) -> String:
+	if bulk_row(t, under) == null and bulk_open_button(t, under) != null:
+		await S.tap(t, "BulkOpen", under)
 	return await S.tap(t, "GroupPlan_" + key, under)
 
 

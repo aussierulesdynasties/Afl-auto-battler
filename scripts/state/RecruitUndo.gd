@@ -165,7 +165,7 @@ static func undo(gs: Node) -> Dictionary:
 	var reason := ""
 	match str(e["kind"]):
 		"release":
-			reason = "Delisting undone: %s is back on your list." % name
+			reason = "Delisting undone: %s is back on our list." % name
 		"sign":
 			reason = ("Signing undone: %s is a free agent again." if EraRules.on("free_agency")
 					else "Signing undone: %s is unsigned again.") % name

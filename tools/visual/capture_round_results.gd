@@ -82,9 +82,8 @@ func _run() -> void:
 		sc.scroll_vertical = int(bar.max_value)
 	await create_timer(0.6).timeout
 	await _save("%s_bottom.png" % out)
-	var fade := sheet.find_child("BarFade", true, false) as CanvasItem
-	if fade != null:
-		print("fade alpha at the end: ", fade.modulate.a)
+	if sc != null:
+		print("soft edge at the end: ", load("res://scripts/ui/UiKit.gd").soft_foot(sc))
 	quit(0)
 
 

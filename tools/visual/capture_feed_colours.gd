@@ -1,6 +1,6 @@
 extends SceneTree
-## Row 161: the match feed's colours (our goals in our club's colour, goals
-## against in red, every other line grey). Plays a real live match at 8x and
+## Row 161: the match feed's colours (a goal in the colour of the club that
+## kicked it, every other line grey). Plays a real live match at 8x and
 ## saves a frame when the game itself puts in the feed the first goal of ours,
 ## the first goal against, and the first other line after a goal. Nothing is
 ## forced into the feed. The 3D ground is on (Options: the player's own
@@ -99,7 +99,7 @@ func _run() -> void:
 		var key := ""
 		if str(last.get_meta("feed_kind", "")) == "goal":
 			goals_seen += 1
-			var tone := str(last.get_meta("tone", ""))
+			var tone := "good" if str(last.get_meta("club", "")) == club else "bad"
 			if want.has(tone):
 				key = str(want[tone])
 				want.erase(tone)

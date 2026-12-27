@@ -177,6 +177,18 @@ static func reaction_text(lever: String, mult: float) -> String:
 	return "%s counts %d%% %s with him." % [what, pct, "more" if mult > 1.0 else "less"]
 
 
+## reaction_text in two parts for a row, [what it is, how much]:
+## ["A broken promise", "counts 40% more"], ["Getting over things", "20% slower"].
+static func reaction_parts(lever: String, mult: float) -> Array:
+	var pct := roundi(absf(mult - 1.0) * 100.0)
+	if lever == "faction":
+		return ["Standing with unhappy teammates", "%d%% %s" % [pct, "quicker" if mult > 1.0 else "slower"]]
+	if lever == "decay":
+		return ["Getting over things", "%d%% faster" % pct] if mult > 1.0 \
+				else ["Holding on to things", "%d%% longer" % pct]
+	return [str(LEVER_WORDS.get(lever, lever)), "counts %d%% %s" % [pct, "more" if mult > 1.0 else "less"]]
+
+
 ## The temperaments he would be given now, from his record and his id. Pure:
 ## stores nothing (of() stores it).
 static func assign(p: Dictionary) -> Array:

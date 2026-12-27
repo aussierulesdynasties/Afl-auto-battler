@@ -65,6 +65,9 @@ func _run() -> void:
 	_t("_test_text_tokens_on_every_step")
 	_t("_test_primary_fill_every_club")
 	_t("_test_club_ink_on_every_step")
+	_t("_test_words_on_the_stripes")
+	_t("_test_words_on_a_sheets_wash")
+	_t("_test_words_on_another_clubs_sheet")
 	_t("_test_club_ink_is_not_good")
 	_t("_test_every_club_ground")
 	_db.unregister_custom_clubs()
@@ -115,7 +118,7 @@ func _test_scale_is_ordered() -> void:
 		_check(over > under, "%s (%s) is lighter than %s (%s), the step under it" % [
 				names[i], _hex(steps[i]), names[i - 1], _hex(steps[i - 1])])
 		# A step you cannot see is not a step: each lifts by at least 1 part in 40.
-		_check(UK.contrast(steps[i], steps[i - 1]) >= 1.025,
+		_check(UK.contrast(steps[i], steps[i - 1]) >= (1.025 if i == 1 else 1.12),
 				"%s shows against %s (%.3f:1)" % [names[i], names[i - 1], UK.contrast(steps[i], steps[i - 1])])
 
 
@@ -164,20 +167,71 @@ func _test_primary_fill_every_club() -> void:
 				and b.get_theme_color("font_color").is_equal_approx(label),
 				"%s: a primary button is built with the fill and label checked here" % tag)
 		b.free()
-		# Pre-season fills its primary with the club's ink (PreSeasonScene._primary).
+		# Pre-season fills a week that has been run, and a tick, with the club's ink on a panel
+		# (PreSeasonScene._week_cell).
 		if code != "":
-			var pre: Color = UK.primary_fill(UK.club_ink(code))
+			var pre: Color = UK.primary_fill(UK.club_ink(code, UK.PANEL))
 			var pre_label: Color = UK.primary_label(pre)
 			_check(UK.contrast(pre_label, pre) >= TEXT_FLOOR - EPS
 					and UK.min_contrast(pre, [UK.BG, UK.PANEL]) >= FILL_FLOOR - EPS,
-					"%s: the pre-season primary (%s) reads under its label (%.2f:1) and off the page (%.2f:1)" % [
+					"%s: the pre-season fill (%s) reads under its label (%.2f:1) and off the page (%.2f:1)" % [
 					tag, _hex(pre), UK.contrast(pre_label, pre), UK.min_contrast(pre, [UK.BG, UK.PANEL])])
 			_check(UK.colour_distance(pre, UK.BAD) >= BAD_CLASH,
-					"%s: the pre-season primary (%s) is clear of BAD: %.1f apart, at least %.0f" % [
+					"%s: the pre-season fill (%s) is clear of BAD: %.1f apart, at least %.0f" % [
 					tag, _hex(pre), UK.colour_distance(pre, UK.BAD), BAD_CLASH])
-			lines.append("%s pre-season %s was %s" % [tag, _hex(pre), _hex(UK.club_ink(code))])
+			lines.append("%s pre-season %s was %s" % [tag, _hex(pre), _hex(UK.club_ink(code, UK.PANEL))])
 	_state.my_club = was
 	print("Primary fills: " + "; ".join(lines))
+
+
+## A title bar has no backing of its own: its title, its buttons and its quiet words stand on
+## the club's stripes, and read on both of them whatever the club.
+func _test_words_on_the_stripes() -> void:
+	var inks := {"title": UK.HEAD, "button": UK.TEXT, "quiet word": UK.MUTED}
+	for code in _clubs():
+		var bd: Control = load("res://scripts/ui/ClubBackdrop.gd").new().setup(code)
+		for stripe in bd.call("_colours"):
+			for what in inks:
+				var r: float = UK.contrast(inks[what], stripe)
+				_check(r >= TEXT_FLOOR - EPS, "%s: a %s (%s) reads on its stripe %s: %.2f:1" % [
+						code, what, _hex(inks[what]), _hex(stripe), r])
+		bd.free()
+
+
+## The top of a sheet is washed in your club's colour: its title and words read at the very
+## edge, and under the title so do your club's ink and BAD.
+func _test_words_on_a_sheets_wash() -> void:
+	var was: String = _state.my_club
+	for code in _clubs():
+		_state.my_club = code
+		for h in [120.0, 220.0]:
+			var cols: PackedColorArray = UK.sheet_wash(UK.team_wash(), h)
+			for ink in [UK.HEAD, UK.TEXT]:
+				_check(UK.contrast(ink, cols[0]) >= TEXT_FLOOR - EPS, "%s: %s reads at the top of its sheet (%s): %.2f:1" % [
+						code, _hex(ink), _hex(cols[0]), UK.contrast(ink, cols[0])])
+			for ink in [UK.HEAD, UK.TEXT, UK.label_ink(), UK.BAD]:
+				_check(UK.contrast(ink, cols[1]) >= TEXT_FLOOR - EPS, "%s: %s reads under the title of a sheet %d deep (%s): %.2f:1" % [
+						code, _hex(ink), int(h), _hex(cols[1]), UK.contrast(ink, cols[1])])
+	_state.my_club = was
+
+
+## A club's own sheets (its page, its trophies, its side, the honour board) are washed in that club's
+## colour, whoever you coach: its name and the words with it read at the very edge, and under the title so do
+## the headings, MUTED, your club's ink and BAD.
+func _test_words_on_another_clubs_sheet() -> void:
+	var page: Script = load("res://scripts/ui/ClubPage.gd")
+	var was: String = _state.my_club
+	for mine in _clubs():
+		_state.my_club = mine
+		for code in _clubs():
+			var cols: PackedColorArray = UK.sheet_wash(page._wash(code), 120.0)
+			for ink in [page.wash_ink(code), UK.TEXT]:
+				_check(UK.contrast(ink, cols[0]) >= TEXT_FLOOR - EPS, "%s's sheet, you coach %s: %s reads at its top (%s): %.2f:1" % [
+						code, mine, _hex(ink), _hex(cols[0]), UK.contrast(ink, cols[0])])
+			for ink in [UK.HEAD, UK.TEXT, UK.MUTED, UK.label_ink(), UK.BAD]:
+				_check(UK.contrast(ink, cols[1]) >= TEXT_FLOOR - EPS, "%s's sheet, you coach %s: %s reads under its title (%s): %.2f:1" % [
+						code, mine, _hex(ink), _hex(cols[1]), UK.contrast(ink, cols[1])])
+	_state.my_club = was
 
 
 ## A club's two inks (its name, a heading, a figure that is the club's) on
@@ -191,10 +245,10 @@ func _test_club_ink_on_every_step() -> void:
 				var r: float = UK.contrast(ink, steps[i])
 				_check(r >= TEXT_FLOOR - EPS, "%s: its %s ink (%s) reads on %s: %.2f:1, floor %.1f" % [
 						code, "first" if which == 0 else "second", _hex(ink), UK.ELEVATION[i], r, TEXT_FLOOR])
-	# The ink a screen takes without naming a surface sits on the page or a panel.
+	# The ink a screen takes without naming a surface sits on the page, a panel or a card.
 	for code in _clubs():
 		var ink: Color = UK.club_ink(code)
-		for sf in [UK.BG, UK.PANEL]:
+		for sf in [UK.BG, UK.PANEL, UK.PANEL_ALT]:
 			var r: float = UK.contrast(ink, sf)
 			_check(r >= TEXT_FLOOR - EPS, "%s: its ink with no surface named (%s) reads on %s: %.2f:1" % [
 					code, _hex(ink), _hex(sf), r])
@@ -202,9 +256,11 @@ func _test_club_ink_on_every_step() -> void:
 
 ## Your club's ground (UiKit.shade_ground; director 2026-11-26, "B: strong club
 ## shade"): on every club's ground, the Forge's colours included, the scale
-## keeps its order and every text token and club ink still reads. The shades he
-## was shown: Fremantle's panels 1f0d3d; Collingwood and Essendon stay black;
-## Hawthorn's at a third of its brown, panels 221712 (director 2026-12-06).
+## keeps its order and every text token and club ink still reads. The shades as
+## drawn: Fremantle's panels 221838 on its deep purple page; Collingwood and
+## Essendon stay black; Hawthorn's at a third of its brown (director 2026-12-06),
+## panels 261d19. Panels were darker and more coloured until 23 Dec 2026, too
+## close to the page to part from it.
 func _test_every_club_ground() -> void:
 	var was: String = _state.my_club
 	var who := _clubs()
@@ -225,8 +281,8 @@ func _test_every_club_ground() -> void:
 				if r < worst:
 					worst = r
 					worst_at = "%s %s on %s %s" % [code, token, UK.ELEVATION[i], _hex(steps[i])]
-	var shown := {"FRE": ["PANEL", "1f0d3d"], "COL": ["BG", "111111"], "ESS": ["PANEL", "1a1a1a"],
-			"HAW": ["PANEL", "221712"]}
+	var shown := {"FRE": ["PANEL", "221838"], "COL": ["BG", "111111"], "ESS": ["PANEL", "1f1f1f"],
+			"HAW": ["PANEL", "261d19"]}
 	for code in shown:
 		_state.my_club = code
 		var got: String = (UK.get(shown[code][0]) as Color).to_html(false)
@@ -244,7 +300,7 @@ func _test_every_club_ground() -> void:
 	_state.save_path = "user://ground_test.save"
 	CS.delete(_state.save_path)
 	_state.my_club = ""
-	_check(UK.ground_club == "" and UK.BG.to_html(false) == "071124" and UK.PANEL.to_html(false) == "0c1932",
+	_check(UK.ground_club == "" and UK.BG.to_html(false) == "071124" and UK.PANEL.to_html(false) == "151f32",
 			"No club, no save: AFL navy (%s, %s)" % [_hex(UK.BG), _hex(UK.PANEL)])
 	_test_scale_is_ordered()
 	_test_text_tokens_on_every_step()

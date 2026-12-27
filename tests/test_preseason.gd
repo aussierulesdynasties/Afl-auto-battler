@@ -573,6 +573,8 @@ func _test_screens() -> void:
 			p = q
 	var pid := str(p["id"])
 	var key := str(GameState.focus_options(p)[1])
+	_check(await PreSeasonScreen.show_line(tree, PreSeason.group_of(p), scene) == "", "A finger's tap shows his line")
+	scene = tree.current_scene as Control
 	var row_tap := PreSeasonScreen.meet_tap(tree, pid, scene, true) as Control
 	await _into_view(tree, row_tap)
 	_check(await _tap(row_tap, "a player's meeting"), "A finger's tap opens a player's meeting")
@@ -589,7 +591,7 @@ func _test_screens() -> void:
 	await _frames(tree, 4)
 	var said := _label(scene, "MeetSaid_" + pid)
 	_check(PreSeasonScreen.meet_sheet(tree, scene, true) == null and PreSeasonScreen.meetings(tree, scene, true) != null
-			and said == GameState.train_stat_label(key).to_lower(),
+			and said == GameState.train_stat_label(key),
 			"Closing it leaves the four lines, his row showing the focus picked (%s)" % said)
 	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "Meetings done"), "A finger's tap finishes the meetings")
 	await _frames(tree, 6)
@@ -622,9 +624,11 @@ func _test_screens() -> void:
 			"A finger's tap picks Game plan drilling")
 	await _frames(tree, 4)
 	scene = tree.current_scene as Control
-	_check(PreSeasonScreen.drill_picker(tree, scene, true) != null and not (PreSeasonScreen.go_button(tree, scene, true) as Button).disabled
+	var opened: String = await PreSeasonScreen.open_drills(tree, scene)
+	_check(opened == "" and PreSeasonScreen.drill_picker(tree, scene, true) != null and not (PreSeasonScreen.go_button(tree, scene, true) as Button).disabled
 			and str(GameState.preseason_next().get("a", "")) == "drill",
-			"Drilling shows the plans to drill, and the week can train")
+			"Drilling shows the plans to drill, and the week can train (%s)" % opened)
+	_check(await PreSeasonScreen.close_drills(tree, scene) == "", "A finger's tap puts the plans away")
 	await _tap(PreSeasonScreen.go_button(tree, scene, true), "Train week 1")
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
@@ -660,7 +664,7 @@ func _test_screens() -> void:
 
 
 ## The stat focus picker (director, 2026-11-24): the stats a midfielder is
-## rated on are in bold TEXT, the rest regular MUTED; on a 1600x900 window the
+## rated on are in bold in a group of their own, the rest regular in another; on a 1600x900 window the
 ## choices sit in the left half and his profile on the right; a phone keeps
 ## one column.
 func _test_meeting_focus() -> void:
@@ -701,15 +705,16 @@ func _test_meeting_focus() -> void:
 			continue
 		seen += 1
 		var strong := PlayerProfile.rated_on(p).has(str(key))
-		var font := b.get_theme_font("font")
-		var ink := b.get_theme_color("font_color")
-		var chosen := str(key) == GameState.stat_focus(p)
-		if strong and (font != UiKit.BOLD or ink != UiKit.TEXT):
+		var words := PreSeasonScreen.meet_focus_words(tree, str(key), scene, true)
+		if words == null or words.get_theme_color("font_color") != UiKit.TEXT:
 			bold_ok = false
-		if not strong and (font != UiKit.FONT or (not chosen and ink != UiKit.MUTED)):
+			continue
+		if words.get_theme_font("font") != (UiKit.BOLD if strong else UiKit.FONT):
+			bold_ok = false
+		if PreSeasonScreen.meet_focus_group(tree, str(key), scene, true) != ("RatedOn" if strong else "OtherStats"):
 			bold_ok = false
 	_check(bold_ok and seen >= 6 and _label(scene, "MeetFocusRated").contains("midfielder"),
-			"The stats his position is rated on are bold TEXT, the rest regular MUTED, with the key line (%s)"
+			"The stats his position is rated on stand together in bold under the key line, the rest regular under them (%s)"
 			% _label(scene, "MeetFocusRated"))
 	var choices := PreSeasonScreen.meet_choices(tree, scene, true) as Control
 	var profile := PreSeasonScreen.meet_profile(tree, scene, true) as Control
@@ -741,7 +746,7 @@ func _test_meeting_focus() -> void:
 	tree.root.size = Vector2i(390, 844)
 	await _frames(tree, 6)
 	scene = tree.current_scene as Control
-	var phone_b := PreSeasonScreen.meet_focus(tree, "contested_ball", scene, true) as Button
+	var phone_b := PreSeasonScreen.meet_focus_words(tree, "contested_ball", scene, true)
 	_check(PreSeasonScreen.meet_profile(tree, scene, true) == null and phone_b != null
 			and phone_b.get_theme_font("font") == UiKit.BOLD and _fits(scene, 390.0),
 			"On a phone the meeting stays one column, the rated stats still bold, nothing cut")
@@ -791,10 +796,13 @@ func _test_meeting_group() -> void:
 	if key == "":
 		return
 	var scene: Control = await _open(tree)
+	_check(await PreSeasonScreen.show_line(tree, g, scene) == "", "A finger's tap shows the line")
+	scene = tree.current_scene as Control
 	var all_mid := PreSeasonScreen.meet_all(tree, g, scene, true) as Control
 	await _into_view(tree, all_mid)
 	_check(await _tap(all_mid, "All"), "A finger's tap ticks a whole line")
 	await _frames(tree, 4)
+	_check(await PreSeasonScreen.show_line(tree, PreSeason.group_of(d), scene) == "", "A finger's tap shows another line, the ticks kept")
 	var tick := PreSeasonScreen.meet_tick(tree, str(d["id"]), scene, true) as Control
 	await _into_view(tree, tick)
 	_check(await _tap(tick, "a defender's tick"), "A finger's tap ticks a player from another line")
@@ -817,8 +825,8 @@ func _test_meeting_group() -> void:
 	var ok := PreSeasonScreen.meet_group_sheet(tree, scene, true) == null
 	for m in mids:
 		if GameState.project_job(m) == "":
-			ok = ok and _label(scene, "MeetSaid_" + str(m["id"])) == GameState.train_stat_label(key).to_lower()
-	_check(ok and _label(scene, "MeetSaid_" + str(d["id"])) != GameState.train_stat_label(key).to_lower(),
+			ok = ok and _label(scene, "MeetSaid_" + str(m["id"])) == GameState.train_stat_label(key)
+	_check(ok and _label(scene, "MeetSaid_" + str(d["id"])) != "" and _label(scene, "MeetSaid_" + str(d["id"])) != GameState.train_stat_label(key),
 			"Every player in the line shows the focus; the other keeps his own")
 	go = PreSeasonScreen.go_button(tree, scene, true) as Button
 	_check(go.text == "Meetings done", "With the ticks spent, the way on is Meetings done again")
@@ -1022,4 +1030,3 @@ func _into_view(tree: SceneTree, c: Control) -> void:
 	if n != null and c != null:
 		(n as ScrollContainer).ensure_control_visible(c)
 		await _frames(tree, 3)
-

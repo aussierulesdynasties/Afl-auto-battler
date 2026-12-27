@@ -49,24 +49,6 @@ static func lead_text(home: String, away: String, score: Array, name: Callable) 
 	return "%s by %d" % [str(name.call(home if h > a else away)), absi(h - a)]
 
 
-## A full score sentence for a break: "Melbourne 4.2 (26) lead Collingwood
-## 3.1 (19) by 7." Never "defeated": that is for a final result only.
-## `short` uses the short club names (Bulldogs, Saints), so the line holds on
-## one line of a phone's banner.
-static func break_score(home: String, away: String, goals: Array, behinds: Array, short := false) -> String:
-	var hs := int(goals[0]) * 6 + int(behinds[0])
-	var aws := int(goals[1]) * 6 + int(behinds[1])
-	var h_name := GameDB.club_short(home) if short else GameDB.club_name(home)
-	var a_name := GameDB.club_short(away) if short else GameDB.club_name(away)
-	var h_line := "%s %s" % [h_name, UiKit.scoreline(int(goals[0]), int(behinds[0]))]
-	var a_line := "%s %s" % [a_name, UiKit.scoreline(int(goals[1]), int(behinds[1]))]
-	if hs == aws:
-		return "%s and %s: scores level." % [h_line, a_line]
-	if hs > aws:
-		return "%s lead %s by %d." % [h_line, a_line, hs - aws]
-	return "%s lead %s by %d." % [a_line, h_line, aws - hs]
-
-
 ## Why a clanger went astray, short enough to sit over the player on the oval
 ## (MatchSim.clanger_why's causes). "" for no cause: the oval says nothing.
 const CLANGER_CAPTIONS := {"wet": "Slippery ball", "wind": "Blown off line"}
@@ -83,6 +65,21 @@ static func clanger_caption(why: String) -> String:
 static func goal_head(who: String, club: String) -> String:
 	var short := GameDB.club_short(club)
 	return "Goal  " + ("%s (%s)" % [who, short] if who != "" else short)
+
+
+## A goal's headline in the forms one line of a phone can hold, longest first: his name shortened as
+## names are, then without his club (the row's edge and ink are his club's).
+static func goal_heads(who: String, club: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if who == "":
+		out.append(goal_head(who, club))
+		return out
+	var forms := UiKit.name_forms(who)
+	for f in forms:
+		out.append(goal_head(f, club))
+	for f in forms.slice(maxi(0, forms.size() - 2)):
+		out.append("Goal  " + f)
+	return out
 
 
 ## The feed line for an event, or {} to leave it to the oval.
@@ -107,6 +104,9 @@ static func feed_line(ev: Dictionary, home: String, away: String) -> Dictionary:
 			var by := who if who != "" else "rushed"
 			return {"text": "Behind: %s (%s)" % [by, GameDB.club_short(club)], "tier": "play"}
 		"moment":
+			# Nothing was called and nothing changed: nothing happened to tell.
+			if str(ev.get("text", "")).begins_with("Coach's call: No call"):
+				return {}
 			return {"text": _call_words(str(ev.get("text", ""))), "tier": "play"}
 		"switch":
 			# The midfield pillar moved in from another line (MatchSim._pillar_switch).
@@ -134,32 +134,6 @@ static func substitute_words(ev: Dictionary, home: String, away: String) -> Stri
 	var club := home if int(ev.get("side", -1)) == 0 else away
 	return "%s: %s on for %s (%s)" % ["Medical sub" if bool(ev.get("medical", false)) else "Substitute",
 			str(ev.get("name", "")), str(ev.get("off_name", "")), GameDB.club_short(club)]
-
-
-## The tone of a feed line to the coach: a goal for his club is "good", one against
-## is "bad", everything else (behinds, breaks, calls) "neutral" (row 9).
-static func feed_tone(ev: Dictionary, my_side: int) -> String:
-	if str(ev.get("kind", "")) != "goal" or my_side < 0:
-		return "neutral"
-	return "good" if int(ev.get("side", -1)) == my_side else "bad"
-
-
-## A feed line's colour on the feed's panel (row 161, director 2026-11-10: "your
-## club's colour, not blue"): our goals in our club's ink, goals against in red,
-## every other line grey, each line one colour throughout (director 2026-12-06).
-## A club ink that looks like the red (UiKit.INK_CLASH, as ruling V-R2 keeps a club's
-## button clear of BAD) shows its second ink: Hawthorn's goals in its gold, not its
-## brown (director 2026-12-06). `my_code` is the coach's club.
-static func feed_ink(tone: String, my_code: String) -> Color:
-	match tone:
-		"good":
-			var ink := UiKit.club_ink(my_code, UiKit.PANEL)
-			if UiKit.colour_distance(ink, UiKit.BAD) < UiKit.INK_CLASH:
-				ink = UiKit.club_ink_second(my_code, UiKit.PANEL)
-			return ink
-		"bad":
-			return UiKit.BAD
-	return UiKit.MUTED
 
 
 ## The result in words: "a draw", or "<club> win by <n>".
@@ -394,10 +368,12 @@ static func _burst_label(kind: String) -> String:
 ## Up to MAX_FACTS things that stood out in quarter `q` (1-4), from the
 ## quarter snapshots MatchSim records. Problems and strengths, never advice.
 ## answers: what you can do about their players right now, by player id -
-## {"kind": "tagged", "who": your tagger} or {"kind": "tag"} - so a player
-## hurting you is named with the lever that reaches him, and one no call
+## {"kind": "tagged", "who": our tagger} or {"kind": "tag"} - so a player
+## hurting us is named with the lever that reaches him, and one no call
 ## reaches is stated as a fact.
-static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}) -> Array:
+## shown: the team stats (MatchSim's keys) the page already shows as figures for the
+## quarter, whose own sentence gives its place to a fact that is not on the page.
+static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}, shown := []) -> Array:
 	var snaps: Array = res.get("quarter_teams", [])
 	if q < 1 or snaps.size() < q:
 		return []
@@ -415,14 +391,18 @@ static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}) 
 
 	var clr_m := int(mine.get("clearances", 0.0))
 	var clr_t := int(theirs.get("clearances", 0.0))
-	if clr_t - clr_m >= CLEARANCE_EDGE:
+	if shown.has("clearances"):
+		pass
+	elif clr_t - clr_m >= CLEARANCE_EDGE:
 		out.append("Their midfield is on top at the stoppages: clearances %d to %d." % [clr_t, clr_m])
 	elif clr_m - clr_t >= CLEARANCE_EDGE:
 		out.append("Our midfield is winning the stoppages: clearances %d to %d." % [clr_m, clr_t])
 
 	var i50_m := int(mine.get("inside50", 0.0))
 	var i50_t := int(theirs.get("inside50", 0.0))
-	if i50_t - i50_m >= INSIDE50_EDGE:
+	if shown.has("inside50"):
+		pass
+	elif i50_t - i50_m >= INSIDE50_EDGE:
 		out.append("They have had most of the ball going forward: %d inside 50s to %d." % [i50_t, i50_m])
 	elif i50_m - i50_t >= INSIDE50_EDGE:
 		out.append("We have had most of the ball going forward: %d inside 50s to %d." % [i50_m, i50_t])
@@ -439,7 +419,7 @@ static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}) 
 		var g := int((_team_delta(now, was, s)).get("goals", 0.0))
 		var b := int((_team_delta(now, was, s)).get("behinds", 0.0))
 		if b >= g + 2 and g + b >= 5:
-			out.append(("Your kicking has cost you: %d.%d for the quarter." if s == my_side
+			out.append(("Our kicking has cost us: %d.%d for the quarter." if s == my_side
 					else "They have been wayward: %d.%d for the quarter.") % [g, b])
 	return out.slice(0, MAX_FACTS)
 
@@ -478,9 +458,9 @@ static func _roamer_quarter_fact(res: Dictionary, now: Dictionary, was: Dictiona
 			str(best.get("id", "")), str(best.get("name", "Player")))
 
 
-## Their player who hurt you most this quarter, if anyone clearly did. Said
-## as "hurting you" only when a call reaches him (the defender on him, your
-## tag, or a tag you could put on); otherwise just what he did.
+## Their player who hurt us most this quarter, if anyone clearly did. Said
+## as "hurting us" only when a call reaches him (the defender on him, our
+## tag, or a tag we could put on); otherwise just what he did.
 static func _standout(res: Dictionary, now: Dictionary, was: Dictionary, side: int, answers := {}) -> String:
 	var roster: Array = res.get("roster", [[], []])
 	if roster.size() <= side:
@@ -516,10 +496,16 @@ static func _standout(res: Dictionary, now: Dictionary, was: Dictionary, side: i
 	var answer: Dictionary = answers.get(str(best["id"]), {})
 	match str(answer.get("kind", "")):
 		"tagged":
-			return "%s is hurting you: %s this quarter, with %s tagging him." % [who, did, str(answer.get("who", ""))]
+			return "%s is hurting us: %s this quarter, with %s tagging him." % [who, did, str(answer.get("who", ""))]
 		"tag":
-			return "%s is hurting you: %s this quarter. He can be tagged." % [who, did]
+			return "%s is hurting us: %s this quarter. He can be tagged." % [who, did]
 	return "%s was their best this quarter: %s." % [who, did]
+
+
+## Whether a quarter's fact is about their side or one of theirs: its point then wears their colour.
+static func about_them(line: String) -> bool:
+	return line.begins_with("Their ") or line.begins_with("They ") or line.contains(" is hurting us") \
+			or line.contains(" was their best ") or line.contains(" as their loose defender")
 
 
 ## The note under the calls' lines on the break screen.
@@ -596,7 +582,7 @@ static func _calls_entries(res: Dictionary, my_side: int, q: int) -> Array:
 	return out
 
 
-## The full-time "Your calls" list: every quarter's calls, at most `cap`
+## The full-time "Our calls" list: every quarter's calls, at most `cap`
 ## lines. Taken a quarter at a time in turn (each quarter's first line, then
 ## each one's second) and shown in quarter order, so Q3 and Q4 are never
 ## crowded out by Q1 and Q2 (bug: the first five lines were all Q1 and Q2).
@@ -749,17 +735,17 @@ static func talk_lines(res: Dictionary, my_side: int, q: int) -> Array:
 	return out
 
 
-## Your tag that ended in quarter q because the man was no longer a
+## Our tag that ended in quarter q because the man was no longer a
 ## midfielder (a rotation put him in another line): one plain line each.
 static func tag_drop_lines(res: Dictionary, my_side: int, q: int) -> Array:
 	var out := []
 	for d in res.get("tag_drops", []):
 		if int(d["side"]) == my_side and int(d["q"]) == q:
-			out.append("Your tag on %s ended: he is no longer in the midfield." % GameDB.player_display_name_by_id(str(d["id"]), "their player"))
+			out.append("Our tag on %s ended: he is no longer in the midfield." % GameDB.player_display_name_by_id(str(d["id"]), "their player"))
 	return out
 
 
-## How your tag went in quarter q: "Your tag on Walsh: 4 disposals, no goals."
+## How our tag went in quarter q: "Our tag on Walsh: 4 disposals, no goals."
 static func tag_line(res: Dictionary, my_side: int, q: int) -> String:
 	var hist: Array = res.get("tactics_history", [])
 	var tag_id := ""
@@ -779,7 +765,7 @@ static func tag_line(res: Dictionary, my_side: int, q: int) -> String:
 	var d := int(float(now.get("disposals", 0.0)) - float(was.get("disposals", 0.0)))
 	var g := int(float(now.get("goals", 0.0)) - float(was.get("goals", 0.0)))
 	var goals := "no goals" if g == 0 else ("1 goal" if g == 1 else "%d goals" % g)
-	return "Your tag on %s: %d disposal%s, %s." % [
+	return "Our tag on %s: %d disposal%s, %s." % [
 			GameDB.player_display_name_by_id(tag_id, "their player"), d, "" if d == 1 else "s", goals]
 
 
@@ -914,23 +900,23 @@ static func match_factor_items(res: Dictionary, my_side: int) -> Array:
 	var clr_m := int(float(t_me.get("clearances", 0.0)))
 	var clr_t := int(float(t_op.get("clearances", 0.0)))
 	if clr_t - clr_m >= 6:
-		out.append({"fact": "clearances", "text": "You were beaten at the stoppages: clearances %d to %d." % [clr_m, clr_t]})
+		out.append({"fact": "clearances", "text": "We were beaten at the stoppages: clearances %d to %d." % [clr_m, clr_t]})
 	elif clr_m - clr_t >= 6:
-		out.append({"fact": "clearances", "text": "Your midfield won the stoppages: clearances %d to %d." % [clr_m, clr_t]})
+		out.append({"fact": "clearances", "text": "Our midfield won the stoppages: clearances %d to %d." % [clr_m, clr_t]})
 
 	# 4. Territory, read against the result.
 	var i50_m := int(float(t_me.get("inside50", 0.0)))
 	var i50_t := int(float(t_op.get("inside50", 0.0)))
 	if i50_t - i50_m >= 8:
 		if won:
-			out.append({"fact": "inside50", "text": "Your defence held firm despite losing the inside 50s %d to %d." % [i50_m, i50_t]})
+			out.append({"fact": "inside50", "text": "Our defence held firm despite losing the inside 50s %d to %d." % [i50_m, i50_t]})
 		else:
 			out.append({"fact": "inside50", "text": "They had the ball in their forward half far more: %d inside 50s to %d." % [i50_t, i50_m]})
 	elif i50_m - i50_t >= 8:
 		if lost:
-			out.append({"fact": "inside50", "text": "You won the inside 50s %d to %d but could not make it count." % [i50_m, i50_t]})
+			out.append({"fact": "inside50", "text": "We won the inside 50s %d to %d but could not make it count." % [i50_m, i50_t]})
 		else:
-			out.append({"fact": "inside50", "text": "You had the ball going forward far more: %d inside 50s to %d." % [i50_m, i50_t]})
+			out.append({"fact": "inside50", "text": "We had the ball going forward far more: %d inside 50s to %d." % [i50_m, i50_t]})
 
 	# 5. Kicking for goal.
 	var g_m := int(res.get("goals", [0, 0])[my_side])
@@ -938,18 +924,18 @@ static func match_factor_items(res: Dictionary, my_side: int) -> Array:
 	var g_t := int(res.get("goals", [0, 0])[opp])
 	var b_t := int(res.get("behinds", [0, 0])[opp])
 	if b_m >= g_m + 3 and g_m + b_m >= 12:
-		out.append({"fact": "kicking", "text": "Wayward kicking cost you: %d.%d." % [g_m, b_m]})
+		out.append({"fact": "kicking", "text": "Wayward kicking cost us: %d.%d." % [g_m, b_m]})
 	elif b_t >= g_t + 3 and g_t + b_t >= 12:
-		out.append({"fact": "kicking", "text": "They let you off the hook in front of goal: %d.%d." % [g_t, b_t]})
+		out.append({"fact": "kicking", "text": "They let us off the hook in front of goal: %d.%d." % [g_t, b_t]})
 	elif g_m >= b_m + 8:
-		out.append({"fact": "kicking", "text": "You kicked straight: %d.%d." % [g_m, b_m]})
+		out.append({"fact": "kicking", "text": "We kicked straight: %d.%d." % [g_m, b_m]})
 
 	# 6. Pressure: the pressure rating, which allows for how much of the
 	# ball each side had to pressure.
 	var pr_m := MatchSim.pressure_rating(t_me, t_op)
 	var pr_t := MatchSim.pressure_rating(t_op, t_me)
 	if pr_m - pr_t >= PRESSURE_GAP:
-		out.append({"fact": "pressure_rating", "text": "Your pressure told: a pressure rating of %d to %d." % [pr_m, pr_t]})
+		out.append({"fact": "pressure_rating", "text": "Our pressure told: a pressure rating of %d to %d." % [pr_m, pr_t]})
 	elif pr_t - pr_m >= PRESSURE_GAP:
 		out.append({"fact": "pressure_rating", "text": "Their pressure told: a pressure rating of %d to %d." % [pr_t, pr_m]})
 
@@ -1029,7 +1015,7 @@ static func game_line(st: Dictionary) -> String:
 
 ## Assign defensive forward (the break): the words around the control.
 static func minder_question(opp_name: String, club: String) -> String:
-	return "Who covers %s (%s)? He roams behind the ball; your forward goes up the ground with him." % [opp_name, club]
+	return "Who covers %s (%s)? He roams behind the ball; our forward goes up the ground with him." % [opp_name, club]
 
 
 ## The line when the other side has no loose defender to cover.
@@ -1055,7 +1041,7 @@ static func defence_key(loose: bool, cover: bool) -> String:
 
 ## The defensive set-up's question.
 static func defence_question() -> String:
-	return "How do you set up behind the ball?"
+	return "How do we set up behind the ball?"
 
 
 ## The break row's answer for the call.
@@ -1368,6 +1354,18 @@ const VOTE_STATS := [
 	["inside50", "inside 50", "inside 50s", 6.0]]
 
 
+## His best `most` numbers besides goals, the furthest above a good game first ("19 disposals"): what a
+## goalkicker's row says after his goals.
+static func other_deeds(st: Dictionary, most: int) -> PackedStringArray:
+	var ranked := []
+	for row in VOTE_STATS:
+		var n := int(float(st.get(row[0], 0.0)))
+		if n > 0 and str(row[0]) != "goals":
+			ranked.append([float(n) / float(row[3]), "%d %s" % [n, row[1] if n == 1 else row[2]]])
+	ranked.sort_custom(func(a, b): return a[0] > b[0])
+	return PackedStringArray(ranked.slice(0, most).map(func(r): return str(r[1])))
+
+
 ## A player's game as exactly his two best numbers, best first: "3 goals, 12
 ## disposals". One pattern for every row of the votes lists.
 static func votes_line(st: Dictionary) -> String:
@@ -1489,7 +1487,7 @@ static func interceptor_story(res: Dictionary, my_side: int) -> Array:
 		var who := GameDB.player_display_name_by_id(str(best.get("id", "")), str(best.get("name", "Player")))
 		var ours := side == my_side
 		if wins >= 3 and wins > losses:
-			out.append(("%s controlled the air as your spare: %d wins from %d roaming contests." if ours
+			out.append(("%s controlled the air as our spare: %d wins from %d roaming contests." if ours
 					else "%s controlled the air as their spare: %d wins from %d roaming contests.") % [
 					who, wins, contests])
 		elif losses >= 3 and losses > wins:
@@ -1838,7 +1836,7 @@ static func turning_point_items(res: Dictionary, my_side: int, skip_kicker := ""
 	for inj in res.get("injuries", []):
 		if int(inj.get("q", 4)) >= 4 or int(overall.get(str(inj["id"]), 0)) < MatchSim.STAR_OVR:
 			continue
-		var whose := "You" if int(inj["side"]) == my_side else GameDB.club_name(codes[int(inj["side"])])
+		var whose := "We" if int(inj["side"]) == my_side else GameDB.club_name(codes[int(inj["side"])])
 		out.append({"fact": "turn:injury", "text": "%s lost %s to %s in the %s quarter." % [whose, _pname(str(inj["id"])),
 				Injuries.wording(str(inj.get("kind", "injury"))), QUARTER_NAMES[int(inj["q"]) - 1]]})
 		break

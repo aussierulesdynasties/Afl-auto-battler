@@ -6,20 +6,17 @@ extends RefCounted
 ## take time to gel"; "when we can explain info visually rather than with copy, its
 ## better"). The trait line combinations stay apart. The sim doesn't read any of this.
 
-## Width of the name column in the sheet's rows (px).
-const NAME_W := 110.0
-## Width of the percentage column (px).
-const PCT_W := 44.0
-## Width of the "Off his footy" column (px).
-const OFF_W := 84.0
-## A pip's diameter in the count row (px).
-const PIP := 22.0
-## The space between pips (px).
-const PIP_GAP := 8.0
+## How wide the sheet is, and the sheet width from which its men stand two across.
+const SHEET_W := 620.0
+const TWO_ACROSS := 560.0
+## The guernsey each man from another club is drawn as.
+const CREST := 54.0
+## How dim an empty guernsey is: the places left before the side pays.
+const EMPTY := 0.22
 ## The fade chart's height (px).
-const FADE_H := 112.0
-## A man's row height (px).
-const ROW_H := 30.0
+const FADE_H := 132.0
+## The least room a man's percentage takes (px).
+const PCT_W := 40.0
 ## A bar tall enough to carry its figure, and the least fill the figure fits inside.
 const FIGURE_H := 22.0
 ## The space between the figure and the fill's end (px).
@@ -36,7 +33,7 @@ static func bar(share: float, colour: Color, h := 10.0, fill_name := "") -> Cont
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var track := ColorRect.new()
-	track.color = Color(1, 1, 1, 0.14)
+	track.color = UiKit.INK
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(track)
 	track.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -131,7 +128,7 @@ static func meter(on_tap: Callable) -> Button:
 	row.add_child(UiKit.line("Team Chemistry", UiKit.BODY, UiKit.TEXT, true))
 	var share := _share()
 	row.add_child(figure_bar(share, _ink(), "ChemistryFill"))
-	row.add_child(UiKit.line("›", UiKit.NAME, UiKit.TEXT, true))
+	row.add_child(UiKit.chevron(UiKit.TEXT))
 	b.set_meta("share", share)
 	b.pressed.connect(on_tap)
 	return b
@@ -162,67 +159,46 @@ static func refresh(b: Button) -> void:
 	b.set_meta("share", share)
 
 
-## What is acting on the side. It states the facts and never says what to do.
+## What is acting on the side: how settled it is, the men from other clubs as guernseys, what
+## that costs this round and how it goes with the rounds, then each man. It states the facts and
+## never says what to do.
 static func open(host: Control, on_close := Callable()) -> Control:
 	var side := GameState.familiarity_side()
 	var ink := _ink()
-	var box := UiKit.modal_box(host, 560.0, 0.0)
+	var men := TeamFamiliarity.new_club_men(side)
+	var others := side.filter(func(p: Dictionary) -> bool: return TeamFamiliarity.value(p) < TeamFamiliarity.FULL and not men.has(p))
+	var box := UiKit.modal_box(host, SHEET_W, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "ChemistrySheet"
 	UiKit.close_on_outside_tap(box, on_close)
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.lbl("Team Chemistry", UiKit.H1, UiKit.TEXT, true))
+	v.add_child(UiKit.sheet_title("Team Chemistry"))
 	v.add_child(figure_bar(TeamFamiliarity.chemistry(side), ink, "SheetChemistryFill"))
-
-	var men := TeamFamiliarity.new_club_men(side)
-	v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-	v.add_child(_head("Players from other clubs", ink))
-	v.add_child(_count_row(men.size(), ink))
-
-	v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-	var cost := UiKit.hbox(UiKit.Space.ROOM)
-	cost.name = "ChemistryCost"
-	var pts := UiKit.figure(str(TeamFamiliarity.team_points(side)), UiKit.HERO, UiKit.TEXT)
-	pts.name = "ChemistryPoints"
-	cost.add_child(pts)
-	var words := UiKit.vbox(0)
-	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	words.add_child(UiKit.line("points worse", UiKit.BODY, UiKit.TEXT, true))
-	words.add_child(UiKit.line("this round", UiKit.SECONDARY, UiKit.TEXT))
-	cost.add_child(words)
-	v.add_child(cost)
-	v.add_child(UiKit.line("Time to gel: with %d or more, points worse by round" % TeamFamiliarity.TEAM_ARRIVALS, UiKit.SECONDARY, UiKit.TEXT))
-	v.add_child(_fade(TeamFamiliarity.fade_step(side), ink))
-
-	var others := []
-	for p in side:
-		if TeamFamiliarity.value(p) < TeamFamiliarity.FULL and not men.has(p):
-			others.append(p)
-	v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
+	v.add_child(UiKit.section_row("Players from other clubs", "%d or more cost the side" % TeamFamiliarity.TEAM_ARRIVALS))
+	v.add_child(_count_row(men))
+	v.add_child(UiKit.section_row("Time to gel", "With %d or more, points worse by round" % TeamFamiliarity.TEAM_ARRIVALS,
+			"Points worse by round"))
+	var stacked := minf(SHEET_W, UiKit.view_width(host)) < TWO_ACROSS
+	var gel: BoxContainer = UiKit.vbox(UiKit.GAP) if stacked else UiKit.hbox(UiKit.Space.GUTTER)
+	gel.add_child(_cost(TeamFamiliarity.team_points(side)))
+	gel.add_child(_fade(TeamFamiliarity.fade_step(side), ink))
+	v.add_child(gel)
 	if men.is_empty() and others.is_empty():
-		var none := UiKit.line("Nobody new in this side.", UiKit.BODY, UiKit.TEXT)
+		var none := UiKit.lbl("Nobody new in this side.", UiKit.BODY, UiKit.TEXT)
 		none.name = "ChemistryNobody"
 		v.add_child(none)
-	else:
-		v.add_child(_columns())
-		var rows := UiKit.vbox(0)
+	if not men.is_empty():
+		v.add_child(UiKit.section_row("Man by man", "Chemistry, up 5% a game", "Up 5% a game"))
+		var rows := _men_grid(men, ink, stacked)
 		rows.name = "ChemistryMen"
-		for p in men:
-			rows.add_child(_man_row(p, ink))
 		v.add_child(rows)
-		if not others.is_empty():
-			v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-			var head := _head("Draftees and first-gamers", ink)
-			head.add_child(UiKit.line("Don't count", UiKit.SECONDARY, UiKit.TEXT))
-			v.add_child(head)
-			var rest := UiKit.vbox(0)
-			rest.name = "ChemistryDraftees"
-			for p in others:
-				rest.add_child(_man_row(p, ink))
-			v.add_child(rest)
+	if not others.is_empty():
+		v.add_child(UiKit.section_row("Draftees and first-gamers", "Don't count"))
+		var rest := _men_grid(others, ink, stacked)
+		rest.name = "ChemistryDraftees"
+		v.add_child(rest)
 	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "ChemistryClose"
-	close.custom_minimum_size = Vector2(0, 48)
 	close.pressed.connect(func() -> void:
 		overlay.queue_free()
 		if on_close.is_valid():
@@ -231,100 +207,102 @@ static func open(host: Control, on_close := Callable()) -> Control:
 	return overlay
 
 
-## A row with text as a heading in the club's name colour.
-static func _head(text: String, ink: Color) -> HBoxContainer:
-	var row := UiKit.hbox(UiKit.GAP)
-	var l := UiKit.line(text, UiKit.NAME, UiKit.club_name_colour(ink), true)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
+## The count against the threshold as a picture: our guernsey for each man, his number on it, and
+## an empty one for each place left before the side pays for it.
+static func _count_row(men: Array) -> Control:
+	var row := HFlowContainer.new()
+	row.name = "ChemistryPips"
+	row.set_meta("men", men.size())
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("h_separation", UiKit.GAP)
+	row.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
+	for i in range(maxi(TeamFamiliarity.TEAM_ARRIVALS, men.size())):
+		var crest := UiKit.club_marker(GameState.my_club, CREST + 2.0) as GuernseyCrest
+		crest.name = "Pip_%d" % i
+		if i < men.size():
+			crest.code = str(int((men[i] as Dictionary).get("num", 0))) if int((men[i] as Dictionary).get("num", 0)) > 0 else ""
+		else:
+			crest.code = ""
+			crest.modulate = Color(1, 1, 1, EMPTY)
+		row.add_child(crest)
 	return row
 
 
-## The count against the threshold as a picture: a pip per man, the threshold's pip
-## ringed and numbered.
-static func _count_row(n: int, ink: Color) -> Control:
-	var limit: int = TeamFamiliarity.TEAM_ARRIVALS
-	var pips := Control.new()
-	pips.name = "ChemistryPips"
-	pips.set_meta("men", n)
-	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pips.custom_minimum_size = Vector2(0, PIP + 22.0)
-	pips.draw.connect(func() -> void:
-		var shown := maxi(limit, n)
-		var pitch := minf(PIP + PIP_GAP, pips.size.x / float(shown))
-		var font: Font = UiKit.BOLD
-		for i in range(shown):
-			var c := Vector2(pitch * (i + 0.5), PIP / 2.0 + 1.0)
-			if i < n:
-				pips.draw_circle(c, minf(PIP, pitch - 2.0) / 2.0, ink)
-			else:
-				pips.draw_circle(c, minf(PIP, pitch - 2.0) / 2.0, Color(1, 1, 1, 0.14))
-			if i == limit - 1:
-				pips.draw_arc(c, minf(PIP, pitch - 2.0) / 2.0 + 2.0, 0.0, TAU, 32, UiKit.TEXT, 2.0, true)
-				pips.draw_string(font, Vector2(c.x - pitch / 2.0, PIP + 20.0), str(limit),
-						HORIZONTAL_ALIGNMENT_CENTER, pitch, UiKit.px(UiKit.SECONDARY), UiKit.TEXT))
-	return pips
+## What the men from other clubs take off the side this round, in points: red once it costs any.
+static func _cost(points: int) -> Control:
+	var cost := UiKit.hbox(UiKit.Space.ROOM)
+	cost.name = "ChemistryCost"
+	var pts := UiKit.figure(str(points), UiKit.HERO, UiKit.BAD if points > 0 else UiKit.TEXT)
+	pts.name = "ChemistryPoints"
+	cost.add_child(pts)
+	var words := UiKit.vbox(0)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(UiKit.line("points worse", UiKit.BODY, UiKit.TEXT, true))
+	words.add_child(UiKit.line("this round", UiKit.SECONDARY, UiKit.MUTED))
+	cost.add_child(words)
+	return cost
 
 
-## Rounds 1 to 7 as falling columns, this side's round lit.
+## Rounds 1 to 7 as falling columns, each with what it costs over it; this side's round is lit.
 static func _fade(step: int, ink: Color) -> Control:
 	var chart := Control.new()
 	chart.name = "ChemistryFade"
 	chart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chart.custom_minimum_size = Vector2(0, FADE_H)
+	chart.custom_minimum_size = Vector2(0, FADE_H * UiKit.text_scale)
 	chart.set_meta("step", step)
 	var values: Array = TeamFamiliarity.fade_points()
 	chart.draw.connect(func() -> void:
-		var font: Font = UiKit.BOLD
 		var fs := UiKit.px(UiKit.SECONDARY)
+		var big := UiKit.px(UiKit.HEADING)
 		var col_w := chart.size.x / float(values.size())
-		var foot := chart.size.y - 22.0
-		var tall := foot - 22.0
-		var top := float(values[0])
+		var foot := chart.size.y - UiKit.FONT.get_height(fs) - UiKit.Space.TIGHT
+		var tall := foot - UiKit.DISPLAY.get_height(big)
 		for i in range(values.size()):
 			var pts := float(values[i])
 			var lit: bool = i == step
-			var h := tall * pts / top
-			var x := col_w * i
+			var h := roundf(tall * pts / float(values[0]))
+			var x := roundf(col_w * i)
 			if h > 0.0:
-				chart.draw_rect(Rect2(x + 4.0, foot - h, col_w - 8.0, h), ink if lit else Color(ink, 0.45))
-			chart.draw_string(font, Vector2(x, foot - h - 5.0), str(int(pts)),
-					HORIZONTAL_ALIGNMENT_CENTER, col_w, fs, UiKit.TEXT)
-			chart.draw_string(font, Vector2(x, chart.size.y - 4.0), "R%d" % (i + 1),
-					HORIZONTAL_ALIGNMENT_CENTER, col_w, fs, UiKit.TEXT))
+				chart.draw_rect(Rect2(x + 3.0, foot - h, col_w - 6.0, h), ink if lit else UiKit.row_wash(ink, 0.34))
+			chart.draw_string(UiKit.DISPLAY, Vector2(x, foot - h - UiKit.Space.TIGHT), str(int(pts)),
+					HORIZONTAL_ALIGNMENT_CENTER, col_w, big, UiKit.TEXT if lit or step < 0 else UiKit.MUTED)
+			chart.draw_string(UiKit.BOLD if lit else UiKit.FONT, Vector2(x, chart.size.y - UiKit.FONT.get_descent(fs)), "R%d" % (i + 1),
+					HORIZONTAL_ALIGNMENT_CENTER, col_w, fs, UiKit.TEXT if lit or step < 0 else UiKit.MUTED)
+		chart.draw_rect(Rect2(0, foot, chart.size.x, 1.0), UiKit.OUTLINE))
 	return chart
 
 
-## The column headings over the men's rows: chemistry and "Off his footy".
-static func _columns() -> Control:
-	var row := UiKit.hbox(UiKit.GAP)
-	var fam := UiKit.line("Chemistry, up 5% a game", UiKit.SECONDARY, UiKit.TEXT)
-	fam.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(fam)
-	var off := UiKit.line("Off his footy", UiKit.SECONDARY, UiKit.TEXT)
-	off.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	off.custom_minimum_size = Vector2(OFF_W, 0)
-	row.add_child(off)
-	return row
+## The men as rows, two across on a wide sheet.
+static func _men_grid(men: Array, ink: Color, stacked: bool) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 1 if stacked or men.size() < 2 else 2
+	grid.add_theme_constant_override("h_separation", UiKit.Space.GUTTER)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.PAD)
+	for p: Dictionary in men:
+		grid.add_child(_man_row(p, ink))
+	return grid
 
 
-## A man's row: his name, his chemistry bar and the rest of the row's columns.
+## A man's row: his number, his name and what it takes off his footy, over how settled he is as a
+## bar with its figure.
 static func _man_row(p: Dictionary, ink: Color) -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	row.name = "ChemistryMan_" + str(p["id"])
-	row.custom_minimum_size = Vector2(0, ROW_H)
-	var who := UiKit.ellipsis(GameDB.player_display_name(p), UiKit.BODY, UiKit.TEXT)
-	who.custom_minimum_size = Vector2(NAME_W, 0)
-	row.add_child(who)
-	row.add_child(bar(TeamFamiliarity.value(p) / TeamFamiliarity.FULL, ink))
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(UiParts.guernsey(int(p.get("num", 0)), ink))
+	var v := UiKit.vbox(UiKit.Space.THIN)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(v)
+	var top := UiKit.hbox(UiKit.GAP)
+	top.add_child(UiKit.person_line(GameDB.player_display_name(p), UiKit.BODY, UiKit.TEXT, true))
+	top.add_child(UiKit.line("%s off his footy" % TeamFamiliarity.own_percent(p), UiKit.SECONDARY, UiKit.TEXT))
+	v.add_child(top)
+	var settled := UiKit.hbox(UiKit.GAP)
+	settled.add_child(bar(TeamFamiliarity.value(p) / TeamFamiliarity.FULL, ink))
 	var pct := UiKit.line("%d%%" % roundi(TeamFamiliarity.value(p)), UiKit.SECONDARY, UiKit.TEXT, true)
 	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	pct.custom_minimum_size = Vector2(PCT_W, 0)
-	row.add_child(pct)
-	var off := UiKit.line(TeamFamiliarity.own_percent(p), UiKit.SECONDARY, UiKit.TEXT)
-	off.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	off.custom_minimum_size = Vector2(OFF_W, 0)
-	row.add_child(off)
+	pct.custom_minimum_size.x = UiKit.px(roundi(PCT_W))
+	settled.add_child(pct)
+	v.add_child(settled)
 	return row

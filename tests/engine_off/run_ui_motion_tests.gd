@@ -109,7 +109,7 @@ func _run() -> void:
 ## once, and each sheet starts from a fresh copy of that round's results (a
 ## career and a round per sheet only replayed the same seeded week).
 var _week: Dictionary = {}
-var _ladder_beats: Dictionary = {}   ## _see_ladder: frame of the count's last number, frame of the pop
+var _ladder_beats: Dictionary = {}   ## _beat_ladder: frame of the count's last number, frame of the pop
 
 
 func _prime(win: bool, hurt := true) -> void:
@@ -377,10 +377,10 @@ func _test_result_sheet_win() -> void:
 	_check(inj != null and mro != null, "Win: the Injured and MRO lines are there")
 	_check(_all_text_solid(Hub.round_results(self, hub, true)),
 			"Win: every line of text on the sheet is fully opaque at frame 0")
-	var best: Label = Hub.my_best(self, hub, true)
-	_check(best != null and best.autowrap_mode != TextServer.AUTOWRAP_OFF and best.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING,
-			"The Best line wraps instead of trimming with an ellipsis")
-	_check(Hub.bar_fade(self, hub, true) != null, "The results list fades out above Continue, so no row is sliced by the button")
+	var best: Button = Hub.my_best(self, hub, true) as Button
+	_check(best != null and best.size.y >= 44.0, "Your best player is a row a thumb can open")
+	_check(Hub.soft_foot(Hub.results_list(self, hub, true)) >= 0.0,
+			"The results stand on a page whose lines ease out above Continue, so no row is sliced by the button")
 	await create_timer(1.2).timeout
 	_check(_feel.moved.has("sheet_in") and _feel.moved.has("land") and not _feel.moved.has("stagger") and not _feel.moved.has("reveal"),
 			"Win: Feel.moved shows sheet_in and land, no stagger, no reveal (%s)" % str(_feel.moved))
@@ -601,76 +601,53 @@ func _test_round_list() -> void:
 	_check(grouped, "Each game's two clubs sit together in one unit (%s)" % why)
 	_check(styled, "Winner in full ink and bold, loser muted, a draw both alike (%s)" % why)
 	_check(saw_draw, "The level game reads as a draw on both lines")
-	var rules := 0
-	for c in list.get_children():
-		if c is ColorRect:
-			rules += 1
-	_check(rules == games.size() - 1, "A rule between games (%d for %d games)" % [rules, games.size()])
-	# Your game first, edged in your colour; no other game is edged.
-	var edges_ok: bool = games.size() > 1 and bool(games[0].get_meta("mine", false)) \
-			and (games[0].get_node("ClubBar") as ColorRect).color.a > 0.0
+	# Each game is a card of its own, clear of the next.
+	var apart := true
 	for i in range(1, games.size()):
-		if bool(games[i].get_meta("mine", false)) or (games[i].get_node("ClubBar") as ColorRect).color.a > 0.0:
+		var before := (games[i - 1] as Control).get_global_rect()
+		apart = apart and games[i] is PanelContainer and not before.grow(3.0).intersects((games[i] as Control).get_global_rect())
+	_check(apart, "Each game is its own card, with air round it")
+	# Your game first, edged in your colour; no other game is edged.
+	var edges_ok: bool = games.size() > 1 and bool(games[0].get_meta("mine", false)) and _edge_of(games[0]) > 0
+	for i in range(1, games.size()):
+		if bool(games[i].get_meta("mine", false)) or _edge_of(games[i]) > 0:
 			edges_ok = false
 	_check(edges_ok, "Your game comes first, edged in your club's colour, and only yours")
-	# The score sits by the code, not across the row.
-	var r0: Node = Hub.result_rows(self, (games[1] as Node), true)[0]
-	var gap: float = (r0.get_node("Score") as Control).get_global_rect().position.x \
-			- (r0.get_node("Code") as Control).get_global_rect().end.x
-	_check(gap < 24.0, "The score starts within 24 px of the club code (%.0f px)" % gap)
-	# The fade over Continue: there while there is more below, gone at the end.
+	# The score sits by the code, not across the sheet: two cards stand side by side on a phone.
+	var wide_card := (games[1] as Control).size.x
+	_check(wide_card < 200.0, "A club's score is within its own small card (%.0f px wide)" % wide_card)
+	# The whole round is on the phone at once: nothing under Continue, so nothing faded.
 	var sc := list.get_parent().get_parent() as ScrollContainer
-	var fade: Control = Hub.bar_fade(self, sheet, true)
-	var bar := sc.get_v_scroll_bar()
-	_check(bar.max_value - bar.page > 40.0 and fade.modulate.a > 0.9,
-			"At the top the list runs on below Continue and the fade shows it (alpha %.2f)" % fade.modulate.a)
-	# A real wheel at the list, the way a player scrolls on PC (a phone drag ends the same way).
-	var at := list.get_global_rect().get_center()
-	for i in range(80):
-		if bar.value >= bar.max_value - bar.page - 0.5:
-			break
-		for down in [true, false]:
-			var wheel := InputEventMouseButton.new()
-			wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
-			wheel.pressed = down
-			wheel.factor = 1.0
-			wheel.position = at
-			wheel.global_position = at
-			Input.parse_input_event(wheel)
-		Input.flush_buffered_events()
-		await process_frame
-	await _settle(4)
-	_check(bar.value >= bar.max_value - bar.page - 0.5, "Real wheel scrolling reaches the end of the list")
-	_check(is_equal_approx(fade.modulate.a, 0.0), "At the end the fade is gone (alpha %.2f)" % fade.modulate.a)
 	var last_row: Control = Hub.result_rows(self, (games[games.size() - 1] as Node), true)[1]
 	var view := sc.get_global_rect()
 	var lr := last_row.get_global_rect()
-	_check(lr.position.y >= view.position.y and lr.end.y <= view.end.y + 0.5,
-			"The last row is wholly inside the list's window at the end (%s in %s)" % [str(lr), str(view)])
-	# Back to the top: the fade returns.
-	sc.scroll_vertical = 0
-	await _settle(3)
-	_check(fade.modulate.a > 0.9, "Scrolled back to the top, the fade is back (alpha %.2f)" % fade.modulate.a)
+	_check(lr.position.y >= view.position.y and lr.end.y <= view.end.y + 0.5 and not sc.get_v_scroll_bar().visible,
+			"Every game of the round shows without scrolling (%s in %s)" % [str(lr), str(view)])
+	_check(is_equal_approx(_uk.soft_foot(sc), 0.0), "With nothing below, no soft edge is drawn (%.2f)" % _uk.soft_foot(sc))
 	var tapped: String = await Tap.tap(Hub.results_continue(self, sheet, true))
 	await _settle(3)
 	_check(tapped == "" and Hub.round_results(self, hub, true) == null,
 			"A real tap on Continue still closes the sheet (%s)" % tapped)
-	# The hub's own page: its fade over the pinned bar also goes at the page's end.
+	# The hub's own page: its soft edge over the pinned bar also goes at the page's end.
 	await _settle(4)
-	var page_fade: Control = Hub.bar_fade(self, hub, true)
 	var page_sc: ScrollContainer = null
 	for n in hub.find_children("*", "ScrollContainer", true, false):
 		if not (n as Node).is_queued_for_deletion() and (n as Control).is_visible_in_tree():
 			page_sc = n
 			break
-	_check(page_fade != null and page_sc != null, "The hub page has its scroll and its fade")
-	if page_fade != null and page_sc != null:
+	_check(page_sc != null, "The hub page has its scroll")
+	if page_sc != null:
 		page_sc.scroll_vertical = int(page_sc.get_v_scroll_bar().max_value)
 		await _settle(3)
-		_check(is_equal_approx(page_fade.modulate.a, 0.0),
-				"At the hub page's end its fade is gone too (alpha %.2f)" % page_fade.modulate.a)
+		_check(is_equal_approx(_uk.soft_foot(page_sc), 0.0),
+				"At the hub page's end its soft edge is gone too (%.2f)" % _uk.soft_foot(page_sc))
 	hub.queue_free()
 	await _settle()
+
+
+## How deep a game card's edge in its club's colour is; 0 without one.
+func _edge_of(card: Control) -> int:
+	return (card.get_theme_stylebox("panel") as StyleBoxFlat).border_width_left
 
 
 ## Reduced motion keeps the screen still (Settings: "no fades, counting numbers,
@@ -1011,20 +988,26 @@ func _ft_shell(scene: Node) -> Control:
 	return rise.get_child(0) as Control if rise != null and rise.get_child_count() > 0 else null
 
 
+## What drops in under the verdict on the impact: the winner's guernsey and the line that says what was played. (The
+## two score rows until Dec 2026: the score is written once now, on the scoreboard over the sheet.)
 func _ft_rows(scene: Node) -> Array:
-	return [Match.final_score(self, 0, scene, true), Match.final_score(self, 1, scene, true)]
+	return Match.verdict_drops(self, scene, true)
 
 
 ## Watch full time for `secs`, sampling every frame: the verdict's largest scale
-## and drop, the flash's brightest, and the sheet's widest sideways move.
-func _watch_fulltime(scene: Node, secs: float) -> Dictionary:
+## and drop, the flash's brightest, and the sheet's widest sideways move. With
+## `want` (the ladder line's words at rest) the ladder's count and pop are timed too.
+func _watch_fulltime(scene: Node, secs: float, want := "") -> Dictionary:
 	var v: Control = Match.verdict(self, scene, true)
 	var shell := _ft_shell(scene)
 	var x0 := shell.position.x if shell != null else 0.0
 	var out := {"max_s": 0.0, "max_dy": 0.0, "flash": 0.0, "max_dx": 0.0}
+	var ladder: Label = Match.ladder_move(self, scene, true) if want != "" else null
+	_ladder_beats = {"last": -1, "pop": -1, "frame": 0, "counted": false}
 	var timer := create_timer(secs)
 	while timer.time_left > 0.0:
 		await process_frame
+		_beat_ladder(ladder, want)
 		if is_instance_valid(v):
 			out["max_s"] = maxf(float(out["max_s"]), v.scale.x)
 			if v.has_meta("_ft_pose"):
@@ -1036,7 +1019,27 @@ func _watch_fulltime(scene: Node, secs: float) -> Dictionary:
 	return out
 
 
-## The verdict and both score rows are solid, at scale 1 and back in their places.
+## One frame of the ladder line's count: notes the frame its last number shows on, once it has counted, and the
+## frame the pop starts on. The line stands in view under the verdict now, so its count can fall inside
+## _watch_fulltime as well as _see_ladder: both ask this every frame.
+func _beat_ladder(l: Label, want: String) -> void:
+	if l == null or not is_instance_valid(l):
+		return
+	_ladder_beats["frame"] = int(_ladder_beats["frame"]) + 1
+	if l.text != want:
+		_ladder_beats["counted"] = true
+	elif bool(_ladder_beats["counted"]) and int(_ladder_beats["last"]) < 0:
+		_ladder_beats["last"] = int(_ladder_beats["frame"])
+	if _feel.moved.has("ft_pop") and int(_ladder_beats["pop"]) < 0:
+		_ladder_beats["pop"] = int(_ladder_beats["frame"])
+
+
+## The game's own ladder line ("Up to 4th on the ladder.") as full time writes it: "Up to 4th" beside the word "Ladder".
+func _ladder_want() -> String:
+	return str(_state.ladder_move_line(_state.last_pos_before)).trim_suffix(" on the ladder.")
+
+
+## The verdict, the guernsey and the line under it are solid, at scale 1 and back in their places.
 func _ft_at_rest(scene: Node) -> bool:
 	var v: Control = Match.verdict(self, scene, true)
 	if v == null or not is_equal_approx(_alpha_chain(v), 1.0) or not is_equal_approx(v.scale.x, 1.0) or v.has_meta("_ft_pose"):
@@ -1051,8 +1054,8 @@ func _ft_at_rest(scene: Node) -> bool:
 ## scrolled up into the sheet's window. Returns the line once it has had time.
 func _see_ladder(scene: Node, want: String) -> Label:
 	var l: Label = Match.ladder_move(self, scene, true)
-	_check(l != null and l.text == want, "The ladder line holds the true words from the first frame (%s)" % (l.text if l != null else "missing"))
 	if l == null:
+		_check(false, "The ladder line is on full time (missing)")
 		return null
 	var sc := Match.full_time(self, scene, true).find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
 	var mid := l.get_global_rect().get_center().y
@@ -1063,20 +1066,11 @@ func _see_ladder(scene: Node, want: String) -> Label:
 		sc.scroll_vertical += int(mid - view.get_center().y)
 	else:
 		_check(_feel.moved.has("count_up"), "In view, the ladder line counted at its beat (%s)" % str(_feel.moved))
-	# Frame by frame: when the count's last number shows, and when the pop starts.
-	_ladder_beats = {"last": -1, "pop": -1}
-	var counted := false
-	var frame := 0
+	# Frame by frame, on from _watch_fulltime: when the count's last number shows, and when the pop starts.
 	var t := create_timer(1.6)
 	while t.time_left > 0.0:
 		await process_frame
-		frame += 1
-		if l.text != want:
-			counted = true
-		elif counted and int(_ladder_beats["last"]) < 0:
-			_ladder_beats["last"] = frame
-		if _feel.moved.has("ft_pop") and int(_ladder_beats["pop"]) < 0:
-			_ladder_beats["pop"] = frame
+		_beat_ladder(l, want)
 	_check(_feel.moved.has("count_up") and is_equal_approx(l.modulate.a, 1.0) and l.text == want and is_equal_approx(l.scale.x, 1.0),
 			"Seen, the ladder line counts to the true spot and rests solid (%s, alpha %.2f)" % [l.text, l.modulate.a])
 	return l
@@ -1092,10 +1086,13 @@ func _test_fulltime_win() -> void:
 	_check(v != null and v.text == "Won by 30", "Full time: the verdict says Won by 30 from the first frame (%s)" % (v.text if v != null else "missing"))
 	_check(v != null and is_equal_approx(v.modulate.a, 0.0) and rows[0] != null and is_equal_approx((rows[0] as Control).modulate.a, 0.0)
 			and is_equal_approx((rows[1] as Control).modulate.a, 0.0),
-			"The verdict and the score rows are hidden until their beat, never at rest and then popping")
+			"The verdict, the guernsey and the line under it are hidden until their beat, never at rest and then popping")
 	_check(cont != null and is_equal_approx(_alpha_chain(cont), 1.0), "Continue is solid from the first frame")
-	var want: String = _state.ladder_move_line(_state.last_pos_before)
-	var w: Dictionary = await _watch_fulltime(scene, 1.3)
+	var want := _ladder_want()
+	var first: Label = Match.ladder_move(self, scene, true)
+	_check(first != null and first.text == want and want != "" and Match.ladder_word(self, scene, true).text == "Ladder",
+			"The ladder line holds the true words from the first frame (Ladder: %s)" % (first.text if first != null else "missing"))
+	var w: Dictionary = await _watch_fulltime(scene, 1.3, want)
 	_check(_feel.moved.has("ft_slam") and _feel.moved.has("ft_flash") and _feel.moved.count("ft_snap") == 2
 			and not _feel.moved.has("ft_slam_heavy") and not _feel.moved.has("ft_shake") and not _feel.moved.has("land"),
 			"A 30-point win: wind-up and slam, the flash, both rows snap in; no heavy slam or shake (%s)" % str(_feel.moved))
@@ -1110,7 +1107,7 @@ func _test_fulltime_win() -> void:
 	_check(shell != null and (shell.get_meta("_ft_flash") as Dictionary)["col"] == Color(ink, 1.0),
 			"A win: the flash is your club's name colour, which reads on the dark sheet (%s)" % str(ink))
 	var l := await _see_ladder(scene, want)
-	_check(_feel.moved.has("ft_pop") and l != null and l.get_theme_color("font_color") == Color("cfcabe"),
+	_check(_feel.moved.has("ft_pop") and l != null and l.get_theme_color("font_color") == _uk.TEXT,
 			"The ladder count ends on the pop and its colour comes back (%s)" % str(_feel.moved))
 	var last := int(_ladder_beats.get("last", -1))
 	var pop := int(_ladder_beats.get("pop", -1))
@@ -1185,7 +1182,7 @@ func _test_fulltime_reduced() -> void:
 	_state.set_reduced_motion(true)
 	var scene := _open_fulltime([10, 5], [10, 0])
 	var l: Label = Match.ladder_move(self, scene, true)
-	var want: String = _state.ladder_move_line(_state.last_pos_before)
+	var want := _ladder_want()
 	_check(_ft_at_rest(scene) and l != null and is_equal_approx(l.modulate.a, 1.0) and l.text == want,
 			"Reduced motion: the verdict, the rows and the ladder line are all there on the first frame")
 	await create_timer(1.2).timeout
@@ -1252,7 +1249,7 @@ func _test_fulltime_tap_rest() -> void:
 			"A real tap on the sheet at frame 1, the verdict still to come, puts it all in place (%s, %s)" % [why, str(_feel.moved)])
 	_check(_feel.heard.count("land") == 1, "A win: the sting sounds on the tap, once (%s)" % str(_feel.heard))
 	var l: Label = Match.ladder_move(self, scene, true)
-	var want: String = _state.ladder_move_line(_state.last_pos_before)
+	var want := _ladder_want()
 	_check(l != null and l.text == want and is_equal_approx(l.modulate.a, 1.0),
 			"The ladder line is already at its spot, solid (%s)" % (l.text if l != null else "missing"))
 	var shell := _ft_shell(scene)

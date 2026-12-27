@@ -155,12 +155,43 @@ static func hint(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "BuilderHint", under, hidden)
 
 
+## The top edge of a phone's list, all of it that shows at rest: how many are not picked
+## (LaneCount), or what to tap while a player is held (LaneSays).
+static func lane_count(t: SceneTree, under: Node = null, hidden := false) -> Label:
+	return S.find(t, "LaneCount", under, hidden) as Label
+
+
+static func lane_says(t: SceneTree, under: Node = null, hidden := false) -> Label:
+	return S.find(t, "LaneSays", under, hidden) as Label
+
+
 static func remembered(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "BuilderRemembered", under, hidden)
 
 
+## The switch over the oval (ConditionKey): which figure every card and row shows, a player's
+## rating and potential ("rating"), his "fatigue", his "morale" or his "form".
 static func condition_key(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ConditionKey", under, hidden)
+
+
+## The switch's words, in order.
+static func figure_words(t: SceneTree, under: Node = null) -> PackedStringArray:
+	var out := PackedStringArray()
+	for b in _all(t, "ConditionKey_*", under, "Button", true):
+		out.append((b as Button).text)
+	return out
+
+
+## Turn the cards and rows to one figure, as a finger does.
+static func show_figure(t: SceneTree, key: String, under: Node = null) -> String:
+	return await S.tap(t, "ConditionKey_" + key, under)
+
+
+## How many of the side the switch says are in the red for "fatigue", "morale" or "form" (Reds_<key>).
+static func reds(t: SceneTree, key: String, under: Node = null) -> int:
+	var l := S.find(t, "Reds_" + key, under) as Label
+	return int(l.text) if l != null else 0
 
 
 static func auto_pick_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -216,15 +247,28 @@ static func cards(t: SceneTree, under: Node = null) -> Array:
 	return _all(t, "Card_*", under, "Button")
 
 
-## The lines on a player's card: his name (Name_), POT (Pot_), the line under
-## his name (Sub_), a prospect's trial line (Trial_), his readiness
-## (Readiness_), and the form marks (Form_ cold, FormHot_ hot).
+## The card or row a player stands on, by his id: what a finger taps to pick him. In the side he
+## is on his spot's card (Spot_* and BenchSpot_*, meta "id"), else on his row in the list.
+static func tile_of(t: SceneTree, id: String, under: Node = null, hidden := false) -> Button:
+	for b in spots(t, under, hidden) + bench_spots(t, under, hidden):
+		if str((b as Node).get_meta("id", "")) == id:
+			return b as Button
+	return S.find(t, "Card_" + id, under, hidden) as Button
+
+
+## The lines on a player's card: his name (Name_), his rating and potential (Ovr_, Pot_), where he
+## plays (Sub_), a prospect's trial line (Trial_), his readiness (Readiness_), and the form marks
+## (Form_ cold, FormHot_ hot).
 static func card_name(t: SceneTree, id: String, under: Node = null) -> Control:
 	return S.find(t, "Name_" + id, under)
 
 
 static func card_names(t: SceneTree, under: Node = null, hidden := false) -> Array:
 	return _all(t, "Name_*", under, "Label", hidden)
+
+
+static func card_ovr(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Ovr_" + id, under, hidden)
 
 
 static func card_pot(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
@@ -251,11 +295,6 @@ static func card_readiness(t: SceneTree, id: String, under: Node = null, hidden 
 	return S.find(t, "Readiness_" + id, under, hidden)
 
 
-## A card's third line (Third), under `card_node`.
-static func card_third(t: SceneTree, card_node: Node) -> Control:
-	return S.find(t, "Third", card_node)
-
-
 ## The fitted name on a card (NameFit), under `card_node`.
 static func card_name_fit(t: SceneTree, card_node: Node, hidden := false) -> Control:
 	return S.find(t, "NameFit", card_node, hidden)
@@ -270,6 +309,12 @@ static func form_hots(t: SceneTree, under: Node = null, hidden := false) -> Arra
 
 
 # --- the picked player's bar -----------------------------------------------------
+
+## The foot under the side (SideFoot): Save as my Best 23 and Confirm side, or a held player's line
+## in their place.
+static func side_foot(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SideFoot", under, hidden)
+
 
 static func picked_bar(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "PickedBar", under, hidden)
@@ -539,11 +584,6 @@ static func backing_line(t: SceneTree, id: String, under: Node = null, hidden :=
 	return S.find(t, "Backing_" + id, under, hidden)
 
 
-## A picked player's condition strip on his tile (by his id).
-static func condition_strip(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "Condition_" + id, under, hidden)
-
-
 ## On the drop preview: the Respect line and the Authority line.
 static func drop_respect(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "DropRespect", under, hidden)
@@ -553,11 +593,13 @@ static func drop_authority(t: SceneTree, under: Node = null, hidden := false) ->
 	return S.find(t, "DropAuthority", under, hidden)
 
 
-## A card's condition figure: `word` is Fatigue, Morale or Form (<word>_<id>).
+## A card's condition figure: `word` is Fatigue, Morale or Form (<word>_<id>); on the card while the
+## switch is on that figure (show_figure).
 static func condition_value(t: SceneTree, word: String, id: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "%s_%s" % [word, id], under, hidden)
 
 
-## Every picked player's condition strip (Condition_*), any class.
-static func condition_strips(t: SceneTree, under: Node = null, hidden := false) -> Array:
-	return _all(t, "Condition_*", under, "", hidden)
+## Every condition figure on the cards and rows: fatigue, morale and form.
+static func condition_values(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Fatigue_*", under, "Label", hidden) + _all(t, "Morale_*", under, "Label", hidden) \
+			+ _all(t, "Form_*", under, "Label", hidden)

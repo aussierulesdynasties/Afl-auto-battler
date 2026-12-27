@@ -127,6 +127,11 @@ func _run() -> void:
 	root.add_child(full)
 	await _frames(20)
 	_save(out + "_top.png")
+	# Our calls stand on full time's tab of that name.
+	var calls_tab := full.find_child("ReviewTab_calls", true, false) as Button
+	if calls_tab != null:
+		calls_tab.pressed.emit()
+		await _frames(12)
 	var grid: Control = full.find_child("CallsStory", true, false)
 	if grid == null:
 		push_error("Our calls is not on the screen")

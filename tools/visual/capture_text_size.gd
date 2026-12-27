@@ -11,6 +11,7 @@ extends SceneTree
 
 const SEED := 2031
 const CLUB := "MEL"
+const Sheets := preload("res://tests/screens/sheets.gd")
 
 var _state
 var _db
@@ -109,7 +110,8 @@ func _run() -> void:
 	var open := await _wait_for("MenuSettings") as Button
 	if open != null:
 		open.emit_signal("pressed")
-		if await _wait_for("SettingsTextSize") != null:
+		if await _wait_for("SettingsDone") != null:
+			await Sheets.turn_to(self, root.find_child("SettingsTextSize", true, false))
 			await _shot("settings")
 	else:
 		push_error("capture_text_size: no Settings on the main menu")
@@ -152,6 +154,12 @@ func _run() -> void:
 	_state.advance()
 	await _go("almanac")
 	await _shot("almanac")
+	# A phone's club records are the almanac's second page.
+	var page := root.find_child("AlmanacView_records", true, false) as Button
+	if page != null:
+		page.emit_signal("pressed")
+		await _frames(10)
+		await _shot("almanac_records")
 	var pick := await _wait_for("ClubRecordsPick") as OptionButton
 	if pick != null:
 		pick.show_popup()

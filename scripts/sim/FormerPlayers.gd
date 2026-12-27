@@ -102,18 +102,18 @@ static func _role(rec: Dictionary, id: String) -> String:
 	return ""
 
 
-## The pre-match line for one of them: "Sam Walsh, 142 games for you, now
+## The pre-match line for one of them: "Sam Walsh, 142 games for us, now
 ## Carlton's captain." / "Sam Walsh, traded to Carlton last year, lines up
-## against you." / "Sam Walsh, 142 games for you, now plays for Carlton."
+## against us." / "Sam Walsh, 142 games for us, now plays for Carlton."
 ## `name` is his display name, `club` his club's name as the sheet says it.
 static func poster_line(row: Dictionary, name: String, club: String) -> String:
 	var role := str(row.get("role", ""))
 	var g := int(row.get("games", 0))
-	var games := "%d game%s for you" % [g, "" if g == 1 else "s"]
+	var games := "%d game%s for us" % [g, "" if g == 1 else "s"]
 	if role != "":
 		return "%s, %s, now %s's %s." % [name, games, club, role]
 	if bool(row.get("moved", false)) and str(row.get("how", "")) == "traded":
-		return "%s, traded to %s last year, lines up against you." % [name, club]
+		return "%s, traded to %s last year, lines up against us." % [name, club]
 	return "%s, %s, now plays for %s." % [name, games, club]
 
 

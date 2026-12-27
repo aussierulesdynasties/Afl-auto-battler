@@ -653,13 +653,18 @@ func posts_clear() -> bool:
 			for t in _named():
 				var p := _pos(t)
 				var feet := _project(p, _lift(t))
-				var head := _project(p, _lift(t) + _head_top(t))
+				var head := _project(p, _least_lift(t) + _head_top(t))
 				if foot.z >= feet.z or tip.y >= head.y:
 					continue          # nearer than he is, or it stops below the top of his head
 				# (The post itself, a hand's width, and a gap: its pad stops well below his head.)
 				if absf(foot.x - feet.x) < SHOULDER * FIGURE * feet.z + maxf(1.5, 0.2 * foot.z):
 					return false
 	return true
+
+
+## The lowest a man's boots are while the freeze holds, metres off the turf: these men hold their leap.
+func _least_lift(t: Dictionary) -> float:
+	return _lift(t)
 
 
 ## Half a man's width across the shoulders and arms, metres (before FIGURE).

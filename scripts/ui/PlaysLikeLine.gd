@@ -19,13 +19,14 @@ static func make(p: Dictionary, fs := UiKit.SECONDARY, colour := UiKit.TEXT) -> 
 	return l
 
 
-## `above` with the line under it, for a row that was one label and a button.
-static func under(above: Control, p: Dictionary, fs := UiKit.SECONDARY) -> Control:
-	var l := make(p, fs)
-	if l == null:
-		return above
-	var v := UiKit.vbox(UiKit.Space.SLIM)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(above)
-	v.add_child(l)
-	return v
+## The same line for a row that never wraps, his name as short as the room asks; null as in make().
+static func fitted(p: Dictionary) -> Label:
+	var who := PlaysLike.name_of(p)
+	if who == "":
+		return null
+	var ways := PackedStringArray()
+	for form in UiKit.name_forms(who):
+		ways.append(PlaysLike.LABEL + str(form))
+	var l := UiKit.fit_line(ways, UiKit.SECONDARY, UiKit.TEXT)
+	l.name = "PlaysLike_" + str(p.get("id", ""))
+	return l

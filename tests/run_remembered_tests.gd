@@ -373,8 +373,8 @@ func _test_coach_ledger_taps() -> void:
 		_check((Stats.verdict_said(self, top, true) as Label).text == "The board is delighted."
 				and (Stats.verdict_goal(self, top, true) as Label).text == "Finish in the top four: finished 1st, goal met.",
 				"Each verdict says what the board said and the goal it judged")
-	var rec := Stats.coach_record_line(self, s, true) as Label
-	_check(rec != null and rec.text.replace("\u00a0", " ") == "3 seasons  ·  43-26-0  ·  finals once  ·  1 premiership",
-			"Your record in one line (%s)" % (rec.text if rec != null else "none"))
+	var rec := Stats.coach_record(self, s, true)
+	_check(rec == ["43-26-0", "3 Seasons", "1 Year in finals", "1 Premiership"],
+			"Your record: games won, lost and drawn, seasons, finals and premierships (%s)" % str(rec))
 	s.queue_free()
 	await _settle()

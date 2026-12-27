@@ -5,8 +5,8 @@ extends SceneTree
 ##   godot --path . --script tools/visual/capture_forge_player.gd -- --out /tmp/forge_player
 ## Writes <out>_sheet.png: a new prospect as he starts; a named midfielder with
 ## his own look and number; a tall ruckman; a small forward, bald; a key forward in
-## one of the 3D-only cuts and his favourite club's guernsey; the form scrolled to the
-## look with the preview still in view. Then <out>_styles.png: the preview panel alone
+## one of the 3D-only cuts and his favourite club's guernsey; the same man on the form's
+## Look page. Then <out>_styles.png: the preview alone, on that page,
 ## in every hair style (Appearance.HAIR_STYLES), in order, each a different colouring.
 
 var W := 390
@@ -71,16 +71,14 @@ func _run() -> void:
 		s["fav_club"] = l[8]
 		scene._build()
 		shots.append(await _shot())
-	var sc: ScrollContainer = scene._scroll
-	sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value * 0.8)
+	scene.find_child("ForgeTab_look", true, false).emit_signal("pressed")
 	shots.append(await _shot())
 	var sheet := Image.create(W * shots.size(), H, false, Image.FORMAT_RGBA8)
 	for i in range(shots.size()):
 		sheet.blit_rect(shots[i], Rect2i(0, 0, W, H), Vector2i(i * W, 0))
 	sheet.save_png(out + "_sheet.png")
 	print("wrote ", out, "_sheet.png")
-	# Every style on the preview panel itself, cut from the screen.
-	sc.scroll_vertical = 0
+	# Every style on the preview itself, cut from the screen.
 	var panel: Control = scene.find_child("ForgePlayerPreview", true, false)
 	var tiles := []
 	var styles: Array = Appearance.HAIR_STYLES

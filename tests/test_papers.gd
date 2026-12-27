@@ -955,9 +955,9 @@ func _test_screen() -> void:
 			var missing: Array = []
 			var hidden: Array = []
 			for i in range(order.size()):
-				var note := PreSeasonScreen.papers_blurb(tree, i, scene, true) as Label
+				var note := PreSeasonScreen.papers_blurb(tree, i, scene, true) as Control
 				var want := str(blurbs.get(str(order[i]), ""))
-				if note == null or want == "" or note.text != want or note.clip_text or note.max_lines_visible >= 0:
+				if note == null or want == "" or PreSeasonScreen.papers_blurb_says(tree, i, scene, true) != want:
 					missing.append(str(order[i]))
 				elif size.x >= 900 and (note.get_global_rect().end.y > view.end.y + 0.5 or note.get_global_rect().position.y < view.position.y
 						or note.get_global_rect().end.x > view.end.x + 0.5):

@@ -60,13 +60,30 @@ static func list_page(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "ListPage", under)
 
 
-## The Best 22 board, and its oval.
+## The Best 23 board (TeamBuilder, read-only), on a phone and a PC.
 static func best22_board(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Best22Board", under, hidden)
 
 
-static func best22_oval(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "Best22Oval", under, hidden)
+## The players that board names: for each place on the oval and the interchange, the man whose plate
+## shows his surname as the game writes it on a card, every letter inside his plate, at the least type
+## size or larger.
+static func board_names(t: SceneTree, board: Control) -> Array:
+	var db := t.root.get_node("GameDB")
+	var state := t.root.get_node("GameState")
+	var least := int(load("res://scripts/ui/UiKit.gd").FINE)
+	var out := []
+	for b: Button in board.find_children("*", "Button", true, false):
+		var id := str(b.get_meta("id", ""))
+		var fit := b.find_child("NameFit", true, false)
+		if str(b.get_meta("place", "")) == "" or id == "" or fit == null or fit.get_child_count() == 0:
+			continue
+		var l := fit.get_child(0) as Label
+		if l != null and l.is_visible_in_tree() and l.text == db.card_surname(state.list_player(id)) \
+				and l.size.x + 0.5 >= l.get_minimum_size().x and l.get_theme_font_size("font_size") >= least \
+				and b.get_global_rect().grow(0.5).encloses(l.get_global_rect()):
+			out.append(id)
+	return out
 
 
 ## How we stack up: the facts block and the line standings.
@@ -129,17 +146,39 @@ static func cat_b_why(t: SceneTree, under: Node = null, hidden := false) -> Cont
 	return S.find(t, "CatBListWhy", under, hidden)
 
 
-## The Captaincy link (and its chevron), and the Scouting list link.
+## What a list's heading says, its name then its count ("Rookie list  1 of 6 spots").
+static func head_words(head: Control) -> String:
+	if head == null:
+		return ""
+	var said := PackedStringArray()
+	for l in head.find_children("*", "Label", true, false):
+		said.append((l as Label).text)
+	return "  ".join(said)
+
+
+## What a link row on My list is called (pass the link as `under`).
+static func link_title(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Title", under, hidden)
+
+
+## The Captaincy link (and its chevron: pass the link as `under`), and the Scouting
+## list link.
 static func captaincy_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "CaptaincyOpen", under, hidden)
 
 
 static func captaincy_chevron(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CaptaincyChevron", under)
+	return S.find(t, "Chevron", under)
 
 
 static func scouting_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ScoutingOpen", under, hidden)
+
+
+## What a link says under its name ("0 of 8 prospects"), "" when it says nothing.
+static func link_detail(t: SceneTree, link: Node) -> String:
+	var l := S.find(t, "Detail", link, true) as Label
+	return l.text if l != null else ""
 
 
 ## Captaincy: a tap on its link, then a few frames (the sheet opens over the list).
