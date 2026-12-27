@@ -423,6 +423,10 @@ func _band() -> Control:
 		# Two deep, in as many columns as the rest of the band leaves room for.
 		var room := UiKit.view_width(self) - 2.0 * UiKit.Space.PAD
 		rises.columns = 1
+		# A small window at the largest text: the links give up width before the page grows past it.
+		var over := panel.get_combined_minimum_size().x - room
+		if over > 0.0 and is_instance_valid(links):
+			links.custom_minimum_size.x = maxf(links.custom_minimum_size.x - over, LINKS_LEAST)
 		room -= panel.get_combined_minimum_size().x - float(UiKit.px(RISE_W))
 		var fit := floori((room + UiKit.Space.GUTTER) / (UiKit.px(RISE_W) + UiKit.Space.GUTTER))
 		rises.columns = clampi(ceili(rows.size() / 2.0), 1, clampi(fit, 1, 3))
@@ -431,6 +435,8 @@ func _band() -> Control:
 
 ## The least a riser takes in the PC's band: his name, what he was and what he is.
 const RISE_W := 190
+## The least its links take: "Training report" whole on one line.
+const LINKS_LEAST := 200.0
 
 
 ## The squad: the tabs, the search and the group hint on one line, then every
