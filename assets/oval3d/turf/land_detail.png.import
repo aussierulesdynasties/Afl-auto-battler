@@ -2,10 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://d1war6b54iu3m"
+path.s3tc="res://.godot/imported/land_detail.png-e14fdcf633b515f2ec175e7194c5a7ee.s3tc.ctex"
+path.etc2="res://.godot/imported/land_detail.png-e14fdcf633b515f2ec175e7194c5a7ee.etc2.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://assets/oval3d/turf/land_detail.png"
+dest_files=["res://.godot/imported/land_detail.png-e14fdcf633b515f2ec175e7194c5a7ee.s3tc.ctex", "res://.godot/imported/land_detail.png-e14fdcf633b515f2ec175e7194c5a7ee.etc2.ctex"]
 
 [params]
 
