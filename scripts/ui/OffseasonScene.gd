@@ -1854,7 +1854,7 @@ func _offers_table(offers: Array) -> GridContainer:
 	for o in offers.slice(0, 3):
 		var code := str(o["club"])
 		table.add_child(UiKit.club_marker(code, 20.0))
-		var who := UiKit.line("Us" if bool(o["mine"]) else GameDB.club_short(code), UiKit.SECONDARY, UiKit.club_ink(code, UiKit.PANEL_ALT), true)
+		var who := UiKit.line("Us" if bool(o["mine"]) else GameDB.club_short(code), UiKit.SECONDARY, ClubLink.colour(code), true)
 		if _wide():
 			# The figures stand near the name on a wide card, not at its far side.
 			who.custom_minimum_size.x = UiKit.px(120)
