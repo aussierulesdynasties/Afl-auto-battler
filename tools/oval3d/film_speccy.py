@@ -7,16 +7,17 @@
 FILM.json is the skill's game_clip.py on the finished clip: each man's bone turns on the game's own skeleton, his hips
 and the ball. READ.json holds what was read off the film by eye and measured on it, in clip seconds:
   "from"        where the leaper comes from ("behind", "side", "front")
-  "take_off_s"  his last boot leaves the turf      "touch_s"  his knee is on the other man
+  "take_off_s"  his last boot leaves the turf      "touch_s"  his knee (or the boot he climbs with) is on the other man
   "mark_s"      the ball is in his hands           "land_s"   he is down
   "up_s"        both men are up; left out when the clip ends with the leaper still on the ground
-  "hands"       who holds the ball, [clip s, left, right] each, blended in between
+  "hands"       who holds the ball, [clip s, left, right] each, blended in between; 0, 0 while it is out of his hands
   "contacts"    where he rides on him, for men of other heights (nothing in the game reads it yet)
 Writes NAME_leaper and NAME_under into a .glb of their own, and NAME's entry into the .json: READ.json's rows, and
   "start", "end"  where each man's hips are and the way they face
   "mark"          where the ball is at mark_s, the way it comes ("yaw_deg", where it is going) and how fast (m/s)
   "ball"          from the first row of "hands": against each hand, key by key, its middle (m) and its long axis. A
-                  hand that does not hold it just then (0 in "hands") has its row all the same
+                  hand that does not hold it just then (0 in "hands") has its row all the same. When it gets out of
+                  his hands, "path" too: its middle (m) and long axis key by key over the whole clip, in the clips' space
 The two clips share an origin (where they meet), a clock and a length; the leaper runs in along +z. The Root bone stays
 still: the hips carry the travel. The .glb is on the MetaHuman skeleton: publish it with tools/epic_assets.sh, never
 git add it.
@@ -31,7 +32,7 @@ from add_film_clip import Blob, load, pose, save
 
 SKELETON = "assets/oval3d/ball_clips.glb"
 HANDS = ("hand_l", "hand_r")
-COMES = 5           # keys before the mark its way and speed are read over
+COMES = 1 / 6       # s before the mark its way and speed are read over
 
 
 def skeleton(path):
@@ -126,9 +127,12 @@ def main():
     k = read["mark_s"] * fps
     last = int(k)               # the last key it is still coming
     caught = ball[last] + (ball[last + 1] - ball[last]) * (k - last)
-    comes = (ball[last] - ball[last - COMES]) * fps / COMES
+    back = round(COMES * fps)
+    comes = (ball[last] - ball[last - back]) * fps / back
     first = round(read["hands"][0][0] * fps)
     held = {"from_s": round(first / fps, 4), "hz": fps, "hands": read["hands"]}
+    if any(left + right == 0 for _, left, right in read["hands"]):
+        held["path"] = rows(np.c_[ball, axis])
     for h in HANDS:
         at, turn = now["leaper"][h]
         held[h] = rows(np.c_[np.einsum("fji,fj->fi", turn, ball - at), np.einsum("fji,fj->fi", turn, axis)][first:])

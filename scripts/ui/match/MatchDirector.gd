@@ -170,6 +170,8 @@ var _last_how := &""
 
 ## The presentation's own random stream, seeded from the fixture in setup.
 var _rng := RandomNumberGenerator.new()
+## Which match this is: the same one always plays out the same.
+var _fixture := ""
 ## Per side, shirt number to token id.
 var _ids := [{}, {}]            # side -> {num: token id}
 ## The beat running now: {k, kind}; empty between beats.
@@ -269,8 +271,8 @@ func setup(result: Dictionary, p_events: Array) -> void:
 	GroundModels.play_at(VignetteGround.ground_of(result))
 	gate = Vector2(0.0, -(MatchMotion.HALF_WID + 3.0))
 	# Presentation stream: seeded from the fixture, never from MatchSim.
-	_rng.seed = hash("%s|%s|%s|view" % [result.get("home", ""), result.get("away", ""),
-			result.get("label", "")])
+	_fixture = "%s|%s|%s|view" % [result.get("home", ""), result.get("away", ""), result.get("label", "")]
+	_rng.seed = hash(_fixture)
 	_trade = {}
 	for side_roster in result.get("roster", []):
 		for p in (side_roster as Array):
@@ -3156,6 +3158,8 @@ const COLLECT_LIMIT := 6.0
 const TAKE_NEAR := 0.7
 ## m/s: slower than this he has been stopped short of a ball he was running to.
 const HELD_UP := 1.0
+## ...for this long (s), with the ball no longer coming to him.
+const HELD_UP_FOR := 0.5
 ## He goes down for a loose ball once his hands will meet it a scoop's length ahead
 ## (_scoop_aim) with it rolling no faster than SCOOP_ROLL metres a second: it rolls into his
 ## hands, and one coming at him is taken on the run rather than waited for at his feet.
@@ -4137,6 +4141,8 @@ func _done(p: Dictionary) -> bool:
 			else:
 				var off := bool(t.get("over_line", false))
 				MatchMotion.set_goal(t, _meet(who), 1.0, true, off)
+				if str(ball["mode"]) == "loose":
+					t["reach"] = TAKE_NEAR
 				# A loose ball goes its own way until it is at his hands: his from further off, it flew to him.
 				if d <= (TAKE_NEAR if str(ball["mode"]) == "loose" else 1.4):
 					return true
@@ -4152,7 +4158,11 @@ func _done(p: Dictionary) -> bool:
 			# keep him just short of it. Close enough after a moment is his once he
 			# is held up there (one still running in had it from 2.6 m off: film of a
 			# low kick, 24 Dec 2026), and no collect lasts longer than COLLECT_LIMIT.
-			if (_pt >= 1.5 and d <= 3.0 and not p.get("pace", false) and (t["vel"] as Vector2).length() < HELD_UP) or _pt >= COLLECT_LIMIT:
+			# (One there early, waiting on a ball still coming to him, is not held up: it jumped
+			# to him from 1.3 to 2.4 m off, 5 kicks in 36, 25 Dec 2026. Nor is one finishing a move.)
+			if (t["vel"] as Vector2).length() >= HELD_UP or _ball_going() or t.has("move"):
+				p["_going"] = _pt
+			if (_pt >= 1.5 and d <= 3.0 and not p.get("pace", false) and _pt - float(p.get("_going", 0.0)) >= HELD_UP_FOR) or _pt >= COLLECT_LIMIT:
 				return true
 			if p.get("roll", false) and _pt > 0.1 and str(ball["mode"]) in ["dead", "loose"] and d > ROLL_REACH:
 				_scrap_in(p, who)
@@ -4558,9 +4568,10 @@ const TOSS_SPEED := 8.0
 
 ## Sets the ball in flight from `from` to `to`, `h0` and `h1` up, in `dur` director seconds (at least 0.05), turning at
 ## `turning` rad/s; a `kicked` one with the air holding it back. Nobody taking it there, it goes on: it falls, bounces and rolls.
-func _ball_flight(from: Vector2, to: Vector2, h0: float, h1: float, dur: float, turning := Vector3.ZERO, kicked := false) -> void:
+func _ball_flight(from: Vector2, to: Vector2, h0: float, h1: float, dur: float, turning := Vector3.ZERO, kicked := false,
+		axis := BrainBall.STRAIGHT_UP) -> void:
 	dur = maxf(0.05, dur)
-	_ball_flies(BallPath.flown(from, h0, to, h1, dur, turning, Vector3(0.0, 0.0, 1.0), kicked), from, to, dur)
+	_ball_flies(BallPath.flown(from, h0, to, h1, dur, turning, axis, kicked), from, to, dur)
 
 
 ## The ball goes `path`'s way from `from`: in flight until `dur`, when it is at `to`, loose from there.
@@ -4591,23 +4602,27 @@ func _ball_flies(path: BallPath, from: Vector2, to: Vector2, dur: float) -> void
 func _kick_goes(p: Dictionary, from: Vector2, to: Vector2, h0: float, dur: float, recv: int) -> void:
 	var who := int(ball["holder"]) if str(ball["mode"]) == "held" else -1
 	var d := from.distance_to(to)
-	var spin := BallPath.backspin(to - from)
 	if d < 0.5:
 		_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur)
 		return
+	var which := _kick_no()
+	var leaves := BallPath.drop_punt(to - from, which)
+	var axis := leaves[0]
+	var spin := leaves[1]
 	var leg := _leg(who)
 	if p.has("shot"):
 		if p.get("snapped", false):
+			axis = BrainBall.STRAIGHT_UP
 			spin = BallPath.snapped_spin(to - from, _snap_foot(who) < 0.0)
-		var shot := BallPath.shot(from, h0, to, d + BallPath.shot_past(from, to), _reach_m(who), SHOT_UP, spin)
+		var shot := BallPath.shot(from, h0, to, d + BallPath.shot_past(from, to), _reach_m(who), SHOT_UP, spin, axis)
 		_ball_flies(shot, from, to, shot.when(d))
 		return
 	if who < 0 or p.has("bomb"):
 		# (A bomb to the goal square keeps its height: director 2026-12-04, "Keep heights, real time".)
 		if recv < 0 and str(p.get("mode", "")) == "stoppage":
-			_kick_short(from, to, h0, func(x: float) -> float: return BallPath.low_secs(x))
+			_kick_short(which, from, to, h0, func(x: float) -> float: return BallPath.low_secs(x))
 		else:
-			_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur, spin, true)
+			_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur, spin, true, axis)
 		return
 	dur = maxf(dur, BallPath.drive_secs(d, leg))
 	var longest := maxf(dur, BallPath.up_secs(d, FLOAT_MOST, leg))
@@ -4616,7 +4631,7 @@ func _kick_goes(p: Dictionary, from: Vector2, to: Vector2, h0: float, dur: float
 	if p.get("contest", false) or pack:
 		var ours := recv >= 0 and int(tokens[recv]["side"]) == side
 		if not ours and _nearest_foe(who) <= CHASE_REACH:
-			_kick_short(from, to, h0, func(x: float) -> float: return BallPath.up_secs(x, SCRUB_UP))
+			_kick_short(which, from, to, h0, func(x: float) -> float: return BallPath.up_secs(x, SCRUB_UP))
 			return
 		if ours or recv < 0 or not pack:
 			dur = maxf(dur, BallPath.up_secs(d, FLOAT_UP, leg))
@@ -4627,22 +4642,27 @@ func _kick_goes(p: Dictionary, from: Vector2, to: Vector2, h0: float, dur: float
 		if p.get("adapt", false):
 			dur = clampf(there, dur, longest)
 		if there > dur + CATCH_LATE:
-			_kick_short(from, to, h0, func(x: float) -> float: return BallPath.up_secs(x, FLOAT_MOST, leg))
+			_kick_short(which, from, to, h0, func(x: float) -> float: return BallPath.up_secs(x, FLOAT_MOST, leg))
 			return
 	elif str(p.get("mode", "")) == "stoppage":
-		_kick_short(from, to, h0, func(x: float) -> float: return maxf(BallPath.low_secs(x), BallPath.drive_secs(x, leg)))
+		_kick_short(which, from, to, h0, func(x: float) -> float: return maxf(BallPath.low_secs(x), BallPath.drive_secs(x, leg)))
 		return
-	_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur, spin, true)
+	_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur, spin, true, axis)
 	if recv >= 0 and str(_beat.get("kind", "")) == "mark" and float(p.get("h1", 1.0)) > MARK_CHEST \
 			and not p.get("turn", false) and not _overhead(p, float(ball["apex"])):
 		# Low, he takes it on his chest: it comes in there, not over his head (aimed up there it was pulled down a
 		# metre into his hands in the last three pictures, 24 Dec 2026).
-		_ball_flight(from, to, h0, MARK_CHEST, dur, spin, true)
+		_ball_flight(from, to, h0, MARK_CHEST, dur, spin, true, axis)
 
 
-## Kicked for nobody to take: it lands short of `rest` and goes on along the grass to stop there. In flight until it lands.
-func _kick_short(from: Vector2, rest: Vector2, h0: float, secs_for: Callable) -> void:
-	var path := BallPath.short(from, h0, rest, secs_for)
+## Which drop punt the kick on now is (BallPath.drop_punt): the same one every time this match is watched, another in any other match.
+func _kick_no() -> int:
+	return hash("%s|kick|%d" % [_fixture, int(_beat.get("k", -1))])
+
+
+## Kick `which` (BallPath.drop_punt), for nobody to take: it lands short of `rest` and goes on along the grass to stop there. In flight until it lands.
+func _kick_short(which: int, from: Vector2, rest: Vector2, h0: float, secs_for: Callable) -> void:
+	var path := BallPath.short(from, h0, rest, secs_for, which)
 	_ball_flies(path, from, path.spot(path.lands()), path.lands())
 
 

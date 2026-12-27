@@ -19,6 +19,9 @@ const CLEAR_UP := 1000.0
 ## nobody takes lands to stop where the play has it.
 const ROLL_HALVINGS := 9
 const SHORT_PASSES := 5
+## A short one may bounce on or hold up with the least change in how far it is kicked, so those passes can step over it for
+## good: then this many are tried, from the shortest to the longest.
+const SHORT_CUTS := 12
 ## How fast a knocked ball may leave going up (m/s), tried in turn for the one that is loose as long as the match says.
 const UPS := [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
 ## A ball still going after this long is stopped where it is (none has been: a real one stops in 5 s or so).
@@ -32,6 +35,16 @@ const NEAR_GRASS := 0.5
 ## A drop punt goes end over end 26.0 rad/s, 6.7 either side of it (114 kicks at a man 30 m off: Peacock, PhD thesis,
 ## Victoria University, table 8.1).
 const TURNS := 26.0
+## ...and leaves the boot neither quite upright nor turning dead straight. How far those 114 were spread, one standard
+## deviation: leaning on or back and to a side (degrees), and turning end over end, to a side and about the upright (rad/s).
+const LEANS_ON := 11.7
+const LEANS_ASIDE := 8.5
+const TURNS_WITHIN := 6.7
+const TURNS_ASIDE := 5.0
+const TURNS_ABOUT := 8.5
+## None further out than this many of those: the furthest of 114 kicks spread that way would be about there (the study does
+## not give its own furthest).
+const SPREAD_MOST := 2.5
 ## A set shot snap spins on a tilt, 5.75 turns a second in the film of one off a right foot: this much of it across the
 ## way it goes (end over end, its top going back), up, and along the way it goes. A left foot's is its mirror.
 const SNAP_SPIN := Vector3(0.60, -0.10, 0.79)
@@ -187,6 +200,26 @@ static func backspin(way: Vector2, turns := TURNS) -> Vector3:
 	return Vector3(way.y, -way.x, 0.0).normalized() * turns
 
 
+## How drop punt `kick` (any number: the same one always leaves the same) goes off the boot along `way`: how its long axis
+## lies, and its spin. A straight one can only bounce on or back; a real one leans, so it comes down leaning and kicks off
+## to a side.
+static func drop_punt(way: Vector2, kick: int) -> Array[Vector3]:
+	_load()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(kick)
+	var out := func(spread: float) -> float: return clampf(dice.randfn(), -SPREAD_MOST, SPREAD_MOST) * spread
+	var on := Vector3(way.x, way.y, 0.0).normalized()
+	var axis := BrainBall.STRAIGHT_UP.rotated(on, deg_to_rad(out.call(LEANS_ASIDE))) \
+			.rotated(backspin(way, 1.0), deg_to_rad(out.call(LEANS_ON)))
+	var spin: Vector3 = backspin(way, TURNS + out.call(TURNS_WITHIN)) + on * out.call(TURNS_ASIDE) \
+			+ BrainBall.STRAIGHT_UP * out.call(TURNS_ABOUT)
+	# BrainBall is as hard to turn every way; a real one turns about its own length more easily, so that part of its turning
+	# has less behind it. It is cut by as much (0.57 for this shape): worked out from the shape, not measured.
+	var a := _data.need("ball_long_semi_m")
+	var b := _data.need("ball_short_semi_m")
+	return [axis, spin - axis * spin.dot(axis) * (1.0 - 2.0 * b * b / (a * a + b * b))]
+
+
 ## A ball snapped along `way` off a right foot, or a left.
 static func snapped_spin(way: Vector2, left: bool) -> Vector3:
 	var on := way.normalized()
@@ -239,12 +272,13 @@ static func shot_past(from: Vector2, over: Vector2) -> float:
 ## A shot at goal from `from` (h0 up) that crosses the line at `over`, `up` degrees off the boot: it lands `carry` m away,
 ## or as far as he can kick it (`reach`) when that is less, and then bounces on through. One that would not get through off
 ## its bounce, or would come off it wide of `over`, is kicked further, for the match has scored it.
-static func shot(from: Vector2, h0: float, over: Vector2, carry: float, reach: float, up: float, turning: Vector3) -> BallPath:
+static func shot(from: Vector2, h0: float, over: Vector2, carry: float, reach: float, up: float, turning: Vector3,
+		axis := BrainBall.STRAIGHT_UP) -> BallPath:
 	var d := from.distance_to(over)
 	var way := (over - from) / maxf(d, 0.01)
 	var far := minf(carry, reach)
 	while true:
-		var p := flown(from, h0, from + way * far, BALL_R, up_secs(far, up, leg(reach)), turning)
+		var p := flown(from, h0, from + way * far, BALL_R, up_secs(far, up, leg(reach)), turning, axis)
 		if far >= carry or (p.when(d + WELL_THROUGH) < INF and p.spot(p.when(d)).distance_to(over) < THROUGH_WIDE):
 			return p
 		far = minf(far + 1.0, carry)
@@ -252,16 +286,21 @@ static func shot(from: Vector2, h0: float, over: Vector2, carry: float, reach: f
 
 
 ## A kick nobody is there to take, from `from` (h0 up): it lands short, bounces and rolls, and stops at `rest`.
-## `secs_for` gives the seconds a kick of so many metres is in the air.
-static func short(from: Vector2, h0: float, rest: Vector2, secs_for: Callable) -> BallPath:
+## `secs_for` gives the seconds a kick of so many metres is in the air, `kick` which drop punt it is (drop_punt).
+static func short(from: Vector2, h0: float, rest: Vector2, secs_for: Callable, kick: int) -> BallPath:
 	_load()
 	var far := from.distance_to(rest)
 	var way := (rest - from) / maxf(far, 0.01)
 	var carry := far * 0.8
+	var leaves := drop_punt(way, kick)
 	var best: BallPath = null
 	var off := INF
-	for n in SHORT_PASSES:
-		var p := flown(from, h0, from + way * carry, BALL_R, float(secs_for.call(carry)), backspin(way))
+	for n in SHORT_PASSES + SHORT_CUTS:
+		if n >= SHORT_PASSES:
+			if n == SHORT_PASSES and off < 0.1 * far:
+				break
+			carry = far * lerpf(0.1, 1.0, float(n - SHORT_PASSES) / float(SHORT_CUTS - 1))
+		var p := flown(from, h0, from + way * carry, BALL_R, float(secs_for.call(carry)), leaves[1], leaves[0])
 		p._fenced = false
 		var went := (p.stop() - from).length()
 		if absf(went - far) < off:

@@ -517,6 +517,10 @@ static func _pick_move(t: Dictionary, to: Vector2, d: float, top: float, desired
 		var m: Dictionary = _moves[name]
 		if d > (m["end"] as Vector2).x:
 			return NO_MOVE
+		# Going for a loose ball ("reach", how near it he has to get), not for a stop that ends wide of it: he pulled up
+		# 1.1 to 1.9 m to the side of one lying still, 4 kicks in 39 (25 Dec 2026).
+		if t.has("reach") and move_off(name, vel / speed, float(m["len"])).distance_to(to) > float(t["reach"]):
+			return NO_MOVE
 		return {"name": name, "c": 0.0, "h": vel / speed, "rate": speed / maxf(float(m["vin"]), 0.1)}
 	if want <= RUN_FROM:
 		return NO_MOVE
@@ -586,6 +590,7 @@ static func make_token(pos: Vector2, top: float, reaction: float) -> Dictionary:
 ## over his own goal line, a kick-in man fetching it from there): step() stops
 ## holding him inside until he is back on the ground with a goal on it.
 static func set_goal(t: Dictionary, goal: Vector2, urgency: float, immediate := false, past_line := false) -> void:
+	t.erase("reach")   # it went with where he was going: whoever sends him after the ball says so again
 	if past_line:
 		t["over_line"] = true
 	else:
