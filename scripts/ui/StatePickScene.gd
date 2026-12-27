@@ -208,9 +208,9 @@ func _rack(area: Vector2) -> GridContainer:
 	var codes: Array = StateJob.standalone(_league)
 	codes.sort_custom(func(a, b): return GameDB.club_name(str(a)) < GameDB.club_name(str(b)))
 	var cell := (area.x - 2.0 * (UiKit.Space.COLUMN if area.x >= WIDE else UiKit.Space.ROOM)) / grid.columns - 2.0 * UiKit.Space.TIGHT
-	# A wide page says both facts on one line, where the longest of them fits its cell.
+	# A wide page says both facts on one line, where the longest of them fits its cell with air either side.
 	var one_line := area.x >= WIDE and _widest(codes.map(func(c): return "  ·  ".join(_facts(str(c)))),
-			UiKit.SECONDARY, UiKit.FONT) <= cell
+			UiKit.SECONDARY, UiKit.FONT) <= cell - UiKit.Space.COLUMN
 	for i in codes.size():
 		var at := i % grid.columns
 		# A name too long for its cell takes a second line, and then every name in its row has the room of two.
