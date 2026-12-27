@@ -1623,7 +1623,8 @@ func _to_screen(p: Vector2) -> Vector2:
 func _flat_rect() -> Rect2:
 	var fsz := _flat_size()
 	var margin := 10.0
-	var avail := fsz - Vector2(margin, margin) * 2.0
+	# Upright, the length is the tight way: a ball over the goal line still shows.
+	var avail := fsz - Vector2(18.0 if upright else margin, margin) * 2.0
 	if avail.x <= 0.0 or avail.y <= 0.0:
 		return Rect2(Vector2.ZERO, fsz)
 	var w := avail.x
