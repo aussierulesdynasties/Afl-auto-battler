@@ -471,3 +471,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2824: 3D 1.0 plan: older clips play as filmed.
 - 202: Merged #2828: 3D 1.0 plan: ruck contest at a ball-up.
 - 202: Merged #2830: 3D 1.0 plan: Farmer's pack mark.
+- 202: Merged #2833: The 36 grounds, polished against their real photos (part of row 202).
