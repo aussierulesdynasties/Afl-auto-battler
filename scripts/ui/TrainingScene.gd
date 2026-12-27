@@ -2039,8 +2039,9 @@ func _focus_box(p: Dictionary, pc: bool, across := 2, fs := UiKit.BODY) -> Contr
 			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			var ease := func() -> void:
 				card.custom_maximum_size.y = ceilf(card.custom_minimum_size.y * PLAN_EASE)
-				# The list measured the card under its old limit: again, once this change is done.
-				kinds.update_minimum_size.call_deferred()
+				# Room to spare is shared by height: in equal shares a short card's limit is met first and
+				# the box hands it room the tall one needs.
+				card.size_flags_stretch_ratio = maxf(1.0, card.custom_minimum_size.y)
 			ease.call()
 			card.minimum_size_changed.connect(ease)
 	var learn := _learn_picker(p, on_pick, across, fs)
