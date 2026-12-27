@@ -24,6 +24,8 @@ const MANIFEST := DIR + "honours.json"
 
 ## The guernsey in an award's frame (frame()), as a share of its height.
 const FRAMED := 0.74
+## The plain guernsey that keeps the winner's place: slate, which no club wears.
+const UNNAMED := Color("343e4e")
 
 ## The shadow under a standing piece runs on to its picture's edge and stops there in a
 ## straight cut: drawn with this it has faded out before it gets that far. Only the shadow (it
@@ -129,7 +131,7 @@ static func view(id: String, height: float, club: String, year: int, name: Strin
 ## (`hung`, FRAMED of its height). Until he is named a plain dark one keeps the place.
 static func frame(side: float, hung: Control = null) -> Control:
 	var f := Frame.new(side)
-	var g := hung if hung != null else UiKit.colour_marker([Frame.SHADE], roundf(side * FRAMED))
+	var g := hung if hung != null else UiKit.colour_marker([UNNAMED], roundf(side * FRAMED))
 	if hung == null:
 		g.name = "Waiting"
 	f.add_child(g)

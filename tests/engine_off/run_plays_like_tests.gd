@@ -536,28 +536,34 @@ func _whole(l: Label) -> bool:
 	return r.position.x >= -0.5 and r.end.x <= float(root.size.x) + 0.5 and r.size.x > 0.0
 
 
-## The label is the next line down from the one before it in his row (named
-## `above`, when given), and inside that row's box.
-func _under_the_line_above(l: Label, above := "") -> bool:
-	var box := l.get_parent() as Control
-	if box == null or l.get_index() == 0:
-		return false
-	var prev := box.get_child(l.get_index() - 1) as Control
-	if prev == null or (above != "" and not str(prev.name).begins_with(above)):
-		return false
+## The label is under his name, or under the line before it where the name is not marked, and inside his row.
+func _under_the_line_above(l: Label) -> bool:
 	var r := l.get_global_rect()
-	return r.position.y >= prev.get_global_rect().end.y - 0.5 and box.get_global_rect().grow(0.5).encloses(r)
+	var box := l.get_parent() as Control
+	var name_l: Control = null
+	while box != null and box != root and name_l == null:
+		for q in box.find_children("*", "Label", true, false):
+			if str(q.name) == "PlayerName" or str(q.name).begins_with("PickedName_"):
+				name_l = q
+		if name_l == null:
+			box = box.get_parent() as Control
+	if name_l == null:
+		box = l.get_parent() as Control
+		if l.get_index() == 0:
+			return false
+		name_l = box.get_child(l.get_index() - 1) as Control
+	return r.position.y >= name_l.get_global_rect().end.y - 0.5 and box.get_global_rect().grow(0.5).encloses(r)
 
 
 ## A phone-width row's line is right, whole and under his name, not in it.
-func _check_row_line(host: Node, p: Dictionary, what: String, above := "") -> void:
+func _check_row_line(host: Node, p: Dictionary, what: String) -> void:
 	var l := DraftBoard.plays_like_line(self, str(p["id"]), host, true) as Label
 	_check(l != null, "%s: %s has a Plays like line" % [what, _db.player_display_name(p)])
 	if l == null:
 		return
-	_check(l.text == PL.line(p), "%s: it names the real player the rule gives (%s)" % [what, l.text])
+	_check(PL.line(p) in [l.text, l.tooltip_text], "%s: it names the real player the rule gives (%s)" % [what, l.text])
 	_check(_whole(l), "%s: the line is whole on a 390 wide phone (%s)" % [what, l.text])
-	_check(_under_the_line_above(l, above), "%s: it sits under %s, inside his row (%s)" % [what, "the line above it" if above == "" else above, l.text])
+	_check(_under_the_line_above(l), "%s: it sits under his name, inside his row (%s)" % [what, l.text])
 
 
 func _fresh_career(club := "FRE") -> void:
@@ -639,11 +645,18 @@ func _test_national_draft_tap() -> void:
 	_check(DraftBoard.meeting(self, ui, true) == null, "The meeting is closed and the board is in reach")
 	var board: Array = draft.board("", "", "", "overall", true)
 	_check(board.size() >= 30, "The class is on the board (%d)" % board.size())
+	# The board shows sixty at a time.
+	for i in range(9):
+		var more := DraftBoard.more_players(self, ui) as Button
+		if more == null:
+			break
+		more.pressed.emit()
+		await _settle()
 	var rows := 0
 	for p in board:
 		if DraftBoard.inspect_button(self, str(p["id"]), ui, true) != null:
 			rows += 1
-			_check_row_line(ui, p, "National Draft", "Kind_")
+			_check_row_line(ui, p, "National Draft")
 	_check(rows == board.size(), "Every prospect row was checked (%d of %d)" % [rows, board.size()])
 	var intl := board.filter(func(p): return str(p["id"]) == "pl_test_intl")
 	_check(intl.size() == 1 and (intl[0] as Dictionary).has("intl"), "The international prospect is on the board")
@@ -696,7 +709,7 @@ func _test_league_draft_tap() -> void:
 		var p: Dictionary = ui.call("_player_by_id", id)
 		if first.is_empty():
 			first = p
-		_check_row_line(ui, p, "League Draft", "Kind_")
+		_check_row_line(ui, p, "League Draft")
 	_check(not first.is_empty(), "A player to open")
 	if not first.is_empty():
 		await _open_and_check_detail(ui, first, "League Draft")

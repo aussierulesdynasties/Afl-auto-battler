@@ -16,6 +16,8 @@ for s in sets:
             if not only or parts[0] in only:
                 jobs.append((s, *parts))
 mine = jobs[shard::shards]
+if sets == ["phone"] and any("FILM=" in j[4] for j in mine):
+    open("override.cfg", "w").write("[display]\n\nwindow/size/viewport_width=780\nwindow/size/viewport_height=1688\n")
 
 def one(job):
     s, name, tool, args, env = job
