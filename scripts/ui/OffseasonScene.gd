@@ -267,7 +267,12 @@ func _cap_strip(beside: bool) -> Button:
 		# Large type and a narrow window take their room from the bar.
 		bar.size_flags_stretch_ratio = 1.4 if UiKit.text_scale < 1.2 and UiKit.view_width(self) >= 900.0 else 0.7
 		b.row.add_child(bar)
-		b.row.add_child(said)
+		# The largest text beside the tabs of a narrow window leaves no room for both figures: the
+		# bar shows them and the tap says them.
+		if UiKit.text_scale > 1.2 and UiKit.view_width(self) < 900.0:
+			said.queue_free()
+		else:
+			b.row.add_child(said)
 		b.row.add_child(UiKit.chevron())
 	else:
 		b.row.add_child(said)
@@ -1315,7 +1320,13 @@ func _offer_row(row: Dictionary, most: int, club_w: float) -> PanelContainer:
 	bar.name = "Worth"
 	var worth := UiKit.line(Contracts.money(int(row["worth"])) if draft else "%s, %s" % ["Leads" if leads else "Behind", Contracts.money(int(row["worth"]))],
 			UiKit.SECONDARY, UiKit.TEXT, leads or draft)
-	if UiKit.text_scale > 1.0:
+	if UiKit.text_scale > 1.2:
+		# The largest leave what it is worth no room on the line either: it goes beside the bar.
+		var below := UiKit.hbox(UiKit.GAP)
+		below.add_child(bar)
+		below.add_child(worth)
+		v.add_child(below)
+	elif UiKit.text_scale > 1.0:
 		# Larger words leave the bar no room beside them: it stands under the line.
 		worth.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		top.add_child(worth)
@@ -2699,7 +2710,7 @@ func _contracts_pc(body: VBoxContainer) -> void:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		list.add_child(col)
 		for i in range(c * per_col, mini(all.size(), (c + 1) * per_col)):
-			var man := _decide_row(all[i], rich, cols == 1)
+			var man := _decide_row(all[i], rich, cols == 1 and (UiKit.text_scale <= 1.2 or UiKit.view_width(self) >= 900.0))
 			man.least = maxf(man.least, grown / UiKit.text_scale)
 			col.add_child(man)
 	var pane := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM if short else UiKit.Space.PAD)

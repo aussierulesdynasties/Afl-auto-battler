@@ -274,7 +274,8 @@ static func _spell(years: String, what: String, club: String, club_first := fals
 	flow.add_theme_constant_override("h_separation", UiKit.Space.SNUG)
 	flow.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 	var words := UiKit.line(what, UiKit.BODY, UiKit.TEXT)
-	var at := UiKit.line(GameDB.club_name(club), UiKit.BODY, UiKit.club_name_colour(UiKit.club_ink(club, UiKit.PANEL)), true)
+	# The largest text has room for a club's short name only.
+	var at := UiKit.line(GameDB.club_short(club) if UiKit.text_scale > 1.2 else GameDB.club_name(club), UiKit.BODY, UiKit.club_name_colour(UiKit.club_ink(club, UiKit.PANEL)), true)
 	for l in ([at, words] if club_first else [words, at]):
 		flow.add_child(l)
 	h.add_child(flow)

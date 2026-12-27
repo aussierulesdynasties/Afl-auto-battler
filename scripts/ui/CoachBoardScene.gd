@@ -149,7 +149,7 @@ func _head() -> Control:
 			UiKit.SECONDARY, UiKit.TEXT, GameState.coach_window_open())
 	window.name = "BoardWindow"
 	words.add_child(window)
-	var filters := UiKit.choice_grid("BoardFilter", CoachBoard.FILTERS, _filter, 4, func(key):
+	var filters := UiKit.choice_grid("BoardFilter", CoachBoard.FILTERS, _filter, 4 if _wide or UiKit.text_scale <= 1.2 else 2, func(key):
 		_filter = str(key)
 		_build())
 	var v := UiKit.vbox(UiKit.GAP)

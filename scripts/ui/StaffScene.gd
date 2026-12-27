@@ -1058,6 +1058,9 @@ func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Co
 			(box.get_child(0) as VBoxContainer).add_theme_constant_override("separation", UiKit.Space.TIGHT if _low else UiKit.Space.CLOSE)
 	else:
 		var head := UiKit.hbox(UiKit.GAP)
+		# A long name in the largest text goes on to a second line beside Appoint.
+		if UiKit.text_scale > 1.2:
+			who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		head.add_child(who)
 		head.add_child(pick)
 		box = UiParts.answer_box(head, [facts, Parts.hire(c, job, i, true), CoachOffer.ask(cid, job)])
