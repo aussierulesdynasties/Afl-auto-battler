@@ -354,7 +354,7 @@ func _in_deal(id: String, prefix: String, ids: Array, low: bool) -> Control:
 		h.add_child(words)
 		var from_other := str(pk["origin"]) != str(pk["owner"])
 		if not low or not from_other:
-			words.add_child(UiKit.fit_line(PackedStringArray(["Tonight"] if tonight else ["%d draft" % int(pk["year"]), "Draft"]),
+			words.add_child(UiKit.fit_line(PackedStringArray(["Tonight", "Now"] if tonight else ["%d draft" % int(pk["year"]), "Draft"]),
 					UiKit.BODY, UiKit.TEXT, true))
 		if from_other:
 			words.add_child(_from(pk, true))

@@ -364,6 +364,8 @@ func _act(id: String, adding: bool) -> Button:
 		line.border_color = UiKit.OUTLINE
 		line.set_border_width_all(1)
 		b.add_theme_stylebox_override("normal", line)
+	else:
+		UiKit.edged(b)
 	if adding:
 		_paint_add(b)
 	return b

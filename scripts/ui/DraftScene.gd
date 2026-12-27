@@ -2918,7 +2918,7 @@ func _player_row(p: Dictionary) -> Control:
 	var made := _row_face(p, f, "Inspect_", _row_from(p, f))
 	var row: Control = made[0]
 	row.name = "Player_" + id
-	var b := UiKit.btn("Pick", UiKit.BODY)
+	var b := UiKit.edged(UiKit.btn("Pick", UiKit.BODY))
 	b.name = "Pick_" + id
 	b.custom_minimum_size = Vector2(50, 44)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER

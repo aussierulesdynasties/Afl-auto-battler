@@ -527,9 +527,9 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		var blk := _brief_block(b, wide)
 		blk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if wide and str(b["key"]) == _FIRST_GOAL:
-			long_one = blk  # the long list takes the whole row, under the rest
+			long_one = blk  # the long list goes where there is room for it
 		else:
-			blocks.append(blk)
+			blocks.append([blk, _depth(b["entries"])])
 	if wide:
 		# Two columns that each end where their own stories end: the lead and
 		# some briefs on the left, the secondary stories and the rest on the right.
@@ -546,8 +546,23 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		left.add_child(lead_panel)
 		if not page["secondary"].is_empty():
 			right.add_child(side)
-		for i in range(blocks.size()):
-			(left if i % 2 == 0 else right).add_child(blocks[i])
+		# Each brief goes under the shorter column, so neither ends far above the other.
+		var deep := [LEAD_DEPTH, 0.0]
+		for st in page["secondary"]:
+			deep[1] += STORY_DEPTH
+		for b in blocks:
+			var at := 0 if deep[0] <= deep[1] else 1
+			(left if at == 0 else right).add_child(b[0])
+			deep[at] += float(b[1])
+		# A list of first goals that fits beside the longer column fills the shorter one's foot, two
+		# across; a longer one takes the whole row under both.
+		if long_one != null:
+			var goals := (long_one.get_child(1) as GridContainer)
+			var short := 0 if deep[0] <= deep[1] else 1
+			if absf(deep[0] - deep[1]) >= HEAD_DEPTH + ceilf(goals.get_child_count() / 2.0) - 1.0:
+				goals.columns = 2
+				(left if short == 0 else right).add_child(long_one)
+				long_one = null
 		cols.add_child(left)
 		if right.get_child_count() > 0:
 			cols.add_child(right)
@@ -560,8 +575,8 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		body.add_child(lead_panel)
 		if not page["secondary"].is_empty():
 			body.add_child(side)
-		for blk in blocks:
-			body.add_child(blk)
+		for b in blocks:
+			body.add_child(b[0])
 	# Earlier rounds: the same grouping, as plain lines under a dateline.
 	var older := rounds(older_items(items))
 	if not older.is_empty():
@@ -571,6 +586,22 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 			body.add_child(UiKit.lbl(str(pg["dateline"]), UiKit.SECONDARY, UiKit.EMPH, true))
 			for st in all_stories(pg):
 				body.add_child(_earlier_line(st))
+
+
+## About how deep the page's parts stand on a wide screen, in lines: the lead, another story's card
+## and a brief's heading with the space over it. They only choose a column (fill).
+const LEAD_DEPTH := 6.0
+const STORY_DEPTH := 4.5
+const HEAD_DEPTH := 3.0
+
+
+## About how deep a brief of `entries` stands, in lines: its heading, then a line for each and two
+## more for one with something under its headline.
+static func _depth(entries: Array) -> float:
+	var out := HEAD_DEPTH
+	for st in entries:
+		out += 3.0 if str(st["standfirst"]) != "" else 1.5
+	return out
 
 
 ## The items before the latest round's.
