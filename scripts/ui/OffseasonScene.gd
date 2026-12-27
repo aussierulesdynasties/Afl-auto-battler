@@ -34,6 +34,8 @@ var _counter_key := ""
 var _counter := {}
 ## The tab's scroll.
 var _scroll_box: ScrollContainer
+## Our list on a PC runs past its window, so the page has its scroll bar.
+var _list_long := false
 ## Every list on the page that goes up and down, by name: one a tab, three on a PC's trade desk.
 var _pages := {}
 ## The lists the next build starts from the top.
@@ -196,7 +198,7 @@ func _build() -> void:
 		# These pages fit their window. A scroll bar would take 10 px of width, rewrap the card's
 		# words and grow the page past the window it fitted. One with more men than the window
 		# holds has its bar.
-		if _tab == "list" or not _decide_long:
+		if not (_list_long if _tab == "list" else _decide_long):
 			_scroll_box.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		_fit_room(_scroll_box, _room_now())
 	if _land_on_expiring and _tab == "contracts":
@@ -3032,6 +3034,9 @@ func _whole_list(body: VBoxContainer) -> void:
 	var per := int(ceil(float(sorted.size()) / float(cols)))
 	var head_h := 24.0 * UiKit.text_scale
 	var row_h := clampf(floor((_room_now() - head_h - UiKit.Space.TIGHT) / float(maxi(1, per))), 32.0 if cols == 2 else 20.0, 44.0)
+	_list_long = head_h + row_h * per > _room_now()
+	if _list_long:
+		page -= UiKit.Space.PAD
 	var fs := UiKit.SECONDARY if short and row_h < 32.0 else UiKit.BODY
 	var widths := _list_widths(short, fs)
 	# A row wider than its words need keeps his figures by his name, what kind of player he is
