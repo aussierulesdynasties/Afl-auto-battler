@@ -1367,9 +1367,9 @@ func _test_ladder(sz: Vector2i) -> void:
 					spill.append("%s %s" % [card.name, (l as Label).text])
 			if sz.x >= 900:
 				var top_y := (card as Control).get_global_rect().position.y
-				# His name is centred on the rating beside it, 3 px under the row's clear space of 8.
+				# Six under the row's top on every card, so the names of two side by side are level.
 				var name_y: float = (card.find_child("Name_*", true, false) as Control).get_global_rect().position.y
-				if absf(name_y - top_y - 11.0) > 1.0:
+				if absf(name_y - top_y - 6.0) > 1.0:
 					cut.append("%s name %.0f px in" % [card.name, name_y - top_y])
 			var third: Label = Stats.third_line(self, card, true)
 			if third != null and sz.x >= 900 and third.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
