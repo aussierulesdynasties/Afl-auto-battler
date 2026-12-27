@@ -2563,6 +2563,8 @@ func _points(v: VBoxContainer, facts: Array) -> void:
 ## Closes the question's sheet (_ask_overlay).
 func _close_ask() -> void:
 	if _ask_overlay != null and is_instance_valid(_ask_overlay):
+		# It goes at the end of the frame: until then the sheet after it can't take its name.
+		_ask_overlay.name = "ClosedSheet"
 		_ask_overlay.queue_free()
 	_ask_overlay = null
 

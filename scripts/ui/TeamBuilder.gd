@@ -1181,7 +1181,7 @@ func _show_figure(b: Plate, p: Dictionary, id: String) -> void:
 		if fresh:
 			# Two positions and the word do not fit a narrow plate: his first one alone then.
 			if b.forms.size() > 0 and b.forms[0].contains("/"):
-				b.forms.append(b.forms[0].get_slice("/", 0))
+				b.forms = PackedStringArray([b.forms[0], b.forms[0].get_slice("/", 0)])
 			return   # nothing in his legs: an empty gauge under a 0 read as an empty tank
 		var fill := b.show_gauge(float(c["fill"]) if v >= 0 else 0.0, c["colour"])
 		if figure == "form" and (_marks["cold"] as Dictionary).has(id):
@@ -1954,6 +1954,8 @@ class NameLine extends Control:
 	## His name; where he plays (null where another line says it).
 	var who: Label
 	var where: Label
+	## Where he plays in full, then his first position and how many more ("RUCK +3").
+	var _tags: PackedStringArray
 	## His name in full, by an initial, and by surname; and the size it is set at.
 	var _forms: PackedStringArray
 	var _fs: int
@@ -1966,6 +1968,9 @@ class NameLine extends Control:
 		who = UiKit.line(full, fs, UiKit.TEXT, true)
 		add_child(who)
 		if tag != "":
+			_tags = PackedStringArray([tag])
+			if tag.count("/") > 1:
+				_tags.append("%s +%d" % [tag.get_slice("/", 0), tag.count("/")])
 			where = UiKit.line(tag, UiKit.SECONDARY, UiKit.TEXT)
 			where.name = "Position"
 			add_child(where)
@@ -1978,8 +1983,13 @@ class NameLine extends Control:
 			return
 		var room := size.x
 		if where != null:
-			where.size = where.get_combined_minimum_size()
-			room -= where.size.x + UiKit.GAP
+			# A list of positions gives way before his surname is set small.
+			for tag in _tags:
+				where.text = tag
+				where.size = where.get_combined_minimum_size()
+				room = size.x - where.size.x - UiKit.GAP
+				if Plate.wide(UiKit.BOLD, _forms[-1], mini(_fs, UiKit.BODY)) <= room:
+					break
 		var fs := UiKit.SECONDARY
 		var form := _forms[-1]
 		for way: Array in [[_fs, 0], [_fs, 1], [_fs, 2], [UiKit.BODY, 2], [UiKit.SECONDARY, 2]]:

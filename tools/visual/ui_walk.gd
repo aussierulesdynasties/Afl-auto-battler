@@ -303,6 +303,13 @@ func _look(tag: String) -> void:
 		if up != null and (up is Container or up is Button) and not up is ScrollContainer and not up.clip_contents and not k.top_level and k.position.y + k.size.y > up.size.y + 1.5:
 			lap += 1
 			if lap <= 5: print("LAP %s: %s in %s ends at %.0f of %.0f '%s'" % [at, k.name, up.name, k.position.y + k.size.y, up.size.y, _first(k)])
+			if lap <= 5:
+				for n in up.get_children():
+					if n is Control: print("  KID %s y %.0f h %.0f min %.0f custom %.0f max %.0f" % [n.name, n.position.y, n.size.y, n.get_combined_minimum_size().y, n.custom_minimum_size.y, n.custom_maximum_size.y])
+				var g := up
+				while g is Control and not g is ScrollContainer:
+					print("  UP %s h %.0f min %.0f" % [g.name, g.size.y, g.get_combined_minimum_size().y]); g = g.get_parent() as Control
+				if g != null: print("  UP scroll h %.0f" % g.size.y)
 	faults += over + tight + cut + lap + nest
 	_below(s)
 	if lint != null: lint.look(self, W, H, tag)

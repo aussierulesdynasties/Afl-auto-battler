@@ -11,7 +11,7 @@ const Deal := preload("res://scripts/ui/DealParts.gd")
 ## What our money goes on, in the bar's order: [book key, label]. What is left is the headline.
 const PARTS := [["wages", "Coaches"], ["dials", "Departments"], ["tax", "Tax"]]
 ## The department columns of the clubs' table, short enough for a phone.
-const SHORT := {"recruiting": ["Recruiting", "Recruit"], "development": ["Develop"], "high_performance": ["High perf"]}
+const SHORT := {"recruiting": ["Recruiting", "Recruit"], "development": ["Develop", "Dev"], "high_performance": ["High perf", "Perf"]}
 ## The icon of each department's facts, in _facts' order: StakeIcons.OF, or "range" (RANGE).
 const FACT_ICON := {
 	"recruiting": ["range", "other", "other", "range"],
@@ -127,6 +127,10 @@ static func _money(beside: bool, open: Callable, low := false) -> Button:
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_child(UiKit.line("left to spend", UiKit.BODY, UiKit.TEXT, true))
 	var whole := "of %s for football in %d" % [ClubMoney.text(int(book["limit"]), year), year]
+	# On a low PC in the largest text both this and the bar's own words are said shorter.
+	var tight := low and UiKit.text_scale > 1.2
+	if tight:
+		whole = whole.replace(" for football", "")
 	words.add_child(UiKit.line(whole, UiKit.SECONDARY, UiKit.TEXT) if beside
 			else UiKit.fit_line(PackedStringArray([whole, whole.replace(" for football", "")]), UiKit.SECONDARY, UiKit.TEXT))
 	if not beside:
@@ -143,7 +147,7 @@ static func _money(beside: bool, open: Callable, low := false) -> Button:
 			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		key.add_child(c)
 	if beside:
-		var bar := _bar(book, year, 14.0 if low else 22.0)
+		var bar := _bar(book, year, 14.0 if low else 22.0, tight)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.row.add_child(bar)
@@ -200,8 +204,8 @@ static func _part_ink(key: String) -> Color:
 
 
 ## The bar, `tall` px high: coaches, departments and tax out of what we may spend. Past the
-## soft cap's mark the empty part wears the tax's colour, dark.
-static func _bar(book: Dictionary, year: int, tall := 22.0) -> Control:
+## soft cap's mark the empty part wears the tax's colour, dark. `brief` names the mark only.
+static func _bar(book: Dictionary, year: int, tall := 22.0, brief := false) -> Control:
 	var v := UiKit.vbox(UiKit.Space.HAIR)
 	v.name = "BudgetBar"
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -235,7 +239,7 @@ static func _bar(book: Dictionary, year: int, tall := 22.0) -> Control:
 		mark.offset_bottom = 4.0
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		track.add_child(mark)
-		var tag := UiKit.line("Soft cap %s, tax past it" % ClubMoney.text(ClubMoney.SOFT_CAP, year), UiKit.FINE, UiKit.TEXT)
+		var tag := UiKit.line(("Soft cap %s" if brief else "Soft cap %s, tax past it") % ClubMoney.text(ClubMoney.SOFT_CAP, year), UiKit.FINE, UiKit.TEXT)
 		tag.name = "SoftCapTag"
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var row := Control.new()

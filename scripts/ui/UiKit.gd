@@ -2392,8 +2392,10 @@ static func paint_tab(b: Button, active: bool) -> void:
 	var sb := style(Color.TRANSPARENT, Space.CLOSE, 0, label_ink() if active else LINE)
 	sb.set_border_width_all(0)
 	sb.border_width_bottom = 4 if active else 1
-	sb.content_margin_left = Space.ROOM
-	sb.content_margin_right = Space.ROOM
+	# The largest text gives its words the room, so four tabs still stand across a small phone.
+	var side := Space.CLOSE if text_scale > 1.2 else Space.ROOM
+	sb.content_margin_left = side
+	sb.content_margin_right = side
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(state, sb)
 	b.add_theme_stylebox_override("focus", focus_ring())
