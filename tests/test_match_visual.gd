@@ -2943,6 +2943,15 @@ func _test_stand_light() -> void:
 	oval.build(d, "COL", "GEE")
 	var stand := 0
 	var other := 0
+	# Its one-way sheets (FRONT_ONLY) and shadowless steel (NO_SHADOW) keep their mark when the bowl is cut into slices:
+	# the north glass lost its own there and drew a black band over the seats inside (22 Dec 2026).
+	var marks := {}
+	for n: String in GroundModels.FRONT_ONLY["mcg"]:
+		marks[n] = 3
+	for n: String in GroundModels.NO_SHADOW["mcg"]:
+		marks[n] = 4
+	var marked := 0
+	var lost := []
 	for mi: MeshInstance3D in oval.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or not oval.get_node("Ground").is_ancestor_of(mi):
 			continue
@@ -2951,9 +2960,14 @@ func _test_stand_light() -> void:
 			if m != null and m.shader == Oval3DTurf.STAND_SHADER:
 				stand += 1
 				_check(m.resource_name != "", "A stand surface keeps its material's name")
+				if marks.has(m.resource_name):
+					marked += 1
+					if m.get_shader_parameter("faces") != marks[m.resource_name]:
+						lost.append("%s on %s" % [m.resource_name, mi.name])
 			else:
 				other += 1
 	_check(stand > 50, "The MCG's surfaces take the stands' light (%d, %d others)" % [stand, other])
+	_check(marked > 0 and lost.is_empty(), "The MCG's one-way and shadowless sheets keep their mark (%d, lost: %s)" % [marked, lost.slice(0, 4)])
 	var sm: ShaderMaterial = oval.turf.env.sky.sky_material
 	var grey: Array = oval.turf.stand_light(sm, 1.0, Oval3DTurf.STAND_GREEN)
 	var sky: Array = oval.turf.stand_light(sm, 1.0, 1.0)
@@ -3826,8 +3840,8 @@ func _check_turf3d(oval: Oval3D) -> void:
 	for slug: String in Oval3DTurf.MOWING:
 		var m: Array = Oval3DTurf.MOWING[slug]
 		rows_ok = rows_ok and slug in known and int(m[0]) >= Oval3DTurf.ACROSS and int(m[0]) <= Oval3DTurf.DIAMONDS \
-				and float(m[1]) >= 8.0 and float(m[1]) <= 16.0 and Oval3DTurf.GRASS_TINT.has(m[2])
-	_check(rows_ok, "Every ground's cut is a real ground with a pattern, an 8-16 m band and a grass")
+				and float(m[1]) >= 6.0 and float(m[1]) <= 16.0 and Oval3DTurf.GRASS_TINT.has(m[2])
+	_check(rows_ok, "Every ground's cut is a real ground with a pattern, a 6-16 m band (the MCG's photos read 6.7) and a grass")
 	turf.set_ground("")
 	var plain: Color = turf.mat.get_shader_parameter("grass_a")
 	turf.set_ground("people_first")
@@ -4379,7 +4393,7 @@ func _test_feet_planted(res: Dictionary) -> void:
 
 
 ## The slow gaits (row 198): a man off the ball moving slowly walks, backpedals or side-steps
-## (motion-capture loops, Oval3D.GAITS_GLB), never a slow-motion run; each gait carries him the way
+## (motion-capture loops, Oval3D.MOBILITY_GLB), never a slow-motion run; each gait carries him the way
 ## its feet go against the way he faces, and he faces so; and a gait is never the run played slow.
 func _test_slow_gaits(res: Dictionary) -> void:
 	var d := MatchDirector.new()
@@ -4392,10 +4406,10 @@ func _test_slow_gaits(res: Dictionary) -> void:
 	var loaded := 0
 	for g in Oval3DAnim.GAITS:
 		var a: Animation = ap0.get_animation(g) if ap0.has_animation(g) else null
-		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and no faster
-		# than the quickest any slow gait is used for (the side-run's top; the backpedal, Jog_B since
-		# #2337, covers 2.6 m/s, its own top).
-		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO:
+		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and near the
+		# paces a slow gait is used for (the quickest, the side-run, covers about 3.4 m/s and is used up
+		# to SIDE_TO, 3.2).
+		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO * 1.2:
 			loaded += 1
 	_check(loaded == Oval3DAnim.GAITS.size(), "Every slow gait is loaded as a loop, its pace read off its feet (%d of %d)"
 			% [loaded, Oval3DAnim.GAITS.size()])

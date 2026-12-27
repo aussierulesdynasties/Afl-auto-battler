@@ -19,19 +19,16 @@ const LOOPS_GLB := PLAYER_GLB
 ## candidate body (the old MPFB footballer, player_average.glb, with player_loops.glb).
 static var player_glb := PLAYER_GLB
 static var loops_glb := LOOPS_GLB
-## The slow gaits on the same rig (row 198): walk, backpedal and side-step, each way. Optical
-## motion capture from 100STYLE (Ian Mason, CC BY 4.0), retargeted and cut into loops by
-## tools/oval3d/gaits/retarget_bvh.py; Oval3DAnim picks one by pace and by which way he moves
-## against the ball (Oval3DAnim.GAITS).
-const GAITS_GLB := "res://assets/oval3d/gait_clips.glb"
-## The run loop, the stand and the forward and backward gaits from MoCap Online's Mobility 27B Pro
-## (director 2026-12-03: Jog_F, Stand_Relaxed_Idle, Walk_F, Walk_B, Jog_B), retargeted onto the same
-## rig by tools/oval3d/gaits/retarget_bvh.py and foot-locked by footlock.py (director 2026-12-04).
-## Read after LOOPS_GLB and GAITS_GLB, so these clips take the place of theirs; the side gaits and
-## carry stay. The licence lets the motion ship inside the game but not as raw files, so the file is
-## private (docs/EPIC_ASSETS.md); without it the older clips play.
+## The run loop, the stand and the slow gaits (Oval3DAnim.GAITS: walk, back off and side-step, each way)
+## from MoCap Online's Mobility 27B Pro (director 2026-12-03: Jog_F, Stand_Relaxed_Idle, Walk_F, Walk_B,
+## Jog_B; the side-steps 2026-12-23: Walk_L, Walk_R, Jog_L, Jog_R), retargeted onto the same rig by
+## tools/oval3d/gaits/retarget_bvh.py (director 2026-12-04); the jog and the side-runs are foot-locked by
+## footlock.py, the stand and the walking gaits are as the pack has them. Oval3DAnim picks a gait by pace
+## and by which way he moves against the ball. Read after LOOPS_GLB, so the run and the stand take the
+## place of its own; its carry stays. The licence lets the motion ship inside the game but not as raw
+## files, so the file is private (docs/EPIC_ASSETS.md); without it nobody walks.
 const MOBILITY_GLB := "res://assets/oval3d/mobility_clips.glb"
-const MOBILITY := ["jog", "idle", "walk", "backstep", "backpedal"]
+const MOBILITY := ["jog", "idle"] + Oval3DAnim.GAITS
 ## The sprint on the same rig: MoCap Online Mobility 27B Pro's Run_F_Loop (director 2026-12-03), retargeted
 ## by retarget_bvh.py and foot-locked by footlock.py. The licence allows it in a game but not shared as
 ## raw files, so it is private (tools/epic_assets.sh); without
@@ -43,13 +40,100 @@ const SPRINT_GLB := "res://assets/oval3d/sprint_clips.glb"
 const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## A short drop punt and a handball, both from a stand: Rokoko video mocap retargeted onto the same
 ## rig (director 21 Dec 2026: the punt for his short kicks, the handball for his standing ones;
-## Oval3DAnim._move_clip). On the MetaHuman skeleton, so private like the rest; without it the
-## older kick and handball play.
+## Oval3DAnim._move_clip). With them a drop punt on the run, copied from film of a real kick, and the
+## same kick mirrored for left-footers (director 22 Dec 2026: "Add it to the game", "Mirror the new
+## one"; Oval3DAnim.RUN_KICKS), and the set shot snap, Bobby Hill's, read off footage and put in by
+## tools/oval3d/add_film_clip.py (director 22 Dec 2026). On the MetaHuman skeleton, so private like the
+## rest; without it the older kicks and handball play.
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
-const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01"]
+const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_01", "drop_punt_run_01_left",
+		"set_shot_snap_01", "set_shot_snap_left_01"]
+## An uncontested mark, the turn to a teammate behind and the handball to him, in one take, read off the
+## broadcast of Harry Perryman doing it (director 22 Dec 2026: "uncontested mark, 180, handball";
+## Oval3DAnim.TURN_CLIP). On the MetaHuman skeleton, so private like the rest; without it he marks it
+## and handballs it as two moves.
+const TURN_GLB := "res://assets/oval3d/mark_turn_clips.glb"
+## A key forward's uncontested mark on the lead, taken overhead on the run (Josh Treacy's, solved off film; director
+## 23 Dec 2026: "Approve it"). Loaded only: nothing in play chooses it yet. Its ball, in his left hand from the catch on, is
+## lead_mark_ball.json, and its ground path from the catch on lead_mark_clips.moves.json. Private like the rest.
+const LEAD_GLB := "res://assets/oval3d/lead_mark_clips.glb"
+const LEAD_CLIP := "lead_mark_01"
+## Don't argues (fend-offs) read off footage, both men of each in a file of its own (tools/oval3d/film_fend_off.py; their
+## timing, places, contacts and filmed ball are in fend_off_pairs.json, apart from the tackles' so no tackle plays one):
+## palm to chest on the run (director 23 Dec 2026: "Looks right"). On the players and ready; nothing in a match plays them
+## yet, and the film ends with the defender in the air. On the MetaHuman skeleton, so private like the rest.
+const FEND_OFF_GLB := {"res://assets/oval3d/fend_off_01.glb": ["fend_off_01_carrier", "fend_off_01_defender"]}
+## Speccies read off footage, both men of each in a file of its own (tools/oval3d/film_speccy.py; their timing, places,
+## contacts and filmed ball are in speccy_pairs.json, apart from the tackles' so no tackle plays one): Kysaiah Pickett's
+## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"), Isaac Heeney's over a man's
+## shoulder (director 24 Dec 2026: "Yes, put it in"), which ends with him on the ground, and Jeremy Howe's knee on a man's
+## shoulder, the ball spilling as he lands, until he is up with it again (director 25 Dec 2026: "All anims look good btw").
+## On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest;
+## without a file its two clips are missing.
+const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"],
+		"res://assets/oval3d/speccy_over.glb": ["speccy_over_leaper", "speccy_over_under"],
+		"res://assets/oval3d/speccy_shoulder.glb": ["speccy_shoulder_leaper", "speccy_shoulder_under"]}
+## Loose-ball moments read off footage, a file each with the one to four men in it (tools/oval3d/film_loose_ball.py; their
+## moments, places and the ball's whole path are in loose_ball_clips.json): a man lets a tapped ball bounce at his boots,
+## takes it low in two hands as it kicks up, turns and runs on; a man in the air over another taps a high ball on with his
+## right hand and lands (director 24 Dec 2026: "Approve both"); a one-hand scoop on the run, a ball taken over the shoulder
+## in stride, one fumbled, chased and taken again, a jumping tap-on over his own head, a kick smothered by a diving man, and
+## a loose ball picked up, turned with and snapped off the left boot, and two men with no ball, one waiting at a contest and
+## one watching a high ball in (director 25 Dec 2026: "All anims look good btw"), a ruck contest at a ball-up, won off the
+## fingertips so that the ball drops at their feet (director 26 Dec 2026: "Bulldogs ruck looks good"; the centre-bounce
+## contest is RUCK_CONTEST_RES), and Jeff Farmer's mark over a pack, four men (director 26 Dec 2026: "Pack mark amazing").
+## On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest.
+const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"],
+		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"],
+		"res://assets/oval3d/loose_ball_scoop_01.glb": ["loose_ball_scoop_01"],
+		"res://assets/oval3d/loose_ball_run_on_01.glb": ["loose_ball_run_on_01"],
+		"res://assets/oval3d/loose_ball_fumble_01.glb": ["loose_ball_fumble_01"],
+		"res://assets/oval3d/loose_ball_tap_on_01.glb": ["loose_ball_tap_on_01"],
+		"res://assets/oval3d/loose_ball_smother_01.glb": ["loose_ball_smother_01_diver", "loose_ball_smother_01_kicker"],
+		"res://assets/oval3d/loose_ball_snap_01.glb": ["loose_ball_snap_01"],
+		"res://assets/oval3d/loose_ball_wait_01.glb": ["loose_ball_wait_01"],
+		"res://assets/oval3d/loose_ball_watch_01.glb": ["loose_ball_watch_01"],
+		"res://assets/oval3d/loose_ball_ruck_fingertips_01.glb": ["loose_ball_ruck_fingertips_01_tapper", "loose_ball_ruck_fingertips_01_other"],
+		"res://assets/oval3d/loose_ball_pack_mark_01.glb": ["loose_ball_pack_mark_01_marker", "loose_ball_pack_mark_01_teammate",
+				"loose_ball_pack_mark_01_holder", "loose_ball_pack_mark_01_late"]}
+## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
+## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
+const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
+const HANDBALL_CLIPS := ["handball_jog_01"]
+## Tackles read off footage, both men of each (tools/oval3d/film_tackle.py; their timing and places are in
+## tackle_pairs.json with the older takes'): the chase-down that knocks the ball loose (director 23 Dec 2026:
+## "Approved for the game"; Oval3DAnim._film_tackle). A second chase-down, the sling (Jeremy Cameron slings a man
+## round by the jumper), the swing (Alex Neal-Bullen has a man by the jumper, nearly loses him, wraps him up and swings
+## him down) and the drag (Angus Sheldrick gets both arms round a man from behind and pulls him down on top of himself;
+## all three director 24 Dec 2026) are on the players and ready, and nothing plays them yet: their "when" is no
+## tackle's. On the MetaHuman skeleton, so private like the rest; without it that tackle plays an older take.
+const TACKLE_GLB := "res://assets/oval3d/tackle_clips.glb"
+const TACKLE_CLIPS := ["tackle_rundown_01_tackler", "tackle_rundown_01_tacklee",
+		"tackle_rundown_02_tackler", "tackle_rundown_02_tacklee", "tackle_sling_01_tackler", "tackle_sling_01_tacklee",
+		"tackle_swing_01_tackler", "tackle_swing_01_tacklee", "tackle_drag_01_tackler", "tackle_drag_01_tacklee"]
+## An uncontested mark and a drop punt on the spot, in one take off film of Logan Morris, and its mirror for
+## left-footers (director 22 Dec 2026: "uncontested mark, drop punt on the spot"). On every figure, but nothing
+## in play chooses it yet. Private like the rest.
+const PUNT_GLB := "res://assets/oval3d/mark_punt_clips.glb"
+const PUNT_CLIPS := ["mark_drop_punt_01", "mark_drop_punt_01_left"]
+## The run with the ball in his hands (director 22 and 23 Dec 2026, of the older one: "its still not
+## great", "Rebuild it"): MOBILITY_GLB's jog and SPRINT_GLB's sprint, legs and body, under a real
+## ball carrier's head, arms and fingers, solved from footage (tools/oval3d/gaits/carry_hold.py). Read last, so it
+## takes the older carry's place. On the MetaHuman skeleton, so private like the rest; without it the
+## older carry plays.
+const CARRY_GLB := "res://assets/oval3d/carry_clips.glb"
+## The one in use ("" for the older carry: a film's before).
+static var carry_glb := CARRY_GLB
+## Where the ball sits in his hands: "l" and "r" hold its middle and its long axis (x, y, z, x, y, z) in
+## the left and right hand bone's own space. His hands never move on it, so one place does for every run.
+const CARRY_BALL := "res://assets/oval3d/carry_ball.json"
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
+## The same contest read off footage, both men (tools/oval3d/gaits/bake_ruck_pair.py): loaded, not played yet. Their
+## ground paths and the tap are in ruck_contest_clips.moves.json, both men's measured from the ball.
+const RUCK_CONTEST_RES := "res://assets/oval3d/ruck_contest_clips.res"
+const RUCK_CONTEST := ["ruck_contest_win_01", "ruck_contest_loss_01"]
 ## m/s the old body's jog loop was taken to cover at rate 1; the rate now scales from the pace
 ## measured off each body's own loop (Oval3DAnim.loop_speed), this only when it cannot be read.
 const LOOP_SPEED := 5.83
@@ -185,25 +269,72 @@ var _crowd_seen := 0          # the director's events the crowd has reacted to
 var _run_down_side := -1       # the tackling side of a chase-down being run now, -1 when none
 ## Where the camera looks on the ground: the ball's spot, held inside look_x and look_z, eased toward it each frame.
 var _look := Vector3.ZERO
-## Where the ball left a boot or fist.
-var _launch_from := Vector3.ZERO  # where the ball left a boot or fist
+## How far off the director's line the ball was as it left a boot or fist.
+var _let_go_off := Vector3.ZERO   # how far off the director's line the ball was as it left a boot or fist
+## Where the director had the ball last frame.
+var _line_at := Vector3.ZERO     # where the director had the ball last frame
+## The fastest (m/s) the director's line moves as a flight: a bigger step is the line being put
+## somewhere else (the ball coming out of an umpire's hands), and the ball starts from where it is.
+const LAUNCH_FASTEST := 60.0
 ## Seconds since it left; -1 once it has joined the flight's line.
 var _launch_t := -1.0             # s since it did, -1 once it has joined the flight's line
 ## Seconds the ball takes from boot or fist onto the director's flight.
 const LAUNCH_EASE := 0.12         # s: from boot or fist onto the director's flight
+## Off a handball (Oval3DAnim.handballing), how far his fist is from the director's
+## line, whose start is his token: made up evenly over the whole flight, so the ball leaves straight and at
+## one pace (eased on over LAUNCH_EASE it hung at his fist, then ran to catch the line up). INF when not.
+var _launch_off := Vector3.INF
+## The share of that flight already gone when it left.
+var _launch_u := 0.0
+## Where the flight's line had the ball while it was still drawn in his hands, and the share gone then: his
+## fist let it go on that frame, so it is on its way on the next.
+var _line_was := Vector3.INF
+var _line_u := 0.0
+## The man the ball was last drawn on.
+var _carrier := -1
 ## The ball was drawn in a man's hands last frame.
 var _in_hands := false         # the ball was drawn in a man's hands last frame
-## Whose hands the ball last went to (-1 when nobody's), where it was when they did, and the
+## Whose hands the ball last went to (-1 when nobody's), how far off them it was when they did, and the
 ## seconds since: it travels into a new holder's hands over GATHER_TIME instead of appearing there
 ## (director 2026-12-04: "Yes, 6-frame gather"; it jumped 1.6 m from the man he pressured to his
 ## hands in one frame).
 var _gather_who := -1
 var _gather_from := Vector3.ZERO
+var _gather_turn := Quaternion.IDENTITY
 var _gather_t := -1.0
+## Whose hands have the ball (-1 nobody's), where his clip had it in the last picture (on the ground), whether it is falling
+## to his boot, and how far off his clip a touch had moved it when it left his hands.
+var _his := -1
+var _his_ball := Transform3D.IDENTITY
+var _falls := false
+var _strayed := Transform3D.IDENTITY
 ## Seconds the ball takes into a new holder's hands: 6 frames at the game's 1x.
 const GATHER_TIME := 0.2
+## The man a handball is going to, or has just reached (-1 when nobody): until his hands are out for it the ball
+## stays at his front. It flies to the middle of him, and between two hanging hands is inside him too.
+var _meeting := -1
+## How far (m) the ball's middle keeps from his spine then: the front of him, and half the ball.
+const MEET_CLEAR := 0.27
+## His hands are on it once his wrists are this near each other (m), a ball between them: from then it eases, over
+## MEET_LET s, to where they carry it, close in to him.
+const MEET_HANDS := 0.3
+const MEET_LET := 0.25
+var _meet_clear := MEET_CLEAR
+## How fast (per second) it comes round to his front from where it met him.
+const MEET_ROUND := 8.0
 ## Where the ball left his hands on its fall to the turf.
 var _drop_from := Vector3.ZERO # where it left his hands
+var _drop_off := Vector3.INF     # ...and how far off its line it was then (a film's: its place there; INF: it only falls)
+var _drop_join := 0.0            # ...and how long it takes to come onto that line (s; a film's, clip s)
+## How a film's ball goes over the ground until then (_knocked_out): m a clip second as it leaves his hands, and what
+## that changes by over the join, evenly and more and more.
+var _drop_go := Vector3.ZERO
+var _drop_bend := Vector3.ZERO
+var _drop_ends := Vector3.ZERO
+## The longest it may take, clip s: the take has them up not long after.
+const LONGEST_JOIN := 2.0
+## A film had it bounce and come to roll: it rolls from there, whatever its line is still doing.
+var _filmed := false
 ## Seconds into its fall to the turf; -1 when not falling.
 var _drop_t := -1.0            # s into its fall to the turf; -1 when not falling
 ## The rolling ball's long axis, as a turn about UP.
@@ -267,6 +398,7 @@ func build(p_director: MatchDirector, home: String, away: String) -> void:
 		# One spare a side ready, so the first interchange builds nothing mid-match.
 		(_spares[side] as Array).append(_spare(side))
 	anim = Oval3DAnim.new(director, players)
+	director.can_snap = anim.has_snaps()
 	bodies = Oval3DBodies.new(self, director)
 	anim.bodies = bodies
 	director.want_contacts = true
@@ -402,62 +534,135 @@ func sync(dt: float) -> void:
 		_drop_t = -1.0
 	elif pending != Vector3.INF:
 		# Let go by the director a moment before his boot or fist gets there: still his.
+		_untouched(anim.launching())
+		_line_was = Vector3(bp.x, maxf(BALL_R, h), bp.y)
+		_line_u = _flight_share()
 		ball.position = pending
 		_point_ball(anim.ball_axis(anim.launching()))
+		_in_his_hands(anim.launching(), ball.global_position, dt)
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
 	elif holder < 0 and anim.caught() >= 0:
 		# Marked: in his hands while the director still has him running onto it.
-		_hold_ball(players[anim.caught()])
+		_untouched(anim.caught())
+		_carry_ball(anim.caught())
+		_in_his_hands(anim.caught(), ball.global_position, dt)
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
 	elif holder >= 0 and holder < players.size():
 		var was := ball.global_position
-		var on_him := anim.ball_at(holder)
-		if on_him != Vector3.INF:
-			# His kick or handball has it: on the holding palm, or dropped to his boot.
-			ball.position = on_him
-			if not _point_ball(anim.ball_axis(holder)):
-				_hold_ball(players[holder], false)
-		else:
-			_hold_ball(players[holder])
-		_gather(holder, was, dt)
+		var turn := ball.quaternion
+		_untouched(holder)
+		_carry_ball(holder)
+		var held := ball.global_position
+		_gather(holder, was, turn, dt)
+		if holder == _meeting:
+			var at_him := ball.global_position
+			if _gather_t < 0.0 and _hands_apart(players[holder]) < MEET_HANDS or _meet_clear < MEET_CLEAR:
+				_meet_clear = maxf(0.0, _meet_clear - MEET_CLEAR * dt / MEET_LET)
+			ball.global_position = _clear_of(players[holder], at_him, was, dt)
+			if _gather_t < 0.0 and ball.global_position == at_him:
+				_meeting = -1   # his hands have it, out in front of him
+		_in_his_hands(holder, held, dt)
+		_in_hands = true
+		_on_turf = false
+		_drop_t = -1.0
+	elif not anim.film_ball().is_empty():
+		# The tackle has landed and the film knocks it out of his hands a moment later.
+		var held := anim.film_ball()
+		ball.position = held[0]
+		_point_ball(held[1])
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
 	else:
 		_gather_who = -1
+		# The way it goes on its own, in the air, off the grass and along it (BallPath).
+		var path: BallPath = director.ball.get("path") if mode == "flight" or mode == "loose" else null
+		if mode != "loose":
+			_filmed = false
+		var spill := anim.film_spill()
 		var to := Vector3(bp.x, BALL_R if resting else maxf(BALL_R, h), bp.y)
+		var catch := {}
 		if mode == "carry":
 			to = _carried(bp)
 		else:
 			_carry_from = Vector3.INF
+		if mode != "flight":
+			_launch_off = Vector3.INF
 		if mode == "flight":
 			_drop_t = -1.0
 			if _in_hands:
-				# Off his boot or fist: the flight starts where the ball met it and joins the
-				# director's line over LAUNCH_EASE (the line starts at his token, hand height).
-				_launch_from = ball.position
-				_launch_t = 0.0
-			if _launch_t >= 0.0 and dt > 0.0:
+				# Off his boot or fist: the flight starts where the ball met it, at the flight's own
+				# speed, and joins the director's line over LAUNCH_EASE (the line starts at his token,
+				# hand height). Eased from a standing start, the boot swung on past the ball and the ball
+				# came out through his shin (measured 2026-12-22).
+				var gone := to - _line_at
+				_let_go_off = ball.position - to
+				if dt > 0.0 and gone.length() <= LAUNCH_FASTEST * dt:
+					_let_go_off += gone
+				_launch_off = Vector3.INF
+				_launch_u = _line_u if _line_was != Vector3.INF else _flight_share()
+				if anim.handballing(_carrier) and _launch_u < 1.0:
+					_launch_off = ball.position - (_line_was if _line_was != Vector3.INF else to)
+				_line_was = Vector3.INF
+				# (A snap: his boot met it on the director's line, so there is nothing to join.)
+				_launch_t = -1.0 if anim.struck() else 0.0
+			if _launch_off != Vector3.INF:
+				to += _launch_off * (1.0 - _flight_share()) / (1.0 - _launch_u)
+				_launch_t = -1.0
+			elif _launch_t >= 0.0 and dt > 0.0:
 				_launch_t += dt
 				var w := smoothstep(0.0, LAUNCH_EASE, _launch_t)
-				to = _launch_from.lerp(to, w)
+				to += _let_go_off * (1.0 - w)
 				if w >= 1.0:
 					_launch_t = -1.0
-			var catch := anim.catch_at()
+			catch = anim.catch_at()
 			if not catch.is_empty():
 				# The last of its flight into the marking hands.
-				to = to.lerp(catch["to"], float(catch["w"]))
-		elif _in_hands and dt > 0.0 and ball.position.distance_to(to) > DROP_SNAP and mode != "carry":
-			# Out of his hands onto the turf (a spill from a tackle, a fumble, a man walking off a
-			# dead ball): it falls from where his hands had it, never jumps there in one frame.
+				to += ((catch["to"] as Vector3) - (catch["end"] as Vector3)) * float(catch["w"])
+		elif _in_hands and dt > 0.0 and mode != "carry" and (ball.position.distance_to(to) > DROP_SNAP or path != null or float(spill.get("t", INF)) < DROP_T):
+			# Out of his hands (a spill from a tackle, a fumble, a man walking off a dead ball): it falls from
+			# where his hands had it, never jumps there in one frame.
 			_drop_from = ball.position
 			_drop_t = 0.0
+			_drop_off = Vector3.INF
+			_filmed = false
+			if path != null:
+				# The match has it falling, bouncing and rolling away: it joins that as it falls.
+				_drop_off = ball.position - to
+				_drop_join = DROP_T
+			if float(spill.get("t", INF)) < DROP_T:
+				_knocked_out(spill, dt)
+				_filmed = true
 		_in_hands = false
-		if _drop_t >= 0.0 and dt > 0.0:
+		_meeting = int(director.ball.get("hand_to", -1)) if mode == "flight" else -1
+		if _meeting >= 0 and _meeting < players.size():
+			_meet_clear = MEET_CLEAR
+			to = to_local(_clear_of(players[_meeting], to_global(to), ball.global_position, dt))
+		var turned := false
+		if _filmed and mode == "loose":
+			to.y = BALL_R
+		if _drop_t >= 0.0 and dt > 0.0 and _drop_off != Vector3.INF:
+			# Knocked out at a run in a film it goes on: down, off the turf and turning as the film has it, at the take's own
+			# pace, leaving as fast and the way it does there and coming onto the match's line by the time it rolls (put on
+			# that line by the time it had fallen it sped up from 8 to 15 m/s on its own). Any other joins it as it falls.
+			_drop_t = float(spill.get("t", INF)) if _filmed else _drop_t + dt
+			var u := minf(_drop_t / _drop_join, 1.0)
+			if not _filmed:
+				to += _drop_off * (1.0 - smoothstep(0.0, 1.0, u))
+			elif u < 1.0:
+				to = _drop_off + _drop_join * (_drop_go * u + _drop_bend * (u * u / 2.0) + _drop_ends * (u * u * u / 3.0))
+			to.y = maxf(BALL_R, to.y)
+			if spill.has("h"):
+				# (A man of another size had it a little higher or lower than the film's.)
+				to.y = maxf(BALL_R, float(spill["h"]) + (_drop_from.y - float(spill["h0"])) * (1.0 - smoothstep(0.0, DROP_T, _drop_t)))
+				turned = _point_ball(spill["axis"])
+			if u >= 1.0 and not spill.has("h"):
+				_drop_t = -1.0
+		elif _drop_t >= 0.0 and dt > 0.0:
 			_drop_t += dt
 			var u := clampf(_drop_t / DROP_T, 0.0, 1.0)
 			to = Vector3(lerpf(_drop_from.x, to.x, u), lerpf(_drop_from.y, to.y, u * u), lerpf(_drop_from.z, to.z, u))
@@ -465,13 +670,25 @@ func sync(dt: float) -> void:
 				_drop_t = -1.0
 		var moved := Vector2(to.x - ball.position.x, to.z - ball.position.z)
 		ball.position = to
-		if mode == "flight":
-			ball.rotation = Vector3.ZERO
-			_roll_yaw = 0.0
+		if mode == "flight" or (path != null and not turned and not _filmed and not path.rolling(float(director.ball["t"]))):
+			_turn_ball(path, dt)
+			if catch.has("axis"):
+				var flown := ball.quaternion
+				_point_ball(catch["axis"])   # and round to how his hands will hold it
+				ball.quaternion = flown.slerp(ball.quaternion, float(catch["w"]))
+			turned = true
+		if turned:
+			var long := ball.quaternion * Vector3.BACK
+			_roll_yaw = atan2(long.x, long.z)
 			_roll = 0.0
 			_on_turf = false
 		else:
 			_roll_ball(moved, dt)
+	if not _in_hands or _ump_ball:
+		_his = -1
+		if bodies != null:
+			bodies.holds(-1, Vector2.ZERO, ball.global_transform, ball.global_position, 0.0, dt)
+	_line_at = Vector3(bp.x, maxf(BALL_R, h), bp.y)
 	_umpire_let_go(dt)
 	# Followed to within a few metres of each goal line: a kick-in or a shot at the camera's own
 	# end stays in view (aim_end stops looking ahead there).
@@ -562,18 +779,90 @@ func _carried(bp: Vector2) -> Vector3:
 	return Vector3(bp.x, lerpf(maxf(_carry_from.y, BALL_R), BALL_R, u) + 4.0 * TOSS_APEX * u * (1.0 - u), bp.y)
 
 
-## Turn the ball's long axis along `axis` (world). False when `axis` is ZERO (no say).
+## The ball turns in the air and off the grass as `path` has it turn. It leaves a boot, a fist or a man's hands lying
+## another way than the path had it: that much is made up evenly over the time to where it lands or is taken.
+func _turn_ball(path: BallPath, dt: float) -> void:
+	if path == null:
+		ball.rotation = Vector3.ZERO
+		return
+	var t := float(director.ball["t"])
+	var gone := dt * MatchDirector.TEMPO
+	# (The path has its third way up; here that is the second, so a turn goes the other way about.)
+	var now := path.axis(t)
+	var axis := Vector3(now.x, now.z, now.y)
+	var by := path.turning(maxf(t - gone, 0.0))
+	if by.length() > 0.01:
+		ball.quaternion = (Quaternion(-Vector3(by.x, by.z, by.y).normalized(), by.length() * gone) * ball.quaternion).normalized()
+	var mine := ball.quaternion
+	_point_ball(axis)
+	var left := (float(director.ball["dur"]) if str(director.ball["mode"]) == "flight" else path.lands()) - t
+	ball.quaternion = mine.slerp(ball.quaternion, clampf(gone / maxf(left, 0.001), 0.0, 1.0))
+
+
+## Turn the ball's long axis along `axis` (ground space, as ball.position), the shorter way round: it is the
+## same at both ends. False when `axis` is ZERO (no say).
 func _point_ball(axis: Vector3) -> bool:
 	if axis.length() < 0.01:
 		return false
-	var up := Vector3.UP if absf(axis.normalized().dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
-	ball.look_at(ball.position + axis, up)
+	# In ground space: look_at takes the world's, half a turn round from it once the sides change ends.
+	var now := (ball.quaternion * Vector3.BACK).normalized()
+	var want := axis.normalized()
+	if now.dot(want) < 0.0:
+		want = -want
+	ball.quaternion = (Quaternion(now, want) * ball.quaternion).normalized()
 	return true
 
 
-## The ball in his hands: between his palms, its long axis across them. `place` false turns it
-## only (a kick or handball has already put it where it is).
-func _hold_ball(p: Dictionary, place := true) -> void:
+## A film take has knocked the ball out (Oval3DAnim.film_spill): from last picture's place, as fast and the way it went in
+## the film, until it is on the match's line. That line may leave faster than the film's ball did: it is on it as soon as
+## that takes no speeding up on the way.
+func _knocked_out(spill: Dictionary, dt: float) -> void:
+	var rate: float = spill["rate"]
+	var since: float = spill["t"]
+	var quick := MatchDirector.TEMPO / rate   # the match's seconds in one of the take's
+	var path: BallPath = director.ball["path"]
+	_drop_go = spill["vel"]
+	_drop_off = ball.position + _drop_go * (dt * rate - since)
+	_drop_off.y = 0.0
+	_drop_join = float(spill["for"])
+	while true:
+		var then: float = float(director.ball["t"]) + (_drop_join - since) * quick
+		var at := path.spot(then)
+		var pace := path.pace(then) * quick
+		var mean := (Vector3(at.x, 0.0, at.y) - _drop_off) / _drop_join - _drop_go
+		var end := Vector3(pace.x, 0.0, pace.y) - _drop_go
+		_drop_bend = mean * 6.0 - end * 2.0
+		_drop_ends = end - _drop_bend
+		var fastest := 0.0
+		for i in range(1, 11):
+			fastest = maxf(fastest, (_drop_go + _drop_bend * (i * 0.1) + _drop_ends * (i * i * 0.01)).length())
+		if fastest <= _drop_go.length() * 1.02 or _drop_join > LONGEST_JOIN:
+			return
+		_drop_join += 0.05
+
+
+## How much of the director's flight has gone, 0 to 1.
+func _flight_share() -> float:
+	return clampf(float(director.ball.get("t", 0.0)) / maxf(float(director.ball.get("dur", 1.0)), 0.01), 0.0, 1.0)
+
+
+## The ball on man `i`, who has it: where his kick or handball has it (on the holding palm, or dropped to
+## his boot), else in his hands (_hold_ball).
+func _carry_ball(i: int) -> void:
+	_carrier = i
+	var on_him := anim.ball_at(i)
+	if on_him == Vector3.INF:
+		_hold_ball(players[i])
+		return
+	ball.position = on_him
+	_hold_ball(players[i], false, anim.ball_axis(i))
+
+
+## The ball in his hands: between his palms, its long axis across them, or running with it as a
+## carrier really holds it (CARRY_BALL). `place` false leaves it where a kick or handball has put it, its
+## long axis along `along` (ground space) where they have a say in that, but for his arms still easing out
+## of the run: a kick that took it over at once turned it 81 degrees in one picture (23 Dec 2026).
+func _hold_ball(p: Dictionary, place := true, along := Vector3.ZERO) -> void:
 	var skel: Skeleton3D = p["skel"]
 	var hands: Array = p["hands"]
 	var gt := skel.global_transform
@@ -589,24 +878,120 @@ func _hold_ball(p: Dictionary, place := true) -> void:
 	if place:
 		ball.global_position = (l + r) * 0.5
 	var across := r - l
-	if across.length() > 0.01:
+	if not _point_ball(along) and across.length() > 0.01:
 		ball.look_at(ball.global_position + across, Vector3.UP)
+	# Eased in and out with his arms, so it neither hops nor flips as he starts to run or to dispose.
+	var run := anim.carry_hold(p)
+	if run.x <= 0.0 or carry_ball().is_empty():
+		return
+	var at := Vector3.ZERO
+	var axis := Vector3.ZERO
+	for k in range(2):
+		var hand := gt * skel.get_bone_global_pose(hands[k])
+		var seat := _carry_seat("lr"[k])
+		at += hand * (seat[0] as Vector3) * 0.5
+		axis += (hand.basis.orthonormalized() * (seat[1] as Vector3)).normalized()
+	ball.global_position = ball.global_position.lerp(at, run.x)
+	if axis.length() < 0.01 or across.cross(axis).length() < 0.001:
+		return
+	var from := ball.quaternion
+	ball.look_at(ball.global_position + axis, across)
+	ball.quaternion = from.slerp(ball.quaternion, run.x)
+
+
+static var _carry_seats := {}
+
+
+## CARRY_BALL's numbers, {} when the run they belong to is not there (CARRY_GLB, a private file).
+static func carry_ball() -> Dictionary:
+	if _carry_seats.is_empty() and ResourceLoader.exists(carry_glb):
+		_carry_seats = (load(CARRY_BALL) as JSON).data
+	return _carry_seats
+
+
+## The ball's middle and long axis against one hand ("l" or "r").
+static func _carry_seat(hand: String) -> Array:
+	var a: Array = carry_ball()[hand]
+	return [Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5])]
+
+
+## The ball in man `i`'s hands is where his clip has it, and someone touching him moves it with them after this
+## (Oval3DBodies.holds). Before it is set for this picture it goes back to where his clip had it in the last one.
+func _untouched(i: int) -> void:
+	if i != _his:
+		_strayed = Transform3D.IDENTITY
+		return
+	if not _falls:
+		_strayed = Transform3D(ball.basis * _his_ball.basis.inverse(), ball.position - _his_ball.origin)
+	ball.transform = _his_ball
+
+
+## The ball is where man `i`'s clip has it, on its way to where his hands hold it (`held`, in the world), or falling from
+## them to his boot: out of a hand a touch had moved, it sets out from there and is on its way by the time his boot is.
+func _in_his_hands(i: int, held: Vector3, dt: float) -> void:
+	var grip := anim.grip(i)
+	_his = i
+	_his_ball = ball.transform
+	_falls = grip.x + grip.y <= 0.0
+	if _falls:
+		var u := 1.0 - smoothstep(0.0, 1.0, grip.z)
+		ball.position += _strayed.origin * u
+		ball.basis = Basis(Quaternion.IDENTITY.slerp(_strayed.basis.get_rotation_quaternion(), u)) * ball.basis
+	if bodies == null:
+		return
+	bodies.holds(i, Vector2(grip.x, grip.y), ball.global_transform, held,
+			1.0 if _gather_t < 0.0 else smoothstep(0.0, GATHER_TIME, _gather_t), dt)
 
 
 ## A new holder's ball travels from where it was into his hands over GATHER_TIME (eased in and
-## out), following his hands as they move; a holder it is already with keeps it where his hands are.
-func _gather(holder: int, was: Vector3, dt: float) -> void:
+## out), turning into them on the way, and goes with his hands all that time: left where it met them, it hung in the air
+## over a marker's hands as he drew them down to his belt (24 Dec 2026). A holder it is already with keeps it where his
+## hands are. `was` and `turn`: where it was and how it lay the frame before.
+func _gather(holder: int, was: Vector3, turn: Quaternion, dt: float) -> void:
 	if holder != _gather_who:
 		_gather_who = holder
-		_gather_from = was
-		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 else -1.0
+		_gather_from = was - ball.global_position
+		_gather_turn = turn
+		# (The turn take's hands meet the ball where it comes down: nothing to make up.)
+		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 and not anim.turning(holder) and not anim.taking(holder) else -1.0
+		if _gather_t == 0.0 and _meeting != holder:
+			# Taken off the grass: it comes round him to his hands, as one flown to him does, never through him.
+			_meeting = holder
+			_meet_clear = MEET_CLEAR
 	if _gather_t < 0.0:
 		return
 	_gather_t += dt
 	var w := smoothstep(0.0, GATHER_TIME, _gather_t)
-	ball.global_position = _gather_from.lerp(ball.global_position, w)
+	ball.global_position += _gather_from * (1.0 - w)
+	ball.global_position.y = maxf(ball.global_position.y, minf(BALL_R, was.y))
+	ball.quaternion = _gather_turn.slerp(ball.quaternion, w)
 	if w >= 1.0:
 		_gather_t = -1.0
+
+
+## How far apart (m) his wrists are.
+func _hands_apart(p: Dictionary) -> float:
+	var skel: Skeleton3D = p["skel"]
+	return skel.get_bone_global_pose(skel.find_bone("hand_l")).origin.distance_to(skel.get_bone_global_pose(skel.find_bone("hand_r")).origin)
+
+
+## `at`, moved off his spine to _meet_clear when it is nearer than that: along the way the ball was from him
+## (`was`), coming round to his front. Nothing at _meet_clear itself, so it neither jumps in nor out.
+func _clear_of(p: Dictionary, at: Vector3, was: Vector3, dt: float) -> Vector3:
+	var skel: Skeleton3D = p["skel"]
+	var gt := skel.global_transform
+	var low := gt * skel.get_bone_global_pose(skel.find_bone("pelvis")).origin
+	var high := gt * skel.get_bone_global_pose(skel.find_bone("neck_01")).origin
+	var spine := low.lerp(high, clampf((at.y - low.y) / maxf(high.y - low.y, 0.1), 0.0, 1.0))
+	var off := Vector2(at.x - spine.x, at.z - spine.z)
+	if off.length() >= _meet_clear:
+		return at
+	var yaw := global_rotation.y + anim.hips_yaw(p)
+	var way := Vector2(was.x - spine.x, was.z - spine.z).normalized()
+	way = Vector2.from_angle(lerp_angle(way.angle(), Vector2(sin(yaw), cos(yaw)).angle(), 1.0 - exp(-MEET_ROUND * dt)))
+	var on := off.dot(way)
+	off += way * (sqrt(on * on + _meet_clear * _meet_clear - off.length_squared()) - on)
+	return Vector3(spine.x + off.x, at.y, spine.z + off.y)
 
 
 ## The crowd's clock, and each moment the director shows, as he shows it: the crowd reacts to
@@ -2119,6 +2504,9 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	var rimmed := false
 	for t in tucked:
 		rimmed = rimmed or t.x < TUCKED
+	# Skin away from the neck's line. Its armhole distance stays FAR, as beside the line: a drop from FAR within one
+	# triangle made the drawn edge metres wide there, and it drew as thin lines of the guernsey's colour on the neck.
+	var off_skin := Vector4(-SKIN_REACH, FAR, FAR, SKIN)
 	# The points from i0 to i1 (_in_blocks measures a surface in blocks side by side).
 	var measure := func(vs: PackedVector3Array, kind: float, i0: int, i1: int) -> Array:
 		var out := PackedFloat32Array()
@@ -2168,17 +2556,22 @@ static func _kit_edges(m: Mesh) -> Mesh:
 						more[i * 4 + 3] = 1.0 - guv2[bi].y
 					# Skin in a notch lies on or just under the guernsey's surface; skin across a gap from
 					# it, or standing out from it (the inner arm, which hangs beside the armpit), never
-					# wears it.
-					if bd > SKIN_GAP * SKIN_GAP or (bi >= 0 and (p - gv[bi]).dot(gn[bi]) > SKIN_OFF):
-						e = Vector4(-SKIN_REACH, -SKIN_REACH, FAR, SKIN)
+					# wears it. Outside the line it wears nothing anyway, and keeps its true distance.
+					if e.x > 0.0 and (bd > SKIN_GAP * SKIN_GAP or (bi >= 0 and (p - gv[bi]).dot(gn[bi]) > SKIN_OFF)):
+						e = off_skin
 				else:
-					e = Vector4(-SKIN_REACH, -SKIN_REACH, FAR, SKIN)
+					e = off_skin
 			elif kind == SKIN:
-				e = Vector4(-SKIN_REACH, -SKIN_REACH, FAR, SKIN)
+				e = off_skin
+			var under := kind == SKIN and tucked.size() > i and tucked[i].x < TUCKED
 			if kind == SKIN and p.y > low - 0.06:
 				var t := _nearest_arm(p, arms)
-				e.w += TUCK * (lerpf(0.5, 1.0, smoothstep(0.0, 0.02, t.y)) if tucked.size() > i and tucked[i].x < TUCKED
+				e.w += TUCK * (lerpf(0.5, 1.0, smoothstep(0.0, 0.02, t.y)) if under
 						else 0.5 * (1.0 - smoothstep(0.0, TUCK_REACH, t.y)))
+			elif under:
+				# Down over the ribs too: far off, skin and cloth are simplified each on its own, and a patch of his
+				# side came through the front of the Suns' guernsey (23 Dec 2026).
+				e.w += TUCK
 			if kind != SKIN and p.y < hem_top + 0.06:
 				e.z = p.y - level
 			out[i * 4] = e.x
@@ -2216,10 +2609,12 @@ const LINING := 0.24
 ## CUSTOM1.w on that inside: the shader draws it as if further from the camera than the skin round the armholes, which it
 ## moves back too (TUCK). Left where it was, it drew over the shoulder: a dark hole on top of it, arms up.
 const LINED := 1.2
+## The same on the cut's rim. Its own number: far off, the inside is simplified as a sheet of its own (_levels).
+const RIMMED := 1.15
 
 ## The guernsey is one layer of cloth, drawn from outside only, so under a raised arm the far side of the armhole
 ## was missing. Near the armholes its faces are drawn again from inside (a: the guernsey's arrays, bsa: its morphs').
-## rimmed: the cut has a rim (the faces along its edge, the cloth's thickness: armhole.py). It is marked LINED too, on
+## rimmed: the cut has a rim (the faces along its edge, the cloth's thickness: armhole.py). It is moved back too (RIMMED), on
 ## corners of its own: left where it was, the far side's rim drew through a hanging arm, a dark tick in front of it.
 static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -> void:
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -2234,6 +2629,7 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -
 	var copy := {}
 	var rim := {}
 	var from := PackedInt32Array()
+	var mark := PackedFloat32Array()
 	var more := PackedInt32Array()
 	for f in range(0, idx.size(), 3):
 		if near[idx[f]] + near[idx[f + 1]] + near[idx[f + 2]] < 3:
@@ -2243,6 +2639,7 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -
 			if not copy.has(i):
 				copy[i] = count + from.size()
 				from.append(i)
+				mark.append(LINED)
 			more.append(copy[i])
 		if not rimmed or minf(edge[idx[f] * 4 + 1], minf(edge[idx[f + 1] * 4 + 1], edge[idx[f + 2] * 4 + 1])) > 0.0:
 			continue
@@ -2251,6 +2648,7 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -
 			if not rim.has(i):
 				rim[i] = count + from.size()
 				from.append(i)
+				mark.append(RIMMED)
 			idx[f + c] = rim[i]
 	idx.append_array(more)
 	a[Mesh.ARRAY_INDEX] = idx
@@ -2264,9 +2662,9 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -
 			var n: int = arr.size() / count
 			if n == 0:
 				continue
-			for i in from:
+			for k in range(from.size()):
 				for q in range(n):
-					arr.append(LINED if ch == Mesh.ARRAY_CUSTOM1 and q == 3 else arr[i * n + q])
+					arr.append(mark[k] if ch == Mesh.ARRAY_CUSTOM1 and q == 3 else arr[from[k] * n + q])
 			one[ch] = arr
 
 
@@ -2795,16 +3193,14 @@ static func _lodded(m: Mesh) -> Mesh:
 	return out
 
 
-## `am` with its detail levels. The simplifier joins corners that share a place and a UV and never looks at CUSTOM3, so far
-## off the stripes of a guernsey on a flat pattern (North, St Kilda) broke up into rings (22 Dec 2026). There it is given
-## the pattern's place as the second UV, which it does look at; the corners keep all their own values.
+## `am` with its detail levels. The simplifier joins corners that share a place and a UV and never looks at CUSTOM3 or
+## CUSTOM0, so far off the stripes of a guernsey on a flat pattern (North, St Kilda) broke up into rings (22 Dec 2026), and
+## the skin drew pale and red lines along the joins of its pictures, at the neck and in the armpits (23 Dec 2026). There it
+## is given those places as UVs, which it does look at; the corners keep all their own values. The guernsey's inside (_line)
+## it is given a millimetre lower: lying on the outside's own places, it closed the neck and the armholes for it, so their
+## edges drew back up to 6 cm and the grass showed through behind the neck (the Giants', 23 Dec 2026).
 static func _levels(am: ArrayMesh) -> ImporterMesh:
 	var im := ImporterMesh.from_mesh(am)
-	im.generate_lods(60.0, 25.0, [])
-	var on_pattern := range(im.get_surface_count()).filter(func(s: int) -> bool:
-			return im.get_surface_arrays(s)[Mesh.ARRAY_CUSTOM3] != null)
-	if on_pattern.is_empty():
-		return im
 	var out := ImporterMesh.new()
 	out.set_blend_shape_mode(im.get_blend_shape_mode())
 	for b in range(im.get_blend_shape_count()):
@@ -2814,26 +3210,46 @@ static func _levels(am: ArrayMesh) -> ImporterMesh:
 		var shapes: Array[Array] = []
 		for b in range(im.get_blend_shape_count()):
 			shapes.append(im.get_surface_blend_shape_arrays(s, b))
-		var from := im
-		var at := s
-		if s in on_pattern:
-			var places: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM3]
-			var uv2 := PackedVector2Array()
-			uv2.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-			for i in range(uv2.size()):
-				uv2[i] = Vector2(places[i * 2], places[i * 2 + 1])
-			var swapped := arrays.duplicate()
-			swapped[Mesh.ARRAY_TEX_UV2] = uv2
-			from = ImporterMesh.new()
-			from.add_surface(Mesh.PRIMITIVE_TRIANGLES, swapped, [], {}, null, "", im.get_surface_format(s))
-			from.generate_lods(60.0, 25.0, [])
-			at = 0
+		var seen := arrays.duplicate()          # what the simplifier looks at
+		var into := [Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_TEX_UV]
+		for places: PackedFloat32Array in _picture_places(arrays, _surface_name(am, s)):
+			var uv := PackedVector2Array()
+			uv.resize(places.size() / 2)
+			for i in range(uv.size()):
+				uv[i] = Vector2(places[i * 2], places[i * 2 + 1])
+			seen[into.pop_front()] = uv
+		if _surface_name(am, s) == GUERNSEY_SURFACE and arrays[Mesh.ARRAY_CUSTOM1] != null:
+			seen[Mesh.ARRAY_VERTEX] = _inside_apart(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_CUSTOM1])
+		var from := ImporterMesh.new()
+		from.add_surface(im.get_surface_primitive_type(s), seen, [], {}, null, "", im.get_surface_format(s))
+		from.generate_lods(60.0, 25.0, [])
 		var lods := {}
-		for l in range(from.get_surface_lod_count(at)):
-			lods[from.get_surface_lod_size(at, l)] = from.get_surface_lod_indices(at, l)
+		for l in range(from.get_surface_lod_count(0)):
+			lods[from.get_surface_lod_size(0, l)] = from.get_surface_lod_indices(0, l)
 		out.add_surface(im.get_surface_primitive_type(s), arrays, shapes, lods, im.get_surface_material(s),
 				im.get_surface_name(s), im.get_surface_format(s))
 	return out
+
+
+## The guernsey's points with its inside (LINED in edge, its CUSTOM1.w) a millimetre lower than the outside it lies on.
+static func _inside_apart(points: PackedVector3Array, edge: PackedFloat32Array) -> PackedVector3Array:
+	var out := points.duplicate()
+	for i in range(out.size()):
+		if edge[i * 4 + 3] > (LINED + RIMMED) * 0.5:
+			out[i].y -= 0.001
+	return out
+
+
+## Where each corner of `surface` sits on the pictures its UVs do not speak of: a flat guernsey pattern (CUSTOM3), and the
+## skin's own (CUSTOM0) on the skin and the scalp; the kit has that too, from the body it was cut from, but never shows it.
+## Two numbers a corner. The skin under a flat-pattern guernsey has both, most surfaces neither.
+static func _picture_places(arrays: Array, surface: String) -> Array:
+	var places := []
+	if arrays[Mesh.ARRAY_CUSTOM3] != null:
+		places.append(arrays[Mesh.ARRAY_CUSTOM3])
+	if surface in [SKIN_SURFACE, HAIR_SURFACE] and arrays[Mesh.ARRAY_CUSTOM0] != null:
+		places.append(arrays[Mesh.ARRAY_CUSTOM0])
+	return places
 
 
 ## The guernsey's cloth below the drawn hem line (level), which the shader paints as shorts: the
@@ -3236,7 +3652,7 @@ static func scalp_for(style: String) -> int:
 static var _loops := {}
 
 
-## LOOPS_GLB's jog, carry and idle and GAITS_GLB's slow gaits, looping, their tracks pointed at
+## LOOPS_GLB's jog, carry and idle, MOBILITY_GLB's own and its slow gaits, looping, their tracks pointed at
 ## the skeleton at skel_path (from the AnimationPlayer's root) by bone name. Loaded once; every
 ## player shares them.
 static func _loop_anims(skel_path: NodePath) -> Dictionary:
@@ -3244,12 +3660,24 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	if _loops.has(key):
 		return _loops[key]
 	var out := {}
-	for file in [[loops_glb, ["jog", "carry", "idle"]], [GAITS_GLB, Oval3DAnim.GAITS], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]]]:
+	for file in [[loops_glb, ["jog", "carry", "idle"]], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]], [carry_glb, ["carry", Oval3DAnim.CARRY_FAST]]]:
 		_read_loops(str(file[0]), file[1], key, out)
 	# The moves play once each, never looping.
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
+	_read_loops(RUCK_CONTEST_RES, RUCK_CONTEST, key, out, false)
 	_read_loops(BALL_GLB, BALL_CLIPS, key, out, false)
+	_read_loops(TURN_GLB, [Oval3DAnim.TURN_CLIP], key, out, false)
+	_read_loops(LEAD_GLB, [LEAD_CLIP], key, out, false)
+	for file in FEND_OFF_GLB:
+		_read_loops(file, FEND_OFF_GLB[file], key, out, false)
+	for file in SPECCY_GLB:
+		_read_loops(file, SPECCY_GLB[file], key, out, false)
+	for file in LOOSE_BALL_GLB:
+		_read_loops(file, LOOSE_BALL_GLB[file], key, out, false)
+	_read_loops(HANDBALL_GLB, HANDBALL_CLIPS, key, out, false)
+	_read_loops(TACKLE_GLB, TACKLE_CLIPS, key, out, false)
+	_read_loops(PUNT_GLB, PUNT_CLIPS, key, out, false)
 	_loops[key] = out
 	return out
 
@@ -3458,7 +3886,8 @@ func _player(scene: PackedScene, kit: ShaderMaterial, cols: Array, club := "") -
 	ring.material_override = rm
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(ring)
-	return {"node": node, "anim": ap, "ring": ring, "skel": skel, "hands": hands, "hand_len": hand_len}
+	return {"node": node, "anim": ap, "ring": ring, "skel": skel, "hands": hands, "hand_len": hand_len,
+			"holds": not carry_ball().is_empty()}
 
 
 ## The umpires of a 2026 AFL match (the round 1 appointments: four field, four boundary and two

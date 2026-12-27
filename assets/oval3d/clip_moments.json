@@ -33,6 +33,40 @@
   "speed": 1.21,
   "start": 0.833
  },
+ "drop_punt_run_01": {
+  "at": [
+   -0.063,
+   0.211,
+   4.315
+  ],
+  "contact": 1.233,
+  "end": 1.683,
+  "hips": [
+   0.153,
+   3.918
+  ],
+  "kind": "kick",
+  "limb": "ball_r",
+  "speed": 3.23,
+  "start": 0.383
+ },
+ "drop_punt_run_01_left": {
+  "at": [
+   0.063,
+   0.211,
+   4.315
+  ],
+  "contact": 1.233,
+  "end": 1.683,
+  "hips": [
+   -0.153,
+   3.918
+  ],
+  "kind": "kick",
+  "limb": "ball_l",
+  "speed": 3.23,
+  "start": 0.383
+ },
  "drop_punt_short_01": {
   "at": [
    -0.11,
@@ -49,6 +83,23 @@
   "limb": "ball_r",
   "speed": 0.74,
   "start": 0.233
+ },
+ "handball_jog_01": {
+  "at": [
+   -0.076,
+   0.931,
+   3.195
+  ],
+  "contact": 1.033,
+  "end": 1.733,
+  "hips": [
+   -0.032,
+   2.723
+  ],
+  "kind": "handball",
+  "limb": "hand_l",
+  "speed": 2.64,
+  "start": 0.367
  },
  "handball_on_run_01": {
   "at": [
@@ -118,6 +169,76 @@
   "speed": 2.36,
   "start": 0.35
  },
+ "lead_mark_01": {
+  "at": [
+   -0.046,
+   2.097,
+   0.37
+  ],
+  "contact": 0.78,
+  "end": 2.283,
+  "hips": [
+   0.0,
+   0.0
+  ],
+  "kind": "mark",
+  "limb": "hand_l",
+  "speed": 6.46,
+  "start": 0.0
+ },
+ "mark_drop_punt_01": {
+  "at": [
+   -0.107,
+   1.891,
+   0.401
+  ],
+  "contact": 0.72,
+  "end": 3.65,
+  "hips": [
+   -0.0,
+   -0.0
+  ],
+  "kind": "mark",
+  "limb": "hand_r",
+  "speed": 0.55,
+  "start": 0.0,
+  "still": 0.47
+ },
+ "mark_drop_punt_01_left": {
+  "at": [
+   0.107,
+   1.891,
+   0.401
+  ],
+  "contact": 0.72,
+  "end": 3.65,
+  "hips": [
+   0.0,
+   -0.0
+  ],
+  "kind": "mark",
+  "limb": "hand_l",
+  "speed": 0.55,
+  "start": 0.0,
+  "still": 0.47
+ },
+ "mark_turn_handball_01": {
+  "at": [
+   0.069,
+   1.399,
+   0.453
+  ],
+  "contact": 0.5,
+  "end": 2.867,
+  "hips": [
+   0.0,
+   0.0
+  ],
+  "kind": "mark",
+  "limb": "hand_r",
+  "speed": 4.09,
+  "start": 0.0
+ },
  "overhead_mark_01": {
   "at": [
    0.279,
@@ -133,6 +254,40 @@
   "kind": "mark",
   "limb": "hand_l",
   "speed": 1.38,
+  "start": 0.0
+ },
+ "set_shot_snap_01": {
+  "at": [
+   0.462,
+   0.391,
+   2.257
+  ],
+  "contact": 1.0,
+  "end": 2.2,
+  "hips": [
+   0.345,
+   1.394
+  ],
+  "kind": "kick",
+  "limb": "ball_r",
+  "speed": 1.44,
+  "start": 0.0
+ },
+ "set_shot_snap_left_01": {
+  "at": [
+   -0.462,
+   0.391,
+   2.257
+  ],
+  "contact": 1.0,
+  "end": 2.2,
+  "hips": [
+   -0.345,
+   1.394
+  ],
+  "kind": "kick",
+  "limb": "ball_l",
+  "speed": 1.44,
   "start": 0.0
  }
 }

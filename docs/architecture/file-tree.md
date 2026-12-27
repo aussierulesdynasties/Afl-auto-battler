@@ -43,14 +43,20 @@ scenes/                   20 screen scenes, one Control root each, script in scr
 scripts/
   core/                   28 scripts: data loading, navigation, layout, audio, shared text helpers;
                           6 of the 7 autoloads live here
-  sim/                    103 scripts, every one a class_name: the match engine, ratings,
+  sim/                    119 scripts, every one a class_name: the match engine, ratings,
                           season, draft, contracts, relationships and story decks
     brain/                The players' brain (footballing-brain): BrainRules.gd reads data/brain/
                           and refuses a line with no source (N1); BrainData.gd, one match's frozen
                           copy of it and the grounds; BrainGround.gd, the ground at its real size;
                           BrainBall.gd, the one ball; BrainMovement.gd, a man's body at no more
                           than his rated top speed; BrainCentreSetup.gd, the legal setup before
-                          a centre throw (N3, steps 2-5)
+                          a centre throw (N3, steps 2-5); BrainWorld.gd, the 36 men, the ball and
+                          the clock over time, with BrainLog.gd and BrainView.gd (step B);
+                          BrainRuckContest.gd, the throw and the rucks' hit (C1); BrainTap.gd,
+                          the winner's tap from his palm, push and body (C2); BrainPlayer.gd,
+                          one man's mind: his job, why, and where it sends him (C3);
+                          BrainDNA.gd, one match's DNA table: what each man holds, his boosts;
+                          BrainBodies.gd, solid bodies: two men stop at shoulder width
   state/                  20 scripts: the career in progress (GameState autoload), the save file,
                           rollovers and career-level records
   ui/                     81 scripts: the 20 screen scripts (Main.gd and 19 *Scene.gd),
@@ -81,8 +87,9 @@ assets/
   vignette/               figure sheets and the figure and grade shaders for vignettes
   grounds/                stadium models: only Godot's .import files are in git
 addons/                   vendored plugins: openvat_animated, sky_3d (debug_draw_3d removed, F-058)
-tests/                    178 suite runners (run_<name>_tests.gd), their test bodies
-                          (test_<name>.gd), helpers (tap.gd, functions_ran.gd), the session safety guard
+tests/                    the suite runners (run_<name>_tests.gd), their test bodies
+                          (test_<name>.gd), helpers (tap.gd, functions_ran.gd, brain_kit.gd: what
+                          the four centre ball-up suites share), the session safety guard
                           (safety_guard.gd), fixtures/ (old saves,
                           a 1989 dataset), screens/ (screen walk-through scripts), floor_deltas/
 tools/                    work outside the game (in no build but Android 3D probe): run_tests.sh, CI,
@@ -115,6 +122,7 @@ captures/                 committed screen captures; Godot ignores it (.gdignore
 | `balance/`, `balance.sh` | the local balance harness and its real AFL reference numbers |
 | `perf/` | performance probes, including the `Oval3DPhone.tscn` second main scene |
 | `visual/` | capture scripts for screens, vignettes and the match view |
+| `brain/` | the brain's pictures: `draw_brain_log.gd` draws a position log from above; `film_brain_centre.gd` plays one centre ball-up and films it at real pace, the whole ground beside the 40 m round the ball; `dna_pulls.gd` counts how often each DNA's thing is done with its pull and without, in the same moments, to set each pull to 12 for 10 |
 | `grounds/`, `ground_packs/`, `fault_scan/`, `inspect/`, `ground_assets.sh`, `ground_assets.lock` | the stadium pipeline: build, pack, scan, fly-through inspector, private-repo fetch |
 | `kits/`, `oval3d/`, `audio/`, `typeface/`, `bugbash3d/` | guernsey, 3D crowd and player, sound, font and 3D bug-bash tools |
 | `epic_assets.sh`, `epic_assets.lock`, `epic_purge.sh`, `check_epic_files.py` | the MetaHuman fetch from the private repo and the guard that keeps those files out |

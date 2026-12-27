@@ -100,6 +100,33 @@ like AFL. The coach who skips the match: his result comes from the same football
 - **FR-40** The brain shall play every match in the league, watched or not.
 - **FR-41** Coach calls during a match (`set_matchup`, `set_interceptor`, `set_tactics`, decision moments) shall
   change jobs and shape through FR-4 and FR-5.
+- **FR-42** A ball bouncing along ahead of a man: when he grabs it is his own choice, made from the ball's real bounce.
+  Not built; after the centre ball-up. The director, 24 Dec 2026 (passed on by the session running the animations):
+  "players are tracking a ball bouncing along the ground just in front of them, it is difficult to pickup a moving
+  football so players will time their grab when the ball has kicked up into an easier grabbing position"; "maybe multiple
+  players are chasing it, fighting with body position to get to the ball first / the faster player might even slap the
+  ball onward rather than taking posession, knowing that if they posess it then they're likely to be tackled immediately,
+  if they slap the ball forward they give themselves a chance to either get some distance from their man and collect the
+  ball safely, or tap it forward to a teammate who can take it and go"; "you see this sort of tap on especially in the
+  forward fifty, a player might tap the ball to keep it from going out of bounds and keep the chance of a score alive".
+  So he weighs three things: wait for it to kick up and grab it, slap it on into space for himself, or slap it to a
+  team-mate. Keeping it in, near the line, is one more reason to slap it on. He has given no sizes: how high is easy to
+  grab, how far and how true a slap goes, and which ratings decide each are gaps to ask him about, one at a time with a
+  worked example, never to fill in.
+- **FR-43** A smart forward may hold his width off a contest instead of going in. Not built; after the centre ball-up.
+  The director, 24 Dec 2026 (passed on the same way), on a film of a ball-up near the boundary about 50 m out: "alex
+  neal bullen is using his smarts to keep his width on the side of the contest, trusting his teammates to win the ball
+  and work it forward, so he deliberately stays in a dangerous scoring position and hopes for a loose ball, if the
+  opposition were to win the contest there, he would also be positioned to protect the corridor, so it was smart
+  positioning by neal bullen as well". Who does it more, how wide he stands, and how he judges his mates' chances are
+  gaps to ask him about, with a worked example, before it is built.
+- **FR-44** The team's game plan shall shape every man's choices beside his DNA and what he sees, on both sides of the
+  ball, the habits of FR-42 and FR-43 included. Not built: nothing in the centre ball-up reads a plan (checked 24 Dec
+  2026; `data/brain` holds only notes, such as the Win Contest side's extra man). The director, 24 Dec 2026 (passed on
+  the same way): "please remind the brain session that team habits will also have to be subject to gameplan tendencies";
+  and 5 Dec (DIR-2026-12-05-SHAPE): "gameplan and player identity should both drive their actions, but gameplan gives it
+  shape and scope". How much each of the six plans moves each habit is not ruled (`data/brain/sources.json` lists it as
+  a gap): ask him with a worked example when it is reached.
 
 ## 3. Non-functional requirements
 

@@ -136,6 +136,7 @@ const HOOKS := {
 	"scripts/ui/SkipTap.gd::_input": "screen: long press",
 	"scripts/ui/WordPress.gd::_input": "screen: long press for a word's rule",
 	"scripts/ui/match/BenchDrawer.gd::_input": "screen: drawer drag",
+	"scripts/ui/match/Oval3DBodies.gd::_notification": "screen: a man of the 3D match lets his joints go as he is freed",
 }
 ## The career's state fields (the Flags column of docs/architecture/data-model.md)
 ## that a backup or an earlier save brings in. The matrix's accepted deviation
@@ -446,7 +447,7 @@ func _test_access_ratchet() -> void:
 		_check(ResourceLoader.exists(str(scenes[key])), "OP-023 screen key %s opens %s" % [key, scenes[key]])
 	# Boundary hooks: the inventory's own search, run now.
 	var re := RegEx.create_from_string(HOOK_PATTERN)
-	var fn_re := RegEx.create_from_string("^(static )?func ([A-Za-z0-9_]+)")
+	var fn_re := RegEx.create_from_string("^\\s*(static )?func ([A-Za-z0-9_]+)")
 	var found := {}
 	var matches := 0
 	for path in _scripts("res://scripts"):
