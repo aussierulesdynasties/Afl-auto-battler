@@ -346,7 +346,7 @@ const SURROUNDS := {
 				106.5, 106.8, 107.2, 107.8, 108.2, 108.8, 109.2, 109.8, 110.5, 98.5, 99.5, 101.0, 102.2, 103.5, 104.8, 105.5,
 				106.0, 106.5, 106.5, 106.2, 105.8, 105.0, 104.2, 102.8, 101.5, 99.8, 97.5, 95.8, 107.0, 105.5, 104.0, 102.2,],
 			"map": "surrounds.webp", "span": 2048.0, "outer": 1024.0,   # past it Accor's own backdrop, moved here (tools/grounds/engie/backdrop.py)
-			 "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true},
+			"trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true},
 	"barossa": {"y": 0.0, "inner": 180.0, "land": "barossa_land.glb", "trees": "trees.bin", "trees_y": true,
 			"tree_colours": "trees_col.bin", "tree_kind": "gum", "deep_crowns": true, "tree_lod": true,
 			"gums": "barossa_gums.glb", "far_land": "barossa_far.glb", "far": 16000.0},
