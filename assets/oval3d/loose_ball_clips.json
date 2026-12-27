@@ -24,10 +24,12 @@
    {"who": "breaker", "parts": ["upperarm_r", "lowerarm_r"], "on": "holder", "bones": ["upperarm_l", "lowerarm_l"], "from_s": 0.0, "to_s": 0.5, "fix": "free"},
    {"who": "breaker", "parts": ["upperarm_r", "lowerarm_r"], "on": "holder", "bones": ["pelvis", "spine_03", "head"], "from_s": 0.0, "to_s": 0.5, "fix": "free"},
    {"who": "breaker", "parts": ["lowerarm_l"], "on": "holder", "bones": ["lowerarm_r"], "from_s": 0.0, "to_s": 0.183, "fix": "free"},
-   {"who": "holder", "parts": ["lowerarm_r"], "on": "breaker", "bones": ["spine_03"], "from_s": 0.0, "to_s": 0.067, "fix": "free"},
    {"who": "breaker", "parts": ["lowerarm_r"], "on": "holder", "bones": ["thigh_l"], "from_s": 0.15, "to_s": 0.25, "fix": "free"},
    {"who": "breaker", "parts": ["upperarm_r", "lowerarm_r"], "on": "holder", "bones": ["upperarm_r", "lowerarm_r"], "from_s": 0.283, "to_s": 0.483, "fix": "free"},
-   {"who": "breaker", "parts": ["thigh_l", "calf_l", "foot_l"], "on": "third", "bones": ["thigh_r", "calf_r", "foot_r"], "from_s": 1.05, "to_s": 1.183, "fix": "free"}
+   {"who": "breaker", "parts": ["thigh_l", "calf_l", "foot_l"], "on": "third", "bones": ["thigh_r", "calf_r", "foot_r"], "from_s": 1.05, "to_s": 1.183, "fix": "free"},
+   {"who": "third", "parts": ["lowerarm_l"], "on": "breaker", "bones": ["pelvis", "spine_03"], "from_s": 1.283, "to_s": 1.767, "fix": "free"},
+   {"who": "third", "parts": ["lowerarm_l"], "on": "breaker", "bones": ["pelvis", "spine_03", "thigh_l"], "from_s": 2.083, "to_s": 2.45, "fix": "free"},
+   {"who": "third", "parts": ["lowerarm_r"], "on": "breaker", "bones": ["pelvis", "spine_03"], "from_s": 2.017, "to_s": 2.4, "fix": "free"}
   ],
   "comes": {"x": 2.819, "y": 0.761, "z": -1.481, "yaw_deg": 160.9, "down_deg": -20.3, "speed": 0.7},
   "handball": "hand_r",
