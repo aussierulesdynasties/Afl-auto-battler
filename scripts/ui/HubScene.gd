@@ -2602,11 +2602,22 @@ func _form_colour(f: float) -> Color:
 ## chosen comes up chosen; the main button takes the match that way and says
 ## so (_play_label).
 func _match_way() -> Control:
-	return UiKit.choice_grid("MatchWay", [["watch", "Watch the match"], ["skip", "Skip to full time"]],
-			GameState.match_way(), 2, func(key: String) -> void:
-				GameState.set_match_way(key)
-				for b in find_children("PlayMatch", "Button", true, false):
-					(b as Button).text = _play_label())
+	var ways := [["watch", "Watch the match"], ["skip", "Skip to full time"]]
+	var pick := func(key: String) -> void:
+		GameState.set_match_way(key)
+		for b in find_children("PlayMatch", "Button", true, false):
+			(b as Button).text = _play_label()
+	if _narrow():
+		return UiKit.choice_grid("MatchWay", ways, GameState.match_way(), 2, pick)
+	# On a PC a switch at the poster's foot: as two cards they read as a second pair of the
+	# buttons under them.
+	var row := UiKit.segmented("MatchWay", ways, GameState.match_way(), pick)
+	for b: Control in row.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 1.0
+		b.custom_minimum_size.x = 1.0
+		(b as Button).clip_text = true
+	return row
 
 
 ## The main button's words: Skip chosen says what the match screen's own

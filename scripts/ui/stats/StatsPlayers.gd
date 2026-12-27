@@ -335,8 +335,9 @@ static func _board_row(host: Control, row: Dictionary, rank: int, most: float, r
 	var meta := "%s · %d %s" % [GameDB.club_short(club) if club != "" else "No club", games, "game" if games == 1 else "games"]
 	if bool(row["moved"]):
 		meta += " · two clubs"
-	# His club in its strongest real colour that reads (2026-11-06).
-	var sub := UiKit.lbl(meta, UiKit.SECONDARY, StatsSide.code_ink(club))
+	# His club in its strongest real colour that reads (2026-11-06); a red club's in white, as
+	# everywhere: red words sink into a red club's page.
+	var sub := UiKit.lbl(meta, UiKit.SECONDARY, UiKit.club_name_colour(StatsSide.code_ink(club)))
 	sub.name = "Meta"
 	var b := StatsSide.man_row({"club": club, "num": int((row["p"] as Dictionary).get("num", 0)), "name": str(row["name"]),
 			"place": rank, "place_w": rank_w, "first": first, "band": rank % 2 == 1, "line": sub,

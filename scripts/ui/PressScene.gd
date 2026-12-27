@@ -739,11 +739,25 @@ func _answer_box(i: int, words: String, room: float, edge: int) -> PanelContaine
 			does.append(_fact(said[k], room - UiKit.px(ODDS_W) - UiKit.Space.CLOSE, "does", k == 0))
 		way.add_child(_facts("Does", does))
 		ways.add_child(way)
-	var rest: Array = []
+	# Each on a line of its own; what does not move shares the first one's.
+	var rest := UiKit.vbox(UiKit.Space.HAIR)
+	rest.name = "MediaAnswerLine_%d" % i
+	rest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var still: Control = null
 	for r in parts.get("rest", PackedStringArray()):
-		rest.append(_fact(str(r), room, "rest"))
-	if not rest.is_empty():
-		facts.add_child(_facts("MediaAnswerLine_%d" % i, rest))
+		var fact := _fact(str(r), room, "rest")
+		if still != null:
+			still.add_child(fact)
+			still = null
+		elif rest.get_child_count() == 0 and mark_of(str(r)).is_empty():
+			still = _facts("Still", [fact])
+			rest.add_child(still)
+		else:
+			rest.add_child(fact)
+	if rest.get_child_count() > 0:
+		facts.add_child(rest)
+	else:
+		rest.free()
 	return box
 
 
@@ -802,11 +816,14 @@ func _size_fact(fact: Array) -> void:
 	l.custom_minimum_size.x = ceilf(minf(long, room))
 
 
-## The icon and the ink of a fact by its words ([] for one that moves nothing, or only says what
-## the odds count in): the words are MediaConference's own, and only the icon hangs on reading them.
+## The icon and the ink of a fact by its words ([] for one that moves nothing; what moves the odds
+## has a line going up or down): the words are MediaConference's own, and only the icon hangs on reading them.
 static func mark_of(words: String) -> Array:
 	var up := words.contains("+")
-	if words.contains(" likely") or (not up and not words.contains("-")):
+	if words.contains(" likely"):
+		var more := words.contains("more likely")
+		return ["development" if more else "development-", UiKit.GOOD if more else UiKit.BAD]
+	if not up and not words.contains("-"):
 		return []
 	var what := "opinion"
 	if words.to_lower().contains("morale"):
