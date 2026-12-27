@@ -4101,7 +4101,7 @@ func _test_pick_provenance() -> void:
 		t = GameState.make_trade(rival, [my_first, str(mine[0]["id"])], [str(their_weak["id"])])
 	_check(bool(t["ok"]), "A first-round pick buys a fringe player (%s)" % str(t["reason"]))
 	var gone := GameState.pick_story(year, 1, me)
-	_check(gone.begins_with("From you, for %s" % GameDB.player_display_name(their_weak)) and gone.ends_with("%d trade period" % year),
+	_check(gone.begins_with("From us, for %s" % GameDB.player_display_name(their_weak)) and gone.ends_with("%d trade period" % year),
 			"The club that took your pick reads: %s" % gone)
 	_check(GameState.pick_got.has("%d:1:%s" % [year, me]), "The trade record is kept with the pick")
 

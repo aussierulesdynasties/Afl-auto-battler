@@ -193,7 +193,12 @@ func _low_head(tabs: BoxContainer) -> Control:
 		if not stand.visible:
 			StatsSide.tighten(tabs, room)
 	StatsSide.measured(h, fit)
-	return h
+	# A dark band under it: the quiet tabs' words have to read over the club's stripes.
+	var band := PanelContainer.new()
+	band.name = "LowBand"
+	band.add_theme_stylebox_override("panel", UiKit.style(Color(UiKit.BG, 0.8), 0, 0, Color.TRANSPARENT))
+	band.add_child(h)
+	return band
 
 
 ## Where your season stands, as the hub says it: your guernsey, your ladder spot big

@@ -51,7 +51,7 @@ static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) 
 	(second if under else first).add_child(_skills(c, roomy and UiKit.text_scale <= 1.0))
 	(first if under else second).add_child(past)
 	second.visible = under or past.visible
-	var close := UiKit.btn("Close", UiKit.NAME, true)
+	var close := UiKit.btn("Close", UiKit.NAME)
 	close.pressed.connect(func():
 		overlay.queue_free()
 		if on_close.is_valid():

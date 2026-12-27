@@ -1463,7 +1463,7 @@ func _sync_meeting_sheet() -> void:
 			_meet_box = {}
 			_meet_open = ""
 			_build())
-		var close := UiKit.btn("Close", UiKit.NAME, true)
+		var close := UiKit.btn("Close", UiKit.NAME)
 		close.name = "MeetClose"
 		close.pressed.connect(_close_meeting)
 		UiParts.foot(_meet_box["footer"], null, [close], _wide())

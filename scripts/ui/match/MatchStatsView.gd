@@ -289,6 +289,12 @@ class DuelBar extends Control:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		queue_redraw()
 
+	## Sets how full each half is by itself (0 to 1) and both inks: for places in a league, where each
+	## side is measured against the same whole instead of against the other.
+	func set_shares(left: float, right: float, pair: Array) -> void:
+		set_duel(1.0, 1.0, pair)
+		shares = [clampf(left, 0.0, 1.0), clampf(right, 0.0, 1.0)]
+
 	## Grows the bars out from the middle, once, after `delay` seconds.
 	func grow(delay := 0.0) -> void:
 		if not UiKit.motion_on():

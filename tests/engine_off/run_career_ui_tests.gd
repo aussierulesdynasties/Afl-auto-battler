@@ -3879,9 +3879,9 @@ func _test_remembered() -> void:
 	var title := Sheets.with_us_title(self, sheet, true) as Label
 	var name_l := Sheets.profile_name(self, sheet, true) as Label
 	var ink: Color = kit.club_name_colour(kit.club_ink("FRE"))
-	_check(title != null and title.text == "With us" and title.get_theme_color("font_color").is_equal_approx(ink)
+	_check(title != null and title.text == "With us" and title.get_theme_color("font_color").is_equal_approx(kit.HEAD)
 			and name_l != null and name_l.get_theme_color("font_color").is_equal_approx(ink),
-			"The block and his name are in Fremantle's ink, not grey")
+			"The block is headed like every section and his name is in Fremantle's ink, not grey")
 	sheet.queue_free()
 	var sheet2: Control = sheet_script.open(host, hurt)
 	await _settle()
@@ -4714,7 +4714,7 @@ func _test_names_fit() -> void:
 	await _settle()
 	await _settle()
 	var names: Array = []
-	_find_named(current_scene, "Name", names)
+	_find_named(current_scene, "TraineeName", names)
 	_check(names.size() >= 10, "Training rows lead with name labels (%d found at 360 wide)" % names.size())
 	var cut: Array[String] = []
 	for l in names:
@@ -4786,9 +4786,9 @@ func _test_canberra_keeps_your_start() -> void:
 	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	await _pick_year()
-	await Tap.tap(NewCareer.option(self, "StartMode", "real"))
+	await NewCareer.pick_option(self, "StartMode", "real")
 	await _settle()
-	var t1: String = await Tap.tap(NewCareer.option(self, "Canberra", "yes"))
+	var t1: String = await NewCareer.pick_option(self, "Canberra", "yes")
 	await _settle()
 	var said := NewCareer.note_text(self, "Canberra")
 	_check(t1 == "" and NewCareer.sim_ahead_sheet(self, null, true) == null
@@ -4814,7 +4814,7 @@ func _test_canberra_keeps_your_start() -> void:
 		await Tap.tap(MainMenu.new_career_button(self))
 		await _settle()
 		await _pick_year("1990")
-		var t3: String = await Tap.tap(NewCareer.option(self, "Canberra", "yes" if pick_it else "no"))
+		var t3: String = await NewCareer.pick_option(self, "Canberra", "yes" if pick_it else "no")
 		await _settle()
 		var line := NewCareer.note_text(self, "Canberra")
 		var t4: String = await Tap.tap(NewCareer.start_button(self))
@@ -5055,7 +5055,7 @@ func _test_forge_on_every_start() -> void:
 			missing.append("%s: no tap" % id)
 			continue
 		var prospect := NewCareer.option(self, "Prospect", "in", null, true) as Control
-		var row := NewCareer.forged_row(self, null, true) as Control
+		var row := NewCareer.forged_row(self) as Control
 		if prospect == null:
 			missing.append("%s: prospect" % id)
 		if row == null or not row.is_visible_in_tree():
@@ -5166,21 +5166,21 @@ func _test_new_career_forged_row_every_start() -> void:
 	await Tap.tap(MainMenu.new_career_button(self))
 	await _settle()
 	await _pick_year()
-	var row := NewCareer.forged_row(self, null, true) as Control
+	var row := NewCareer.forged_row(self) as Control
 	_check(row != null and row.is_visible_in_tree() and NewCareer.note_text(self, "ForgedClub").contains("League Draft"),
 			"A League redraft shows the Your club row: it drafts in the League Draft")
 	if row == null:
 		return
-	await Tap.tap(NewCareer.option(self, "ForgedClub", "in"))
+	await NewCareer.pick_option(self, "ForgedClub", "in")
 	await _settle()
-	await Tap.tap(NewCareer.option(self, "StartMode", "real"))
+	await NewCareer.pick_option(self, "StartMode", "real")
 	await _settle()
 	var note := NewCareer.note_text(self, "ForgedClub")
 	_check(row.is_visible_in_tree() and note.begins_with("2027: It joins as a new club")
 			and note.contains("Pick 3 in the National Draft") and note.contains("+15% salary cap")
 			and bool(current_scene.get("_pick_club")),
 			"Real 2027 lists keep the Your club row: a new club on its own package (%s)" % note)
-	await Tap.tap(NewCareer.option(self, "Challenge", "rebuild"))
+	await NewCareer.pick_option(self, "Challenge", "rebuild")
 	await _settle()
 	note = NewCareer.note_text(self, "ForgedClub")
 	_check(row.is_visible_in_tree() and note.ends_with("You coach against it"),
@@ -5254,7 +5254,7 @@ func _test_new_career_challenge_taps() -> void:
 	_check(NewCareer.option(self, "Goal", "coach_300", null, true) == null
 			or not (NewCareer.option(self, "Goal", "coach_300", null, true) as Control).is_visible_in_tree(),
 			"The goals are hidden until Your goal is picked")
-	var t1: String = await Tap.tap(NewCareer.option(self, "Challenge", "goal"))
+	var t1: String = await NewCareer.pick_option(self, "Challenge", "goal")
 	await _settle()
 	start = NewCareer.start_button(self, null, true) as Button
 	var waits: String = await Tap.tap(start)
@@ -5263,14 +5263,14 @@ func _test_new_career_challenge_taps() -> void:
 			and _router.current() == "main" and str(current_scene.get("_mode")) == "setup" and _state.draft == null
 			and rule.call("goal") == CH.rule_line("goal"),
 			"Your goal: Start says a goal comes first and starts nothing, and the rule is said (%s %s)" % [t1, waits])
-	var t2: String = await Tap.tap(NewCareer.option(self, "Goal", "coach_300"))
+	var t2: String = await NewCareer.pick_option(self, "Goal", "coach_300")
 	await _settle()
 	start = NewCareer.start_button(self, null, true) as Button
 	_check(t2 == "" and start != null and not start.disabled and start.text == "Choose your club", "Picking a goal frees Start (%s)" % t2)
-	var t3: String = await Tap.tap(NewCareer.option(self, "Challenge", "youth"))
+	var t3: String = await NewCareer.pick_option(self, "Challenge", "youth")
 	await _settle()
 	_check(t3 == "" and rule.call("youth") == CH.rule_line("youth"), "Youth only states its rule (%s)" % t3)
-	var t4: String = await Tap.tap(NewCareer.option(self, "Challenge", "rebuild"))
+	var t4: String = await NewCareer.pick_option(self, "Challenge", "rebuild")
 	await _settle()
 	_check(t4 == "" and str(current_scene.get("_pick_start")) == "real",
 			"Rebuild switches the start to the real 2027 lists (%s, %s)" % [t4, str(current_scene.get("_pick_start"))])
@@ -5427,7 +5427,7 @@ func _test_pc_hub_and_list_layout() -> void:
 	await _settle()
 	await _settle()
 	var cap: Control = ListScreen.captaincy_link(self, null, true)
-	var cap_title: Control = Sheets.section_title(self, cap, true) if cap != null else null
+	var cap_title: Control = ListScreen.link_title(self, cap, true) if cap != null else null
 	_check(cap_title != null and cap_title.size.x >= 60.0, "The Captaincy label is visible beside the names (%.0f wide)" % (cap_title.size.x if cap_title != null else -1.0))
 	_check(cap != null and cap.size.x < 640.0 and cap.size.y >= 44.0, "My list's Captaincy row is not a bar across the PC window and is thumb high (%.0f x %.0f)" % [cap.size.x if cap != null else -1.0, cap.size.y if cap != null else -1.0])
 
@@ -5489,7 +5489,7 @@ func _test_hub_ladder_fills_right(sz: Vector2i) -> void:
 ## on a phone): the label is as wide as its text, and the row stays on screen.
 func _captaincy_whole(tag: String) -> void:
 	var cap: Control = ListScreen.captaincy_link(self, null, true)
-	var t: Label = Sheets.section_title(self, cap, true) if cap != null else null
+	var t: Label = ListScreen.link_title(self, cap, true) if cap != null else null
 	if t == null:
 		_check(false, "My list has a Captaincy row (%s)" % tag)
 		return
@@ -5529,7 +5529,7 @@ func _test_list_words_fit(sz: Vector2i) -> void:
 	if board == null:
 		return
 	var rects: Array = []
-	for c in board.find_children("Card_*", "Button", true, false):
+	for c in board.find_children("Spot_*", "Button", true, false) + board.find_children("BenchSpot_*", "Button", true, false):
 		rects.append((c as Control).get_global_rect())
 	var touching := []
 	for i in rects.size():
@@ -6687,14 +6687,14 @@ func _test_year_step_taps() -> void:
 			and canberra_row != null and canberra_row.is_visible_in_tree() and not bool(menu.get("_pick_canberra")),
 			"1990 is set up on its real lists by default, without today's challenge, and asks Canberra at No (tap %s, %s)" % [t2, said])
 	# A League redraft of 1990 by a real tap (director 2026-11-13), and back.
-	var t_rd: String = await Tap.tap(NewCareer.option(self, "StartMode", "redraft", menu))
+	var t_rd: String = await NewCareer.pick_option(self, "StartMode", "redraft")
 	await _settle()
 	var start_note := NewCareer.option_note(self, "StartMode", menu, true) as Label
 	_check(t_rd == "" and str(menu.get("_pick_start")) == "redraft" and start_note != null
 			and start_note.text.contains("before 1990") and start_note.text.contains("senior coach"),
 			"A tap on League redraft re-drafts the 1990 clubs, and you still replace the senior coach (tap %s: %s)" % [
 				t_rd, start_note.text if start_note != null else "no note"])
-	await Tap.tap(NewCareer.option(self, "StartMode", "real", menu))
+	await NewCareer.pick_option(self, "StartMode", "real")
 	await _settle()
 	_router.handle_back(false)
 	await _settle()
@@ -6865,7 +6865,7 @@ func _test_year_step_new_clubs() -> void:
 	await _pick_year("2028")
 	# Canberra Yes by a real tap (director, 2026-12-02: optional on every start):
 	# the shipped history was played with Canberra out, and the Yes must hold.
-	var t_cb: String = await Tap.tap(NewCareer.option(self, "Canberra", "yes"))
+	var t_cb: String = await NewCareer.pick_option(self, "Canberra", "yes")
 	await _settle()
 	await Tap.tap(NewCareer.start_button(self))
 	await _settle()

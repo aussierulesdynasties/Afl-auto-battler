@@ -1317,7 +1317,7 @@ func _show_rule(text: String) -> void:
 	l.name = "RuleText"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
-	var ok := UiKit.btn("Close", UiKit.NAME, true)
+	var ok := UiKit.btn("Close", UiKit.NAME)
 	ok.name = "RuleClose"
 	ok.custom_minimum_size = Vector2(0, 48)
 	ok.pressed.connect(_close_rule)
@@ -1592,7 +1592,7 @@ func _show_news() -> void:
 	_news_overlay = box["overlay"]
 	_news_overlay.name = "NewsFeed"
 	NewsFront.fill(box["body"], GameState.news, GameState.my_club, wide, _league_names(), _news_now())
-	var ok := UiKit.btn("Close", UiKit.NAME, true)
+	var ok := UiKit.btn("Close", UiKit.NAME)
 	ok.custom_minimum_size = Vector2(0, 44)
 	ok.pressed.connect(func(): _news_overlay.queue_free())
 	box["footer"].add_child(ok)

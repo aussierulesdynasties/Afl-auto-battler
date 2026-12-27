@@ -1179,6 +1179,9 @@ func _show_figure(b: Plate, p: Dictionary, id: String) -> void:
 		b.show_number(str(v) if v >= 0 else "-", UiKit.GOOD if fresh else c["colour"], str(FIGURE_NODES[figure]) + id,
 				"" if not fresh else " Fresh", "Fresh_" + id)
 		if fresh:
+			# Two positions and the word do not fit a narrow plate: his first one alone then.
+			if b.forms.size() > 0 and b.forms[0].contains("/"):
+				b.forms.append(b.forms[0].get_slice("/", 0))
 			return   # nothing in his legs: an empty gauge under a 0 read as an empty tank
 		var fill := b.show_gauge(float(c["fill"]) if v >= 0 else 0.0, c["colour"])
 		if figure == "form" and (_marks["cold"] as Dictionary).has(id):

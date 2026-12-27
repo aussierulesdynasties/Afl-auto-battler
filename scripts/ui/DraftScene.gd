@@ -2698,7 +2698,7 @@ func _fold_top() -> void:
 		# What folds is given to the list: it must still have as far to go, or it would spring back.
 		var bar := _board_scroll.get_v_scroll_bar()
 		var gives := _fold.size.y + _search_row.size.y + 2.0 * UiKit.Space.CLOSE
-		on = bar.max_value - bar.page > float(at) + gives
+		on = bar.max_value - bar.page > gives + 2.0 * FOLD_AT
 	if on == _folded:
 		return
 	_folded = on

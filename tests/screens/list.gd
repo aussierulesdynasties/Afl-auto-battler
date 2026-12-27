@@ -156,6 +156,11 @@ static func head_words(head: Control) -> String:
 	return "  ".join(said)
 
 
+## What a link row on My list is called (pass the link as `under`).
+static func link_title(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Title", under, hidden)
+
+
 ## The Captaincy link (and its chevron: pass the link as `under`), and the Scouting
 ## list link.
 static func captaincy_link(t: SceneTree, under: Node = null, hidden := false) -> Control:

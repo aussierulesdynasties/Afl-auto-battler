@@ -320,7 +320,11 @@ static func stat_strip(items: Array, fs := UiKit.NUMBER) -> PanelContainer:
 		var c := UiKit.lbl(str(it[1]), UiKit.FINE if fs <= UiKit.NUMBER else UiKit.SECONDARY, UiKit.MUTED)
 		c.name = "Caption"
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		# Its longest word whole, whatever the others have to give for it.
 		c.custom_minimum_size.x = 1.0
+		for word in str(it[1]).split(" ", false):
+			c.custom_minimum_size.x = maxf(c.custom_minimum_size.x, ceilf(c.get_theme_font("font").get_string_size(
+					word, HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x))
 		v.add_child(c)
 	return p
 

@@ -523,7 +523,7 @@ static func rule_sheet(host: Control, text: String) -> void:
 	l.name = "RuleText"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
-	var ok := UiKit.btn("Close", UiKit.NAME, true)
+	var ok := UiKit.btn("Close", UiKit.NAME)
 	ok.name = "RuleClose"
 	ok.custom_minimum_size = Vector2(0, 48)
 	ok.pressed.connect(func(): (box["overlay"] as Control).queue_free())
