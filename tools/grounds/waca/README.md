@@ -1,6 +1,6 @@
 # WACA, Perth (AFL years 1990-2000): exterior model
 
-Row 202 step 2b. Copied from the 1992 aerial photo `p92.png`; camera matched in `cam92f.json`.
+Row 202 step 2b. Copied from the 1992 aerial photo `p92.png` (kept out of this public repo); camera matched in `cam92f.json`.
 
 **Camera warning (28 Nov 2026):** `cam92f.json` is biased at the east end. Against the
 Google Earth placement of the scoreboard it puts the board's edges 36-73 px off and
