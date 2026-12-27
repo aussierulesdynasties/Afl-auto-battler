@@ -417,8 +417,8 @@ static func _story_block(st: Dictionary, big: bool, short := false, bare := fals
 	v.name = "Lead" if big else "Story"
 	# The lead sits on its club's tinted panel (_wash); its club ink reads there.
 	var surface := _wash(str(st["club"])) if big and str(st["club"]) != "" else UiKit.AUTO_COLOUR
-	# The lead's crest and club name say whose it is.
-	if bool(st["mine"]) and not big:
+	# The lead's crest and club name say whose it is, and so does a rival's own card.
+	if bool(st["mine"]) and not big and str(st["club"]) in ["", GameState.my_club]:
 		v.add_child(_yours_tag())
 	if str(st["club"]) != "" and big:
 		var head := UiKit.hbox(UiKit.GAP)

@@ -774,15 +774,11 @@ static func _pitch_stakes(v: VBoxContainer, beside: bool) -> void:
 	var chance := gs.board_confidence()
 	var lost := BoardPitch.taxed(gs, gs.my_club, year)
 	var gain := [["money", "%s more for football" % ClubMoney.text(BoardPitch.ASK, year), "Next season", "PitchGain"]]
-	var sides := Deal.named_stakes(gain, [
-			["board", "A harder goal next season", "At least one step up: %s" % _least(BoardPitch.least(gs, gs.my_club)), "PitchGoal"],
-			["board", "Confidence falls from %d%% to %d%%" % [chance, maxi(0, chance - BoardPitch.REFUSED)], "If the board says no", "PitchNo"]], beside)
-	v.add_child(sides)
+	var costs := [["board", "A harder goal next season", "At least one step up: %s" % _least(BoardPitch.least(gs, gs.my_club)), "PitchGoal"]]
 	if lost > 0:
-		# What tax takes back out of the money is a line of the money, never a gain of its own.
-		var tax := UiKit.lbl("Tax takes up to %s of it if we pass the soft cap" % ClubMoney.text(lost, year), UiKit.SECONDARY, UiKit.TEXT)
-		tax.name = "PitchTax"
-		sides.find_child("PitchGain", true, false).get_child(1).add_child(tax)
+		costs.append(["money", "Tax takes up to %s of it" % ClubMoney.text(lost, year), "If we spend past the soft cap", "PitchTax"])
+	costs.append(["board", "Confidence falls from %d%% to %d%%" % [chance, maxi(0, chance - BoardPitch.REFUSED)], "If the board says no", "PitchNo"])
+	v.add_child(Deal.named_stakes(gain, costs, beside))
 
 
 ## The button that puts it to the board.

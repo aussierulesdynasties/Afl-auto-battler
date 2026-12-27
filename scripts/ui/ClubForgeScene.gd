@@ -1473,8 +1473,6 @@ func _paint_dna() -> void:
 		var card: Parts.Card = _dna_cards[d]
 		card.paint(mine.has(d), mine.has(d) or mine.size() < PlayerDNA.MOST)
 		var row := card.get_parent() as Control
-		# On a phone one he has says its name and boost alone: letting it go brings its words back.
-		(card.find_child(str(row.name) + "_Does", true, false) as Control).visible = _wide or not mine.has(d)
 		row.visible = str(_spec["role2"]) == "" or str(row.get_meta("role")) == _dna_for
 		(row.get_parent() as Control).visible = row.visible
 
