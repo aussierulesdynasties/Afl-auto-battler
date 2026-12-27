@@ -37,7 +37,7 @@ const THREE_COLUMNS := 900.0
 ## the title and the air between them.
 const AROUND := 92.0
 ## What the team sheet says of a man, shorter, where half a column is narrow.
-const SHORT_NOTES := {"first game this season": "First this season", "banned for the season": "Season ban"}
+const SHORT_NOTES := {"first game this season": "First game", "banned for the season": "Season ban"}
 
 
 ## A preview over `on`.
@@ -523,7 +523,7 @@ func _team_sheet(plain: String) -> VBoxContainer:
 
 ## Two halves of a row of the team sheet.
 func _pair(left: Control, right: Control) -> HBoxContainer:
-	var h := UiKit.hbox(UiKit.Space.PAD)
+	var h := UiKit.hbox(UiKit.GAP)
 	for c: Control in [left, right]:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(c)

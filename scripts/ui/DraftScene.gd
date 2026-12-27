@@ -2967,6 +2967,10 @@ func _row_face(p: Dictionary, f: Dictionary, prefix: String, third: Control, fac
 	who.add_child(_row_name(p, not low))
 	var kind := _row_kind(p, f, ink, facts)
 	who.add_child(kind)
+	# The real player he plays like at his best, on every draftee (director 2026-11-12); a row on My list has it as its `third`.
+	var like := PlaysLikeLine.fitted(p) if prefix == "Inspect_" else null
+	if like != null:
+		who.add_child(like)
 	who.add_child(third)
 	if low and ScoutingList.has(GameState, id):
 		kind.add_child(Parts.Star.new())
@@ -3003,7 +3007,8 @@ func _row_name(p: Dictionary, starred := true) -> HBoxContainer:
 	name_l.name = "PlayerName"
 	h.add_child(name_l)
 	var tag := Ratings.role_tag(p)
-	if tag.contains("/"):
+	# His name first: the narrowest phone at the largest text leaves the second position to his page.
+	if tag.contains("/") and not _narrow():
 		var both := UiKit.line(tag, UiKit.FINE, Parts.role_ink(p), true)
 		both.name = "Positions"
 		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -5457,12 +5462,10 @@ func _mine_row(p: Dictionary, stuck: bool) -> Control:
 		side = h
 	else:
 		var fact := str(f["height"]) if _draft.intake_mode else str(f["age"])
-		var said := PackedStringArray()
-		for form in UiKit.name_forms(PlaysLike.name_of(p)):
-			said.append(PlaysLike.LABEL + str(form))
-		if PlaysLike.name_of(p) == "":
-			said = PackedStringArray([str(f["where"])])
-		var made := _row_face(p, f, "MineInspect_", UiKit.fit_line(said, UiKit.SECONDARY, UiKit.MUTED),
+		var third := PlaysLikeLine.fitted(p)
+		if third == null:
+			third = UiKit.fit_line(PackedStringArray([str(f["where"])]), UiKit.SECONDARY, UiKit.MUTED)
+		var made := _row_face(p, f, "MineInspect_", third,
 				PackedStringArray(["%s · Pick %d" % [fact, no], "Pick %d" % no]))
 		row = made[0]
 		side = made[1]

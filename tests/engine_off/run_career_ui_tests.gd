@@ -3878,7 +3878,8 @@ func _test_remembered() -> void:
 			"His sheet has three remembered facts, newest first, and not the injury (%s)" % str(lines))
 	var title := Sheets.with_us_title(self, sheet, true) as Label
 	var name_l := Sheets.profile_name(self, sheet, true) as Label
-	var ink: Color = kit.club_name_colour(kit.club_ink("FRE"))
+	# His name stands on a tint of the club's colour, so its ink is the one that reads there.
+	var ink: Color = kit.club_name_colour(kit.club_ink("FRE", kit.tinted("card", kit.club_wash("FRE"))))
 	_check(title != null and title.text == "With us" and title.get_theme_color("font_color").is_equal_approx(kit.HEAD)
 			and name_l != null and name_l.get_theme_color("font_color").is_equal_approx(ink),
 			"The block is headed like every section and his name is in Fremantle's ink, not grey")
@@ -4714,7 +4715,7 @@ func _test_names_fit() -> void:
 	await _settle()
 	await _settle()
 	var names: Array = []
-	_find_named(current_scene, "TraineeName", names)
+	_find_named(current_scene, "PlayerName", names)
 	_check(names.size() >= 10, "Training rows lead with name labels (%d found at 360 wide)" % names.size())
 	var cut: Array[String] = []
 	for l in names:

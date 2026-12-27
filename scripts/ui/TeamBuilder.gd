@@ -169,6 +169,8 @@ var _lane_box: VBoxContainer = null
 ## The lane's words on how to swap, at rest.
 var _lane_hint: Label
 var _under_lane: Control = null
+## The list on its way up or down.
+var _glide: Tween = null
 ## A phone narrower than NARROW_W: the interchange waits in the sheet, and the ground is drawn
 ## NARROW_GROUND times as wide as the screen, so eight rows of plates keep their gap.
 var _narrow := false
@@ -374,6 +376,9 @@ func _make_rest() -> void:
 		gs.name = "NotSelectedScroll"
 		gs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		_rows_box = gs
+		if in_sheet:
+			# What stands over the players is measured once the list is up.
+			gs.resized.connect(func(): _keep_lift.call_deferred())
 	rest.add_child(_rows_box)
 	_rows_box.resized.connect(_fit_rows)
 	_fill_grid()
@@ -719,11 +724,31 @@ func _list_slot(rest: Control) -> Control:
 	return _slot
 
 
-## How far the list rises: its top edge to the middle of the oval.
+## How far the list rises: its top edge to the middle of the oval, or further where what stands over
+## the players (the filters, the search, a narrow page's interchange) would leave no room for them;
+## never past the oval's top.
 func lift_full() -> float:
 	if not is_instance_valid(_slot) or not is_instance_valid(_pitch):
 		return 0.0
-	return maxf(0.0, _slot.global_position.y - (_pitch.global_position.y + _pitch.size.y * 0.5))
+	var top := _pitch.global_position.y
+	var to_half := _slot.global_position.y - (top + _pitch.size.y * 0.5)
+	return maxf(0.0, minf(maxf(to_half, _over_rows() + ROWS_SEEN * UiKit.text_scale), _slot.global_position.y - top))
+
+
+## The least of the players not picked that the raised list shows: two rows and the top of a third.
+const ROWS_SEEN := 190.0
+
+
+## How much of the raised list stands between its lane and its first player.
+func _over_rows() -> float:
+	if not is_instance_valid(_rows_box) or not _rows_box.get_parent() is BoxContainer:
+		return 0.0
+	var column := _rows_box.get_parent() as BoxContainer
+	var over := 0.0
+	for c in column.get_children():
+		if c != _rows_box and c is Control and (c as Control).visible:
+			over += (c as Control).get_combined_minimum_size().y + column.get_theme_constant("separation")
+	return over
 
 
 ## True while the list is pulled up.
@@ -744,6 +769,8 @@ func set_raised(on: bool, glide := true) -> void:
 	var to := lift_full() if _raised else 0.0
 	if glide and UiKit.motion_on() and is_inside_tree() and not is_equal_approx(_lift, to):
 		var tw := _slot.create_tween()
+		_glide = tw
+		tw.finished.connect(_keep_lift)
 		tw.tween_method(_set_lift, _lift, to, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	else:
 		_set_lift(to)
@@ -751,7 +778,7 @@ func set_raised(on: bool, glide := true) -> void:
 
 ## A rebuild or a resize: the list stays where it was, raised or down.
 func _keep_lift() -> void:
-	if is_instance_valid(_slot) and not _pulling:
+	if is_instance_valid(_slot) and not _pulling and (_glide == null or not _glide.is_running()):
 		_set_lift(lift_full() if _raised else 0.0)
 
 
@@ -994,6 +1021,9 @@ func _row(id: String) -> UiParts.RowButton:
 		b.inset(UiKit.Space.ROOM, UiKit.GAP, 1)
 	else:
 		b.under(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
+		# Every name at the same height across the two columns, whatever stands under it.
+		b.from_top()
+		who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	b.tooltip_text = "\n".join(says)
 	if id == _picked:
 		_outline(b)
@@ -1181,7 +1211,7 @@ func _show_figure(b: Plate, p: Dictionary, id: String) -> void:
 		if fresh:
 			# Two positions and the word do not fit a narrow plate: his first one alone then.
 			if b.forms.size() > 0 and b.forms[0].contains("/"):
-				b.forms.append(b.forms[0].get_slice("/", 0))
+				b.forms = PackedStringArray([b.forms[0], b.forms[0].get_slice("/", 0)])
 			return   # nothing in his legs: an empty gauge under a 0 read as an empty tank
 		var fill := b.show_gauge(float(c["fill"]) if v >= 0 else 0.0, c["colour"])
 		if figure == "form" and (_marks["cold"] as Dictionary).has(id):
@@ -1954,6 +1984,8 @@ class NameLine extends Control:
 	## His name; where he plays (null where another line says it).
 	var who: Label
 	var where: Label
+	## Where he plays in full, then his first position and how many more ("RUCK +3").
+	var _tags: PackedStringArray
 	## His name in full, by an initial, and by surname; and the size it is set at.
 	var _forms: PackedStringArray
 	var _fs: int
@@ -1966,6 +1998,9 @@ class NameLine extends Control:
 		who = UiKit.line(full, fs, UiKit.TEXT, true)
 		add_child(who)
 		if tag != "":
+			_tags = PackedStringArray([tag])
+			if tag.count("/") > 1:
+				_tags.append("%s +%d" % [tag.get_slice("/", 0), tag.count("/")])
 			where = UiKit.line(tag, UiKit.SECONDARY, UiKit.TEXT)
 			where.name = "Position"
 			add_child(where)
@@ -1978,8 +2013,13 @@ class NameLine extends Control:
 			return
 		var room := size.x
 		if where != null:
-			where.size = where.get_combined_minimum_size()
-			room -= where.size.x + UiKit.GAP
+			# A list of positions gives way before his surname is set small.
+			for tag in _tags:
+				where.text = tag
+				where.size = where.get_combined_minimum_size()
+				room = size.x - where.size.x - UiKit.GAP
+				if Plate.wide(UiKit.BOLD, _forms[-1], mini(_fs, UiKit.BODY)) <= room:
+					break
 		var fs := UiKit.SECONDARY
 		var form := _forms[-1]
 		for way: Array in [[_fs, 0], [_fs, 1], [_fs, 2], [UiKit.BODY, 2], [UiKit.SECONDARY, 2]]:

@@ -1,19 +1,23 @@
 extends Control
-## Main menu: the ground at dusk with the game's name on its board, your career as the one
-## big card with Continue, and New career, Club Forge, How to play and Settings under it.
+## Main menu: the logo over a faint oval, Continue and New career, Club Forge, and a quiet
+## How to play and Settings.
 ## New career opens a short setup (the season, then the choices that shape it); the
 ## club is chosen next, at the start of the draft, where each club's first
 ## pick is shown. The setup changes nothing until the career starts.
 
-## The ground at dusk behind the menu and New career's first page.
+## The ground at dusk behind New career's first page.
 const Dusk := preload("res://scripts/ui/DuskGround.gd")
 ## The number plates and the option card of the new-career pages.
 const Parts := preload("res://scripts/ui/NewCareerParts.gd")
 const Lay := preload("res://scripts/ui/LayOut.gd")
 
-## The mown turf behind the setup's steps (the menu itself draws the whole ground).
+## The faint oval behind the menu, and the shade over it.
+var _oval: Control
+## The menu's logo.
+var _logo: TextureRect
+## The mown turf behind the setup's steps.
 var _turf: Control
-## The page's margins: none on the menu, whose picture runs to the window's edges.
+## The page's margins: none on New career's first page, whose picture runs to the window's edges.
 var _frame: MarginContainer
 ## What stays at the top of a new-career page while the rest scrolls: Back and the title, and the
 ## setup's step tabs.
@@ -105,7 +109,10 @@ var _pick_state := false
 ## The web build's one line when the browser refuses to keep the save (P-71), or "".
 var _storage_line := ""
 
-## The line under the game's name.
+## The logo's widest, and its share of a short window's height.
+const LOGO_MAX_W := 560.0
+const LOGO_MAX_H_SHARE := 0.26
+## The line under the logo.
 const TAGLINE := "Build your dynasty."
 ## The promise, printed once on the menu (P-70). tools/check_android_permissions.py
 ## fails CI if the Android export ever asks for more than vibrate.
@@ -148,6 +155,21 @@ func _ready() -> void:
 	_pick_tutorials = GameState.new_career_tutorials()
 	_pick_controversies = GameState.new_career_controversies()
 	_pick_supplements = GameState.new_career_supplements()
+	_oval = Control.new()
+	_oval.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_oval.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_oval)
+	var pitch := PitchView.new()
+	pitch.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pitch.setup({"events": [], "roster": [[], []], "home": "", "away": ""})
+	pitch.modulate = Color(1, 1, 1, 0.22)
+	pitch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_oval.add_child(pitch)
+	var shade := ColorRect.new()
+	shade.color = Color(UiKit.BG, 0.78)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_oval.add_child(shade)
 	_turf = Control.new()
 	_turf.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_turf.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -201,20 +223,20 @@ func _on_storage_answer(got: String) -> void:
 		_render()
 
 
-## Shows the current step. The menu and New career's first page run edge to edge under their own
-## ground; the setup keeps to its margins on the turf.
+## Shows the current step. The menu lies over its faint oval, New career's first page runs edge to
+## edge under its own ground, and the setup keeps to its margins on the turf.
 func _render() -> void:
 	UiKit.clear(_footer)
 	UiKit.clear(_head)
 	_page.name = "MenuScroll"
-	var bare := _mode != "setup"
-	_turf.visible = not bare
-	if bare:
+	_oval.visible = _mode == "home"
+	_turf.visible = _mode == "setup"
+	if _mode == "year":
 		for side in ["left", "right", "top", "bottom"]:
 			_frame.add_theme_constant_override("margin_" + side, 0)
 	else:
 		UiKit.apply_insets(_frame, UiKit.Space.COLUMN)
-	_content.add_theme_constant_override("separation", 0 if bare else UiKit.Space.PAD)
+	_content.add_theme_constant_override("separation", 0 if _mode == "year" else UiKit.Space.PAD)
 	for part in [_head, _footer]:
 		part.visible = _mode == "setup"
 	if _mode == "year":
@@ -228,78 +250,187 @@ func _render() -> void:
 # ---------------------------------------------------------------------------
 # Home
 # ---------------------------------------------------------------------------
-## The menu: the ground with the game's name on its board, the career card, the other ways in,
-## and at the foot the offline promise and the version line. On a wide window the buttons stand
-## beside the card.
+## The width of the button column and the setup form.
+func _column_width(cap: float) -> float:
+	return minf(cap, UiKit.view_width(self) - 48.0)
+
+
+## The menu: the logo and tagline, Continue with the career's line, New career, Club Forge, the
+## quiet links, the offline promise and the version line.
 func _show_home() -> void:
 	_mode = "home"
 	UiKit.clear(_content)
-	_content.alignment = BoxContainer.ALIGNMENT_BEGIN
-	var view := Vector2(UiKit.view_width(self), UiKit.view_height(self))
-	var wide := ScreenLayout.roomy(view.x, view.y)
-	var career := _career()
-	# Before a career is loaded its club is only known from the save: the colours of the
-	# page's main button and the posts' padding are borrowed for this build and given back.
-	var lent := UiKit.club_override
-	if UiKit.my_club() == "":
-		UiKit.club_override = str(career["code"])
-	var ground := Dusk.hang(192.0, UiKit.team_button(), "", TAGLINE)
-	ground.hoarding.name = "Tagline"
-	ground.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	ground.size_flags_stretch_ratio = 5.0 if wide else 3.0
-	_content.add_child(ground)
-	var page := _page_margin(UiKit.Space.PAD, 0)
-	_content.add_child(page)
-	var col := UiKit.vbox(UiKit.Space.PAD)
+	_content.alignment = BoxContainer.ALIGNMENT_CENTER
+	_content.add_child(_logo_art())
+	var tag := UiKit.subtitle(TAGLINE)
+	tag.name = "Tagline"
+	_content.add_child(tag)
+	# A career file that cannot be continued says why, instead of the menu
+	# quietly looking like there was never a career (T5.Q24). The space above
+	# shrinks so the note sits as close to the tagline as to New career.
+	var saved := not GameState.has_career() and GameState.has_saved_career()
+	var why := "" if GameState.has_career() or saved else GameState.saved_career_problem()
+	_content.add_child(UiKit.spacer(UiKit.Space.SPREAD if why == "" else UiKit.Space.CLOSE))
+
+	var col := UiKit.vbox(UiKit.Space.ROOM)
 	col.name = "MenuButtons"
-	var big := wide and view.x >= 1100.0
-	# A phone's column takes the page, less when a short window brings up the scroll bar.
-	var across := (836.0 if big else 736.0) if wide else minf(view.x - 2.0 * UiKit.Space.COLUMN - UiKit.SCROLL_RAIL, 520.0)
-	col.custom_minimum_size.x = across
-	if wide or across == 520.0:
-		col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(col)
+	col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.custom_minimum_size.x = _column_width(320.0)
+	_content.add_child(col)
 	if not GameDB.loaded:
-		var err := UiKit.lbl("Player data failed to load. Reinstall the game to play.", UiKit.BODY, UiKit.BAD)
+		var err := UiKit.lbl("Player data failed to load. Reinstall the game to play.",
+				UiKit.SMALL, UiKit.BAD)
 		err.name = "DataError"
 		err.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		err.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(err)
-	var has: bool = career["live"] or career["saved"]
-	var ways := _ways_in(has)
-	if wide:
-		var row := UiKit.hbox(UiKit.Space.COLUMN)
-		col.add_child(row)
-		var side := 300.0 if big else 260.0
-		var card := _career_card(career, across - side - UiKit.Space.COLUMN, 170.0 if big else 150.0)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(card)
-		var stack := UiKit.vbox(UiKit.Space.PAD if big else UiKit.GAP)
-		stack.custom_minimum_size.x = side
-		row.add_child(stack)
-		for b in ways:
-			(b as Control).custom_minimum_size.y = 54.0 if big else 46.0
-			(b as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
-			stack.add_child(b)
-	else:
-		col.add_child(_career_card(career, across, 112.0))
-		# Two across, an odd one first on a row of its own.
-		while not ways.is_empty():
-			var row := UiKit.hbox(UiKit.GAP)
-			for i in (1 if ways.size() % 2 == 1 else 2):
-				var b: Button = ways.pop_front()
-				b.custom_minimum_size.y = 54.0
-				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				row.add_child(b)
-			col.add_child(row)
-	UiKit.club_override = lent
-	var air := Control.new()
-	air.custom_minimum_size.y = UiKit.Space.TIGHT
-	air.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	air.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_content.add_child(air)
-	var under := _page_margin(0, UiKit.Space.PAD)
-	under.add_child(_menu_foot(wide, career["saved"]))
-	_content.add_child(under)
+
+	# A career in memory (back from the hub or the draft) or one on disk.
+	var resume_draft := GameState.draft != null and not GameState.draft.user_club.is_empty() \
+			and (GameState.season == null or GameState.club_yet_to_play() or GameState.first_offseason == 1)
+	var live := resume_draft or GameState.season != null
+	if live or saved:
+		var cont := UiKit.btn("Continue", UiKit.H2, true)
+		cont.name = "ResumeCareer" if live else "ContinueCareer"
+		if live:
+			cont.pressed.connect(func(): Router.go("draft" if resume_draft
+					else ("state_hub" if StateJob.on(GameState) or StateJob.over(GameState) else "hub")))
+		else:
+			cont.pressed.connect(_on_continue)
+		col.add_child(cont)
+		var meta := GameState._save_meta() if live else GameState.saved_career_meta()
+		if str(meta.get("club", "")) != "":
+			# Which career Continue opens is what the coach decides on: TEXT, not MUTED.
+			var info := UiKit.lbl(_meta_line(meta), UiKit.BODY, UiKit.TEXT)
+			info.name = "CareerMeta"
+			info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			col.add_child(info)
+		if _restore_note != "":
+			var note := UiKit.lbl(_restore_note, UiKit.BODY, UiKit.TEXT)
+			note.name = "RestoreNote"
+			note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			col.add_child(note)
+	_load_error = UiKit.lbl("", UiKit.BODY, UiKit.BAD)
+	_load_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_load_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_load_error.name = "SaveProblem"
+	_load_error.visible = false
+	col.add_child(_load_error)
+	if why != "":
+		_load_error.text = why
+		_load_error.visible = true
+		col.add_child(UiKit.spacer(UiKit.Space.ROOM))
+	var new_career := UiKit.btn("New career", UiKit.H2, not (live or saved))
+	new_career.name = "NewCareer"
+	# No career can start on missing or incomplete player data.
+	new_career.disabled = not GameDB.loaded
+	new_career.pressed.connect(_on_new_career)
+	if live or saved:
+		_outline(new_career)
+	col.add_child(new_career)
+	var forge := UiKit.btn("Club Forge", UiKit.NAME)
+	forge.name = "ClubForge"
+	forge.pressed.connect(func(): Router.go("forge"))
+	_outline(forge)
+	col.add_child(forge)
+
+	_content.add_child(UiKit.spacer(UiKit.SECTION))
+	# A flow, so on a narrow window the last link wraps instead of leaving the screen.
+	var quiet := HFlowContainer.new()
+	quiet.add_theme_constant_override("h_separation", UiKit.Space.TIGHT)
+	quiet.alignment = FlowContainer.ALIGNMENT_CENTER
+	quiet.add_child(_quiet_btn("How to play", "MenuHelp", _show_help))
+	quiet.add_child(_quiet_btn("Settings", "MenuSettings", _show_settings))
+	# The save from before the one Continue opens (row T7.R84). Only asked of a
+	# career on disk: one in memory goes back through Settings, Earlier saves.
+	if saved and CareerSave.has_backup(GameState.save_path):
+		quiet.add_child(_quiet_btn(RESTORE_LAST_GOOD, "RestoreLastGood", _confirm_restore))
+	# Last in the row, desktop only (director, 2026-10-12): Android Back already leaves
+	# the app from this menu, iOS and the web have no quit of their own. The gate is the
+	# platform (ScreenLayout.is_desktop), never the window width.
+	if ScreenLayout.is_desktop():
+		var exit := _quiet_btn("Exit game", "ExitGame", func(): Router.quit_game())
+		exit.custom_minimum_size = Vector2(120, 48)
+		quiet.add_child(exit)
+	_content.add_child(quiet)
+	_content.add_child(UiKit.spacer(UiKit.Space.ROOM))
+	var promise := UiKit.lbl(promise_text(WebStorage.on_web()), UiKit.SECONDARY, UiKit.MUTED)
+	promise.name = "OfflinePromise"
+	promise.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	promise.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(promise)
+	if _storage_line != "":
+		var storage := UiKit.lbl(_storage_line, UiKit.SECONDARY, UiKit.TEXT)
+		storage.name = "StorageNotice"
+		storage.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		storage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_content.add_child(storage)
+	# The quiet version line.
+	var build := UiKit.lbl("Build " + BuildInfo.label(), UiKit.SMALL, UiKit.MUTED)
+	build.name = "BuildLabel"
+	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_content.add_child(UiKit.spacer(UiKit.GAP))
+	_content.add_child(build)
+
+
+## A secondary action that reads as text: no box, muted until pressed.
+func _quiet_btn(text: String, node_name: String, cb := Callable(), fs := UiKit.BODY) -> Button:
+	var b := UiKit.btn(text, fs)
+	b.name = node_name
+	b.flat = true
+	b.custom_minimum_size = Vector2(120, 44)
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	b.add_theme_color_override("font_color", UiKit.MUTED)
+	b.add_theme_color_override("font_hover_color", UiKit.TEXT)
+	b.add_theme_color_override("font_pressed_color", UiKit.TEXT)
+	if cb.is_valid():
+		b.pressed.connect(cb)
+	return b
+
+
+## The menu's second buttons: a thin outline over the oval instead of a filled face.
+func _outline(b: Button) -> void:
+	for look in [["normal", UiKit.BG, UiKit.OUTLINE], ["hover", UiKit.BG, UiKit.MUTED],
+			["pressed", UiKit.SURFACE, UiKit.OUTLINE], ["hover_pressed", UiKit.SURFACE, UiKit.OUTLINE]]:
+		var sb := UiKit.style(Color(look[1], UiKit.OUTLINE_WELL), UiKit.GAP, UiKit.RADIUS, look[2])
+		sb.set_border_width_all(1)
+		b.add_theme_stylebox_override(look[0], sb)
+
+
+## The title treatment: the logo, whole and undistorted. Its black ground
+## adds nothing under an additive blend, so only the lettering shows over
+## the menu's darkened oval - the file itself is left as supplied.
+func _logo_art() -> TextureRect:
+	_logo = TextureRect.new()
+	_logo.name = "Logo"
+	_logo.texture = GameLogo.art()
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_logo.size_flags_horizontal = Control.SIZE_FILL
+	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_logo.material = mat
+	_fit_logo()
+	return _logo
+
+
+## Height from the width it can have (aspect kept), capped so a short
+## window still shows the buttons.
+func _fit_logo() -> void:
+	if not is_instance_valid(_logo):
+		return
+	var aspect := GameLogo.aspect()
+	var w := minf(LOGO_MAX_W, UiKit.view_width(self) - 32.0)
+	var h := minf(w * aspect, UiKit.view_height(self) * LOGO_MAX_H_SHARE)
+	_logo.custom_minimum_size = Vector2(0, roundf(h))
+
+
+## Fits the logo again on a resize.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_fit_logo()
 
 
 ## A row of the menu's page, kept off the window's sides (and a phone's own insets).
@@ -311,133 +442,6 @@ func _page_margin(top: int, bottom: int) -> MarginContainer:
 	m.add_theme_constant_override("margin_top", top)
 	m.add_theme_constant_override("margin_bottom", bottom + (ceili(safe.w) if bottom > 0 else 0))
 	return m
-
-
-## The career the menu opens: `live` (in memory, back from the hub or the draft) or `saved` (on
-## disk), its club's code, its summary, whether it opens at the draft, and why a file on disk
-## cannot be continued ("" when nothing is wrong).
-func _career() -> Dictionary:
-	var saved := not GameState.has_career() and GameState.has_saved_career()
-	var at_draft := GameState.draft != null and not GameState.draft.user_club.is_empty() \
-			and (GameState.season == null or GameState.club_yet_to_play() or GameState.first_offseason == 1)
-	var live := at_draft or GameState.season != null
-	var meta: Dictionary = GameState._save_meta() if live else (GameState.saved_career_meta() if saved else {})
-	return {"live": live, "saved": saved and not live, "at_draft": at_draft, "meta": meta,
-			"code": str(meta.get("club", "")),
-			"why": "" if GameState.has_career() or saved else GameState.saved_career_problem()}
-
-
-## The menu's other buttons, in order. With no career to go on with, New career is the card's own.
-func _ways_in(has_career: bool) -> Array:
-	var out := []
-	if has_career:
-		out.append(_new_career_button(false))
-	for way in [["Club Forge", "ClubForge", func(): Router.go("forge")], ["How to play", "MenuHelp", _show_help],
-			["Settings", "MenuSettings", _show_settings]]:
-		var b := UiKit.btn(str(way[0]), UiKit.NAME)
-		b.name = str(way[1])
-		b.pressed.connect(way[2])
-		out.append(b)
-	return out
-
-
-## New career. No career can start on missing or incomplete player data.
-func _new_career_button(primary: bool) -> Button:
-	var b := UiKit.btn("New career", UiKit.H2 if primary else UiKit.NAME, primary)
-	b.name = "NewCareer"
-	b.disabled = not GameDB.loaded
-	b.pressed.connect(_on_new_career)
-	return b
-
-
-## The one big card, `w` wide: the career Continue opens, its guernsey on the club's colour (`block`
-## wide), or the way to start one.
-func _career_card(career: Dictionary, w: float, block: float) -> PanelContainer:
-	var has: bool = career["live"] or career["saved"]
-	var why := str(career["why"])
-	var look := _club_look(career) if has else {"short": "Start a career", "field": Color("35558f"), "edge": UiKit.team_button(), "crest": null}
-	var card := PanelContainer.new()
-	card.name = "CareerCard"
-	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	card.clip_contents = true
-	card.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.BAD if why != "" else look["edge"], 0))
-	var v := UiKit.vbox(UiKit.Space.PAD)
-	# A save that cannot be opened has no club to paint: its words take the whole card.
-	var text_w := w - 2.0 * UiKit.Space.COLUMN
-	var row := UiKit.hbox(0)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if why == "":
-		var field := ClubBlock.new()
-		field.ink = look["field"]
-		field.across = block
-		card.add_child(field)
-		var from := block + ClubBlock.SLANT + UiKit.Space.CLOSE
-		text_w = w - 4.0 - from - UiKit.Space.PAD
-		var pic: Control = look["crest"] if look["crest"] != null else UiArt.view("match_ball", roundf((block - 24.0) * 283.0 / 450.0))
-		row.add_child(_picture_cell(pic, from, block))
-	var words := UiKit.vbox(UiKit.Space.SLIM)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(words)
-	if why != "":
-		words.add_child(UiKit.sheet_title("Your saved career"))
-		row.size_flags_vertical = Control.SIZE_FILL
-	else:
-		var title := UiKit.figure(str(look["short"]), UiKit.RATING, UiKit.TEXT)
-		title.name = "CareerClub"
-		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		words.add_child(title)
-	if has:
-		_career_words(words, career, text_w)
-	elif why == "":
-		words.add_child(UiKit.lbl("Pick a season, then a club.", UiKit.BODY))
-	v.add_child(_padded(row, UiKit.Space.COLUMN if why != "" else 0, UiKit.Space.PAD, 0, UiKit.Space.PAD))
-	_load_error = UiKit.lbl(why, UiKit.NAME, UiKit.TEXT, true)
-	_load_error.name = "SaveProblem"
-	_load_error.visible = why != ""
-	var said := _padded(_load_error, UiKit.Space.COLUMN, 0, 0, UiKit.Space.PAD)
-	said.visible = why != ""
-	if why != "":
-		said.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_load_error.visibility_changed.connect(func() -> void: said.visible = _load_error.visible)
-	v.add_child(said)
-	var go := UiKit.btn("Continue", UiKit.H2, true) if has else _new_career_button(true)
-	if has:
-		go.name = "ResumeCareer" if career["live"] else "ContinueCareer"
-		if career["live"]:
-			var to := "draft" if career["at_draft"] else ("state_hub" if StateJob.on(GameState) or StateJob.over(GameState) else "hub")
-			go.pressed.connect(func(): Router.go(to))
-		else:
-			go.pressed.connect(_on_continue)
-	go.custom_minimum_size.y = 52
-	v.add_child(_padded(go, UiKit.Space.ROOM, 0, UiKit.Space.PAD, UiKit.Space.PAD))
-	card.add_child(v)
-	return card
-
-
-## `c` with room round it: left, top, bottom and right.
-func _padded(c: Control, left: int, top: int, bottom: int, right: int) -> MarginContainer:
-	var m := MarginContainer.new()
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.size_flags_vertical = c.size_flags_vertical
-	for side in [["left", left], ["top", top], ["bottom", bottom], ["right", right]]:
-		m.add_theme_constant_override("margin_" + str(side[0]), int(side[1]))
-	m.add_child(c)
-	return m
-
-
-## The card's picture, centred on the club's colour (`block` wide) in a cell `w` wide.
-func _picture_cell(pic: Control, w: float, block: float) -> Control:
-	var cell := Control.new()
-	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cell.custom_minimum_size = Vector2(w, pic.custom_minimum_size.y if pic != null else 0.0)
-	if pic != null:
-		cell.add_child(pic)
-		var place := func() -> void:
-			pic.size = pic.custom_minimum_size
-			pic.position = Vector2(roundf((block + 2.0 - pic.size.x) / 2.0), roundf((cell.size.y - pic.size.y) / 2.0))
-		cell.resized.connect(place)
-	return cell
 
 
 ## The paint behind a club's guernsey: the strongest of its colours, the first given a start,
@@ -468,168 +472,6 @@ func _club_look(career: Dictionary, px := 140.0) -> Dictionary:
 		cols.append(Color.from_string(str(made.get(key, "")), Color.WHITE))
 	return {"short": str(made.get("short", full)), "field": _field_colour(cols), "edge": UiKit.readable_ink(cols[0], UiKit.PANEL_ALT),
 			"crest": UiKit.colour_marker(cols, px - 2.0, str(made.get("design", "plain")), code)}
-
-
-## The career in words, under its club's name: the season and round; then, for the career in memory,
-## the ladder place, the record, the last five results and the last match; for one on disk, when it
-## was saved. `w` is the room they have.
-func _career_words(words: VBoxContainer, career: Dictionary, w: float) -> void:
-	var meta: Dictionary = career["meta"]
-	if str(meta.get("club", "")) != "":
-		var info := UiKit.lbl(_meta_line(meta), UiKit.BODY, UiKit.TEXT, true)
-		info.name = "CareerMeta"
-		# Too long for one line, it breaks after the club's name and never inside it.
-		if UiKit.BOLD.get_string_size(info.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x > w:
-			info.text = info.text.replace(str(meta.get("club_name", "")) + "  ·  ", str(meta.get("club_name", "")) + "\n")
-		words.add_child(info)
-	if _restore_note != "":
-		var note := UiKit.lbl(_restore_note, UiKit.BODY, UiKit.GOOD, true)
-		note.name = "RestoreNote"
-		words.add_child(note)
-	if career["saved"]:
-		var when := OptionsSheet.saved_words(str(meta.get("saved_at", "")))
-		if when != "":
-			words.add_child(UiKit.lbl(when, UiKit.BODY, UiKit.TEXT))
-		return
-	if GameState.season == null or not GameState.season.lists.has(GameState.my_club):
-		return
-	var lr := GameState.my_ladder_row()
-	var form := str(GameState.club_form_info(GameState.my_club)["last"])
-	if form == "":
-		return
-	words.add_child(UiKit.spacer(UiKit.Space.THIN))
-	var place := UiKit.hbox(UiKit.Space.ROOM)
-	var spot := UiKit.plate(GameState.ordinal(GameState.my_position()), "Ladder")
-	spot.name = "CareerPlace"
-	place.add_child(spot)
-	var beside := UiKit.vbox(UiKit.Space.THIN)
-	beside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	beside.alignment = BoxContainer.ALIGNMENT_CENTER
-	beside.add_child(UiKit.lbl(_record_words(lr), UiKit.BODY))
-	place.add_child(beside)
-	words.add_child(place)
-	var pills := UiParts.form_pills(form)
-	var pills_w := form.length() * float(UiKit.px(24)) + (form.length() - 1) * UiKit.Space.THIN
-	(beside if pills_w <= w - UiKit.px(UiKit.PLATE_W) - UiKit.Space.CLOSE - UiKit.Space.ROOM else words).add_child(pills)
-	var last := _last_words()
-	if last != "":
-		words.add_child(UiKit.lbl(last, UiKit.BODY))
-
-
-## A season's record in words: "6 wins, 2 losses", with draws only when there are some.
-func _record_words(row: Dictionary) -> String:
-	var said := PackedStringArray()
-	for k in [["w", "win", "wins"], ["l", "loss", "losses"], ["d", "draw", "draws"]]:
-		var n := int(row.get(k[0], 0))
-		if n > 0 or k[0] != "d":
-			said.append("%d %s" % [n, k[1] if n == 1 else k[2]])
-	return ", ".join(said)
-
-
-## Your last match in a few words: "Beat Hawthorn by 12"; "" when there is none to tell.
-func _last_words() -> String:
-	var res: Dictionary = GameState.last_match
-	if res.is_empty() or not res.has("score") or not GameState.is_my_match(res):
-		return ""
-	var s: Array = res["score"]
-	var me := 0 if str(res["home"]) == GameState.my_club else 1
-	var opp := GameDB.club_name(str(res["away"] if me == 0 else res["home"]))
-	var by := int(s[me]) - int(s[1 - me])
-	if by == 0:
-		return "Drew with %s" % opp
-	return "%s %s by %d" % ["Beat" if by > 0 else "Lost to", opp, absi(by)]
-
-
-## The foot of the menu: Restore last good save and Exit game when they apply, the offline promise
-## and the version line. In a line on a wide window, stacked on a phone.
-func _menu_foot(wide: bool, saved: bool) -> Control:
-	var foot: BoxContainer = UiKit.hbox(UiKit.Space.COLUMN) if wide else UiKit.vbox(UiKit.Space.TIGHT)
-	# Well apart, for one of them closes the game; two lines where the largest text needs them.
-	var quiet: Container = UiKit.hbox(UiKit.Space.GUTTER) if wide else HFlowContainer.new()
-	if quiet is HFlowContainer:
-		(quiet as HFlowContainer).alignment = FlowContainer.ALIGNMENT_CENTER
-		quiet.add_theme_constant_override("h_separation", UiKit.Space.GUTTER)
-		quiet.add_theme_constant_override("v_separation", UiKit.GAP)
-	# The save from before the one Continue opens (row T7.R84). Only asked of a
-	# career on disk: one in memory goes back through Settings, Earlier saves.
-	if saved and CareerSave.has_backup(GameState.save_path):
-		var back := UiKit.text_action(RESTORE_LAST_GOOD, UiKit.BODY)
-		back.name = "RestoreLastGood"
-		back.pressed.connect(_confirm_restore)
-		quiet.add_child(back)
-	# Last in the row, desktop only (director, 2026-10-12): Android Back already leaves
-	# the app from this menu, iOS and the web have no quit of their own. The gate is the
-	# platform (ScreenLayout.is_desktop), never the window width.
-	if ScreenLayout.is_desktop():
-		var exit := UiKit.text_action("Exit game", UiKit.BODY)
-		exit.name = "ExitGame"
-		exit.custom_minimum_size = Vector2(120, 48)
-		exit.pressed.connect(func(): Router.quit_game())
-		quiet.add_child(exit)
-	var said := UiKit.vbox(UiKit.Space.SLIM)
-	var promise := UiKit.lbl(promise_text(WebStorage.on_web()), UiKit.SECONDARY, UiKit.MUTED)
-	promise.name = "OfflinePromise"
-	said.add_child(promise)
-	if _storage_line != "":
-		var storage := UiKit.lbl(_storage_line, UiKit.SECONDARY, UiKit.TEXT)
-		storage.name = "StorageNotice"
-		said.add_child(storage)
-	# The quiet version line.
-	var build := UiKit.lbl("Build " + BuildInfo.label(), UiKit.FINE, UiKit.MUTED)
-	build.name = "BuildLabel"
-	for l in said.get_children() + [build]:
-		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER
-	if wide:
-		build.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		for side in [said, build]:
-			(side as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			(side as Control).size_flags_vertical = Control.SIZE_SHRINK_END
-		foot.add_child(said)
-		foot.add_child(quiet)
-		foot.add_child(build)
-		return foot
-	if quiet.get_child_count() > 0:
-		foot.add_child(quiet)
-	else:
-		quiet.queue_free()
-	foot.add_child(said)
-	foot.add_child(build)
-	return foot
-
-
-## The left of the career card in your club's colour, as the hub's match poster paints it: darker to
-## the foot, mown bands across, a soft light at the top, cut on the diagonal.
-class ClubBlock extends Control:
-	## How far the cut leans either side of `across`.
-	const SLANT := 22.0
-
-	## The club's colour.
-	var ink := Color.BLACK
-	## Where the cut crosses the middle of the card.
-	var across := 112.0
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		var h := size.y
-		var shape := PackedVector2Array([Vector2.ZERO, Vector2(across + SLANT, 0.0), Vector2(across - SLANT, h), Vector2(0.0, h)])
-		var top := ink.darkened(0.06)
-		var foot := ink.darkened(0.46)
-		draw_polygon(shape, PackedColorArray([top, top, foot, foot]))
-		var x := -34.0 * (int(h / 34.0) / 2 * 2 + 2)
-		while x < across + SLANT + h * 0.6:
-			var band := PackedVector2Array([Vector2(x, 0.0), Vector2(x + 34.0, 0.0), Vector2(x + 34.0 - h * 0.6, h), Vector2(x - h * 0.6, h)])
-			for bit in Geometry2D.intersect_polygons(shape, band):
-				draw_colored_polygon(bit, Color(0, 0, 0, 0.09))
-			x += 68.0
-		var glow := Rect2(across / 2.0 - h * 0.75, -h * 0.7, h * 1.5, h * 1.5)
-		var at := PackedVector2Array()
-		for p in shape:
-			at.append((p - glow.position) / glow.size)
-		draw_polygon(shape, PackedColorArray([Color.WHITE]), at, ClubDuel._glow_tex())
-		draw_line(Vector2(across + SLANT, 0.0), Vector2(across - SLANT, h), Color(1, 1, 1, 0.5), 1.5, true)
 
 
 ## A saved career's club, year and stage, in one line.

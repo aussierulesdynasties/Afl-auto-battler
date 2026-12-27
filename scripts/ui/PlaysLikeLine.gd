@@ -17,3 +17,16 @@ static func make(p: Dictionary, fs := UiKit.SECONDARY, colour := UiKit.TEXT) -> 
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## The same line for a row that never wraps, his name as short as the room asks; null as in make().
+static func fitted(p: Dictionary) -> Label:
+	var who := PlaysLike.name_of(p)
+	if who == "":
+		return null
+	var ways := PackedStringArray()
+	for form in UiKit.name_forms(who):
+		ways.append(PlaysLike.LABEL + str(form))
+	var l := UiKit.fit_line(ways, UiKit.SECONDARY, UiKit.TEXT)
+	l.name = "PlaysLike_" + str(p.get("id", ""))
+	return l

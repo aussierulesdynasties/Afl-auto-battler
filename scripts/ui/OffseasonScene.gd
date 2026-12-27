@@ -34,6 +34,8 @@ var _counter_key := ""
 var _counter := {}
 ## The tab's scroll.
 var _scroll_box: ScrollContainer
+## Our list on a PC runs past its window, so the page has its scroll bar.
+var _list_long := false
 ## Every list on the page that goes up and down, by name: one a tab, three on a PC's trade desk.
 var _pages := {}
 ## The lists the next build starts from the top.
@@ -196,7 +198,7 @@ func _build() -> void:
 		# These pages fit their window. A scroll bar would take 10 px of width, rewrap the card's
 		# words and grow the page past the window it fitted. One with more men than the window
 		# holds has its bar.
-		if _tab == "list" or not _decide_long:
+		if not (_list_long if _tab == "list" else _decide_long):
 			_scroll_box.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		_fit_room(_scroll_box, _room_now())
 	if _land_on_expiring and _tab == "contracts":
@@ -249,7 +251,7 @@ func _cap_strip(beside: bool) -> Button:
 	b.row.add_child(left)
 	var over := room < 0
 	left.add_child(UiKit.figure(Contracts.money(absi(room)), UiKit.SCORE, UiKit.BAD if over else UiKit.TEXT))
-	var word := UiKit.line("over the cap" if over else "cap room", UiKit.BODY, UiKit.BAD if over else UiKit.TEXT, true)
+	var word := UiKit.line(("over" if UiParts.one_column() else "over the cap") if over else "cap room", UiKit.BODY, UiKit.BAD if over else UiKit.TEXT, true)
 	word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	left.add_child(word)
 	var bar := Deal.MoneyBar.new([[pay, UiKit.label_ink()]], cap)
@@ -1074,7 +1076,8 @@ func _talk_terms(v: VBoxContainer) -> void:
 		_offer_salary = maxi(least, _offer_salary - Contracts.salary_step())
 		_show_talks())
 	srow.add_child(less)
-	var mid := UiKit.hbox(UiKit.Space.CLOSE)
+	# The largest text on a phone: "a season" under the figure, not beside it.
+	var mid := (UiKit.vbox(0) if UiParts.one_column() else UiKit.hbox(UiKit.Space.CLOSE)) as BoxContainer
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	srow.add_child(mid)
@@ -1083,6 +1086,8 @@ func _talk_terms(v: VBoxContainer) -> void:
 	mid.add_child(amount)
 	var per := UiKit.line("a season" if _offer_shape == "even" else "on average", UiKit.BODY, UiKit.TEXT)
 	per.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for l: Label in [amount, per]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(per)
 	var more := UiKit.btn("+", UiKit.GLYPH)
 	more.name = "SalaryUp"
@@ -1354,7 +1359,7 @@ func _weigh_facts() -> VBoxContainer:
 	v.add_child(UiKit.lbl("Besides salary, a season", UiKit.SECONDARY, UiKit.TEXT, true))
 	v.add_child(UiParts.fact_line([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
 			["Each season up to %d" % int(Contracts.wants(p)["years"]), Contracts.money(sums[2])],
-			["Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]], UiKit.SECONDARY, UiKit.TEXT))
+			["Last year's finish, up to" if UiParts.one_column() else "Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]], UiKit.SECONDARY, UiKit.TEXT))
 	return v
 
 
@@ -2401,7 +2406,7 @@ func _request_card(id: String) -> PanelContainer:
 		_answered(said)))
 	v.add_child(odds)
 	var chance := GameState.request_stay_chance(id)
-	odds.add_child(UiParts.bar_row("One try", "%d%% chance he stays" % chance, float(chance) / 100.0, UiKit.label_ink(), 56))
+	odds.add_child(UiParts.bar_row("One try", ("%d%% he stays" if UiParts.one_column() else "%d%% chance he stays") % chance, float(chance) / 100.0, UiKit.label_ink(), 56))
 	var said := ["Opinion of you: %d out of 100." % GameState.opinion_of_you(id)]
 	match str(ask["why"]):
 		"home":
@@ -3012,7 +3017,8 @@ func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> UiParts.RowButton:
 # height so it neither scrolls nor ends half way down; a sheet on a phone.
 
 ## Our list on a PC: the list by salary in three columns, its rows spread to fill the room. A
-## wider window says what kind of player each is too, and a very wide one has four columns.
+## wider window says what kind of player each is too, and a very wide one has four columns; a
+## small one in the largest text has two.
 func _whole_list(body: VBoxContainer) -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sorted := _by_salary()
@@ -3021,9 +3027,16 @@ func _whole_list(body: VBoxContainer) -> void:
 	var between := float(UiKit.Space.APART if not short else UiKit.Space.WIDE if page > 900.0 else UiKit.Space.PAD)
 	var whole := _list_wide(_list_widths(short, UiKit.BODY) + _list_who(UiKit.BODY))
 	var cols := clampi(int((page + between) / (whole + between)), 3, 4)
+	# A surname is never cut: three columns too narrow for the longest are two, and the page scrolls.
+	var third := (page - between * 2.0) / 3.0
+	if cols == 3 and _list_wide(_list_widths(short, UiKit.SECONDARY) + [_widest_surname()]) > third:
+		cols = 2
 	var per := int(ceil(float(sorted.size()) / float(cols)))
 	var head_h := 24.0 * UiKit.text_scale
-	var row_h := clampf(floor((_room_now() - head_h - UiKit.Space.TIGHT) / float(maxi(1, per))), 20.0, 44.0)
+	var row_h := clampf(floor((_room_now() - head_h - UiKit.Space.TIGHT) / float(maxi(1, per))), 32.0 if cols == 2 else 20.0, 44.0)
+	_list_long = head_h + row_h * per > _room_now()
+	if _list_long:
+		page -= UiKit.Space.PAD
 	var fs := UiKit.SECONDARY if short and row_h < 32.0 else UiKit.BODY
 	var widths := _list_widths(short, fs)
 	# A row wider than its words need keeps his figures by his name, what kind of player he is
@@ -3104,6 +3117,15 @@ func _list_who(fs: int) -> Array:
 	for p in GameState.my_list:
 		out[0] = maxf(out[0], ceilf(UiKit.BOLD.get_string_size(GameDB.player_display_name(p), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x))
 		out[1] = maxf(out[1], ceilf(UiKit.FONT.get_string_size(_kind_age(p), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x))
+	return out
+
+
+## How wide the longest surname on our list is in the smallest type a name there shrinks to.
+func _widest_surname() -> float:
+	var out := 0.0
+	for p in GameState.my_list:
+		out = maxf(out, ceilf(UiKit.BOLD.get_string_size(UiKit.name_forms(GameDB.player_display_name(p))[-1],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x))
 	return out
 
 

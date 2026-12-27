@@ -495,6 +495,12 @@ func _cam_steps() -> Array:
 	return super().filter(func(step): return -lean * (-lean * SHOT_SIDE + float(step)) >= 3.5)
 
 
+## The man on the mark bounces while the call is up: a post his head only hides at the top of a bounce
+## would rise out of it as he lands.
+func _least_lift(t: Dictionary) -> float:
+	return 0.0 if kind == "set_shot" else super(t)
+
+
 ## A set shot's picture is good when no post tops a man and both goal posts are in it.
 func _shot_good() -> bool:
 	if kind != "set_shot":

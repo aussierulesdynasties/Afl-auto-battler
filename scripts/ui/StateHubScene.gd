@@ -107,7 +107,10 @@ func _build() -> void:
 	UiKit.clear(_root)
 	var phase := StateWeek.phase(GameState)
 	var wk := StateWeek.next(GameState)
-	_root.add_child(UiKit.top_bar(_title(phase, wk), false))
+	# As tall as a bar with a back arrow, so the page starts under the stripes.
+	var bar := UiKit.top_bar(_title(phase, wk), false)
+	bar.custom_minimum_size.y = 44
+	_root.add_child(bar)
 	var page := UiKit.vbox(UiKit.SECTION)
 	var scroll := UiKit.scroll(page)
 	scroll.name = "StateHubScroll"

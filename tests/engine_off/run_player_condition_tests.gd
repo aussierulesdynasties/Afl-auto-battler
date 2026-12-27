@@ -226,7 +226,10 @@ func _test_pot_on_tiles() -> void:
 			for l: Label in parts:
 				var w := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
 				_check(w <= l.size.x + 0.5, "%s's %s is whole, not cut short (%.0f of %.0f px)" % [id, l.text, w, l.size.x])
-				_check(tile != null and tile.get_global_rect().grow(0.5).encloses(l.get_global_rect()), "%s's %s sits inside his tile" % [id, l.text])
+				# A figure has nothing under its line: its box may pass the tile's foot there, its ink not.
+				var ink := l.get_global_rect()
+				ink.size.y = l.get_theme_font("font").get_ascent(l.get_theme_font_size("font_size"))
+				_check(tile != null and tile.get_global_rect().grow(0.5).encloses(ink), "%s's %s sits inside his tile" % [id, l.text])
 				_check(l.get_global_rect().end.x <= 390.5, "...and on the screen")
 	_check(seen >= 18, "Every tile on the oval shows OVR/POT (%d)" % seen)
 	# The players not picked: the first row's POT beside his rating, inside the row, with the list

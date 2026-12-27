@@ -320,6 +320,8 @@ static func premiers(prem: String, said: String, width: float, cup_h := HERO_CUP
 	var held := won_cup(prem, cup_h)
 	held.name = "FinalsHeroCup"
 	held.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# Level with the name beside it, however tall the banner.
+	held.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(held)
 	var t := UiKit.vbox(0)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
