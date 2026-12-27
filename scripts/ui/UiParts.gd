@@ -74,6 +74,12 @@ class RowButton extends Button:
 		_pad.add_theme_constant_override("margin_bottom", up_down)
 		_fit()
 
+	## Its content starts at the top where the row is stretched, so names level with a taller
+	## neighbour's.
+	func from_top() -> void:
+		row.size_flags_vertical = Control.SIZE_FILL
+		_lines.alignment = BoxContainer.ALIGNMENT_BEGIN
+
 	## Puts `c` under the row, across its whole width.
 	func under(c: Control) -> void:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE

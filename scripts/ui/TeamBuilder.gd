@@ -169,6 +169,8 @@ var _lane_box: VBoxContainer = null
 ## The lane's words on how to swap, at rest.
 var _lane_hint: Label
 var _under_lane: Control = null
+## The list on its way up or down.
+var _glide: Tween = null
 ## A phone narrower than NARROW_W: the interchange waits in the sheet, and the ground is drawn
 ## NARROW_GROUND times as wide as the screen, so eight rows of plates keep their gap.
 var _narrow := false
@@ -374,6 +376,9 @@ func _make_rest() -> void:
 		gs.name = "NotSelectedScroll"
 		gs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		_rows_box = gs
+		if in_sheet:
+			# What stands over the players is measured once the list is up.
+			gs.resized.connect(func(): _keep_lift.call_deferred())
 	rest.add_child(_rows_box)
 	_rows_box.resized.connect(_fit_rows)
 	_fill_grid()
@@ -719,11 +724,31 @@ func _list_slot(rest: Control) -> Control:
 	return _slot
 
 
-## How far the list rises: its top edge to the middle of the oval.
+## How far the list rises: its top edge to the middle of the oval, or further where what stands over
+## the players (the filters, the search, a narrow page's interchange) would leave no room for them;
+## never past the oval's top.
 func lift_full() -> float:
 	if not is_instance_valid(_slot) or not is_instance_valid(_pitch):
 		return 0.0
-	return maxf(0.0, _slot.global_position.y - (_pitch.global_position.y + _pitch.size.y * 0.5))
+	var top := _pitch.global_position.y
+	var to_half := _slot.global_position.y - (top + _pitch.size.y * 0.5)
+	return maxf(0.0, minf(maxf(to_half, _over_rows() + ROWS_SEEN * UiKit.text_scale), _slot.global_position.y - top))
+
+
+## The least of the players not picked that the raised list shows: two rows and the top of a third.
+const ROWS_SEEN := 190.0
+
+
+## How much of the raised list stands between its lane and its first player.
+func _over_rows() -> float:
+	if not is_instance_valid(_rows_box) or not _rows_box.get_parent() is BoxContainer:
+		return 0.0
+	var column := _rows_box.get_parent() as BoxContainer
+	var over := 0.0
+	for c in column.get_children():
+		if c != _rows_box and c is Control and (c as Control).visible:
+			over += (c as Control).get_combined_minimum_size().y + column.get_theme_constant("separation")
+	return over
 
 
 ## True while the list is pulled up.
@@ -744,6 +769,8 @@ func set_raised(on: bool, glide := true) -> void:
 	var to := lift_full() if _raised else 0.0
 	if glide and UiKit.motion_on() and is_inside_tree() and not is_equal_approx(_lift, to):
 		var tw := _slot.create_tween()
+		_glide = tw
+		tw.finished.connect(_keep_lift)
 		tw.tween_method(_set_lift, _lift, to, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	else:
 		_set_lift(to)
@@ -751,7 +778,7 @@ func set_raised(on: bool, glide := true) -> void:
 
 ## A rebuild or a resize: the list stays where it was, raised or down.
 func _keep_lift() -> void:
-	if is_instance_valid(_slot) and not _pulling:
+	if is_instance_valid(_slot) and not _pulling and (_glide == null or not _glide.is_running()):
 		_set_lift(lift_full() if _raised else 0.0)
 
 
@@ -994,6 +1021,7 @@ func _row(id: String) -> UiParts.RowButton:
 		b.inset(UiKit.Space.ROOM, UiKit.GAP, 1)
 	else:
 		b.under(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
+		b.from_top()
 	b.tooltip_text = "\n".join(says)
 	if id == _picked:
 		_outline(b)

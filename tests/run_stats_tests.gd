@@ -1367,14 +1367,15 @@ func _test_ladder(sz: Vector2i) -> void:
 					spill.append("%s %s" % [card.name, (l as Label).text])
 			if sz.x >= 900:
 				var top_y := (card as Control).get_global_rect().position.y
-				var name_y: float = (card.find_children("*", "Label", true, false)[0] as Control).get_global_rect().position.y
-				if absf(name_y - top_y - 8.0) > 1.0:
+				# His name is centred on the rating beside it, 3 px under the row's clear space of 8.
+				var name_y: float = (card.find_child("Name_*", true, false) as Control).get_global_rect().position.y
+				if absf(name_y - top_y - 11.0) > 1.0:
 					cut.append("%s name %.0f px in" % [card.name, name_y - top_y])
 			var third: Label = Stats.third_line(self, card, true)
 			if third != null and sz.x >= 900 and third.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
 				cut.append(str(card.name))
 		_check(spill.is_empty(), "Every list card holds its own words and rating (%s: %s)" % [tag, str(spill.slice(0, 3))])
-		_check(cut.is_empty(), "A PC card's third line wraps, never cut, and its name sits 8 px in (%s: %s)" % [tag, str(cut.slice(0, 3))])
+		_check(cut.is_empty(), "A PC card's third line wraps, never cut, and its name sits at the row's top (%s: %s)" % [tag, str(cut.slice(0, 3))])
 		# A player opens his profile over the side; Back closes it first.
 		var list: Array = _state.opponent_side(tapped)["list"]
 		builder.emit_signal("inspect", str(list[0]["id"]))
