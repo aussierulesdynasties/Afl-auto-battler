@@ -4801,7 +4801,7 @@ func _follow_feed() -> void:
 	var put := -1
 	for again in 4:
 		await get_tree().process_frame
-		if mine != _feed_round or not is_instance_valid(_feed_scroll) or not is_instance_valid(_feed):
+		if mine != _feed_round or not is_inside_tree() or not is_instance_valid(_feed_scroll) or not is_instance_valid(_feed):
 			return
 		var bar := _feed_scroll.get_v_scroll_bar()
 		if _feed_scroll.scroll_vertical < put and bar.value < bar.max_value - bar.page - 1.0:

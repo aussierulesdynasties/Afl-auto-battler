@@ -1895,7 +1895,7 @@ func _running_line(fs := UiKit.BODY) -> HBoxContainer:
 	var need := int(entry.get("need", 0))
 	var done := mini(int(entry.get("run", 0)), need)
 	var h := UiKit.hbox(UiKit.Space.ROOM)
-	var words := UiKit.line("Running: %d of %d weeks done" % [done, need], fs, UiKit.TEXT, true)
+	var words := UiKit.line(("Running: %d of %d weeks" if UiParts.one_column() else "Running: %d of %d weeks done") % [done, need], fs, UiKit.TEXT, true)
 	words.name = "PreSeasonRunDone"
 	h.add_child(words)
 	h.add_child(Blocks.new(need, done))
