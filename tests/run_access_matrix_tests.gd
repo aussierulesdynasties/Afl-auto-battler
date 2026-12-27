@@ -146,7 +146,6 @@ const HOOKS := {
 	"scripts/ui/MatchScene.gd::TwoColumns._notification": "screen: a page's parts in one column or two, by its width",
 	"scripts/ui/PagedRows.gd::_notification": "screen: resize",
 	"scripts/ui/PitchView.gd::_notification": "screen: resize",
-	"scripts/ui/ScoutingScene.gd::Reads._notification": "screen: resize",
 	"scripts/ui/SkipTap.gd::_input": "screen: long press",
 	"scripts/ui/StaffScene.gd::CardBody._notification": "screen: a card's spare lines, where its height has room for them",
 	"scripts/ui/UiKit.gd::FitLine._notification": "screen: the longest words that fit its width",
