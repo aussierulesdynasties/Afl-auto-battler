@@ -162,7 +162,7 @@ static func build(host: Control) -> Control:
 		# The cut for the finals, as the home screen's ladder draws it.
 		if _sort == "" and _filter == "all" and int(r["pos"]) == season.finalists() \
 				and int(r["pos"]) < season.ladder.size():
-			t.add_child(UiKit.FinalsLine.new())
+			t.add_child(UiKit.FinalsLine.new(season.finalists()))
 	if shown.is_empty():
 		t.add_child(UiKit.lbl("No clubs to show.", UiKit.BODY, UiKit.TEXT))
 	return v
@@ -568,7 +568,7 @@ static func _ignore(n: Node) -> void:
 # ---------------------------------------------------------------------------
 ## Every club ranked on the chosen fact, a match: all nine facts on a wide screen,
 ## one view of three on a phone (its choice goes under the page's). Tap a fact's head
-## to rank by it. Every figure stands over its bar against the league's best.
+## to rank by it. Its figures stand over their bars against the league's best.
 static func _team_table(host: Control, season: Season, v: Control, bar: Control, width: float, wide: bool) -> void:
 	var board := UiKit.vbox(UiKit.GAP)
 	board.name = "TeamBoard"
@@ -728,8 +728,8 @@ static func _team_header(host: Control, facts: Array, widths: Array, rank_w: int
 	return h
 
 
-## One fact of one club: its figure over a bar that is full for the league's best. The
-## fact the table is ranked by is bold, its bar in the club's ink.
+## One fact of one club: its figure. The fact the table is ranked by is bold, over a bar in
+## the club's ink that is full for the league's best.
 static func _fact_cell(r: Dictionary, key: String, best: float, w: int) -> Control:
 	var on := key == _team_fact
 	var x := float(r["t_" + key])
@@ -749,10 +749,11 @@ static func _fact_cell(r: Dictionary, key: String, best: float, w: int) -> Contr
 	fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(fig)
 	var share := team_share(x, best, key)
-	var bar := UiKit.meter(share, UiKit.club_ink(str(r["code"])) if on else Color(UiKit.TEXT, 0.34), TEAM_BAR_H)
-	bar.name = "Bar" if on else "SideBar"
-	bar.set_meta("share", share)
-	v.add_child(bar)
+	if on:
+		var bar := UiKit.meter(share, UiKit.club_ink(str(r["code"])), TEAM_BAR_H)
+		bar.name = "Bar"
+		bar.set_meta("share", share)
+		v.add_child(bar)
 	return cell
 
 

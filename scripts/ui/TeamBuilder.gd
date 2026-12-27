@@ -2126,9 +2126,13 @@ class Plate extends Button:
 		who.theme_changed.connect(lay)
 
 	## Says where he plays, in the longest of `what` that fits. Its whole words stay in meta "plain":
-	## a note of two facts is broken between them where it needs two lines.
+	## a note of two facts is broken between them where it needs two lines. A man of three positions or
+	## more says his first alone where they don't all fit, so his rating keeps its place and size.
 	func show_words(what: PackedStringArray, node_name: String, ink: Color) -> void:
-		forms = what
+		forms = what.duplicate()
+		if what[0].count("/") > 1:
+			for full in what:
+				forms.append(full.get_slice("/", 0))
 		words = UiKit.line(what[0], UiKit.FINE, ink)
 		words.name = node_name
 		words.set_meta("plain", what[0])

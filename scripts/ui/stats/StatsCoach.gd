@@ -186,11 +186,31 @@ static func _honours(v: Control, seasons: Array, wide: bool) -> void:
 		v.add_child(row)
 	# Coach of the Year (CoachOfYear.gd): the seasons you won it.
 	if not years.is_empty():
-		var won := UiKit.card(UiKit.label_ink(), UiKit.Space.PAD)
-		var lines := UiKit.vbox(UiKit.Space.SLIM)
-		won.add_child(lines)
-		CoachSheet.add_coty(lines, years, GameState.coach_of_year_reasons(""))
-		v.add_child(won)
+		var reasons := GameState.coach_of_year_reasons("")
+		for i in range(years.size()):
+			if i > 0:
+				v.add_child(UiKit.rule())
+			v.add_child(_coty(int(years[i]), str(reasons.get(int(years[i]), ""))))
+
+
+## One season you were Coach of the Year: the year large, the honour's name and why you won it.
+static func _coty(year: int, why: String) -> HBoxContainer:
+	var row := UiKit.hbox(UiKit.Space.ROOM)
+	var when := UiKit.figure(str(year), UiKit.TITLE)
+	when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(when)
+	var words := UiKit.vbox(0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var won := UiKit.lbl("Coach of the Year", UiKit.NAME, UiKit.TEXT, true)
+	won.name = "CoachOfYear%d" % year
+	words.add_child(won)
+	if why != "":
+		var said := UiKit.lbl(why, UiKit.BODY, UiKit.TEXT)
+		said.name = "CoachOfYearWhy%d" % year
+		words.add_child(said)
+	row.add_child(words)
+	return row
 
 
 ## A record as it is written, "13-10-0": won, lost, drawn.

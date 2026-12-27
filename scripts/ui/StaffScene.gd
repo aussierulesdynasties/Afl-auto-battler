@@ -482,7 +482,7 @@ func _still(node: String, face: Control, lit := false) -> PanelContainer:
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var bg := UiKit.PANEL_ALT if _wide else UiKit.PANEL
+	var bg := UiKit.tinted("row", _ink())
 	if lit:
 		bg = UiKit.tinted("card" if _wide else "story", UiKit.team_wash())
 	var sb := UiKit.card_box(_ink(), _pad(), bg)
@@ -558,7 +558,8 @@ func _coach(job: String, c: Dictionary, mine: bool) -> Control:
 	card.name = "StaffSeat_" + job
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", UiKit.card_box(_ink(), 0))
+	# Plain: the club's wash is the colour of the buttons on it.
+	card.add_theme_stylebox_override("panel", UiKit.card_box(Color.TRANSPARENT, 0))
 	var v := UiKit.vbox(0)
 	card.add_child(v)
 	v.add_child(b)
@@ -615,8 +616,8 @@ func _standing(job: String, m: Dictionary, mine: bool) -> Dictionary:
 	return has
 
 
-## His loyalty where its plate has no room beside his name: the same figure, word and bar, the
-## line across it where he leaves.
+## His loyalty where its plate has no room beside his name: the same figure, word and blocks, he
+## leaves down to the first of them.
 func _loyal_line(loyal: int) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.THIN)
 	var said := HFlowContainer.new()
@@ -626,7 +627,7 @@ func _loyal_line(loyal: int) -> VBoxContainer:
 	said.add_child(UiKit.line(str(loyal), _fs, UiKit.TEXT, true))
 	said.add_child(Parts.loyalty_word(loyal, _fs))
 	v.add_child(said)
-	v.add_child(UiKit.meter(float(loyal) / 100.0, Parts.loyalty_ink(loyal), 5.0, float(Council.WALK_LINE) / 100.0))
+	v.add_child(Parts.loyalty_steps(loyal))
 	return v
 
 

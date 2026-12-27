@@ -635,15 +635,26 @@ static func soft_foot(s: ScrollContainer) -> float:
 	return minf(1.0, below / SOFT_FOOT)
 
 
+## How tall the soft edge at the top of a scrolled page is.
+const SOFT_HEAD := 20.0
+
+
 ## Eases a page that goes on under the buttons below it out into its ground, so no line is sliced
-## in half there. The scroll bar draws it: it is over the page and takes no room in it.
+## in half there, and one scrolled up under its title the same way at the top. A sheet has no soft
+## top: its ground is painted lighter there. The scroll bar draws it: it is over the page and takes
+## no room in it.
 static func _ease_out(s: ScrollContainer, ground: Color) -> void:
 	var bar := s.get_v_scroll_bar()
 	bar.draw.connect(func() -> void:
+		var ink := _ground_of(s) if ground == AUTO_COLOUR else ground
+		if bar.value > 0.0 and ink == BG:
+			var lid := Color(ink, minf(1.0, bar.value / SOFT_HEAD))
+			var from := -bar.position
+			bar.draw_polygon(PackedVector2Array([from, Vector2(0.0, from.y), Vector2(0.0, from.y + SOFT_HEAD), Vector2(from.x, from.y + SOFT_HEAD)]),
+					PackedColorArray([lid, lid, Color(ink, 0.0), Color(ink, 0.0)]))
 		var strength := soft_foot(s)
 		if strength <= 0.0:
 			return
-		var ink := _ground_of(s) if ground == AUTO_COLOUR else ground
 		var clear := Color(ink, 0.0)
 		ink.a = strength
 		var left := -bar.position.x
@@ -1078,9 +1089,10 @@ static func readable_ink(colour: Color, surface := AUTO_COLOUR) -> Color:
 
 ## The club-tinted surfaces text sits on, each a base colour with this share of
 ## a club's colour mixed in (row 109, director 6.Q18: club ink reaches 4.5:1 on
-## them). "story": the news lead panel; "card": a training player card;
+## them). "story": the news lead panel; "card": a card in its colour;
+## "row": one row of a list, lighter, so a page of them stays calm;
 ## "sheet": the top of a sheet's wash (modal_box), its strongest point.
-const TINT_SHARE := {"story": 0.22, "card": 0.18, "sheet": 0.30}
+const TINT_SHARE := {"story": 0.22, "card": 0.18, "row": 0.09, "sheet": 0.30}
 
 
 ## The colour of a club-tinted surface of `kind` (TINT_SHARE) in `tint`. Text
@@ -1089,7 +1101,7 @@ const TINT_SHARE := {"story": 0.22, "card": 0.18, "sheet": 0.30}
 ## surface in the surface's own hue instead (Richmond, West Coast; 23 Dec 2026):
 ## the club's yellow stays pure in the edge and the words.
 static func tinted(kind: String, tint: Color) -> Color:
-	var base := PANEL_ALT if kind == "card" else PANEL
+	var base := PANEL_ALT if kind in ["card", "row"] else PANEL
 	var share := float(TINT_SHARE[kind])
 	if is_yellow(tint):
 		return Color.from_ok_hsl(base.ok_hsl_h, base.ok_hsl_s, minf(1.0, base.ok_hsl_l + share * YELLOW_LIFT))
@@ -2810,7 +2822,7 @@ static func _wake_rule(p: Dictionary, asleep: Array, fs: int) -> Label:
 ## stand clear of its sides.
 static func _edge_row(row: HBoxContainer, ink: Color) -> void:
 	row.draw.connect(func() -> void:
-		row.draw_rect(Rect2(Vector2.ZERO, row.size), tinted("card", ink)))
+		row.draw_rect(Rect2(Vector2.ZERO, row.size), tinted("row", ink)))
 	for i in [0, row.get_child_count() - 1]:
 		var box := StyleBoxEmpty.new()
 		box.content_margin_top = Space.THIN
@@ -3289,7 +3301,7 @@ static func ladder_table(rows: Array, mine: String, width: float, limit := 0,
 	for i in range(shown):
 		v.add_child(_ladder_data_row(rows[i], i + 1, specs, mine, tall))
 		if i == cut and (shown > finalists or limit == finalists):
-			v.add_child(FinalsLine.new())
+			v.add_child(FinalsLine.new(finalists))
 	return v
 
 
@@ -3318,23 +3330,28 @@ const LADDER_TALL_UNDER := 460.0
 const LADDER_ROWS := [36.0, 27.0]
 
 
-## The line under the last club that would play finals, with the word on it.
+## The line under the last club that would play finals, with what it means written on it.
 class FinalsLine extends Control:
-	func _init() -> void:
+	## What the line says.
+	var _word := ""
+
+	func _init(count: int) -> void:
 		name = "FinalsLine"
+		_word = "Top %d play finals" % count
 		custom_minimum_size = Vector2(0, UiKit.px(UiKit.FINE) + 6)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
 		var fs := UiKit.px(UiKit.FINE)
-		var word := "Finals"
-		var w := UiKit.BOLD.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w := UiKit.BOLD.get_string_size(_word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var y := roundf(size.y / 2.0)
 		var x := roundf((size.x - w) / 2.0)
 		draw_rect(Rect2(0, y - 1.0, x - 8.0, 2.0), UiKit.HEAD)
 		draw_rect(Rect2(x + w + 8.0, y - 1.0, size.x - x - w - 8.0, 2.0), UiKit.HEAD)
 		draw_string(UiKit.BOLD, Vector2(x, y + UiKit.BOLD.get_ascent(fs) / 2.0 - UiKit.BOLD.get_descent(fs) / 2.0),
-				word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.HEAD)
+				_word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.HEAD)
+
+
 ## Where a club's name starts in its badge: the crest's 20 px and the 6 px gap.
 const LADDER_NAME_INSET := 26
 

@@ -188,8 +188,8 @@ var _momentum := 0.0            # the engine's momentum as shown: -1 (away on to
 var _mom_meter: Control       # MomentumMeter: draws the engine's momentum
 ## Who has the momentum, in words.
 var _mom_word: Label          # who has it, in words
-## The first match's note on what momentum is.
-var _mom_note: Label          # first match only: what it is
+## False on the first match you watch, until the feed has said what momentum is.
+var _mom_told := true
 ## The momentum button under the scoreboard.
 var _mom_bar: Button          # the meter (its foot is the scoreboard's, the line aside)
 ## A phone's 3D picture (rules 2.105-2.107): the scoreboard panel gives way to a TV
@@ -201,8 +201,6 @@ var _card: StatCard = null   # the goal kicker's stat card on the picture (row 2
 var _mom_line: Button         # the line's tap (a tap still explains momentum)
 ## The momentum line's meter on a phone's picture.
 var _mom_line_meter: Control  # MomentumMeter, a few pixels tall
-## The first match's momentum note over a phone's picture.
-var _bug_note: Label          # the first match's momentum line, over the picture
 ## The line's height in layout units and the strength it is drawn at (director,
 ## 2026-11-26: "make it thinner and less bright"). It was sized as a type size, which
 ## never goes under 13, so it stood 13 tall at full strength.
@@ -421,6 +419,12 @@ func _shut_bench() -> void:
 		_pitch.close_bench()
 
 
+## A break's and full time's sheets own the room they stand in: past their edges is the plain page, never
+## the ground, the feed or the scoreboard cut in half.
+func _own_the_screen(ov: Control) -> void:
+	(ov as ColorRect).color = Color(UiKit.BG, 1.0)
+
+
 ## Lets an overlay fill the whole screen instead of the oval's place.
 func _undock(ov: Control) -> void:
 	if ov == null or not is_instance_valid(ov) or not ov.has_meta("docked"):
@@ -474,11 +478,25 @@ func _sync_under_sheet() -> void:
 	if _pc:
 		_controls_box.modulate.a = 1.0
 		_controls_box.visible = not covered
+		# While a call is being made the feed and the numbers beside it stand back; the score does not.
+		_side_panel.modulate = Color(ASIDE, ASIDE, ASIDE) if _call_open() else Color.WHITE
 	else:
 		_controls_box.modulate.a = 0.0 if covered else 1.0
 	for b in _controls_box.find_children("*", "BaseButton", true, false):
 		(b as BaseButton).mouse_filter = Control.MOUSE_FILTER_IGNORE if covered else Control.MOUSE_FILTER_STOP
 		(b as BaseButton).focus_mode = Control.FOCUS_NONE if covered else Control.FOCUS_ALL
+
+
+## How bright a PC's feed and numbers stay beside a call being made.
+const ASIDE := 0.6
+
+
+## Whether the coach has a call to make: a break's sheet or a coach's call is up.
+func _call_open() -> bool:
+	for ov in [_coach_overlay, _moment_overlay]:
+		if ov != null and is_instance_valid(ov) and not (ov as Node).is_queued_for_deletion():
+			return true
+	return false
 
 
 ## The overlays' top: the scoreboard's foot on a phone; a wide screen's break
@@ -487,13 +505,6 @@ func _fit_over() -> void:
 	if _over == null or _board == null or not is_instance_valid(_board):
 		return
 	var foot := _board.get_global_rect().end.y
-	# The first match's momentum line keeps its room under the meter, but a scene
-	# opening under the scoreboard never gives that room up: it starts where it
-	# would without the line, over it, so every match frames its scenes the same.
-	# Measured from the meter, which stays put while the line's wrap settles, so a
-	# sheet opened in the first frames is never resized under itself.
-	if _mom_note != null and _mom_note.visible and _mom_bar != null:
-		foot = _mom_bar.get_global_rect().end.y
 	if _bug_mode():
 		# No scoreboard over the picture: the score is the bug on it (rule 2.107).
 		foot = _pitch.get_global_rect().position.y
@@ -716,7 +727,7 @@ func _board_pad(content: Control, top := 0) -> MarginContainer:
 ## Director, 2026-10-07: always labelled, the club on top named in words and
 ## its colour growing from the centre toward it (one colour at a time, so
 ## like colours cannot confuse it); a tap explains it, and the first match
-## you watch says so once, under it.
+## you watch says so once, as a line of the play by play, so the ground keeps its room.
 const MOMENTUM_EVEN := 0.12
 ## Row 78: a side well ahead can run away with it, so the sheet says what a runaway does.
 const MOMENTUM_INFO_RUNAWAY := [
@@ -726,7 +737,7 @@ const MOMENTUM_INFO_RUNAWAY := [
 ]
 
 
-## The line the first match you watch shows under the meter.
+## The line the first match you watch says in the feed once momentum moves.
 const MOMENTUM_NOTE := "Momentum swings with each goal and fades with time. The side on top wins a little more of the ball. %s it for more."
 
 
@@ -741,8 +752,7 @@ func _board_narrow() -> bool:
 	return _pc or UiKit.view_width(self) < 640.0
 
 
-## The momentum button under the scores: the meter, then its title and who is on top, with
-## the first match's note keeping its room while hidden.
+## The momentum button under the scores: the meter, then its title and who is on top.
 func _momentum_bar() -> Control:
 	var b := Button.new()
 	b.name = "MomentumBar"
@@ -772,22 +782,12 @@ func _momentum_bar() -> Control:
 	_mom_word.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(_mom_word)
 	v.add_child(h)
-	var box := UiKit.vbox(0)
-	box.add_child(b)
-	_mom_note = UiKit.lbl("", UiKit.SECONDARY)
-	_mom_note.name = "MomentumNote"
-	_mom_note.visible = false
-	# The first match you watch keeps the line's room from the first frame,
-	# unseen until momentum first moves, so the ground never shifts under it.
 	if _interactive and GameState.intro_due("momentum"):
-		_mom_note.text = MOMENTUM_NOTE % ScreenLayout.tap_word()
-		_mom_note.visible = true
-		_mom_note.modulate.a = 0.0
-	var note := _board_pad(_mom_note)
-	note.add_theme_constant_override("margin_bottom", SCORE_BAND_PAD if _mom_note.visible else 0)
-	box.add_child(note)
+		_mom_told = false
 	_paint_momentum()
-	return box
+	# The run of play is over at the siren.
+	b.visible = not _finished
+	return b
 
 
 ## The two inks the momentum bar fills in, home first: the pair the clubs wear all over this screen, so
@@ -808,13 +808,12 @@ func _sync_bug() -> void:
 	if _board != null and is_instance_valid(_board):
 		_board.visible = not on
 	if not on:
-		for n: Node in [_bug, _mom_line, _bug_note]:
+		for n: Node in [_bug, _mom_line]:
 			if n != null and is_instance_valid(n):
 				n.queue_free()
 		_bug = null
 		_mom_line = null
 		_mom_line_meter = null
-		_bug_note = null
 		_fit_over.call_deferred()
 		return
 	if _bug == null or not is_instance_valid(_bug):
@@ -835,15 +834,9 @@ func _sync_bug() -> void:
 		_mom_line_meter.custom_minimum_size = Vector2.ZERO
 		_mom_line_meter.modulate.a = MOM_LINE_STRENGTH
 		_mom_line.add_child(_mom_line_meter)
-		_bug_note = UiKit.lbl("", UiKit.SMALL, Color.WHITE)
-		_bug_note.name = "MomentumNoteOnPicture"
-		_bug_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_bug_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ClubDuel.on_colour(_bug_note)
-		_bug_note.visible = false
 		# Under the bench's drawer, so its tab keeps every tap it had.
 		var at := _pitch.bench_drawer().get_index() if _pitch.bench_drawer() != null else _pitch.get_child_count()
-		for n: Control in [_mom_line, _bug, _bug_note]:
+		for n: Control in [_mom_line, _bug]:
 			_pitch.add_child(n)
 			_pitch.move_child(n, at)
 		if not _pitch.resized.is_connected(_place_bug):
@@ -874,8 +867,6 @@ func _place_bug() -> void:
 	# Beside the Bench tab's pill, centred on it, as on the board he chose (rule 2.107).
 	var pill := BenchDrawer.pill_in(s)
 	_bug.position = Vector2(pill.end.x + 6.0, round(pill.get_center().y - b.y / 2.0))
-	_bug_note.size = Vector2(s.x - 16.0, 0)
-	_bug_note.position = Vector2(8.0, _bug.position.y - _bug_note.get_combined_minimum_size().y - 6.0)
 	_place_card()
 
 
@@ -937,7 +928,7 @@ func _card_due(ev: Dictionary) -> Dictionary:
 	return out
 
 
-## Places the goal kicker's stat card above the score bug or note, scaled to fit.
+## Places the goal kicker's stat card above the score bug, scaled to fit.
 func _place_card() -> void:
 	if _card == null or not is_instance_valid(_card) or _bug == null or not is_instance_valid(_bug):
 		return
@@ -948,14 +939,11 @@ func _place_card() -> void:
 	# Narrow phones: the card shrinks whole rather than cutting a number off.
 	var k := minf(1.0, room / maxf(1.0, c.x))
 	_card.scale = Vector2(k, k)
-	var top := _bug.position.y
-	if _bug_note != null and is_instance_valid(_bug_note) and _bug_note.visible:
-		top = _bug_note.position.y
-	_card.position = Vector2(edge, round(top - 8.0 - c.y * k))
+	_card.position = Vector2(edge, round(_bug.position.y - 8.0 - c.y * k))
 
 
-## Paints the meters and says Even or which club is on top; the first match's
-## note shows once momentum moves.
+## Paints the meters and says Even or which club is on top; on the first match you
+## watch the feed says once what momentum is, when it first moves.
 func _paint_momentum() -> void:
 	if _mom_line_meter != null and is_instance_valid(_mom_line_meter):
 		_mom_line_meter.call("show_value", _momentum)
@@ -967,15 +955,10 @@ func _paint_momentum() -> void:
 	else:
 		var code := str(_res["home"] if _momentum > 0.0 else _res["away"])
 		_mom_word.text = "%s on top" % GameDB.club_short(code)
-	# The first match you watch: once it first moves, one line says what it is.
-	# Its room is kept from the first frame (_momentum_bar); here it only shows.
-	if _mom_note.visible and _mom_note.modulate.a < 1.0 and absf(_momentum) >= MOMENTUM_EVEN:
+	if not _mom_told and not _finished and _feed != null and absf(_momentum) >= MOMENTUM_EVEN:
+		_mom_told = true
 		GameState.set_setting("seen_momentum_intro", true)
-		_mom_note.modulate.a = 1.0
-	if _bug_note != null and is_instance_valid(_bug_note):
-		_bug_note.text = _mom_note.text
-		_bug_note.visible = _mom_note.visible
-		_bug_note.modulate.a = _mom_note.modulate.a
+		_feed_text(MOMENTUM_NOTE % ScreenLayout.tap_word(), false, "MomentumNote")
 
 
 ## Opens a sheet explaining momentum, with a Got it button.
@@ -1495,6 +1478,7 @@ func _show_coach_box() -> void:
 	var box := UiKit.modal_box(_over, BREAK_MAX.x if wide else 640.0, BREAK_MAX.y * UiKit.text_scale if wide else 0.0, _wash(), false, true)
 	var overlay: Control = box["overlay"]
 	overlay.name = "CoachBox"
+	_own_the_screen(overlay)
 	_coach_overlay = overlay
 	if wide:
 		_slim_sheet(box)
@@ -2235,6 +2219,16 @@ func _mount_one_line(c: Dictionary) -> void:
 					_names_named(_answer_ids("sit", calls, c)))
 			tab.paint(not sim.talk_now(_my_side, str(talk)).is_empty(), talk == str(open_talk[0]))
 			(talks[talk][1] as Control).visible = talk == str(open_talk[0])
+		# With the speech still to give in front of you, giving it is the filled button and the way out is not.
+		var to_give: bool = not talks.is_empty() and str(open_talk[0]) == "speech" and sim.talk_now(_my_side, "speech").is_empty()
+		var way_out: Button = c["start"] if wide else null
+		if wide:
+			to_give = to_give and str(open_call[0]) == "sit"
+		elif not _break_sheets.is_empty() and is_instance_valid(_break_sheets.back()["overlay"]):
+			way_out = (_break_sheets.back()["overlay"] as Node).find_child("CallDone", true, false) as Button
+		if way_out != null and is_instance_valid(way_out) and bool(way_out.get_meta("stands_back", false)) != to_give:
+			way_out.set_meta("stands_back", to_give)
+			UiKit.style_button(way_out, UiKit.HEADING, not to_give)
 	for slot in jobs:
 		(jobs[slot][0] as Button).pressed.connect(func():
 			open_job[0] = slot
@@ -2800,7 +2794,7 @@ func _speech_block(sim: MatchSim) -> Control:
 	edge_box.name = "SpeechEdge"
 	_talk_edge_lines(edge_box, "speech", sq, e, sim.talk_trust(_my_side))
 	block.add_child(_gate_card([gc, edge_box]))
-	var go := UiKit.btn("Give the speech", UiKit.NAME)
+	var go := UiKit.btn("Give the speech", UiKit.NAME, true)
 	go.name = "GiveSpeech"
 	go.custom_minimum_size = Vector2(0, 48)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2955,6 +2949,8 @@ func _open_break_sheet(node_name: String, title: String, parts: Array, home: Nod
 	done.pressed.connect(_close_top_break_sheet)
 	box["footer"].add_child(done)
 	_break_sheets.append({"overlay": ov, "close": _best_close(parts, home, ov)})
+	if node_name == "sit" and _break_refresh.is_valid():
+		_break_refresh.call()
 
 
 ## Closing a break sheet hands its parts back to the break they came from.
@@ -3959,6 +3955,7 @@ func _show_break_stats(players_first := false) -> void:
 	var box := UiKit.modal_box(_over, SHEET_MAX_W if _stats_wide() else 640.0, 0.0, _wash())
 	var overlay: Control = box["overlay"]
 	overlay.name = "BreakStatsSheet"
+	_own_the_screen(overlay)
 	_report_overlay = overlay
 	_shut_bench()
 	var v: VBoxContainer = box["body"]
@@ -4459,7 +4456,7 @@ func _track_run(side: int) -> void:
 		_feed_text(MatchNotes.run_line(code, _run_len), true, "RunLine")
 
 
-## A goal in the feed, on a card of its own: the scorer's club's ink down its edge and in his name, then
+## A goal in the feed, on a card of its own, tinted with the scorer's club's ink, his name in it, then
 ## the score it made in full ink, the side that kicked it in bold. A phone says it in one line, so the last
 ## three things that happened stay in view. `stamp` is the clock when it was kicked ("Q2 14'").
 func _goal_row(ev: Dictionary, stamp: String) -> Control:
@@ -4470,15 +4467,16 @@ func _goal_row(ev: Dictionary, stamp: String) -> Control:
 	row.name = "GoalRow"
 	row.set_meta("feed_kind", "goal")
 	row.set_meta("club", code)
-	var face := UiKit.style(UiKit.PANEL_ALT, 0, 4)
+	# A goal belongs to a club: this row alone in the feed wears one's colour.
+	var pair := UiKit.club_ink_pair(codes[0], codes[1])
+	var tint := UiKit.tinted("card", pair[side])
+	var face := UiKit.style(tint, 0, 4)
 	face.set_border_width_all(0)
 	row.draw.connect(func() -> void: row.draw_style_box(face, Rect2(Vector2.ZERO, row.size)))
-	# A goal belongs to a club: this row alone in the feed wears one's colour.
-	var ink := UiKit.readable_ink(UiKit.club_ink_pair(codes[0], codes[1])[side], UiKit.PANEL_ALT)
-	var edge := ColorRect.new()
-	edge.name = "GoalEdge"
-	edge.color = ink
-	edge.custom_minimum_size = Vector2(GOAL_EDGE_W, 0)
+	var ink := UiKit.readable_ink(pair[side], tint)
+	row.set_meta("ink", ink)
+	var edge := UiKit.spacer(0)
+	edge.custom_minimum_size.x = GOAL_EDGE_W
 	row.add_child(edge)
 	# Its clock in the feed's own column, so its words start where every line's do.
 	var at := UiKit.line(stamp, UiKit.SECONDARY, UiKit.MUTED)
@@ -4892,6 +4890,9 @@ func _on_finished() -> void:
 		for ev in _res.get("events", []):
 			_momentum = clampf(float((ev as Dictionary).get("mom", _momentum)), -1.0, 1.0)
 	_paint_momentum()
+	for n: CanvasItem in [_mom_bar, _mom_line]:
+		if n != null and is_instance_valid(n):
+			n.visible = false
 	_live_break = 5
 	_paint_live_stats()
 	if _crowd != null:
@@ -5030,6 +5031,7 @@ func _show_fulltime(play_now := true, still := false) -> void:
 	var box := UiKit.modal_box(_over, SHEET_MAX_W if _stats_wide() else 640.0, 0.0, _wash())
 	var overlay: Control = box["overlay"]
 	overlay.name = "FullTime"
+	_own_the_screen(overlay)
 	_ft_box = box
 	_ft_tab = "summary"
 	# The tabs sit above the scrolling body, so they never scroll away.
@@ -5420,6 +5422,12 @@ func _worth_split(shown: Array) -> Dictionary:
 	return out
 
 
+## A moment the coach let go, as the match keeps it: its choice and what came of it.
+const NO_CALL := "No call"
+## What the match says came of making no call.
+const NO_CHANGE := "No change."
+
+
 ## Our calls and the match's moments, a quarter at a time, and how each went, less what `told` says already.
 ## Returns the part, or null with nothing to tell.
 func _calls_by_quarter(page: Container, told: Dictionary) -> Control:
@@ -5432,14 +5440,29 @@ func _calls_by_quarter(page: Container, told: Dictionary) -> Control:
 		if not said.has(q):
 			said[q] = []
 		(said[q] as Array).append([str(t).substr(str(t).find(ScoreBug.FactLines.SPLIT) + ScoreBug.FactLines.SPLIT.length()), UiKit.TEXT])
+	# The moments we let go, one quiet line a quarter where the first of them came:
+	# {quarter: ["16'  They have kicked 3 in a row", ...]}.
+	var let_go := {}
+	var let_go_at := {}
 	for m in _res.get("moments", []):
 		var q := int(m["q"])
 		if not said.has(q):
 			said[q] = []
 		var clock := _clock_text(q, int(m["min"]))
+		if str(m.get("choice_label", "")) == NO_CALL and str(m.get("outcome", "")) == NO_CHANGE:
+			var gone: Array = let_go.get_or_add(q, [])
+			if gone.is_empty():
+				let_go_at[q] = (said[q] as Array).size()
+			gone.append("%s  %s" % [clock.substr(clock.find(" ") + 1), str(m.get("title", ""))])
+			continue
 		(said[q] as Array).append(["%s  %s: %s. %s" % [clock.substr(clock.find(" ") + 1), str(m.get("title", "")),
 				str(m.get("choice_label", "")), str(m.get("outcome", ""))],
 				UiKit.EMPH if int(m.get("points", 0)) >= 6 else UiKit.TEXT])
+	for q in let_go:
+		var gone: Array = let_go[q]
+		var words := "%s: %s. %s" % [gone[0], NO_CALL, NO_CHANGE] if gone.size() == 1 \
+				else "%s. %s %s." % [NO_CALL, NO_CHANGE, "; ".join(gone)]
+		(said[q] as Array).insert(int(let_go_at[q]), [words, UiKit.MUTED])
 	if said.is_empty():
 		return null
 	var part := _page_part(page, "Our calls by quarter")
@@ -5487,7 +5510,8 @@ func _worth_grid(rows: Array) -> GridContainer:
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(UiKit.lbl(str(r[0]), UiKit.BODY, UiKit.TEXT))
 		var bar := UiParts.Swing.new()
-		bar.share = float(r[1]) / most
+		# The smallest worth still shows which way it went (4 px on a phone).
+		bar.share = 0.0 if float(r[1]) == 0.0 else signf(float(r[1])) * maxf(absf(float(r[1])) / most, WORTH_LEAST)
 		bar.custom_minimum_size.y = 6.0
 		v.add_child(bar)
 		if not (r[3] as Array).is_empty():
@@ -5495,6 +5519,10 @@ func _worth_grid(rows: Array) -> GridContainer:
 		grid.add_child(v)
 		grid.add_child(_worth_figure(str(r[2]), float(r[1])))
 	return grid
+
+
+## The least of its side a worth_grid's bar fills when the row moved the margin at all.
+const WORTH_LEAST := 0.035
 
 
 ## A worth_grid's figure: green when it helped us, red when it hurt.

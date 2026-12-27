@@ -69,18 +69,19 @@ func _run() -> void:
 		return
 	start.pressed.emit()
 	var pitch = m.get("_pitch")
-	var note: Label = m.find_child("MomentumNote", true, false)
+	var note: Node = m.find_child("MomentumNote", true, false)
 	for i in range(30):
 		await process_frame
 	var before: Rect2 = pitch.get_global_rect()
-	var note_a_before := note.modulate.a
+	var said_before := note != null
 	root.get_viewport().get_texture().get_image().save_png(_out + "_before.png")
 	pitch.set_speed(4.0)
 	var guard := 0
 	var max_frames := int(str(a.get("frames", "6000")))
-	while note.modulate.a < 1.0 and guard < max_frames:
+	while note == null and guard < max_frames:
 		guard += 1
 		await process_frame
+		note = m.find_child("MomentumNote", true, false)
 		# A coach's call stops play: take the first option.
 		if not bool(pitch.get("playing")) and guard % 60 == 0:
 			var opt := _gate_option(m)
@@ -91,9 +92,9 @@ func _run() -> void:
 		await process_frame
 	var after: Rect2 = pitch.get_global_rect()
 	root.get_viewport().get_texture().get_image().save_png(_out + "_after.png")
-	print("CAPTURE %s_before.png / _after.png | %dx%d | frames %d | note alpha %.1f -> %.1f | ground %s -> %s | same %s"
-			% [_out, w, h, guard, note_a_before, note.modulate.a, before, after, str(before == after)])
-	quit(0 if before == after and note.modulate.a == 1.0 else 1)
+	print("CAPTURE %s_before.png / _after.png | %dx%d | frames %d | note said %s -> %s | ground %s -> %s | same %s"
+			% [_out, w, h, guard, said_before, note != null, before, after, str(before == after)])
+	quit(0 if before == after and note != null else 1)
 
 
 const _NOT_OPTIONS := ["Play", "1x", "2x", "4x", "8x", "Skip to full time", "Pause"]

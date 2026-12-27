@@ -55,7 +55,7 @@ class RowButton extends Button:
 	func dress(edge := Color.TRANSPARENT, bg := UiKit.AUTO_COLOUR, pad := UiKit.Space.ROOM) -> void:
 		var face := UiKit.PANEL_ALT if bg == UiKit.AUTO_COLOUR else bg
 		if edge.a > 0.0 and face == UiKit.PANEL_ALT:
-			face = UiKit.tinted("card", edge)
+			face = UiKit.tinted("row", edge)
 		var normal := UiKit.card_box(Color.TRANSPARENT, pad, face)
 		var clear := face.a == 0.0
 		var hover := UiKit.card_box(Color.TRANSPARENT, pad, Color(UiKit.TEXT, 0.05) if clear else face.lightened(0.05))
@@ -742,9 +742,13 @@ class NumberPlate extends Label:
 	const LEAN := 8.0
 	## Clear space over or under the number the plate closes, so it runs edge to edge.
 	const CLOSE_IN := 18.0
+	## The least air between the plate and the words after it.
+	const AIR := 8.0
 	## The club's ink, the plate's colour (UiKit.plate_fill).
 	var ink := Color.WHITE
 	var _face: Control = null
+	## Room held on its right in a tight row, so the next words clear the lean.
+	var _held := 0.0
 
 	func _notification(what: int) -> void:
 		if what != NOTIFICATION_ENTER_TREE or _face != null or text == "":
@@ -765,6 +769,15 @@ class NumberPlate extends Label:
 		add_theme_constant_override("shadow_offset_y", 0)
 		add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_held = maxf(0.0, UiKit.Space.THIN + LEAN + AIR - (get_parent() as Control).get_theme_constant("separation"))
+		var room := StyleBoxEmpty.new()
+		room.content_margin_right = _held
+		add_theme_stylebox_override("normal", room)
+		# Larger text needs the room for the words: the plate is as wide as two figures, no more.
+		if UiKit.text_scale > 1.0:
+			var two := get_theme_font("font").get_string_size("00", HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size")).x
+			custom_minimum_size.x = minf(custom_minimum_size.x, ceilf(two))
+		custom_minimum_size.x += _held
 		face.draw.connect(_paint.bind(fill))
 		item_rect_changed.connect(face.queue_redraw)
 		(get_parent() as Control).item_rect_changed.connect(face.queue_redraw)
@@ -780,7 +793,7 @@ class NumberPlate extends Label:
 		var foot := over + line.size.y
 		if _face.size.y - foot < CLOSE_IN:
 			foot = _face.size.y
-		var right := mine.end.x + UiKit.Space.THIN
+		var right := mine.end.x - _held + UiKit.Space.THIN
 		var box := StyleBoxFlat.new()
 		box.bg_color = fill
 		box.corner_radius_top_left = UiKit.RADIUS if top == 0.0 else 0

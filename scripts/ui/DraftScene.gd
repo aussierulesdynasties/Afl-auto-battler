@@ -2017,7 +2017,7 @@ func _pc_log_row(entry: Dictionary) -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	var sb := UiKit.line_row(false)
 	if mine:
-		UiKit.mark_your_row(sb, _club)
+		sb.bg_color = _our_face()
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		sb.set_content_margin(side, 0.0)
 	row.add_theme_stylebox_override("panel", sb)
@@ -2042,7 +2042,7 @@ func _pc_log_row(entry: Dictionary) -> Control:
 		var forms := UiKit.name_forms(_entry_player_name(entry))
 		var roles := str(entry.get("role", "")).split("/")
 		h.add_child(Parts.Ends.new([[forms[0], "/".join(roles)], [forms[0], "/".join(roles.slice(0, 2))], [forms[0], roles[0]],
-				[forms, roles[0]], [forms, ""]], UiKit.TEXT, UiKit.ROLE_COLOUR.get(roles[0], UiKit.MUTED), true, _log_men))
+				[forms, roles[0]], [forms, ""]], UiKit.HEAD if mine else UiKit.TEXT, UiKit.ROLE_COLOUR.get(roles[0], UiKit.MUTED), true, _log_men))
 		if bool(entry.get("released", false)):
 			var gone := UiKit.line("released", UiKit.SECONDARY, UiKit.MUTED)
 			gone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -3583,10 +3583,8 @@ func _show_beat(entry: Dictionary) -> void:
 	add_child(stage)
 	_beat = stage
 	_place_beat()
-	# The board over it is a row shorter while he is on the stage: the stage follows it up.
-	var under := _pool_panel.get_parent() as Control
-	if not under.item_rect_changed.is_connected(_place_beat):
-		under.item_rect_changed.connect(_place_beat, CONNECT_DEFERRED)
+	if not resized.is_connected(_place_beat):
+		resized.connect(_place_beat, CONNECT_DEFERRED)
 	# While his name is read, Pick for me and Pass wait (disabled look, no tap).
 	_hold_pick_buttons(true)
 	if is_instance_valid(_recent_box):
@@ -3606,30 +3604,17 @@ func _show_beat(entry: Dictionary) -> void:
 	_beat_timer.start(BEAT_TIME)
 
 
-## Stands the stage where the prospects are: on a PC over the page beside them too, clear of
-## the pick log; on a phone over all there is under the board, tabs included, and the log
-## beside them on one on its side.
+## The stage has the whole window: his name is the only thing read while he is on it.
 func _place_beat() -> void:
-	if not is_instance_valid(_beat) or not is_instance_valid(_pool_panel):
-		return
-	var area := _pool_panel.get_global_rect()
-	if _pc:
-		# A unit over it all round: nothing of the page shows at its edges.
-		area = area.merge((_pc_card.get_parent() as Control).get_global_rect()).grow(1.0)
-	elif _wide:
-		area = area.merge(_activity_panel.get_global_rect())
-	else:
-		area = (_pool_panel.get_parent() as Control).get_global_rect()
-		if is_instance_valid(_main_tabs) and _main_tabs.is_visible_in_tree():
-			area = area.merge(_main_tabs.get_global_rect())
-	_beat.position = area.position - get_global_rect().position
-	_beat.size = area.size
+	if is_instance_valid(_beat):
+		_beat.position = Vector2.ZERO
+		_beat.size = size
 
 
 ## A stage narrower than this has what is read out under the scene, line by line.
 const BEAT_WIDE := 480.0
 ## A wide stage lower than this has it beside the scene.
-const BEAT_LOW := 330.0
+const BEAT_LOW := 460.0
 ## Our guernsey at the foot of a wide stage, and the least room beside the name there.
 const BEAT_CREST := 104.0
 const BEAT_TAIL := 200.0
@@ -3652,7 +3637,7 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 	var box: BoxContainer = UiKit.hbox(0) if wide and not along else UiKit.vbox(0)
 	back.add_child(box)
 	if scene:
-		var act := AwardWinnerVignette.new()
+		var act := Parts.Night.new()
 		act.name = "DraftNightVignette"
 		act.medal = false
 		act.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3684,12 +3669,14 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 	var note_l := UiKit.lbl("Recruiting note: %s" % DraftNight.recruiter_line(p, _club), UiKit.BODY, UiKit.TEXT)
 	note_l.name = "BeatRecruiter"
 	Parts.hold(note_l, [Parts.tail(note_l.text)])
+	var on_l := UiKit.lbl("%s to carry on" % ScreenLayout.tap_word(), UiKit.SECONDARY, UiKit.MUTED)
+	on_l.name = "BeatCarryOn"
 	var words := MarginContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for edge in ["left", "right"]:
-		words.add_theme_constant_override("margin_" + edge, UiKit.Space.LOOSE)
-	for edge in ["top", "bottom"]:
-		words.add_theme_constant_override("margin_" + edge, UiKit.Space.CLOSE if tight else UiKit.Space.LOOSE)
+	# Clear of a phone's round corners and its own bar.
+	UiKit.apply_insets(words, UiKit.Space.CLOSE if tight else UiKit.Space.COLUMN)
+	if not wide:
+		words.add_theme_constant_override("margin_top", UiKit.Space.CLOSE if tight else UiKit.Space.COLUMN)
 	# Under the scene the words have the club's colour for their ground.
 	var ground: Container = _washed(_club) if scene else back
 	if scene:
@@ -3712,12 +3699,13 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 		tail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tail.add_child(from_l)
 		tail.add_child(note_l)
+		tail.add_child(on_l)
 		h.add_child(tail)
 	else:
 		var v := UiKit.vbox(UiKit.Space.SLIM if tight else UiKit.Space.TIGHT)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		words.add_child(v)
-		for l: Label in [pick_l, name_l, from_l, note_l]:
+		for l: Label in [pick_l, name_l, from_l, note_l, on_l]:
 			v.add_child(l)
 			if not wide:
 				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -3725,8 +3713,6 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 			words.size_flags_stretch_ratio = 1.3
 			ground.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ground.size_flags_stretch_ratio = 1.3
-		elif not scene:
-			words.add_theme_constant_override("margin_bottom", UiKit.Space.APART)
 	_ignore_mouse(back)
 	return name_l
 
@@ -3934,9 +3920,27 @@ func _bid_if_due() -> void:
 	_bid_box = box["overlay"]
 	_bid_box.name = "DraftBidNews"
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.sheet_title("A bid" if news.size() == 1 else "%d bids" % news.size()))
+	v.add_child(UiKit.sheet_title("Tonight's bid%s" % ("" if news.size() == 1 else "s")))
+	# The one that moved our own pick first, and large; the others as they fell.
+	var first: Dictionary = news[0]
 	for b in news:
-		v.add_child(_bid_told(b))
+		if _bid_moved_us(b):
+			first = b
+			break
+	var side: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if _wide and news.size() > 1 else UiKit.vbox(UiKit.Space.COLUMN)
+	v.add_child(side)
+	side.add_child(_bid_told(first, true))
+	if news.size() > 1:
+		var others := UiKit.vbox(UiKit.Space.PAD)
+		others.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		others.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		side.add_child(others)
+		for b in news:
+			if is_same(b, first):
+				continue
+			if others.get_child_count() > 0:
+				others.add_child(UiKit.rule())
+			others.add_child(_bid_told(b, false))
 	var ok := UiKit.btn("Back to the draft", UiKit.NAME, true)
 	ok.name = "BidNewsDone"
 	ok.custom_minimum_size.y = 48
@@ -3947,29 +3951,42 @@ func _bid_if_due() -> void:
 	(box["footer"] as VBoxContainer).add_child(ok)
 
 
-## How a bid ended, on the colours of the club that has him now: that club and the player,
-## how it went, and where it leaves our own pick.
-func _bid_told(b: Dictionary) -> PanelContainer:
+## Whether a bid of ours was matched, which moves our own pick back one.
+func _bid_moved_us(b: Dictionary) -> bool:
+	return bool(b.get("matched", false)) and str(b["bidder"]) == _club
+
+
+## How a bid ended: the guernsey of the club that has him now, that club and the player, how it
+## went, and where it leaves our own pick. The one that matters most to us (`lead`) stands on
+## that club's colour, what it did to our pick in the heading cut; the others are plain rows.
+func _bid_told(b: Dictionary, lead: bool) -> PanelContainer:
 	var kept := bool(b.get("matched", false))
 	var has := str(b["club"] if kept else b["bidder"])
 	var card := UiKit.card(UiKit.club_ink(has, UiKit.PANEL_ALT), UiKit.Space.PAD)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not lead:
+		card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var h := UiKit.hbox(UiKit.Space.PAD)
 	card.add_child(h)
-	var crest := UiKit.club_marker(has, 44.0)
+	var crest := UiKit.club_marker(has, 72.0 if lead else 36.0)
 	crest.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(crest)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
+	if lead and _bid_moved_us(b):
+		var ours := UiKit.heading("Our pick moves to %d" % (int(b["pick"]) + 1), UiKit.NUMBER)
+		ours.name = "BidOurPick"
+		v.add_child(ours)
 	var who := GameDB.player_display_name(_player_by_id(str(b["id"])))
 	var how := UiKit.lbl("%s %s %s" % [GameDB.club_name(has), "keep" if kept else "take", who], UiKit.NAME, UiKit.TEXT, true)
 	Parts.hold(how, [GameDB.club_name(has), who])
 	v.add_child(how)
 	var told := _draft.bid_line(b, GameDB.player_display_name)
-	var told_l := UiKit.lbl(told, UiKit.BODY, UiKit.TEXT)
+	var told_l := UiKit.lbl(told, UiKit.BODY, UiKit.TEXT if lead else UiKit.MUTED)
 	Parts.hold(told_l, [who, told.substr(told.rfind("(")) if told.contains("(") else "", Parts.tail(told)])
 	v.add_child(told_l)
-	if kept and str(b["bidder"]) == _club:
+	if _bid_moved_us(b) and not lead:
 		v.add_child(UiKit.lbl("Our pick moves to %d." % (int(b["pick"]) + 1), UiKit.BODY, UiKit.TEXT, true))
 	return card
 
@@ -4322,6 +4339,8 @@ func _who_head(p: Dictionary, prefix: String, beside: bool) -> Control:
 	top.add_child(who)
 	var name_l := UiKit.person_title(GameDB.player_display_name(p))
 	name_l.name = prefix + "Name"
+	if not beside:
+		UiKit.set_font_size(name_l, UiKit.H1)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Parts.hold(name_l, [])   # a double surname stays whole
 	who.add_child(name_l)
@@ -5214,6 +5233,18 @@ func _night_row(no: int, code: String, face := true) -> UiParts.RowButton:
 	return b
 
 
+## The face of a pick of ours in a long list of them: our colour, as strong as the heading ink
+## still reads on.
+func _our_face() -> Color:
+	var fill := UiKit.plate_fill(UiKit.club_ink(_club, UiKit.PANEL_ALT))
+	var share := 0.6
+	var face := UiKit.PANEL_ALT.lerp(fill, share)
+	while share > 0.1 and minf(UiKit.contrast(UiKit.HEAD, face), UiKit.contrast(UiKit.MUTED, face)) < 4.5:
+		share -= 0.05
+		face = UiKit.PANEL_ALT.lerp(fill, share)
+	return face
+
+
 ## Words in a line of the night: `lead` over what is said of it, and a `third` line where there is
 ## one.
 func _night_words(lead: Label, under: Array, third: Label = null) -> VBoxContainer:
@@ -5271,7 +5302,10 @@ func _history_row(entry: Dictionary) -> Control:
 		under = [UiKit.line(kind, UiKit.SECONDARY, ink, true), UiKit.line(said, UiKit.SECONDARY, says) if said != ""
 				else Parts.same_line(_log_clubs, PackedStringArray([GameDB.club_name(code), GameDB.club_short(code), ""]),
 						UiKit.SECONDARY, says)]
-	b.row.add_child(_night_words(UiKit.person_line(_entry_player_name(entry)), under, bid))
+	if code == _club:
+		for st in ["normal", "disabled", "hover", "pressed", "hover_pressed"]:
+			(b.get_theme_stylebox(st) as StyleBoxFlat).bg_color = _our_face()
+	b.row.add_child(_night_words(UiKit.person_line(_entry_player_name(entry), UiKit.NAME, UiKit.HEAD if code == _club else UiKit.TEXT), under, bid))
 	if not f.is_empty():
 		b.row.add_child(Parts.read_plate(str(f["ovr"]), "OVR"))
 	_ignore_mouse(b.row)
@@ -5579,7 +5613,19 @@ func _refresh_order() -> void:
 	var rule := Parts.sentence("Every round runs in the same order, worst club first." if _draft.intake_mode
 			else "Snake draft: the order flips every round.", UiKit.SECONDARY, UiKit.MUTED)
 	rule.name = "OrderRule"
-	head.add_child(rule)
+	if _pc or not _draft.intake_mode:
+		head.add_child(rule)
+	else:
+		# What the figure on each club's plate is, said once over them all.
+		var over := UiKit.hbox(UiKit.Space.PAD)
+		rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		over.add_child(rule)
+		var col := UiKit.line("Team rating", UiKit.SECONDARY, UiKit.TEXT)
+		col.name = "OrderRating"
+		col.size_flags_vertical = Control.SIZE_SHRINK_END
+		over.add_child(col)
+		over.add_child(UiKit.spacer(0))
+		head.add_child(over)
 	# Clear of the first row by GAP, with what stands between the rows of the page.
 	head.add_child(UiKit.spacer(UiKit.GAP - UiKit.Space.TIGHT if _pc else 0))
 	_order_box.add_child(head)
@@ -6328,9 +6374,10 @@ func _my_picks() -> void:
 			head += ": " + _entry_player_name(e)
 		elif no < clock:
 			head += " passed" + (": list full" if _passed_for_room(no) else "")
-		var head_l := UiKit.lbl(head, UiKit.BODY, UiKit.TEXT, true)
-		Parts.hold(head_l, [head.get_slice(": ", 1)])   # his name, or why it passed
-		words.add_child(head_l)
+		if no <= clock and (e.has("player_id") or no < clock):   # one to come is said in full on its plate
+			var head_l := UiKit.lbl(head, UiKit.BODY, UiKit.TEXT, true)
+			Parts.hold(head_l, [head.get_slice(": ", 1)])   # his name, or why it passed
+			words.add_child(head_l)
 		var line := _story_line(_pick_story(int(index)))
 		line.name = "MyPickStory_%d" % no
 		words.add_child(line)

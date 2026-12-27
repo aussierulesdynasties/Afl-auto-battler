@@ -44,12 +44,18 @@ const TRIM_W := 16.0
 const TRIM_AFTER := 36.0
 ## The least clear air between the trim and any words on the title bar (px).
 const TRIM_AIR := 14.0
+## The least of that air it settles for before it runs faint behind the words instead (px).
+const TRIM_AIR_LEAST := 5.0
+## How strongly it shows where it has to run behind a word.
+const TRIM_FAINT := 0.18
 ## How much less it takes at a time where the words on a bar leave no gap that wide.
 const TRIM_AIR_STEP := 3.0
 ## The drift's starting speed (px a second).
 const DRIFT_PX_PER_SEC := 8.0 # the slow drift after the slide: this fast at first, easing to a stop
 ## How long the drift takes to ease to a stop (s).
 const DRIFT_SECS := 12.0      # (so 48 px in all; a stripe is 150 px wide)
+## The shares of that drift tried, longest first, until the trim never crosses a word on its way (_mind).
+const DRIFT_SHARES: Array[float] = [1.0, 0.75, 0.5, 0.25, 0.0]
 
 ## The stripes' shader: two club colours fading to the foot, a club's gold as a bright
 ## trim between them, faded out by stop_y.
@@ -114,6 +120,8 @@ var _trim := Color(0, 0, 0, 0)
 var _phase := 0.0
 ## How far the drift will have carried the stripes when they come to rest (px).
 var _rest := 0.0
+## Whether the stripes drift at all (live(), not under Reduced motion).
+var _drifts := false
 ## The rect the stripe shader draws on (null with no club).
 var _stripes: ColorRect = null
 ## True while the turf bands are still rolling in with the slide.
@@ -189,6 +197,7 @@ func live() -> ClubBackdrop:
 		_settle = 1.0
 		return self
 	_settle = 0.0
+	_drifts = true
 	_rest = DRIFT_PX_PER_SEC * DRIFT_SECS * 0.5
 	tree_entered.connect(func() -> void:
 		Feel.moved.append("slide")
@@ -205,7 +214,7 @@ func live() -> ClubBackdrop:
 func _at(t: float) -> void:
 	var k := clampf(t / SLIDE_SECS, 0.0, 1.0)
 	var d := clampf((t - SLIDE_SECS) / DRIFT_SECS, 0.0, 1.0)
-	_drift = DRIFT_PX_PER_SEC * DRIFT_SECS * 0.5 * (1.0 - (1.0 - d) * (1.0 - d))
+	_drift = _rest * (1.0 - (1.0 - d) * (1.0 - d))
 	_settle = 1.0 - pow(1.0 - k, 3.0)
 	if trace:
 		trail.append(snappedf(_settle, 0.001))
@@ -291,7 +300,7 @@ static func mind(bar: Control) -> void:
 ## Stands the trim just after the title, or as soon past that as clears every other word on the
 ## bar and the buttons with a face of their own; closer to them in a narrow window, and behind
 ## such a button before behind a word. Where nothing clears (a title wider than two stripes) it
-## stays after the title.
+## stays after the title, faint.
 func _mind(bar: Control) -> void:
 	if _trim.a == 0.0 or not is_inside_tree():
 		return
@@ -321,9 +330,17 @@ func _mind(bar: Control) -> void:
 	# title's height it leans from `edge - LEAN * bottom` to `edge - LEAN * top`.
 	var edge := title.end.x + TRIM_AFTER + LEAN * title.end.y
 	faces.append_array(words)
-	var pick := _first_clear(edge, title, faces)
-	if pick < 0.0:
-		pick = _first_clear(edge, title, words)
+	var pick := -1.0
+	for spots: Array[Vector2] in [faces, words]:
+		for share in DRIFT_SHARES if _drifts else [0.0]:
+			_rest = DRIFT_PX_PER_SEC * DRIFT_SECS * 0.5 * share
+			pick = _first_clear(edge, title, spots)
+			if pick >= 0.0:
+				break
+		if pick >= 0.0:
+			break
+	(_stripes.material as ShaderMaterial).set_shader_parameter("trim",
+			_trim if pick >= 0.0 else Color(_trim, _trim.a * TRIM_FAINT))
 	_phase = -fposmod((pick if pick >= 0.0 else edge) + _rest, SW * 2.0)
 	_sync()
 
@@ -332,7 +349,7 @@ func _mind(bar: Control) -> void:
 ## as much air as they leave; -1 when it always runs behind one.
 func _first_clear(edge: float, title: Rect2, spots: Array[Vector2]) -> float:
 	var air := TRIM_AIR
-	while air > 0.0:
+	while air >= TRIM_AIR_LEAST:
 		for step in range(0, int(SW * 2.0), 4):
 			if _clear(edge + step, title, spots, air):
 				return edge + step
@@ -340,13 +357,13 @@ func _first_clear(edge: float, title: Rect2, spots: Array[Vector2]) -> float:
 	return -1.0
 
 
-## True when no trim runs behind `spots`, or within `air` of one, with the first line at `edge`
-## along the top.
+## True when no trim runs behind `spots`, or within `air` of one, with the first line coming to rest
+## at `edge` along the top, nor on its drift there from the right.
 func _clear(edge: float, title: Rect2, spots: Array[Vector2], air: float) -> bool:
 	for w in spots:
 		var x := fposmod(edge, SW * 2.0) - SW * 2.0
 		while x < size.x + SW:
-			if x - LEAN * title.position.y + TRIM_W + air > w.x and x - LEAN * title.end.y - air < w.y:
+			if x - LEAN * title.position.y + TRIM_W + _rest + air > w.x and x - LEAN * title.end.y - air < w.y:
 				return false
 			x += SW * 2.0
 	return true

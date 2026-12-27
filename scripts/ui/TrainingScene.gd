@@ -1163,11 +1163,21 @@ func _learn_picker(p: Dictionary, on_pick: Callable, across := 2, fs := UiKit.SE
 		full.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(full)
 		return v
-	# What a project costs, before the tap that starts it.
-	var cost := UiKit.lbl(_learn_cost(str(options[0][0]), options.size() > 1), fs if _wide else UiKit.SECONDARY, UiKit.TEXT)
+	# What a project costs, before the tap that starts it: a point for each part of it on a
+	# phone, one line on a PC, which has little height to give.
+	var said := _learn_cost(str(options[0][0]), options.size() > 1)
+	var cost: Control = UiKit.lbl(said, fs, UiKit.TEXT) if _wide else _learn_points(said)
 	cost.name = "LearnCost"
 	v.add_child(cost)
 	v.add_child(UiKit.choice_grid("PlayerLearn", options, GameState.plan_for(p), across, on_pick, _keys_of(options)))
+	return v
+
+
+## What learning a position costs, a point for each part of the sentence that says it.
+static func _learn_points(said: String) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.THIN)
+	for part in said.trim_suffix(".").replace(": ", ". ").replace("; ", ". ").split(". ", false):
+		v.add_child(UiParts.point(UiKit.lbl(part.substr(0, 1).to_upper() + part.substr(1), UiKit.SECONDARY, UiKit.TEXT)))
 	return v
 
 
@@ -2263,7 +2273,7 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 		if _focus_notice != "":
 			v.add_child(UiKit.lbl(_focus_notice, UiKit.BODY, UiKit.GOOD, true))
 		return v
-	# What it is, the stats to pick from, what the pick buys and costs, then the button.
+	# What it is, what a pick buys and costs, the stats to pick from, then the button.
 	var intro := "Extra work on one stat, all season."
 	if current != "":
 		intro = "Last season's focus, %s, carries on until we lock one in for %d." % [
@@ -2278,19 +2288,20 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 		options.append([key, GameState.train_stat_label(key), PlayerProfile.attr_text(p, key),
 				float((p["attr"] as Dictionary).get(key, 0)) / 99.0])
 	var chosen := _focus_choice if _focus_choice != "" else current
-	v.add_child(UiParts.figure_choices("StatFocusPick", options, chosen, across, func(key: String):
+	var on_pick := func(key: String):
 		_focus_choice = key
-		_build(), _pc_choice_h() if pc else GRID_TOUCH))
+		_build()
 	var costs := FOCUS_COST.trim_suffix(".").split(". ")
 	var stakes := UiParts.stakes(
 			[["drill", "About a third of his training goes into it", "The rest goes into his development drills"]],
 			[["slow", costs[0], costs[1]],
 			["locked", "Locked in until the %d season" % (year + 1), ""]])
 	stakes.name = "StatFocusStakes"
-	var foot: BoxContainer = UiKit.hbox(UiKit.Space.WIDE) if pc else v
+	v.add_child(stakes)
 	if pc:
-		v.add_child(foot)
-	foot.add_child(stakes)
+		v.add_child(UiParts.figure_choices("StatFocusPick", options, chosen, across, on_pick, _pc_choice_h()))
+	else:
+		_stat_groups(v, options, chosen, across, on_pick)
 	if chosen != "":
 		var lock := UiKit.btn("Lock in %s for %d" % [GameState.train_stat_label(chosen).to_lower(), year], UiKit.BODY, true)
 		lock.name = "StatFocusLock"
@@ -2303,8 +2314,21 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 				_focus_notice = "Banked development lifted his OVR from %d to %d." % [before, after] if after > before else ""
 			_focus_choice = ""
 			_build())
-		foot.add_child(lock)
+		v.add_child(lock)
 	return v
+
+
+## The stats to pick from under the four groups his profile has them in, `across` in a row. The
+## tapped one alone is ticked: a pick builds the page again.
+static func _stat_groups(v: VBoxContainer, options: Array, chosen: String, across: int, on_pick: Callable) -> void:
+	for g in Attributes.GROUPS:
+		var mine := options.filter(func(o): return str(o[0]) in g[1])
+		if mine.is_empty():
+			continue
+		var one := UiKit.vbox(UiKit.Space.TIGHT)
+		one.add_child(UiKit.subhead(str(g[0])))
+		one.add_child(UiParts.figure_choices("StatFocusPick", mine, chosen, across, on_pick, GRID_TOUCH))
+		v.add_child(one)
 
 
 ## "Week 3 of 8. As a key forward he rates 66, his own game 71: within 3 by

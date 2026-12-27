@@ -271,7 +271,8 @@ func _card(c: Dictionary, room: float) -> Control:
 	p.name = "BoardRow_" + cid
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", UiKit.card_box(_edge(c), 0))
+	# The light wash of a row, so the buttons on it still read as buttons.
+	p.add_theme_stylebox_override("panel", UiKit.card_box(_edge(c), 0, UiKit.tinted("row", _edge(c))))
 	var v := UiKit.vbox(0)
 	p.add_child(v)
 	v.add_child(Parts.keyed(_open_row(c), words, UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.GAP))

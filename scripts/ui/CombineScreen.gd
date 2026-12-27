@@ -584,14 +584,13 @@ func _fill_rows(key: String) -> void:
 		_rows.add_child(more)
 
 
-## A ranked prospect: his place, who he is, his figure over where it stands, and the figure
-## as a bar against the best of the class, the middle marked on it.
+## A ranked prospect: his place, who he is, and his figure over where it stands. The crowd at the
+## head of the page is what draws the class.
 func _row(r: Dictionary, key: String) -> Control:
 	var p: Dictionary = r["p"]
 	var v := float(r["result"])
 	var b := _face("Prospect_", p, str(int(r["rank"])))
 	b.row.add_child(_result(Combine.text(key, v), Combine.standing(key, v, _fields[key]), UiKit.HEADING))
-	b.under(UiKit.meter(_bar(key, v), Parts.role_ink(p), 4.0, _bar(key, Combine.middle(_ranked[key]))))
 	_ignore_mouse(b.row)
 	return b
 
@@ -602,11 +601,6 @@ func _missed_row(p: Dictionary) -> Control:
 	b.row.add_child(_result("", "Did not test", UiKit.HEADING))
 	_ignore_mouse(b.row)
 	return b
-
-
-## How much of a row's bar a result fills: the last of the class still shows a little.
-func _bar(key: String, value: float) -> float:
-	return lerpf(0.05, 1.0, _share(key, value))
 
 
 ## The left of a phone's row: his place (its column empty when he has none, so the names line
@@ -925,9 +919,8 @@ func _page_button(node_name: String, text: String, key: String, to: int) -> Butt
 
 
 ## One prospect on one line: his place, his name, his positions and how he plays (one word in
-## its ink when the column is narrow), his figure and where it stands, over the figure as a
-## bar against the best of the class. `r` is his ranked result, empty when he did not test. A
-## tap anywhere on it opens his sheet.
+## its ink when the column is narrow), his figure and where it stands. `r` is his ranked result,
+## empty when he did not test. A tap anywhere on it opens his sheet.
 func _line_row(p: Dictionary, key: String, r: Dictionary, full: bool) -> Button:
 	var id := str(p.get("id", ""))
 	var made := Parts.row_button(("Missed_" if r.is_empty() else "Prospect_") + id, func(): inspect.emit(id))
@@ -964,10 +957,6 @@ func _line_row(p: Dictionary, key: String, r: Dictionary, full: bool) -> Button:
 		var res := Parts.cell(Combine.text(key, v), UiKit.BODY, UiKit.TEXT, true, PC_COLUMNS[2], true)
 		res.name = "Result"
 		h.add_child(res)
-		var bar := UiKit.meter(_bar(key, v), Color(Parts.role_ink(p), 0.85), 3.0)
-		b.add_child(bar)
-		bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		bar.offset_top = -3.0
 	var st := Parts.cell(standing, UiKit.SECONDARY, UiKit.MUTED, false, PC_COLUMNS[3], true)
 	st.name = "Standing"
 	h.add_child(st)

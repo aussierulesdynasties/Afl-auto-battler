@@ -24,9 +24,8 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 	# that already names the week ("Grand Final week") goes without it: one
 	# thing says it.
 	var big := size_of(e)
-	# A big card dealt before the finals ("We're in") has no week to name.
-	var in_finals := int((e.get("facts", {}) as Dictionary).get("finals_week", 0)) >= 1
-	if big > 0 and in_finals and not str(e.get("title", "")).to_lower().contains(stage_name(e).to_lower()):
+	# On the sheet the week stands beside the club's name (HubScene._open_event_sheet).
+	if names_week(e) and not bare:
 		var stage := UiKit.line(stage_name(e), UiKit.NAME if big == 2 else UiKit.SECONDARY, UiKit.label_ink(), true)
 		stage.name = "EventStage_%d" % index
 		v.add_child(stage)
@@ -45,13 +44,17 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 	elif painted:
 		(title as RichTextLabel).add_theme_font_override("normal_font", UiKit.DISPLAY)
 		(title as RichTextLabel).add_theme_font_override("bold_font", UiKit.DISPLAY)
-	v.add_child(title)
-	if open:
+	# A story of its own year (YearEvents), once in a career: the year painted large over it.
+	if (bare or open) and str(e.get("year_event", "")) != "":
+		v.add_child(UiParts.moment(GameState.my_club, str(GameState.season_year), [GameDB.club_name(GameState.my_club)]))
+	v.add_child(beside_man(title, man_of(e), 64.0 if bare else (48.0 if open else 36.0)))
+	if open and not _talk_case(v, e, names):
 		# The story itself is body copy: the coach decides on it (T3.R9; it was 12 px,
 		# under the 13 px floor).
 		var t := NameInk.label(str(e.get("text", "")), names, UiKit.BODY, UiKit.TEXT)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(t)
+	if open:
 		# What an authored stakes line adds, then what happens if he says
 		# nothing, apart from the choices. Full-strength text: it is what a
 		# coach decides on.
@@ -142,6 +145,64 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 		out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(out)
 	return card
+
+
+## The one man of ours a card is about, {} when its words name none or two.
+static func man_of(e: Dictionary) -> Dictionary:
+	if str(e.get("player_b_id", "")) != "":
+		return {}
+	var p := GameState.list_player(str(e.get("player_id", "")))
+	if p.is_empty():
+		return {}
+	# The board's cards carry a player their words never mention.
+	var words := str(e.get("title", "")) + " " + str(e.get("text", ""))
+	var called := GameDB.player_display_name(p)
+	return p if words.contains(called.get_slice(" ", 0)) or words.contains(called.get_slice(" ", 1)) else {}
+
+
+## `head` with the guernsey `p` wears at its left, `side` across; `head` alone for nobody.
+static func beside_man(head: Control, p: Dictionary, side := 64.0) -> Control:
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if p.is_empty():
+		return head
+	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var row := UiKit.hbox(UiKit.Space.PAD)
+	row.add_child(UiParts.worn(GameState.my_club, int(p.get("num", 0)), side))
+	row.add_child(head)
+	return row
+
+
+## What a talk about a man's new position says, as the card's own words put it (training_dev_talk):
+## the week, the weeks, the position, his rating there, his own, then the sentences after.
+const TALK_SAYS := "^Week (\\d+) of (\\d+) learning to play as an? (.+?)\\. .+? rates (\\d+) there and (\\d+) in his own spot\\. (.+)$"
+
+
+## That talk as a picture of the case, into `v`: how far through the weeks he is, his two ratings side
+## by side, then what is left to say a point each. False (and nothing added) for any other card.
+static func _talk_case(v: VBoxContainer, e: Dictionary, names: Dictionary) -> bool:
+	if str(e.get("tid", "")) != "training_dev_talk":
+		return false
+	var said := RegEx.create_from_string(TALK_SAYS).search(str(e.get("text", "")))
+	if said == null:
+		return false
+	var weeks := UiKit.vbox(UiKit.Space.TIGHT)
+	weeks.name = "TalkWeeks"
+	weeks.add_child(UiKit.lbl("Week %s of %s learning to play as a %s" % [said.get_string(1), said.get_string(2),
+			said.get_string(3)], UiKit.BODY, UiKit.TEXT, true))
+	weeks.add_child(UiKit.meter(float(said.get_string(1)) / maxf(1.0, float(said.get_string(2))), UiKit.label_ink(), 8.0))
+	v.add_child(weeks)
+	v.add_child(UiParts.stat_strip([[said.get_string(4), "As a %s" % said.get_string(3)],
+			[said.get_string(5), "In his own spot"]], UiKit.RATING))
+	for one in said.get_string(6).trim_suffix(".").split(". "):
+		v.add_child(UiParts.point(NameInk.label(one + ".", names, UiKit.BODY, UiKit.TEXT)))
+	return true
+
+
+## Whether a card says which finals week it is dealt in: a card of a finals week whose own title does
+## not name it already ("We're in", dealt before the finals, has no week to name).
+static func names_week(e: Dictionary) -> bool:
+	return size_of(e) > 0 and int((e.get("facts", {}) as Dictionary).get("finals_week", 0)) >= 1 \
+			and not str(e.get("title", "")).to_lower().contains(stage_name(e).to_lower())
 
 
 ## What going with or against a member's advice does (Council.pitch_lines from `from` on,
