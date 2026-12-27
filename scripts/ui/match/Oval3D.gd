@@ -34,6 +34,12 @@ const MOBILITY := ["jog", "idle"] + Oval3DAnim.GAITS
 ## raw files, so it is private (tools/epic_assets.sh); without
 ## it a man at speed runs the run loop alone (Oval3DAnim.FAST).
 const SPRINT_GLB := "res://assets/oval3d/sprint_clips.glb"
+## A flat out sprint without the ball, read off footage (director 27 Dec 2026: "the sprint is also good"; tools/oval3d/film_run.py):
+## the run as filmed, played once, its hips carrying the travel, and its one-stride loop on the spot. Their metres and speed are
+## in film_runs.json. Beside the pack's sprint, not in its place; nothing in a match plays them yet. Private as the others.
+const FILM_RUN_GLB := "res://assets/oval3d/sprint_flat_out_clips.glb"
+const FILM_RUN := "sprint_flat_out"
+const FILM_RUN_STRIDE := "sprint_flat_out_stride"
 ## The starts, stops and 90 and 180 degree turns from the same pack (director 2026-12-04), played once
 ## each while the man's token runs the clip's own ground path (MatchMotion.MOVES_JSON, beside it).
 ## Private like the rest of the pack; without it nobody plays a move.
@@ -83,7 +89,8 @@ const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper
 ## fingertips so that the ball drops at their feet (director 26 Dec 2026: "Bulldogs ruck looks good"; the centre-bounce
 ## contest is RUCK_CONTEST_RES), Jeff Farmer's mark over a pack, four men (director 26 Dec 2026: "Pack mark amazing"),
 ## a second ruck contest, tapped away in front (director 26 Dec 2026: "Bulldogs ruck 2 looking siick"), and a third, arms
-## locked from the start, tapped away to his left (director 27 Dec 2026: "beautiful this is game ready").
+## locked from the start, tapped away to his left (director 27 Dec 2026: "beautiful this is game ready"), and a boundary
+## throw-in, two rucks running to it (director 27 Dec 2026: "good. game ready").
 ## On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest.
 const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"],
 		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"],
@@ -100,6 +107,7 @@ const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_
 				"loose_ball_pack_mark_01_holder", "loose_ball_pack_mark_01_late"],
 		"res://assets/oval3d/loose_ball_ruck_front_01.glb": ["loose_ball_ruck_front_01_tapper", "loose_ball_ruck_front_01_other"],
 		"res://assets/oval3d/loose_ball_ruck_left_01.glb": ["loose_ball_ruck_left_01_tapper", "loose_ball_ruck_left_01_other"],
+		"res://assets/oval3d/loose_ball_ruck_throw_in_01.glb": ["loose_ball_ruck_throw_in_01_tapper", "loose_ball_ruck_throw_in_01_other"],
 		"res://assets/oval3d/loose_ball_hold_kick_01.glb": ["loose_ball_hold_kick_01_kicker", "loose_ball_hold_kick_01_holder"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
@@ -3667,7 +3675,9 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	var out := {}
 	for file in [[loops_glb, ["jog", "carry", "idle"]], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]], [carry_glb, ["carry", Oval3DAnim.CARRY_FAST]]]:
 		_read_loops(str(file[0]), file[1], key, out)
+	_read_loops(FILM_RUN_GLB, [FILM_RUN_STRIDE], key, out)
 	# The moves play once each, never looping.
+	_read_loops(FILM_RUN_GLB, [FILM_RUN], key, out, false)
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
 	_read_loops(RUCK_CONTEST_RES, RUCK_CONTEST, key, out, false)
