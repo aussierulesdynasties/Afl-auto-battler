@@ -296,7 +296,7 @@ static func odds(node_name: String, shares: Array, gc: Array) -> VBoxContainer:
 	var words := HFlowContainer.new()
 	words.name = "OddsWords"
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	words.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+	words.add_theme_constant_override("h_separation", UiKit.Space.ROOM)
 	words.add_theme_constant_override("v_separation", UiKit.Space.THIN)
 	for s in says:
 		var one := UiKit.hbox(UiKit.Space.CLOSE)
