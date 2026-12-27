@@ -90,7 +90,7 @@ static func open(host: Control, on_retrain: Callable) -> Control:
 		left.add_child(rl)
 	_learners(host, right, r, on_retrain, overlay, 2 if wide else 1)
 
-	var close := UiKit.btn("Close", UiKit.NAME, true)
+	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "TrainingReportClose"
 	close.pressed.connect(func(): overlay.queue_free())
 	UiParts.foot(box["footer"], null, [close], wide)

@@ -147,6 +147,7 @@ func _test_match_sheets(size: Vector2i) -> void:
 	await _settle(16)
 	scene.call("_show_break_stats")
 	await _settle(14)
+	_score_played(scene)
 	var sheet = Match.break_stats_sheet(self, scene, true)
 	_check(sheet != null, "break stats sheet opens at %dx%d" % [size.x, size.y])
 	if sheet != null:
@@ -166,6 +167,7 @@ func _test_match_sheets(size: Vector2i) -> void:
 	await _settle(14)
 	scene.set("_ft_tab", "stats")
 	scene.call("_render_ft")
+	_score_played(scene)
 	await _settle(14)
 	var ft = Match.full_time(self, scene, true)
 	_check(ft != null, "full time opens at %dx%d" % [size.x, size.y])
@@ -187,6 +189,12 @@ func _test_match_sheets(size: Vector2i) -> void:
 		await _player_table(ft, "full time player stats %dx%d" % [size.x, size.y])
 	scene.queue_free()
 	await _settle(4)
+
+
+## Nothing is played out on the ground here: the scoreboard is told the score as the match's own events tell it.
+func _score_played(scene: Node) -> void:
+	var res: Dictionary = scene.get("_res")
+	scene.call("_update_scoreboard", {"goals": res["goals"], "behinds": res["behinds"]})
 
 
 ## The player table, a tab away: a row a player, every name in full and no more than MAX_GAP from his

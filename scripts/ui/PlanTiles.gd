@@ -327,7 +327,7 @@ static func stakes(key: String, sq: Squad, beside: bool, fs := UiKit.SECONDARY) 
 		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(mark)
 		if side[3]:
-			head.add_child(UiKit.line("For a list that suits it", UiKit.FINE, UiKit.TEXT))
+			head.add_child(UiKit.line("If our list suited it", UiKit.FINE, UiKit.TEXT))
 		col.add_child(head)
 		for e in side[2]:
 			col.add_child(_effect(e, ink, fs))

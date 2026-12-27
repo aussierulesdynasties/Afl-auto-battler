@@ -1478,6 +1478,9 @@ func _show_board() -> void:
 	_run_key = ""
 	_board_club = ""
 	_why_box = null
+	_fold = null
+	_search_row = null
+	_folded = false
 	_role_labels.clear()
 	_role_buttons.clear()
 	_need_labels.clear()
@@ -2151,10 +2154,13 @@ func _live_board() -> PanelContainer:
 	else:
 		words.add_child(_spots_line)
 		words.move_child(_spots_line, 2)
-		col.add_child(run)
+		_fold = UiKit.vbox(UiKit.Space.CLOSE)
+		_fold.name = "BoardFold"
+		col.add_child(_fold)
+		_fold.add_child(run)
 		_recent_box = Parts.Latest.new()
 		_recent_box.name = "RecentPicks"
-		col.add_child(_recent_box)
+		_fold.add_child(_recent_box)
 	# Why a rival took or passed on a prospect you opened (P-18): on the board, on a phone in
 	# the last picks' place, so it never takes the pool's room. Hidden while it has nothing to say.
 	_why_box = UiKit.vbox(0)
@@ -2288,7 +2294,7 @@ func _run_row() -> Control:
 	var hold := Control.new()
 	hold.name = "ComingPicks"
 	hold.clip_contents = true
-	hold.custom_minimum_size.y = RUN_CREST + ceilf(UiKit.px(UiKit.FINE) * 1.25) + 6.0
+	hold.custom_minimum_size.y = RUN_CREST + ceilf(UiKit.px(UiKit.SECONDARY) * 1.25) + 6.0
 	_run_box = UiKit.hbox(UiKit.Space.TIGHT)
 	_run_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hold.add_child(_run_box)
@@ -2373,7 +2379,7 @@ func _run_cell(no: int) -> PanelContainer:
 	var crest := UiKit.club_marker(code, RUN_CREST)
 	crest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(crest)
-	var n := UiKit.line(str(no), UiKit.FINE, UiKit.TEXT if ours else UiKit.MUTED, ours)
+	var n := UiKit.line(str(no), UiKit.SECONDARY, UiKit.TEXT, ours)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(n)
 	_ignore_mouse(v)
@@ -2599,6 +2605,7 @@ func _update_visibility() -> void:
 		_refresh_order()
 	if is_instance_valid(_recent_box):
 		_recent_box.visible = _recent_wanted()
+	_fold_top()
 
 
 ## Rebuilds the tab rows; the Picks tab carries its count. The pages on a phone and a small
@@ -2661,7 +2668,42 @@ func _build_pool() -> PanelContainer:
 		_board_scroll = UiKit.scroll(_board_box)
 		v.add_child(_board_scroll)
 	_board_scroll.name = "PoolScroll"
+	if not _wide and not _short:
+		_board_scroll.get_v_scroll_bar().value_changed.connect(func(_at: float) -> void: _fold_top())
 	return panel
+
+
+## What of the live board and the filters folds away on a phone while the prospects are scrolled
+## (the coming and the last picks; search and sort), and whether it is folded now.
+var _fold: VBoxContainer
+var _search_row: Control
+var _folded := false
+## How far the prospects are scrolled before the top folds.
+const FOLD_AT := 24
+
+
+## On a phone the top of the page folds as the prospects are scrolled, so two more of them show: the
+## board keeps who is on the clock, and the positions stay. Back at the first prospect it opens again.
+## It stays open while a search is on, while the picks replay, and for a pool too short to need it.
+func _fold_top() -> void:
+	if not is_instance_valid(_fold) or not is_instance_valid(_board_scroll) or not is_instance_valid(_search_row):
+		return
+	var at := _board_scroll.scroll_vertical
+	var on := _folded
+	if _tab != "pool" or replaying() or is_instance_valid(_beat) or _search.strip_edges() != "" or _search_field.has_focus():
+		on = false
+	elif at <= 0:
+		on = false
+	elif at > FOLD_AT and not _folded:
+		# What folds is given to the list: it must still have as far to go, or it would spring back.
+		var bar := _board_scroll.get_v_scroll_bar()
+		var gives := _fold.size.y + _search_row.size.y + 2.0 * UiKit.Space.CLOSE
+		on = bar.max_value - bar.page > gives + 2.0 * FOLD_AT
+	if on == _folded:
+		return
+	_folded = on
+	_fold.visible = not on
+	_search_row.visible = not on
 
 
 ## The pool's filters: a cell per position, then search and sort (beside them on a small PC,
@@ -2680,6 +2722,7 @@ func _filters() -> Control:
 	if not _pc_small:
 		search_row = UiKit.hbox(UiKit.Space.CLOSE)
 		v.add_child(search_row)
+		_search_row = search_row
 	_search_field = UiKit.search_field(_search)
 	_search_field.name = "PlayerSearch"
 	_search_field.text_changed.connect(func(text: String):
@@ -5960,6 +6003,7 @@ func _refresh_live(settle := false) -> void:
 	if is_instance_valid(_recent_box):
 		_recent_rows(hist, upto, settle)
 		_recent_box.visible = _recent_wanted()
+	_fold_top()
 
 
 ## "Our pick: 14, two away", or why there is none.

@@ -4500,7 +4500,8 @@ func _test_event_card_then_the_week(sz: Vector2i) -> void:
 ## A choice painted as chosen (UiKit.paint_choice): the 2 px outline.
 func _chosen(b: Button) -> bool:
 	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
-	return sb != null and sb.border_width_left == 2
+	# A card's outline, or on a PC a switch's rule under it.
+	return sb != null and (sb.border_width_left == 2 or sb.border_width_bottom >= 2)
 
 
 ## True when a body on the figure sheet has the move from every one of those sides.

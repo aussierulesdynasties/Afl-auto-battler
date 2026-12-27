@@ -23,7 +23,7 @@ const DIR := "res://assets/honours/"
 const MANIFEST := DIR + "honours.json"
 
 ## The guernsey in an award's frame (frame()), as a share of its height.
-const FRAMED := 0.6
+const FRAMED := 0.74
 
 ## The shadow under a standing piece runs on to its picture's edge and stops there in a
 ## straight cut: drawn with this it has faded out before it gets that far. Only the shadow (it
@@ -188,11 +188,18 @@ static func _stand_in(id: String, height: float, name: String) -> Control:
 	return l
 
 
-## A timber frame with a gold bead round a cream mount, as a club room hangs a guernsey.
+## A thin dark timber frame with a gold bead round a deep mount, its shadow on the wall behind it, as a
+## club room hangs a guernsey.
 class Frame extends Control:
 	## Its width and its timber, as shares of its height.
 	const WIDE := 0.86
-	const TIMBER := 0.07
+	const TIMBER := 0.028
+	## How far its shadow falls, as a share of its height, and in how many steps it fades.
+	const FALL := 0.05
+	const SOFT := 8
+	## The mount: near black at the edge, lit behind the guernsey.
+	const MOUNT := Color("14181f")
+	const LIT_MOUNT := Color("343b46")
 	## The timber where the light falls and in its own shade, and the bead.
 	const LIT := Color("8a5f3a")
 	const WOOD := Color("6b4527")
@@ -209,11 +216,20 @@ class Frame extends Control:
 	func _draw() -> void:
 		var w := custom_minimum_size.x
 		var h := custom_minimum_size.y
-		var t := roundf(h * TIMBER)
+		var t := maxf(3.0, roundf(h * TIMBER))
+		for i in SOFT:
+			var out := h * FALL * (1.0 - float(i) / SOFT)
+			draw_rect(Rect2(-out * 0.5, h * FALL * 0.5 - out * 0.3, w + out, h + out * 0.6), Color(0.0, 0.0, 0.0, 0.075))
 		draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w - t, t), Vector2(t, t)]), LIT)
 		draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(t, t), Vector2(t, h - t), Vector2(0, h)]), WOOD)
 		draw_colored_polygon(PackedVector2Array([Vector2(w, 0), Vector2(w, h), Vector2(w - t, h - t), Vector2(w - t, t)]), WOOD)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, h), Vector2(t, h - t), Vector2(w - t, h - t), Vector2(w, h)]), SHADE)
-		var bead := maxf(1.0, roundf(h * 0.014))
+		var bead := maxf(1.0, roundf(h * 0.008))
 		draw_rect(Rect2(t, t, w - 2.0 * t, h - 2.0 * t), BEAD)
-		draw_rect(Rect2(t + bead, t + bead, w - 2.0 * (t + bead), h - 2.0 * (t + bead)), UiKit.HEAD.darkened(0.1))
+		var mount := Rect2(t + bead, t + bead, w - 2.0 * (t + bead), h - 2.0 * (t + bead))
+		draw_rect(mount, MOUNT)
+		# The light on it: four corners in the dark, the middle lit.
+		var c := mount.get_center()
+		var ring := PackedVector2Array([mount.position, Vector2(mount.end.x, mount.position.y), mount.end, Vector2(mount.position.x, mount.end.y)])
+		for i in 4:
+			draw_polygon(PackedVector2Array([ring[i], ring[(i + 1) % 4], c]), PackedColorArray([MOUNT, MOUNT, LIT_MOUNT]))

@@ -123,6 +123,7 @@ COLOUR_CUES = {
         ["ink = UiKit.BAD", "the ambition's status says It has gone sour in words", 1]],
     "PressScene.gd": [
         ["chance if well else 100 - chance", "a tick or a cross stands before each figure", 1],
+        ["return [\"development\" if more", "more or less in the words, beside a line going up or down", 1],
         ["return [what, UiKit.GOOD if up", "+ or - in the words, beside a thumb up or down", 1],
         ["UiKit.GOOD if k == 0", "each part of the bar has its marked figure under it", 1],
         ["ink = UiKit.GOOD if up", "a thumb up or down, and what it moved from and to", 2]],
@@ -136,6 +137,7 @@ COLOUR_CUES = {
         ["ink = UiKit.TEXT if by == 0", "the word itself: Won, Lost or Drew", 1]],
     "TeamBuilder.gd": [
         ["start_note != \"\"", "the note in words", 1],
+        ["UiKit.GOOD if fresh", "the word Fresh after the 0", 1],
         ["fill.color = UiKit.BAD", "his Form figure beside the bar, well below his season's (director, 2026-11-25)", 1]],
     "Main.gd": [["UiKit.BAD if why != \"\"", "the card's words say why that save can't be opened", 1]],
     "TrainingReportSheet.gd": [["UiKit.GOOD if now > was else UiKit.BAD", "the signed change, +2 or -1", 1]],

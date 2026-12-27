@@ -1085,7 +1085,7 @@ static func open_player(host: Control, id: String) -> void:
 			var sheet := PlayerSheet.open(host, p, Callable(), [])
 			host.call("open_sheet", sheet))
 		buttons.append(prof)
-	var close := UiKit.btn("Close", UiKit.NAME, true)
+	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "PlayerStatsClose"
 	close.pressed.connect(func(): host.call("close_sheet"))
 	buttons.append(close)

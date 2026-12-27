@@ -392,7 +392,7 @@ func _career_card(career: Dictionary, w: float, block: float) -> PanelContainer:
 	elif why == "":
 		words.add_child(UiKit.lbl("Pick a season, then a club.", UiKit.BODY))
 	v.add_child(_padded(row, UiKit.Space.COLUMN if why != "" else 0, UiKit.Space.PAD, 0, UiKit.Space.PAD))
-	_load_error = UiKit.lbl(why, UiKit.BODY, UiKit.TEXT)
+	_load_error = UiKit.lbl(why, UiKit.NAME, UiKit.TEXT, true)
 	_load_error.name = "SaveProblem"
 	_load_error.visible = why != ""
 	var said := _padded(_load_error, UiKit.Space.COLUMN, 0, 0, UiKit.Space.PAD)
@@ -1167,6 +1167,11 @@ func _show_step(id: String) -> void:
 	if more:
 		_next_btn.text = _next_words(pages[at + 1][0])
 	UiKit.style_button(_start_btn, UiKit.NAME if more else UiKit.H2, not more)
+	# Before the last page the way on is Next; going straight to the clubs is a word beside it.
+	_start_btn.flat = more
+	if more:
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			_start_btn.add_theme_stylebox_override(state, UiKit.style(Color.TRANSPARENT, UiKit.GAP, 0, Color.TRANSPARENT))
 
 
 ## How wide `words` are in bold at `fs`.
@@ -1190,6 +1195,9 @@ func _setup_foot() -> void:
 	_start_btn = UiKit.btn(_start_words(), UiKit.H2, true)
 	_start_btn.name = "StartCareer"
 	_start_btn.pressed.connect(_on_start)
+	_start_btn.draw.connect(func() -> void:
+		if _start_btn.flat:
+			UiKit._underline(_start_btn))
 	_next_btn = UiKit.btn("Next", UiKit.NAME, true)
 	_next_btn.name = "SetupNext"
 	_next_btn.pressed.connect(func() -> void:

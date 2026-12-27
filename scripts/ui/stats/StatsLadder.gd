@@ -101,7 +101,8 @@ static func build(host: Control) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "StatsLadder"
 	var wide := bool(host.call("wide"))
-	if not wide and host.has_method("hero"):
+	var low := host.has_method("low") and bool(host.call("low"))
+	if not wide and not low and host.has_method("hero"):
 		v.add_child(host.call("hero"))
 	# The hub's scroll bar always keeps its rail at the right.
 	var width := float(host.call("content_width")) - (0.0 if wide else BAR_GUTTER)
@@ -154,7 +155,7 @@ static func build(host: Control) -> Control:
 		t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_spread(specs, width)
 	t.add_child(_header(host, specs, form, wide))
-	var tall := _row_height(host, all.size(), bar, UiKit.px(UiKit.FINE) + 6.0) if wide else float(ROW_H_NARROW)
+	var tall := _row_height(host, all.size(), bar, UiKit.px(UiKit.FINE) + 6.0) if wide else float(ROW_H if low else ROW_H_NARROW)
 	for i in range(shown.size()):
 		var r: Dictionary = shown[i]
 		t.add_child(_row(host, r, specs, form, i % 2 == 0, tall))

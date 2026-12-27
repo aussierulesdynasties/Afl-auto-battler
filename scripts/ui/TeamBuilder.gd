@@ -1175,7 +1175,14 @@ func _show_figure(b: Plate, p: Dictionary, id: String) -> void:
 	if _shows_condition() and figure != "rating":
 		var c: Dictionary = PlayerCondition.read(p, GameState.form_log, GameState.reserves_log)[figure]
 		var v := int(c["value"])
-		b.show_number(str(v) if v >= 0 else "-", c["colour"], str(FIGURE_NODES[figure]) + id)
+		var fresh := figure == "fatigue" and v == 0
+		b.show_number(str(v) if v >= 0 else "-", UiKit.GOOD if fresh else c["colour"], str(FIGURE_NODES[figure]) + id,
+				"" if not fresh else " Fresh", "Fresh_" + id)
+		if fresh:
+			# Two positions and the word do not fit a narrow plate: his first one alone then.
+			if b.forms.size() > 0 and b.forms[0].contains("/"):
+				b.forms.append(b.forms[0].get_slice("/", 0))
+			return   # nothing in his legs: an empty gauge under a 0 read as an empty tank
 		var fill := b.show_gauge(float(c["fill"]) if v >= 0 else 0.0, c["colour"])
 		if figure == "form" and (_marks["cold"] as Dictionary).has(id):
 			# Among the three furthest below their own season: red, as a figure well below his

@@ -17,7 +17,7 @@ const LOW_SHARES := [1.09, 1.0, 1.0]
 ## A low PC's plan card, against the plans' rows beside it.
 const NOTE_SHARE := 1.3
 ## The line over the game plans saying each has a trade-off.
-const TRADE_OFF_LINE := "Each plan buys an edge and gives something up. The note below says which."
+const TRADE_OFF_LINE := "Each plan buys an edge and gives something up."
 ## What How we win and How we get beaten measure us by, said once over their lines.
 const AGAINST := "against the average side"
 ## Games played before an empty How we win or How we get beaten stops saying "yet".
@@ -176,7 +176,7 @@ func _how_we_play() -> BoxContainer:
 		if not _low:
 			plans.add_child(UiKit.section("How we play"))
 	trade.name = "PlanTradeOff"
-	plans.add_child(UiKit.lbl("Each plan runs on one of our list's strengths. That is our side as picked, against every list in the league.",
+	plans.add_child(UiKit.lbl("Each plan runs on one of our side's strengths, as picked, against the rest of the league.",
 			UiKit.SECONDARY, UiKit.TEXT))
 	if _full():
 		plans.name = "HowWePlay"

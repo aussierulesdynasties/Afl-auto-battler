@@ -352,7 +352,7 @@ func _pick_club() -> void:
 		func(code): return UiKit.person_line(GameDB.player_display_name(GameState.club_staff(str(code))["SC"]),
 				UiKit.SECONDARY, UiKit.TEXT, false) if GameState.club_staff(str(code)).has("SC") else "No senior coach",
 		"StaffClubPick"))
-	var close := UiKit.btn("Close", UiKit.NAME, true)
+	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "StaffClubsClose"
 	close.pressed.connect(_close_sheet)
 	UiParts.foot(box["footer"], null, [close], _wide)

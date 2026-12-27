@@ -34,9 +34,9 @@ const PLAN_COST := {
 ## Added to a plan's gain line: the sizes for a list that suits the plan.
 const PLAN_SUITS := "\n(%s for a list that suits it)"
 ## Balanced's gain line.
-const BALANCED_GAIN := "nothing for them to exploit\nNo consequence from a plan"
+const BALANCED_GAIN := "nothing for them to exploit"
 ## Balanced's cost line.
-const BALANCED_COST := "no edge from the plan at either end"
+const BALANCED_COST := "no edge at either end"
 
 # The pep talk (M3), for the quarter it is given.
 ## What each quarter-time talk gives, at its size.

@@ -2277,6 +2277,9 @@ func _asked_row(row: Dictionary, fs: int) -> UiParts.RowButton:
 		_trade_club = club
 		_mine = (row["mine"] as Array).duplicate()
 		_theirs = (row["theirs"] as Array).duplicate()
+		# Forgotten now, not when the sheet has gone: the page rebuilt below would open it again.
+		_asked_id = ""
+		_asked = []
 		_close_info()
 		_to_top = ["trade", "trade_desk", "trade_theirs"]
 		_build())
