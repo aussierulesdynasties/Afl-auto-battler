@@ -1,55 +1,28 @@
-"""The tree canopy round the SCG traced from Google Earth (SCG rebuild, 2026-11-22).
+"""canopy(src, half): where the aerial has leaves, for the land round the SCG (near.py).
 
-OpenStreetMap maps Moore Park's trees but hardly any in the Entertainment Quarter, Disney Studios' lot or
-along Driver Avenue, where Google Earth shows big figs and gums between the sheds. This traces the canopy
-from a Google Earth view straight down over the ground (900 m above the pitch centre, 23.5 degrees field of
-view, 1280 x 720) and writes it as a mask on the surrounds map's grid (2048 px, 1 m a pixel, model 0,0 at
-the centre), tools/grounds/scg/canopy_ge.png, which paddington.py plants trees in.
-
-    python3 tools/grounds/scg/canopy.py GOOGLE_EARTH_TOP.png
-
-Canopy is dark, green over red, textured (grass is as green but smooth), in blobs of 60 px or more. The
-view is placed on the model by the SCG's grass: its blob spans 247 x 287 px over the boundary's 145 x 168 m
-(0.587 m a pixel both ways), centred on the boundary's centre; Tramway Oval then lands within 5 m.
-"""
-import os
-import sys
-
-import numpy as np
-from PIL import Image
-from scipy import ndimage as nd
-
-ROOT = os.path.dirname(os.path.abspath(__file__))
-SIZE = 2048
-M_PER_PX = 0.587
-PX0, PZ0 = 634.5, 351.5       # the SCG boundary's centre in the view
-X0, Z0 = -0.5, 7.0            # ... and in the model (OpenStreetMap's boundary 4000006)
+A colour rule alone missed the shaded side of the figs, the olive gums and every crown that touches a stand. Here areas marked by hand on the aerial
+(model metres, x east, z south; IS leaves / is NOT: lawn, water, building shade, road, roofs) teach a small forest of trees colour and leaf grain."""
+import numpy as np, cv2
+from scipy import ndimage
+IS = [[(160,-75),(180,-78),(195,-62),(212,-42),(215,-25),(205,-25),(188,-40),(172,-58),(158,-68)],[(112,-22),(122,-22),(130,-5),(130,20),(135,50),(118,52),(113,20),(111,0)],[(152,25),(165,20),(185,38),(170,50),(145,52),(150,38)],
+[(-158,-12),(-148,-12),(-142,-2),(-144,8),(-142,20),(-148,30),(-158,24),(-157,8)],[(-158,75),(-140,68),(-130,78),(-130,98),(-140,112),(-152,104),(-158,90)],[(-94,190),(-70,184),(-62,195),(-75,206),(-92,204)],[(-240,-315),(-200,-318),(-182,-295),(-180,-275),(-205,-265),(-230,-290)],
+[(-298,-258),(-270,-262),(-268,-220),(-280,-205),(-298,-240)],[(-195,-255),(-182,-250),(-175,-220),(-185,-205),(-195,-215)],[(-198,-175),(-180,-178),(-177,-165),(-190,-160)],[(225,-198),(255,-198),(255,-185),(235,-165),(222,-175),(210,-185)],[(160,-240),(180,-245),(192,-232),(180,-222),(165,-210),(158,-225)],
+[(-10,238),(0,238),(1,295),(-7,295)],[(-310,190),(-296,185),(-294,205),(-310,205)],[(-308,235),(-292,232),(-290,262),(-302,262)],[(285,-130),(305,-135),(310,-115),(295,-108)],[(232,-55),(218,-55),(200,-75),(190,-90),(182,-88),(200,-66),(218,-48),(232,-45)]]
+NOT = [[(-133,20),(-129,22),(-128,30),(-134,33)],[(-124,82),(-120,85),(-120,100),(-124,98)],[(200,12),(216,4),(218,14),(200,30)],[(140,-290),(150,-290),(140,-230),(118,-200),(110,-195),(130,-230)],[(-255,-240),(-215,-240),(-205,-180),(-235,-170)],[(-290,0),(-180,0),(-190,60),(-230,95),(-280,60)],[(170,150),(230,150),(235,220),(170,230)],
+[(-130,-60),(-114,-60),(-100,120),(-118,120)],[(145,-50),(155,-55),(210,5),(190,25),(130,-25)],[(210,-240),(230,-250),(255,-235),(235,-208)],[(225,-90),(250,-70),(235,-65),(205,-95)],[(-255,205),(-220,205),(-210,225),(-255,228)],[(-230,285),(-150,285),(-150,310),(-230,310)],[(-250,250),(-150,250),(-150,270),(-250,270)],
+[(-90,245),(-30,240),(-25,295),(-85,300)],[(20,250),(80,250),(100,280),(20,280)],[(262,-228),(270,-232),(258,-212),(252,-205)],[(-105,-150),(-95,-150),(-95,-125),(-105,-125)],[(255,-10),(270,0),(275,8),(262,14),(250,5)],[(140,85),(170,80),(195,78),(170,100),(140,110)],[(-215,-20),(-180,-60),(-140,-60),(-140,-25)],[(0,205),(10,195),(20,205),(10,215)]]
 
 
-def main(path):
-    a = np.asarray(Image.open(path).convert("RGB")).astype(float)
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    v = a.mean(-1)
-    sd = np.sqrt(np.maximum(nd.uniform_filter(v * v, 15) - nd.uniform_filter(v, 15) ** 2, 0))
-    m = (g >= r + 3) & (g >= b - 6) & (v < 105) & (v > 20) & (sd > 7.5)
-    m = nd.binary_opening(m, iterations=1)
-    m = nd.binary_closing(m, iterations=3)
-    m = nd.binary_fill_holes(m)
-    m = nd.binary_opening(m, iterations=3)
-    m[:50, 670:1115] = False          # Google Earth's "Dismiss" banner
-    lab, n = nd.label(m)
-    size = nd.sum(m, lab, range(1, n + 1))
-    m = np.isin(lab, 1 + np.flatnonzero(size >= 60))
-    # onto the map's grid: each map pixel looks up the view pixel over it
-    zz, xx = np.mgrid[0:SIZE, 0:SIZE]
-    px = np.round(PX0 + (xx - SIZE / 2 + 0.5 - X0) / M_PER_PX).astype(int)
-    pz = np.round(PZ0 + (zz - SIZE / 2 + 0.5 - Z0) / M_PER_PX).astype(int)
-    ok = (px >= 0) & (px < m.shape[1]) & (pz >= 0) & (pz < m.shape[0])
-    out = np.zeros((SIZE, SIZE), bool)
-    out[ok] = m[pz[ok], px[ok]]
-    Image.fromarray(out).save(os.path.join(ROOT, "canopy_ge.png"), optimize=True)
-    print("canopy: %d m2 traced" % out.sum())
+def canopy(src, half):
+    from sklearn.ensemble import RandomForestClassifier
+    n = src.shape[0]; R = n / 2 / half; lab = cv2.cvtColor(src.astype("f4") / 255, cv2.COLOR_BGR2Lab); g = lambda c, s: cv2.GaussianBlur(c, (0, 0), s * R)
 
-
-if __name__ == "__main__":
-    main(sys.argv[1])
+    def poly(L):
+        M = np.zeros((n, n), "u1")
+        for p in L: cv2.fillPoly(M, [np.round((np.array(p, float) + half) * R).astype("i4")], 1)
+        return M > 0
+    F = [g(lab[..., k], s) for k in range(3) for s in (.3, 1.0, 2.5)]; L = lab[..., 0]; hp = L - g(L, .8)
+    F = np.stack(F + [np.sqrt(g(hp * hp, .8)), np.sqrt(g(hp * hp, 2.)), np.sqrt(np.maximum(g(L * L, 2.) - g(L, 2.) ** 2, 0)), g(L, .3) - g(L, 2.5)], -1)[::2, ::2]
+    Y = poly(IS)[::2, ::2]; N = poly(NOT)[::2, ::2]; X = np.r_[F[Y], F[N]]; y = np.r_[np.ones(Y.sum()), np.zeros(N.sum())]; i = np.random.default_rng(1).permutation(len(y))[:60000]
+    p = RandomForestClassifier(80, max_depth=14, min_samples_leaf=8, n_jobs=4, class_weight="balanced", random_state=1).fit(X[i], y[i]).predict_proba(F.reshape(-1, F.shape[-1]))[:, 1].reshape(n // 2, n // 2)
+    C = ndimage.binary_opening(cv2.resize(g(p.astype("f4"), .35), (n, n)) > .5, iterations=3); q, _ = ndimage.label(~C); s = np.bincount(q.ravel()); return C | (s[q] < 14 * R * R)

@@ -106,25 +106,29 @@ func _test_marvel() -> void:
 	world.add_child(gr)
 	await process_frame
 	# E5: Marvel outer/fixed roof shell surfaces live on ROOF_LAYER (merged_roof), keeping inner bowl fascia on Layer 1.
-	var roof_mi: MeshInstance3D = gr.find_child("merged_roof", true, false) as MeshInstance3D
+	# (26 Dec) the plates, their fascia and gutters are a node of their own, slab_roof, and the trusses over them are the
+	# real green pipe trusses (slab_out, nocast_truss: outer_green), no longer teal faces inside merged.
 	var inner_mi: MeshInstance3D = gr.find_child("merged", true, false) as MeshInstance3D
 	var roof_mats := []
 	var inner_mats := []
-	if roof_mi != null and roof_mi.mesh != null:
-		for si in roof_mi.mesh.get_surface_count():
-			var sm := roof_mi.mesh.surface_get_material(si)
-			if sm != null:
-				roof_mats.append(sm.resource_name)
+	var roof_on := true
+	for pre in ["merged_roof", "slab_roof*", "slab_out*", "nocast_truss*"]:
+		for roof_mi: MeshInstance3D in gr.find_children(pre, "MeshInstance3D", true, false):
+			roof_on = roof_on and roof_mi.layers == GroundModels.ROOF_LAYER
+			for si in roof_mi.mesh.get_surface_count():
+				var sm := roof_mi.mesh.surface_get_material(si)
+				if sm != null:
+					roof_mats.append(sm.resource_name)
 	if inner_mi != null and inner_mi.mesh != null:
 		for si in inner_mi.mesh.get_surface_count():
 			var sm := inner_mi.mesh.surface_get_material(si)
 			if sm != null:
 				inner_mats.append(sm.resource_name)
-	_check(roof_mi != null and roof_mi.layers == GroundModels.ROOF_LAYER
-			and "deck" in roof_mats and "endroof" in roof_mats and "teal" in roof_mats
+	_check(roof_on and "deck" in roof_mats and "endroof" in roof_mats and "outer_green" in roof_mats
 			and "fascia" in roof_mats,
 			"Marvel fixed roof plates live on ROOF_LAYER (%s)" % str(roof_mats))
-	_check(inner_mi != null and inner_mi.layers == 1 and "fascia" in inner_mats,
+	# (26 Dec) the bowl's own front bands are in_ledge now
+	_check(inner_mi != null and inner_mi.layers == 1 and "in_ledge" in inner_mats and not "fascia" in inner_mats,
 			"Marvel inner bowl fascia stays on layer 1 (%s)" % str(inner_mats))
 	var o := Oval3DOrbit.plan(world, GroundModels.match_fence(), "marvel")
 	_check(o.r_out > 100.0 and o.r_out < 160.0, "Marvel's outer radius is the stadium's (%.0f m)" % o.r_out)

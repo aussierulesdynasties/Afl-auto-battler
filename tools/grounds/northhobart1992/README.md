@@ -15,3 +15,5 @@ Rebuild (system Python with numpy, shapely 2.x, Pillow; Blender 5.2): bash chain
 Proofs: python proofs1992.py (photo boards; photo panels come from .claude/review/northhobart/boards), topdown.py ref_full_1992.png <aerial render> 1.0 <out>,
 texboard1992.py (texture board with stddev).
 Blender modes: blender -b --factory-startup --python world2.py -- <this folder> <aerial|top|gor|tt|close|sb|glb|mp4> <out> [scale]
+
+After polish.py: `python stands_front.py IN.glb OUT.glb` (the covered stands' fronts, stairs, rails and plank benches from the 1990 broadcast; the terrace's darker risers), then face_right.py.

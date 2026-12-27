@@ -57,9 +57,11 @@ def replace_images(path, new, mime="image/png", out=None):
             im["mimeType"] = mime
     missing = set(new) - {im.get("name") for im in js["images"]}
     assert not missing, "no image named %s" % sorted(missing)
+    # Read every view's bytes before any offset is rewritten (the loop below moves them).
+    old = [_view_bytes(js, bn, i) for i in range(len(js["bufferViews"]))]
     out_bin = bytearray()
     for i, bv in enumerate(js["bufferViews"]):
-        chunk = by_view.get(i, _view_bytes(js, bn, i))
+        chunk = by_view.get(i, old[i])
         out_bin += b"\0" * (-len(out_bin) % 4)
         bv["byteOffset"] = len(out_bin)
         bv["byteLength"] = len(chunk)

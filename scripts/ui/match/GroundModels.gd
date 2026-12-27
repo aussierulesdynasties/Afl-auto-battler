@@ -42,8 +42,8 @@ const GROUNDS := {
 	"Jiangwan Stadium": "jiangwan", "Hands Oval": "hands",
 	"Blacktown International Sportspark": "blacktown", "Summit Park": "summit",
 	"Macquarie Point Stadium": "macpoint", "Adelaide Oval": "adelaide", "The Gabba": "gabba",
-	"Traeger Park": "traeger",
-	"Mars Stadium": "mars",
+	"Traeger Park": "traeger", "Victoria Park": "victoria_park", "Marrara Oval": "marrara",
+	"Mars Stadium": "mars", "Accor Stadium": "accor",
 }
 
 ## Each model's boundary fence, measured off the model (tools/grounds/fit_fence.py: an ellipse
@@ -57,15 +57,15 @@ const GROUNDS := {
 ## through the Reg Hickey Stand's first three rows and the first row elsewhere.
 const FIT := {
 	"mcg": [0.53, 0.39, -4.2, -3.3, 87.19, 73.39],
+	"accor": [-0.4, 1.85, -5.1, -80.0, 84.4, 64.4],   # the oval lay-out: the largest ellipse every front row stands outside (tools/grounds/accor/polish.py), the pitch 5.1 m under the street
 	"marvel": [-0.02, -0.03, 5.4, 70.6, 90.45, 75.93],
 	"optus": [-27.32, 5.16, 0.0, -11.07, 88.91, 69.92],   # bowl front ring from Google Earth (tools/grounds/optus/survey)
 	"scg": [0.34, 6.68, 0.05, 85.8, 84.43, 72.25],
-	"gmhba": [-9.4, 11.35, 0.02, -68.3, 93.02, 64.19],
-	"people_first": [-0.72, 0.04, 0.02, -72.6, 89.11, 72.26],
-	# ENGIE: an ellipse through the field edge traced from Google Earth (tools/grounds/engie/fit) gives the
-	# centre and axis; its halves are a 162 x 126 m field plus FENCE, a metre inside the real 164 x 128, so
-	# the game's fence runs 0.6 m (sides) to 3.2 m (ends) outside the grass edge and clears the front rows (2026-11-22).
-	"engie": [-4.26, -3.6, 0.0, -44.0, 87.0, 69.0],
+	"gmhba": [-7.57, 12.33, 0.02, -69.24, 91.38, 63.22],   # 26 Dec 2026: the largest ellipse every front seat stands outside (tools/grounds/gmhba/polish.py)
+	"people_first": [-0.72, 0.04, 0.02, -72.6, 85.68, 71.12],   # the largest ellipse every front seat stands outside, as GMHBA's; the ground is laid on its traced boundary
+	# ENGIE: refitted to the fence as it stands today (tools/grounds/engie/polish.py): a 158 x 125 m field (the real one is
+	# 164 x 128, its line 3 to 5 m off the fence in places where the game keeps 6 m).
+	"engie": [-2.14, -6.41, 0.0, -44.8, 85.1, 68.3],   # 26 Dec 2026: the largest ellipse every front seat stands outside, as GMHBA's; its middle and axis are within 2 m and 1 degree of the 2024 photo's field
 	"bellerive": [0.31, -0.64, -0.02, 68.7, 86.9, 66.77],
 	# Manuka: rebuilt 2026-11-22 round the OSM pitch outline (tools/grounds/manuka/model); an ellipse fitted to that fence.
 	"manuka": [4.68, 5.03, 0.0, -80.0, 85.94, 72.31],
@@ -76,18 +76,23 @@ const FIT := {
 	# smallest worst miss: goals and centre square 2.4 m east of the real ones, flanks within 0.6 m
 	# between the 50 m arcs, pockets 5-12 m inside the real line.
 	"norwood": [2.4, 0.2, 0.0, 88.5, 87.93, 60.25],
+	"marrara": [-0.94, 1.71, 0.0, 89.97, 90.97, 72.54],   # its fence off the satellite picture and photos 07 and 18 (tools/grounds/marrara/parts.py)
+	"victoria_park": [18.4, 17.4, 0.0, 7.5, 86.5, 69.4],   # its fence off the satellite picture (tools/grounds/victoria_park/parts.py)
 	"waverley_park": [-1.08, 5.64, 0.0, -34.6, 92.9, 71.99],
 	"windy_hill": [6.01, -11.01, 0.05, 1.4, 78.42, 67.69],
 	"moorabbin": [0.88, -2.15, 0.0, -57.5, 86.73, 69.48],
 	"ikon_park": [44.35, -22.32, 0.0, 10.1, 84.68, 73.85],
 	"whitten": [146.34, -76.06, 0.0, -82.1, 96.9, 72.28],
 	"football_park": [0.0, 0.0, 0.0, 90.0, 88.5, 72.5],
-	"subiaco": [0.22, -10.44, 0.0, -0.7, 94.7, 67.63],
-	"waca": [7.71, -1.58, 0.0, -3.6, 102.8, 71.36],
+	# Subiaco Oval: rebuilt from the 2014 aerial and the photos of about 2000 (tools/grounds/subiaco/polish.py); the old model stood turned half round and 7 m south.
+	"subiaco": [-3.2, -16.97, 0.0, 0.49, 95.46, 65.58],
+	# The WACA: the largest ellipse inside its fence, traced off the 1987 and 1992 aerials (tools/grounds/waca/polish.py); the old one was 34 m too long.
+	"waca": [9.58, 4.54, 0.0, 1.66, 84.4, 67.5],
 	"york_park": [-2.24, 0.38, 0.0, -64.6, 86.89, 70.56],
 	"cazalys": [-1.21, 3.69, -0.01, 61.13, 87.49, 75.22],
 	"north_hobart": [-6.71, 0.91, 0.0, -43.8, 81.59, 60.47],
-	"bruce": [21.36, -39.57, 0.4, -56.7, 104.51, 64.28],
+	# Bruce (26 Dec, tools/grounds/bruce/polish.py): the inside of the fence measured on the 1990 vertical and two photos of 18 April 1990
+	"bruce": [21.06, -39.45, 0.4, -56.81, 99.85, 63.22],
 	"riverway": [-0.41, 1.12, 0.0, -89.9, 86.05, 72.72],
 	# Traeger Park's fence is no full ring (none along the stand), so this is fitted to its turf
 	# edge traced off Google Earth (tools/grounds/traeger/measure/outline_model.json), which the
@@ -97,9 +102,9 @@ const FIT := {
 	# tools/grounds/barossa/plan.py FENCE).
 	"barossa": [0.163, 0.467, 0.0, 72.716, 86.139, 65.766],
 	# The other first drafts (#1930) are built round their fence: centre at the origin, floor 0.
-	# Jiangwan is a running-track stadium; its boundary was placed by judgement.
+	# Jiangwan: the 2017-2019 AFL oval, its fence placed from the match photos (tools/grounds/jiangwan/polish.py).
 	"sky": [0.67, -0.22, -0.05, -78.8, 83.35, 64.92],
-	"jiangwan": [0.0, 0.0, 0.0, 63.0, 84.0, 63.0],
+	"jiangwan": [0.3, -3.7, 0.0, 62.0, 87.0, 67.4],
 	# Hands Oval and Summit Park: rebuilt round fences refitted to the grass edge traced on the 2026
 	# mosaic (tools/grounds/legacy/<slug>/measure/fence_line_enu.json). Hands: the largest ellipse inside
 	# its egg-shaped fence (fence_fourier on the measured grass edge), so the boundary never crosses the
@@ -138,19 +143,39 @@ const SURROUNDS := {
 	# (tools/grounds/york_park/surrounds.py), laid on the model's origin (the OSM pitch's centroid). It starts
 	# past the fence everywhere, under the model's concourse.
 	"york_park": {"y": -0.04, "inner": 92.0, "outer": 1024.0, "colour": Color(0.52, 0.51, 0.36),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			# Invermay in Google Earth: white and cream weatherboard, red and brown brick, grey render,
 			# pale showroom cladding.
-			"walls": [Color(0.86, 0.85, 0.8), Color(0.62, 0.42, 0.34), Color(0.78, 0.74, 0.64), Color(0.56, 0.55, 0.52),
-					Color(0.9, 0.9, 0.88), Color(0.66, 0.5, 0.4), Color(0.74, 0.76, 0.76)],
+			# (linear, and dark enough for the sun not to burn them out; each roof's own tone is in roofs.bin: tools/grounds/roof_tones.py)
+			"walls": [Color(0.412, 0.401, 0.350), Color(0.199, 0.085, 0.055), Color(0.331, 0.294, 0.213), Color(0.159, 0.153, 0.135),
+					Color(0.457, 0.457, 0.434), Color(0.228, 0.124, 0.077), Color(0.294, 0.312, 0.312)],
 			# Its roofs from above: red and terracotta, charcoal, grey and white Colorbond, teal.
+			"roof_colours": "roofs.bin",
 			"roofs": [Color(0.66, 0.3, 0.24), Color(0.36, 0.36, 0.38), Color(0.62, 0.62, 0.6), Color(0.8, 0.8, 0.78),
 					Color(0.34, 0.5, 0.5), Color(0.56, 0.3, 0.24), Color(0.46, 0.48, 0.5), Color(0.72, 0.4, 0.3)]},
 	# Bellerive: its streets and houses, Bellerive Beach, Kangaroo Bay and the Derwent
 	# (tools/grounds/bellerive/surrounds.py), laid on the model's origin (the OSM pitch's centre). It starts under the
 	# apron (88 m, past the fence everywhere): under the turf it z-fought from a blimp's height (grey bars).
 	"bellerive": {"y": -0.04, "inner": 88.0, "outer": 1024.0, "colour": Color(0.5, 0.5, 0.34),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "buildings": "buildings.bin",
+			# The land lies on the real ground (terrain.bin) and starts where the model's own paths, lawns and hill end (tools/grounds/bellerive/polish.py, 26 Dec 2026).
+			"follow_land": true,
+			"inner_by_angle": [
+					100.7, 100.6, 100.4, 100.4, 100.3, 100.3, 100.3, 100.3, 100.4, 100.5, 100.6, 100.8, 101.0, 101.2, 101.3, 101.6, 101.8, 102.1, 102.4, 102.6, 102.6, 102.7, 102.8, 102.9,
+					102.9, 104.0, 106.2, 107.4, 108.7, 109.7, 110.2, 110.6, 110.3, 110.0, 108.5, 104.8, 104.1, 103.8, 101.7, 101.0, 101.3, 101.6, 102.0, 102.3, 102.6, 102.9, 103.2, 103.4,
+					103.7, 104.0, 104.2, 104.5, 104.7, 104.9, 105.2, 105.3, 105.5, 105.7, 105.9, 106.0, 106.1, 106.2, 106.3, 106.4, 106.5, 106.5, 106.6, 106.6, 106.6, 106.6, 106.6, 106.5,
+					106.5, 106.4, 106.3, 106.2, 106.1, 106.0, 105.8, 105.6, 105.5, 105.3, 105.1, 104.9, 104.6, 104.4, 104.1, 103.9, 103.6, 103.3, 103.0, 102.7, 102.4, 102.1, 101.8, 101.5,
+					101.1, 100.8, 100.4, 100.1, 99.7, 99.4, 101.3, 102.6, 103.9, 105.4, 106.8, 107.2, 107.2, 107.3, 107.4, 107.5, 107.8, 108.1, 108.4, 108.8, 109.2, 109.6, 110.0, 110.4,
+					110.6, 110.6, 110.7, 110.7, 110.8, 110.9, 111.2, 111.7, 111.9, 112.1, 112.4, 112.7, 112.9, 113.2, 113.5, 113.8, 113.9, 113.9, 113.9, 113.9, 114.0, 114.1, 114.2, 114.4,
+					114.5, 114.7, 114.3, 113.3, 112.3, 111.4, 109.9, 108.4, 107.1, 105.8, 104.5, 120.6, 122.4, 124.4, 126.4, 128.6, 132.3, 136.3, 140.4, 143.7, 144.3, 143.8, 142.2, 133.7,
+					132.5, 131.3, 133.3, 134.2, 135.2, 134.1, 133.1, 132.1, 131.1, 130.2, 129.1, 128.0, 127.1, 126.1, 125.2, 124.4, 123.6, 122.9, 122.2, 121.6, 121.0, 120.4, 119.9, 119.4,
+					119.0, 118.6, 118.2, 117.9, 117.6, 117.4, 117.2, 117.0, 116.9, 116.8, 116.7, 116.7, 108.8, 108.0, 107.2, 106.5, 105.9, 105.3, 105.6, 106.2, 106.8, 107.4, 108.1, 108.8,
+					110.8, 113.8, 116.3, 116.3, 116.4, 116.5, 116.7, 130.0, 130.9, 131.9, 132.9, 134.0, 135.1, 136.3, 137.3, 137.9, 138.7, 139.4, 140.3, 141.1, 138.4, 132.3, 132.2, 132.2,
+					132.2, 132.3, 132.3, 131.0, 129.1, 127.4, 125.7, 124.3, 123.1, 121.8, 120.3, 119.0, 117.7, 115.0, 112.1, 109.9, 109.4, 109.3, 109.2, 104.9, 103.7, 102.6, 101.5, 100.4,
+					99.4, 98.5, 97.6, 96.7, 95.9, 95.2, 94.4, 93.8, 93.2, 92.6, 92.1, 91.6, 91.2, 90.7, 90.3, 90.0, 90.6, 91.3, 90.8, 90.4, 90.0, 89.6, 89.3, 89.0,
+					88.7, 88.5, 88.2, 88.0, 87.9, 87.7, 87.6, 87.5, 87.5, 87.4, 87.4, 87.5, 89.1, 89.5, 89.5, 89.6, 89.8, 90.0, 90.1, 90.4, 90.6, 90.9, 91.4, 91.9,
+					92.5, 93.1, 93.7, 94.4, 95.1, 95.8, 96.6, 97.4, 98.3, 99.2, 100.2, 101.2, 102.1, 103.1, 104.2, 105.3, 106.4, 107.7, 109.0, 110.3, 111.7, 113.1, 114.6, 114.0,
+					113.4, 112.7, 112.2, 111.5, 110.9, 110.3, 109.7, 109.1, 108.6, 108.1, 107.6, 107.1, 106.7, 106.2, 105.6, 105.1, 104.6, 104.1, 103.6, 103.0, 102.4, 101.9, 101.4, 100.9],
 			# The ground close round it at 0.375 m a pixel, 768 m a side (surrounds_near.webp): at 1 m a pixel
 			# the yards and verges read as mush in close views (PC check r5).
 			"near_map": "surrounds_near.webp", "near_span": 768.0,
@@ -172,17 +197,20 @@ const SURROUNDS := {
 	# Cazaly's: Westcourt and Parramatta Park, Mulgrave Road, Moody Creek (tools/grounds/cazalys/surr/surrounds.py),
 	# laid on the model's origin (the OSM pitch's centroid); the ranges and the sea are its backdrop (surr/backdrop.py).
 	"cazalys": {"y": -0.04, "inner": 95.0, "outer": 1024.0, "colour": Color(0.41, 0.47, 0.28),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			# Westcourt in Google Earth: white and cream weatherboard Queenslanders, pastel and grey render, some brick.
-			"walls": [Color(0.9, 0.9, 0.86), Color(0.86, 0.82, 0.7), Color(0.74, 0.8, 0.78), Color(0.9, 0.9, 0.86),
-					Color(0.62, 0.44, 0.35), Color(0.7, 0.7, 0.68), Color(0.82, 0.78, 0.66)],
+			# (linear, and dark enough for the sun not to burn them out; each roof's own tone is in roofs.bin: tools/grounds/roof_tones.py)
+			"walls": [Color(0.457, 0.457, 0.412), Color(0.412, 0.370, 0.260), Color(0.294, 0.350, 0.331), Color(0.457, 0.457, 0.412),
+					Color(0.199, 0.094, 0.058), Color(0.260, 0.260, 0.244), Color(0.370, 0.331, 0.228)],
 			# Its iron roofs from above: zincalume, off-white and grey Colorbond, a few green, red and blue.
+			"roof_colours": "roofs.bin",
 			"roofs": [Color(0.6, 0.6, 0.58), Color(0.72, 0.72, 0.69), Color(0.42, 0.43, 0.44), Color(0.6, 0.6, 0.58),
 					Color(0.32, 0.42, 0.35), Color(0.52, 0.27, 0.22), Color(0.72, 0.72, 0.69), Color(0.36, 0.42, 0.52)]},
 	# GMHBA: Kardinia Park and Geelong's streets and houses (tools/grounds/gmhba/surrounds.py); the map is
 	# laid on the model's origin, the stadium's own footprint painted plain under the model.
 	"gmhba": {"y": -0.04, "inner": 60.0, "outer": 1024.0, "fence_margin": 4.0, "colour": Color(0.48, 0.49, 0.33),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_kind": "gum", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "tree_kind": "gum", "buildings": "buildings.bin", "building_colours": "buildings_col.bin",
 			# Geelong's walls in Google Earth: red and brown brick, cream render, grey block, weatherboard.
 			"walls": [Color(0.62, 0.42, 0.34), Color(0.74, 0.7, 0.62), Color(0.55, 0.53, 0.5), Color(0.68, 0.5, 0.4),
 					Color(0.8, 0.78, 0.72), Color(0.6, 0.6, 0.6), Color(0.52, 0.36, 0.3)]},
@@ -195,6 +223,88 @@ const SURROUNDS := {
 			"walls": [Color(0.82, 0.8, 0.74), Color(0.72, 0.62, 0.52), Color(0.6, 0.6, 0.58), Color(0.88, 0.86, 0.82),
 					Color(0.66, 0.5, 0.42), Color(0.74, 0.72, 0.68)]},
 	# Norwood: Kent Town and Norwood's streets, villas, cottages and townhouses (tools/grounds/norwood/surrounds.py),
+	# Marrara (TIO Stadium), Darwin, as in the photos of September 2025 (tools/grounds/marrara).
+	"marrara": {"y": -0.04, "inner": 60.0, "outer": 1024.0, "colour": Color(0.33, 0.31, 0.24), "follow_land": true,
+			# The ground's own banks, paving and square end here, a value a degree (outside.py inner()).
+			"inner_by_angle": [
+				73.39, 73.42, 73.46, 73.5, 73.54, 73.6, 73.66, 73.74, 73.82, 73.92, 74.02, 74.14, 74.26, 74.4, 74.55, 74.7, 74.86, 75.03, 75.2, 75.37,
+				75.55, 75.74, 75.94, 76.15, 76.37, 76.59, 76.82, 77.06, 77.3, 77.55, 77.8, 78.06, 78.33, 78.61, 78.9, 79.2, 79.5, 79.83, 80.16, 80.5,
+				80.86, 81.22, 81.59, 81.97, 82.36, 82.75, 83.15, 83.54, 83.94, 84.34, 84.75, 85.15, 85.55, 85.95, 86.35, 86.75, 87.13, 87.52, 87.89, 88.25,
+				88.61, 88.95, 89.28, 89.59, 89.89, 90.18, 90.45, 90.72, 90.96, 91.2, 91.42, 91.62, 91.82, 92, 92.17, 92.33, 92.47, 92.61, 92.73, 92.85,
+				92.96, 93.06, 93.15, 93.24, 93.32, 93.39, 93.46, 93.53, 93.59, 93.64, 93.7, 93.74, 93.78, 93.82, 93.84, 93.86, 93.87, 93.87, 93.85, 93.83,
+				93.79, 93.73, 93.67, 93.58, 93.48, 93.36, 93.22, 93.06, 92.87, 92.66, 92.43, 92.18, 91.93, 91.7, 91.49, 91.31, 91.14, 90.95, 90.73, 90.46,
+				90.16, 89.83, 89.47, 89.11, 88.75, 89.39, 90.78, 90.27, 89.78, 89.29, 88.82, 88.35, 87.9, 87.45, 87.02, 86.6, 86.19, 85.78, 85.4, 85.02,
+				84.65, 84.3, 83.96, 83.64, 83.33, 83.03, 82.74, 82.47, 82.22, 81.97, 81.73, 81.5, 81.28, 81.06, 80.84, 80.63, 80.42, 80.22, 80.02, 79.83,
+				79.64, 79.46, 79.29, 79.12, 78.97, 78.82, 78.68, 78.55, 78.43, 78.32, 78.22, 78.12, 78.04, 77.96, 77.89, 77.83, 77.78, 77.74, 77.71, 77.68,
+				77.67, 77.66, 77.66, 77.67, 77.69, 77.72, 77.76, 77.81, 77.86, 77.92, 78, 78.08, 78.17, 78.27, 78.37, 78.49, 78.61, 78.75, 78.89, 79.03,
+				79.19, 79.35, 79.52, 79.69, 79.86, 80.04, 80.22, 80.41, 80.6, 80.8, 81, 81.22, 81.45, 81.68, 81.94, 82.2, 82.48, 82.78, 83.08, 83.4,
+				83.73, 84.08, 84.43, 84.8, 85.18, 85.57, 85.97, 86.38, 86.8, 87.23, 87.67, 88.12, 88.58, 89.05, 88.14, 85.92, 85.97, 86.25, 86.54, 86.82,
+				87.1, 87.36, 87.61, 87.85, 88.08, 88.29, 88.49, 88.67, 88.84, 89, 89.15, 89.28, 89.41, 89.52, 89.62, 89.71, 89.79, 89.86, 89.92, 89.97,
+				90.02, 90.07, 90.11, 90.15, 90.19, 90.22, 90.25, 90.28, 90.3, 90.31, 90.32, 90.32, 90.31, 90.3, 90.27, 90.24, 90.2, 90.15, 90.1, 90.02,
+				89.94, 89.85, 89.74, 89.62, 89.48, 89.33, 89.17, 88.99, 88.8, 88.6, 88.4, 88.2, 88, 87.78, 87.56, 87.33, 87.08, 86.83, 86.56, 86.28,
+				85.99, 85.7, 85.41, 85.11, 84.8, 84.47, 84.12, 83.75, 83.37, 82.98, 82.6, 82.22, 81.85, 81.49, 81.14, 80.8, 80.47, 80.14, 79.83, 79.52,
+				79.23, 78.94, 78.67, 78.41, 78.16, 77.91, 77.67, 77.44, 77.2, 76.98, 76.75, 76.53, 76.31, 76.1, 75.89, 75.69, 75.5, 75.32, 75.15, 74.98,
+				74.83, 74.67, 74.53, 74.38, 74.25, 74.12, 74, 73.89, 73.78, 73.68, 73.6, 73.52, 73.46, 73.4, 73.36, 73.34, 73.32, 73.32, 73.33, 73.35],
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true,
+			# The indoor stadium, the clubs' halls, sheds and the houses of Marrara and Anula: cream and white sheeting, pale render, block, grey (linear).
+			"buildings": "buildings.bin", "walls": [Color(0.55, 0.52, 0.44), Color(0.62, 0.62, 0.6), Color(0.4, 0.38, 0.33), Color(0.33, 0.33, 0.32),
+					Color(0.47, 0.41, 0.31), Color(0.27, 0.29, 0.3)],
+			"roof_colours": "roofs.bin"},
+	# Waverley Park as it stood in the 1990s (tools/grounds/waverley_park/surrounds.py): its grass car park, not the estate built on it since.
+	"waverley_park": {"y": -0.04, "inner": 60.0, "outer": 1024.0, "colour": Color(0.1, 0.12, 0.05), "follow_land": true,
+			# The bowl's own ring of ground ends here, a value a degree.
+			"inner_by_angle": [
+				156.9, 156.6, 156.3, 156.1, 155.8, 155.5, 155.2, 154.9, 154.6, 154.4, 154.1, 153.9, 153.7, 153.5, 153.3, 153, 152.8, 152.5, 152.3, 152,
+				151.8, 151.6, 151.4, 151.2, 151, 150.8, 150.5, 150.3, 150.1, 149.9, 149.7, 149.6, 149.5, 149.4, 149.3, 149.2, 149.1, 148.9, 148.8, 148.6,
+				148.5, 148.4, 148.3, 148.3, 148.3, 148.3, 148.4, 148.4, 148.4, 148.4, 148.3, 148.3, 148.2, 148.2, 148.2, 148.3, 148.3, 148.4, 148.4, 148.5,
+				148.5, 148.6, 148.6, 148.7, 148.8, 149, 149.1, 149.3, 149.4, 149.5, 149.7, 149.8, 149.9, 150.1, 150.3, 150.5, 150.8, 151.1, 151.3, 151.6,
+				151.9, 152.1, 152.4, 152.7, 153, 153.3, 153.7, 154, 154.4, 154.7, 155.1, 155.5, 156, 156.4, 156.9, 157.3, 157.7, 158.1, 158.5, 158.9,
+				159.3, 159.7, 160.1, 160.6, 161.1, 161.5, 161.9, 162.4, 162.8, 163.1, 163.5, 164, 164.4, 164.8, 165.2, 165.6, 165.9, 166.2, 166.5, 166.7,
+				166.9, 167.1, 167.2, 167.4, 167.6, 167.7, 167.9, 168.1, 168.2, 168.3, 168.3, 168.4, 168.4, 168.5, 168.6, 168.6, 168.7, 168.6, 168.6, 168.6,
+				168.5, 168.4, 168.3, 168.1, 168, 168, 167.9, 167.9, 167.8, 167.7, 167.6, 167.5, 167.4, 167.2, 167, 166.8, 166.6, 166.4, 166.2, 166,
+				165.8, 165.5, 165.3, 165.1, 164.8, 164.5, 164.2, 163.9, 163.5, 163.1, 162.7, 162.3, 161.9, 161.5, 161.1, 160.7, 160.3, 159.9, 159.4, 158.9,
+				158.4, 157.9, 157.3, 156.8, 156.3, 155.8, 155.2, 154.7, 154.2, 153.7, 153.2, 152.7, 152.3, 151.8, 151.3, 150.8, 150.3, 149.8, 149.4, 149,
+				148.5, 148.1, 147.7, 147.2, 146.8, 146.3, 145.9, 145.6, 145.2, 144.9, 144.6, 144.2, 143.9, 143.5, 143.2, 142.9, 142.7, 142.5, 142.3, 142.1,
+				141.8, 141.6, 141.4, 141.2, 141, 140.8, 140.7, 140.6, 140.5, 140.4, 140.4, 140.3, 140.2, 140.2, 140.1, 140.1, 140.1, 140.2, 140.2, 140.2,
+				140.2, 140.2, 140.2, 140.2, 140.2, 140.2, 140.3, 140.3, 140.4, 140.4, 140.5, 140.5, 140.6, 140.7, 140.9, 141, 141.2, 141.3, 141.5, 141.7,
+				141.9, 142.1, 142.4, 142.6, 142.8, 143, 143.3, 143.5, 143.8, 144.1, 144.4, 144.7, 145, 145.3, 145.6, 145.9, 146.3, 146.7, 147.1, 147.5,
+				147.8, 148.2, 148.6, 148.9, 149.3, 149.7, 150.1, 150.5, 150.9, 151.3, 151.7, 152, 152.4, 152.7, 153.1, 153.4, 153.8, 154.2, 154.5, 154.9,
+				155.1, 155.5, 155.7, 156, 156.3, 156.6, 156.9, 157.1, 157.4, 157.6, 157.8, 158, 158.1, 158.3, 158.4, 158.6, 158.8, 159.1, 159.3, 159.5,
+				159.7, 160, 160.2, 160.4, 160.6, 160.7, 160.9, 161, 161.2, 161.2, 161.3, 161.4, 161.4, 161.4, 161.4, 161.4, 161.3, 161.3, 161.2, 161.1,
+				160.9, 160.8, 160.6, 160.5, 160.3, 160.1, 160, 159.7, 159.5, 159.3, 159, 158.7, 158.5, 158.2, 158.1, 157.9, 157.7, 157.5, 157.3, 157.1],
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "gum_trees": "gums.bin", "gum_colours": "gums_col.bin",
+			"models": ["waverley_park_land.glb"], "buildings": "buildings.bin",
+			# Mulgrave's brick veneers of the 1970s and the factories to the west: orange, brown and cream brick, render, pale sheeting (linear).
+			"walls": [Color(0.27, 0.12, 0.07), Color(0.42, 0.36, 0.27), Color(0.17, 0.085, 0.055), Color(0.36, 0.2, 0.12), Color(0.45, 0.43, 0.39), Color(0.31, 0.24, 0.17)],
+			"roof_colours": "roofs.bin"},
+	# Victoria Park as it stands since the 2010-11 rebuild (tools/grounds/victoria_park).
+	"victoria_park": {"y": -0.04, "inner": 60.0, "outer": 1024.0, "colour": Color(0.33, 0.33, 0.31), "follow_land": true,
+			# The ground's own paving, lawns and gravel end here, a value a degree (outside.py inner()).
+			"inner_by_angle": [
+				103.6, 104.3, 105.1, 105.8, 106.5, 107.2, 107.8, 108.3, 108.8, 109.3, 109.8, 110.2, 110.6, 111, 111.4, 111.7, 112, 112.2, 112.4, 112.6,
+				112.8, 113, 113.3, 113.5, 113.7, 113.8, 113.9, 114, 114.1, 114.1, 114, 113.9, 113.7, 113.5, 113.4, 113.5, 113.7, 113.5, 112.9, 112,
+				111.2, 110.3, 109.4, 110, 111, 110.9, 110.7, 110.6, 110.4, 110.2, 110, 109.7, 109.5, 109.3, 109.1, 108.8, 108.6, 108.3, 107.9, 107.5,
+				107.1, 106.7, 106.3, 105.9, 105.6, 105.2, 104.8, 104.4, 104.1, 103.7, 103.4, 103, 102.7, 102.3, 102, 101.6, 101.2, 100.9, 100.6, 100.2,
+				99.9, 99.6, 99.3, 99, 98.7, 98.4, 98.1, 97.8, 97.5, 97.3, 97, 96.8, 96.5, 96.3, 96.1, 95.9, 95.7, 95.5, 95.3, 95.1,
+				94.9, 94.7, 94.6, 94.4, 94.2, 94.1, 94, 93.8, 93.7, 93.5, 93.4, 93.2, 93.1, 92.9, 92.8, 92.6, 92.5, 92.3, 92.2, 92,
+				91.9, 91.8, 91.6, 91.4, 91.3, 91.1, 91, 90.8, 90.6, 90.5, 90.3, 90.1, 89.9, 89.7, 89.5, 89.3, 89.1, 88.9, 88.7, 88.4,
+				88.2, 88, 87.8, 87.6, 87.3, 87.1, 86.9, 86.6, 86.4, 86.1, 85.9, 85.7, 85.4, 85.2, 85, 83.7, 83.2, 82.9, 82.7, 81.6,
+				79.3, 79, 78.8, 78.5, 78.2, 78, 77.7, 77.4, 77.2, 76.9, 76.6, 76.3, 76, 75.7, 75.4, 75.1, 74.8, 74.5, 74.2, 73.9,
+				73.6, 73.3, 73, 72.7, 72.4, 72.1, 71.8, 71.5, 71.2, 70.9, 70.6, 70.3, 70, 69.8, 69.5, 69.2, 68.9, 68.6, 68.3, 68,
+				67.8, 67.5, 67.2, 66.9, 66.7, 66.4, 66.2, 66, 66.2, 66.4, 66.5, 66.6, 66.4, 66.2, 66, 65.8, 65.6, 65.5, 65.3, 65.1,
+				64.9, 64.8, 64.6, 64.5, 64.4, 64.3, 64.2, 64, 63.9, 63.8, 63.7, 63.6, 63.5, 63.4, 63.3, 63.2, 63, 62.9, 62.8, 62.7,
+				62.6, 62.6, 62.5, 62.4, 62.4, 62.3, 62.2, 62.2, 62.2, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1,
+				62.1, 62.1, 62.1, 62.1, 62.1, 62, 62, 62, 62.1, 62.1, 62.2, 62.2, 62.3, 62.4, 62.4, 62.5, 62.6, 62.7, 62.7, 62.8,
+				62.8, 62.9, 63, 63.1, 63.2, 63.3, 63.4, 63.5, 63.7, 63.9, 64.1, 64.3, 64.6, 64.8, 65.1, 65.3, 65.6, 65.9, 66.2, 66.5,
+				66.8, 67.1, 67.5, 67.8, 68.2, 68.5, 68.9, 69.3, 69.8, 70.2, 70.8, 71.3, 71.9, 72.6, 73.2, 73.9, 74.5, 75.2, 76, 76.7,
+				77.5, 78.3, 78, 76.4, 74.8, 75.1, 76.1, 77, 78, 78.9, 79.8, 80.7, 81.6, 82.5, 83.4, 84.1, 84.8, 85.5, 86.3, 87,
+				87.7, 88.4, 89.2, 89.9, 90.8, 91.7, 92.5, 93.4, 94.2, 95.1, 95.9, 96.7, 97.5, 98.2, 99, 99.8, 100.6, 101.3, 102.1, 102.8],
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "gum_trees": "gums.bin", "gum_colours": "gums_col.bin",
+			"bark": Color(0.22, 0.19, 0.16), "gum_bark": [Color(0.24, 0.21, 0.18), 0.62], "buildings": "buildings.bin", "facades": 330.0,
+			# Abbotsford and Collingwood: painted render, red and brown brick, weatherboard, bluestone (linear; each roof's own colour is in roofs.bin).
+			"walls": [Color(0.42, 0.39, 0.33), Color(0.19, 0.078, 0.05), Color(0.33, 0.32, 0.3), Color(0.26, 0.13, 0.08), Color(0.5, 0.49, 0.46),
+					Color(0.14, 0.065, 0.045), Color(0.3, 0.27, 0.22), Color(0.11, 0.115, 0.12)],
+			"roof_colours": "roofs.bin"},
 	# laid on the model's origin (the centre circle). The houses that face the ground are in the model itself.
 	"norwood": {"y": -0.04, "inner": 60.0, "outer": 1024.0, "colour": Color(0.5, 0.49, 0.38),
 			# The venue's own edge (the back of its walk) every 3.75 degrees (tools/grounds/norwood/model/arena.py).
@@ -205,12 +315,15 @@ const SURROUNDS := {
 				62.8, 63.2, 63.8, 64.7, 66.0, 68.1, 70.8, 73.9, 77.7, 82.2, 86.2, 86.6, 87.6, 90.1, 92.4, 95.4,
 				97.1, 98.1, 98.9, 99.6, 100.0, 100.2, 100.3, 100.2, 100.1, 99.2, 98.2, 97.1, 95.9, 94.5, 93.9, 92.3,
 				90.6, 89.1, 87.4, 85.6, 83.6, 81.5, 79.3, 77.1, 74.9, 72.9, 71.1, 69.6, 68.3, 67.4, 66.9, 66.8],
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "gum_trees": "gums.bin", "deep_crowns": true,
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "gum_trees": "gums.bin", "gum_colours": "gums_col.bin",
+			"bark": Color(0.47, 0.41, 0.35),
+			# the drives, car parks, footpaths, lawns and kerbs round it, each with its own edge (tools/grounds/norwood/polish.py)
+			"models": ["norwood_land.glb"], "open_parts": ["land"],
 			"buildings": "buildings.bin",
 			# Norwood in Google Earth: bluestone and sandstone villa fronts, red brick, cream render, white townhouses.
 			# (linear, as the vertex colours are read; each roof's own colour is in roofs.bin)
-			"walls": [Color(0.181, 0.19, 0.199), Color(0.579, 0.428, 0.237), Color(0.349, 0.133, 0.082), Color(0.681, 0.612, 0.456),
-					Color(0.793, 0.793, 0.755), Color(0.456, 0.279, 0.164), Color(0.279, 0.106, 0.071)],
+			"walls": [Color(0.105, 0.110, 0.115), Color(0.336, 0.248, 0.137), Color(0.202, 0.077, 0.048), Color(0.395, 0.355, 0.264),
+					Color(0.460, 0.460, 0.438), Color(0.264, 0.162, 0.095), Color(0.162, 0.061, 0.041)],
 			"roof_colours": "roofs.bin",
 			# Its roofs from above: galvanised and Colorbond grey, charcoal, terracotta, red iron, pale zinc.
 			"roofs": [Color(0.6, 0.6, 0.58), Color(0.36, 0.37, 0.39), Color(0.66, 0.36, 0.28), Color(0.56, 0.26, 0.22),
@@ -218,14 +331,24 @@ const SURROUNDS := {
 	# Mars: Ballarat North painted from OSM (tools/grounds/mars/surrounds/data.py), the canopy model's trees; its
 	# houses, the workshops' chimney and the land out to the ranges are mars_part2.glb (build_bpy.py).
 	"mars": {"y": -0.06, "inner": 95.0, "outer": 1900.0, "colour": Color(0.48, 0.5, 0.34),
-			"map": "surrounds.webp", "span": 3840.0, "trees": "trees.bin"},
+			"map": "surrounds.webp", "span": 3840.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true},
 	# ENGIE: the showground, Olympic Boulevard and its plazas, the Brickpit and the parklands to Haslams Creek
 	# painted from OpenStreetMap with every mapped tree (tools/grounds/engie/surrounds/surrounds.py); its
 	# buildings are modelled in engie_part2.glb (surrounds/landmarks.py), so none are stood up here. It starts
 	# under the stands (85 m), the stadium's paved site drawn over it by the model.
-	"engie": {"y": -0.04, "inner": 85.0, "colour": Color(0.43, 0.46, 0.33),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin"},
+	"engie": {"y": 4.85, "inner": 85.0, "colour": Color(0.43, 0.46, 0.33),
+			# the street stands 4.9 m over the grass (26 Dec, tools/grounds/engie/polish.py): the land starts outside the stands
+			"inner_by_angle": [
+				100.8, 99.2, 98.0, 97.0, 96.0, 95.2, 94.5, 94.0, 93.8, 93.5, 93.2, 93.0, 92.8, 92.5, 92.2, 92.0,
+				92.0, 92.0, 92.2, 92.8, 93.2, 94.2, 95.0, 96.2, 97.2, 98.5, 99.8, 101.5, 103.5, 105.5, 108.0, 110.5,
+				112.8, 115.0, 117.0, 118.2, 119.2, 119.8, 119.8, 119.2, 118.2, 117.0, 115.2, 113.5, 111.8, 110.2, 108.8, 107.8,
+				107.0, 106.5, 106.0, 105.2, 104.8, 104.2, 103.8, 103.5, 103.5, 104.0, 104.5, 104.8, 105.0, 105.2, 105.8, 106.0,
+				106.5, 106.8, 107.2, 107.8, 108.2, 108.8, 109.2, 109.8, 110.5, 98.5, 99.5, 101.0, 102.2, 103.5, 104.8, 105.5,
+				106.0, 106.5, 106.5, 106.2, 105.8, 105.0, 104.2, 102.8, 101.5, 99.8, 97.5, 95.8, 107.0, 105.5, 104.0, 102.2,],
+			"map": "surrounds.webp", "span": 2048.0, "outer": 1024.0,   # past it Accor's own backdrop, moved here (tools/grounds/engie/backdrop.py)
+			"trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true},
 	"barossa": {"y": 0.0, "inner": 180.0, "land": "barossa_land.glb", "trees": "trees.bin", "trees_y": true,
+			"tree_colours": "trees_col.bin", "tree_kind": "gum", "deep_crowns": true, "tree_lod": true,
 			"gums": "barossa_gums.glb", "far_land": "barossa_far.glb", "far": 16000.0},
 	"mcg": {"y": -0.03, "inner": 140.0, "colour": Color(0.45, 0.55, 0.27),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
@@ -247,7 +370,7 @@ const SURROUNDS := {
 	# round it from OpenStreetMap (tools/grounds/marvel/surrounds.py), and the Bolte Bridge's towers and
 	# deck in 3D (tools/grounds/marvel/bridges.py).
 	"marvel": {"y": -0.03, "inner": 120.0, "colour": Color(0.42, 0.43, 0.43),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			# gates.glb (tools/grounds/marvel/gates.py): the real gates, built to the 2019-26 photos
 			# No `tint`: its 0.84 is in the map (surrounds.py MAP_GAIN), so the land is drawn as the backdrop's is (#2347)
 			# bridges_far.glb: the bridges and viaducts from the ring out to 1,650 m (tools/grounds/marvel/far_bridges.py, #2347)
@@ -269,8 +392,11 @@ const SURROUNDS := {
 	# (tools/grounds/adelaide/landmarks.py). The map starts under the stands (inner 105 m): the model's
 	# own ground stops there, and inside it the match's turf and the model's floor take over.
 	"adelaide": {"y": -0.03, "inner": 105.0, "outer": 1024.0, "colour": Color(0.45, 0.55, 0.27),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
-			"models": ["landmarks.glb"], "building_colours": "buildings_col.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
+			"models": ["landmarks.glb"], "building_colours": "buildings_col.bin", "facades": 700.0,
+			# The roofs film at the satellite picture's colours (city.py writes them for this tint); the trees by the gates (node land_trees) lie in the open.
+			"building_tint": Color(0.627, 0.627, 0.627), "open_parts": ["land"],
 			# The precinct and the parkland next to the stands at 4 pixels a metre (the far map's 1 m smeared
 			# the concourse and paths seen from the stands: director's fault 11).
 			"map_near": "surrounds_near.webp", "span_near": 512.0},
@@ -278,22 +404,28 @@ const SURROUNDS := {
 	# Brisbane houses and yards, Kangaroo Point and the river, the CBD's towers to the north-west
 	# (tools/grounds/gabba/surrounds.py).
 	"gabba": {"y": -0.03, "inner": 100.0, "colour": Color(0.45, 0.55, 0.27),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			"building_colours": "buildings_col.bin", "map_near": "surrounds_near.webp", "span_near": 512.0,
-			"facades": 600.0},
+			"building_tint": Color(0.627, 0.627, 0.627),   # roofs film at the aerial photo's colours (around.py)
+			# Vulture and Stanley Streets: road, kerbs, footpaths, lines (tools/grounds/gabba/land.py)
+			"models": ["gabba_land.glb"], "open_parts": ["land"], "facades": 600.0},
 	# The SCG in Moore Park: the park's dry grass and avenues of figs, Tramway Oval, the Entertainment
 	# Quarter, Paddington's streets and Allianz Stadium's concourse from OpenStreetMap
 	# (tools/grounds/scg/surrounds.py), and Allianz Stadium itself in 3D (tools/grounds/scg/allianz.py). Painted for the same match light as Optus's map.
 	# inner 100: the stands' backs reach in to 100-110 m from the middle; at 120 the sky showed through
 	# a gap between them and the land, a pale blue ring round the ground from above.
-	"scg": {"y": -0.03, "inner": 100.0, "colour": Color(0.55, 0.56, 0.48),
+	# outer: the land runs on under the city's towers (scg_backdrop.glb stands them where they are, 2 to 4 km north-west)
+	"scg": {"y": -0.03, "inner": 100.0, "outer": 7000.0, "colour": Color(0.55, 0.56, 0.48),
 			# Every building has modelled facades: those within 350 m in full (PARTS "Facades"), the rest
 			# with recessed window ribbons in city.glb (tools/grounds/scg/facades.py; buildings.bin is its source).
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true,
 			# The land rises 5-11 m east of the turf (Google Earth's own heights, tools/grounds/scg/relief.py);
 			# the buildings, bridges and Allianz Stadium are stood on it by their tools, the trees here.
 			"relief": "relief.bin",
-			"models": ["allianz.glb", "city.glb"], "tint": Color(0.86, 0.84, 0.82)},
+			# tint: in the sun the land films at about twice its paint; with this it has the aerial's own tones (26 Dec 2026)
+			"models": ["allianz.glb", "city.glb"], "tint": Color(0.5, 0.49, 0.5)},
 }
 
 ## Parts of a model drawn again from a build tool's own mesh (per vertex x, y, z, normal, colour;
@@ -313,22 +445,12 @@ const PARTS := {
 			{"mesh": "seat_rails_5.bin", "name": "SeatRails5"},
 			{"mesh": "seat_rails_6.bin", "name": "SeatRails6"},
 			{"mesh": "seat_rails_7.bin", "name": "SeatRails7"}],
-	# The SCG's boxes: a pale parapet and dark glass from each stand's top row to its roof, where the
-	# model showed the back of a blank wall from the field (tools/grounds/scg/boxes.py).
-	"scg": [{"mesh": "boxes.bin", "name": "Boxes"},
-			# The north stands' two tier fronts: parapet, walkway and the dark void under the tier above
-			# (tools/grounds/scg/tiers.py).
-			{"mesh": "tiers.bin", "name": "TierFronts"},
-			# The pale stair tower where the north stands meet the Members' (tools/grounds/scg/join.py).
-			{"mesh": "join.bin", "name": "JoinTower"},
-			# The buildings nearest the ground with real facades, windows set into piers and floor edges
-			# (tools/grounds/scg/facades.py; they are out of buildings.bin).
-			{"mesh": "facades.bin", "name": "Facades"},
+	# The SCG's neighbours: the buildings nearest the ground with real facades, the old Showground hall, the curved
+	# studio block with its clock tower and the red-tiled house (tools/grounds/scg/facades.py, land.py). The stands
+	# themselves are all in scg_part2.glb now (tools/grounds/scg/polish.py).
+	"scg": [{"mesh": "facades.bin", "name": "Facades"},
 			# Moore Park's footbridges over Anzac Parade (tools/grounds/scg/bridges.py).
-			{"mesh": "bridges.bin", "name": "Bridges"},
-			# The four big roofs (north, east, south, west), rebuilt on the front and back edges and the
-			# heights measured on Google Earth (tools/grounds/scg/stand_roofs.py, qa/roof_ge.json).
-			{"mesh": "roofs.bin", "name": "Roofs"}],
+			{"mesh": "bridges.bin", "name": "Bridges"}],
 }
 
 ## Faces and seats whose grass green the stand light takes out at the sky's own energy (oval3d_stand / seat full_fix),
@@ -346,19 +468,55 @@ const FULL_FIX := {
 ## it mirrored the blue sky and read white-blue where the real roof reads warm grey; the tints bring
 ## its sunlit tops to Google Earth's colours (north 189,188,181, east 148,150,145).
 const MATERIAL_FIX := {
+	"waverley_park": {"wv_grass": {"metallic_specular": 0.0}, "wv_asph": {"metallic_specular": 0.0}, "wv_dirt": {"metallic_specular": 0.0}, "wv_pink": {"metallic_specular": 0.0},
+		"wv_roof": {"roughness": 0.95, "metallic_specular": 0.1}, "wv_roofw": {"roughness": 0.95, "metallic_specular": 0.1}, "wv_roofm": {"roughness": 0.95, "metallic_specular": 0.1}},      # weathered sheet and bare ground: no grazing shine
+	# Accor Stadium (26 Dec): the sheets seen from below let the sky through (7 April 2023 and stands_059: panes about 150, 160, 172); lit by the grass alone they filmed 75, 94, 86.
+	"accor": {"acc_soffit": {"albedo_color": Color(1.80, 1.81, 1.99), "metallic_specular": 0.0}, "acc_face": {"metallic_specular": 0.0}, "acc_rib": {"metallic_specular": 0.0}, "acc_sign": {"metallic_specular": 0.0}},
+	# Bruce (27 Dec): the roof's weathered sheet is seen edge on from the field, dark brown grey in the photos (80, 86, 94); a grazing shine made it pale (154, 149, 143).
+	"bruce": {"roof": {"metallic_specular": 0.0, "roughness": 1.0}, "roofseam": {"metallic_specular": 0.0, "roughness": 1.0}, "roofdark": {"metallic_specular": 0.0}},
+	# Marrara (26 Dec): the black steel along the stand roof's edge shone pale against the sky; dull and dark in photos 10, 11, 16 and 21 (September 2025).
+	"marrara": {"mr_steel": {"metallic_specular": 0.0, "roughness": 1.0}, "mr_bracket": {"metallic_specular": 0.0, "roughness": 1.0}, "mr_black": {"metallic_specular": 0.0, "roughness": 1.0}},
+	# Barossa Park (26 Dec): what faces down over the forecourt is lit by the lawn alone and filmed grey-green (88, 103, 86); the builder's photos show the
+	# roof's lining cream white (205, 189, 164) over pale concrete. The lift hut's glass see-through and drawn after the film, as People First's below.
+	"barossa": {
+		"bz_soffit": {"albedo_color": Color(2.52, 2.43, 2.19), "metallic_specular": 0.0}, "bz_ceil": {"albedo_color": Color(1.67, 1.54, 1.30), "metallic_specular": 0.0},
+		"bz_zinc_u": {"albedo_color": Color(1.80, 1.70, 1.48), "metallic_specular": 0.0}, "bz_purlin": {"metallic_specular": 0.0},
+		"bz_inner": {"albedo_color": Color(0.98, 0.85, 0.75)}, "bz_door": {"albedo_color": Color(0.88, 0.78, 0.70)}, "bz_fascia": {"albedo_color": Color(1.05, 0.94, 0.87)},
+		"bz_clear": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX},
+	},
+	# The Gabba (26 Dec): the dark mesh over gates 7 and 9, see-through and drawn after the film, as People First's below.
+	"gabba": {"gb_mesh": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0}},
+	# People First Stadium (26 Dec): the chain-link fence, the gates' mesh and the clear panels behind the top row, see-through and
+	# drawn after the film (it repaints the screen as it was before any see-through surface, so drawn before it they vanished).
+	"people_first": {
+		"pf_mesh": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},
+		"pf_wire": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},
+		"pf_screen": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},
+	},
+	# North Hobart (26 Dec): matte ground, steps and old painted iron. Seen towards the sun their sheen turned the asphalt bank cream and
+	# the red roofs white; the 1992 aerial and the 2023 photo show dark asphalt and red roofs.
+	"north_hobart": {
+		"nh_asph": {"metallic_specular": 0.0}, "nh_hard": {"metallic_specular": 0.0}, "nh_soft": {"metallic_specular": 0.0}, "nh_plain": {"metallic_specular": 0.0}, "tread": {"metallic_specular": 0.0},
+		"tread_nt": {"metallic_specular": 0.0}, "tread_se": {"metallic_specular": 0.0}, "concrete": {"metallic_specular": 0.0}, "concrete_se": {"metallic_specular": 0.0},
+		"nh_iron": {"roughness": 0.95, "metallic_specular": 0.1}, "nh_tile": {"roughness": 0.95, "metallic_specular": 0.1},
+		"roof_gor": {"roughness": 0.95, "metallic_specular": 0.1}, "roof_iron": {"metallic": 0.0, "roughness": 0.95, "metallic_specular": 0.1},
+	},
 	# Bellerive: the roof's underside and the stands' soffits read purple once the grass's green is taken
 	# out of their light (the stand shader); Google Earth shows them a neutral dark grey. Roof sheeting matte.
 	"bellerive": {
 		"roof_soffit": {"albedo_color": Color(1.06, 0.98, 0.9)},
-		"roof_white": {"metallic": 0.0, "roughness": 0.9},
+		"bel_roof_white": {"metallic": 0.0, "roughness": 0.9},
 		# The practice nets' veil is matte: glossy, it mirrored the sky and the roof net read as a sheet
 		# of blue from above.
 		"mesh": {"roughness": 1.0, "metallic_specular": 0.0},
+		# The grass hill, beds and practice turf are matte: seen low from the stand their sheen turned the lawn olive-brown. The hill is as light as the oval (24 April 2022 photo).
+		"grass_bank": {"metallic_specular": 0.0, "albedo_color": Color(1.41, 1.31, 1.75)}, "scrub": {"metallic_specular": 0.0}, "turf_dark": {"metallic_specular": 0.0}, "mulch": {"metallic_specular": 0.0},
 	},
 	# GMHBA (Google Earth 3D, 2026-11-22): the treads under the roofs were painted dark ("_d") and then shaded
 	# again by the real roof, so they read near-black where the real rows read mid grey; the shade is the
 	# renderer's job, so they take the sunlit tones back. Roof sheeting matte, as at the MCG.
 	"gmhba": {
+		"bowl_clear": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},   # the glass along the deck's front (26 Dec)
 		# Solar panels: near-black in Google Earth, not a sky mirror.
 		"solar": {"roughness": 0.85},
 		"tread_d": {"albedo_color": Color(1.9, 1.9, 1.9)},
@@ -366,6 +524,8 @@ const MATERIAL_FIX := {
 		"tread": {"albedo_color": Color(1.15, 1.15, 1.12)},
 		"roof": {"metallic": 0.0, "roughness": 0.9},
 		"roofg": {"metallic": 0.0, "roughness": 0.9},
+		"membrane_lit_gm": {"albedo_color": Color(0.55, 0.55, 0.53)},   # the folded roofs from below: the pale front fabric and the grey sheet behind it, between the day photo of October 2019 and the night photo (27 Dec)
+		"zinc_under": {"albedo_color": Color(2.05, 2.0, 2.0)},
 	},
 	"mcg": {
 		# (16 Dec, aisle steps, 43fdc94f 08:4x: F02/F05/F06/F25 aisles read as flat lavender ramps) the aisles' own paints:
@@ -623,10 +783,45 @@ const MATERIAL_FIX := {
 	# metal only turned them black in shade (2026-11-22), so they stay nearly matte.
 	"optus": {
 		"roof": {"metallic": 0.0, "roughness": 0.95, "albedo_color": Color(0.97, 0.96, 0.93)},
-		"bronze": {"metallic": 0.1, "roughness": 0.5},
+		# the north suites' glass back walls by ratio to the slab fronts (photo 2a, day: glass/slab 0.064 linear; the
+		# recess paint gave 0.151; trials 0.42/0.48 sit on the render's dark floor, 0.6 gave 1.11x). Refit after the
+		# light (fec7e660).
+		"optus_suite": {"albedo_color": Color(0.947, 0.914, 0.586)},
+		# the same glass by day: the suite rooms photo 04 shows lit after dark, and the club's back
+		"optus_suitelamp": {"albedo_color": Color(0.831, 0.7, 0.598)},
+		"optus_clubback": {"albedo_color": Color(1.05, 1.06, 0.825)},
+		# the north tunnel mouth's inside (photo 04: a dark warm room, L 0.047, B/G 0.60): the concrete darkened and warmed;
+		# its floor dark (0.12 in 04; the concrete read 0.58)
+		"optus_tunroom": {"albedo_color": Color(0.5, 0.48, 0.38)},
+		"optus_tunfloor": {"albedo_color": Color(0.2, 0.19, 0.15)},
+		"optus_tunsign": {"albedo_color": Color(0.6, 0.18, 0.12)},
+		# Photo 2a (solved camera): the rim heads are dark bodies with bright faces. Body paint fitted to the photo's
+		# head/sky in the left third, the one third it moves (faces unchanged).
+		"optus_lamp_case": {"albedo_color": Color(0.31, 0.31, 0.32)},
+		# Photo 2a's rim beam in-frame (far rim x 200-770) is 0.65 of the gantry slate's solid girder in the same camera
+		# (linear 0.08-0.09 v 0.11-0.17): the beam and the truss members on its gantry texture.
+		"optus_beam": {"albedo_color": Color(1.47, 1.45, 1.35)},
+		# (25 Dec) every part of the roof seen from the seats, each times photo 2a over the game from the photo's own spot, per
+		# channel in linear light, under today's light: warm cream fabric (157, 142, 119), its arms and boxes the same family.
+		"membrane_lit_under": {"albedo_color": Color(0.932, 0.902, 0.859)},
+		"membrane_lit_truss": {"albedo_color": Color(1.03, 0.999, 0.985)}, "membrane_lit_slot": {"albedo_color": Color(0.486, 0.507, 0.496)},
+		"membrane_lit_box": {"albedo_color": Color(1.29, 1.19, 0.957)}, "membrane_lit_panel": {"albedo_color": Color(0.687, 0.666, 0.565)},
+		"membrane_lit_lattice": {"albedo_color": Color(0.752, 0.695, 0.552)},
+		"optus_gantry": {"albedo_color": Color(2.61, 2.45, 2)}, "optus_lilac": {"albedo_color": Color(2.8, 2.5, 1.9)},
+		"optus_lamp": {"albedo_color": Color(1.15, 1.18, 1.3)}, "optus_flange": {"albedo_color": Color(0.42, 0.41, 0.45)},
+		"optus_pod": {"albedo_color": Color(0.7, 0.7, 0.75)}, "catwalk": {"albedo_color": Color(1.1, 1.02, 0.922)},
+		# and in the bowl: the dark walls under and beside the screens, the rooms behind the middle tier, the aisles' half steps
+		"screen_void": {"albedo_color": Color(2.72, 2.44, 2.45)}, "screen_pier": {"albedo_color": Color(1.55, 1.52, 1.56)},
+		"optus_recess": {"albedo_color": Color(1.4, 1.4, 1.22)},
+		"aisle_step": {"albedo_color": Color(0.48, 0.41, 0.339)}, "aisle_step_mid": {"albedo_color": Color(0.444, 0.436, 0.402)},
+		"membrane_lit_rimtube": {"albedo_color": Color(0.955, 1.06, 1.19)}, "optus_strut": {"albedo_color": Color(0.537, 0.537, 0.496)}, "deck": {"albedo_color": Color(0.584, 0.618, 0.618)},
+		"portal_white": {"albedo_color": Color(0.256, 0.239, 0.232)}, "aisle_step_up": {"albedo_color": Color(0.216, 0.202, 0.184)}, "optus_tread": {"albedo_color": Color(0.881, 0.906, 0.906)},
+		"ribbon": {"albedo_color": Color(1, 0.906, 0.931)}, "white": {"albedo_color": Color(0.735, 0.735, 0.767)}, "bronze": {"metallic": 0.1, "roughness": 0.5},
 		"sign_a": {"metallic": 0.1, "roughness": 0.5},
 		# The glass storeys read blue-teal grey from outside in daylight (bronze.py glass), not sky blue.
-		"glass": {"metallic": 0.1, "roughness": 0.3},
+		"glass": {"metallic": 0.1, "roughness": 0.3, "albedo_color": Color(0.95, 0.71, 0.61)},
+		# its bars thin grey-green from the street (the west front, 25 Dec), the glazed storey under the bronze as dark as the podium there
+		"steel_out": {"albedo_color": Color(0.54, 0.6, 0.57)}, "storey": {"albedo_color": Color(0.6, 0.6, 0.58)},
 	},
 	# SCG (2026-11-22, against Google Earth): the roofs are matte pale grey, not glossy white that takes
 	# the sky's blue; the heritage stands' roofs a pale weathered sage, not bright green; the glass
@@ -645,6 +840,15 @@ const MATERIAL_FIX := {
 		# map paints the forecourts beyond it (tools/grounds/scg/surrounds.py CONCOURSE), not near-white.
 		"conc": {"metallic": 0.0, "roughness": 1.0, "albedo_color": Color(0.6, 0.56, 0.5)},
 		"podium": {"metallic": 0.0, "roughness": 1.0, "albedo_color": Color(0.62, 0.58, 0.52)},
+		# painted iron, matte: with the sun ahead of the camera its sheen filmed the pavilions' green roofs white (every photo: green)
+		"h_roof": {"roughness": 1.0, "metallic_specular": 0.05}, "h_sheet": {"roughness": 1.0, "metallic_specular": 0.05},
+		"h_dgreen": {"roughness": 1.0, "metallic_specular": 0.05}, "h_dome": {"roughness": 0.95, "metallic_specular": 0.1},
+		"h_gut": {"roughness": 1.0, "metallic_specular": 0.05}, "h_corb": {"roughness": 1.0, "metallic_specular": 0.05},
+		"h_pale": {"roughness": 1.0, "metallic_specular": 0.05}, "h_red": {"roughness": 1.0, "metallic_specular": 0.05},
+		"s_white": {"roughness": 0.95, "metallic_specular": 0.1}, "s_roof": {"roughness": 0.95, "metallic_specular": 0.1},
+		"s_panel": {"roughness": 0.95, "metallic_specular": 0.1}, "w_slab": {"roughness": 0.95, "metallic_specular": 0.1},
+		"w_sheet": {"roughness": 0.95, "metallic_specular": 0.1}, "s_roofl": {"roughness": 0.95, "metallic_specular": 0.1},
+		"s_roofd": {"roughness": 0.95, "metallic_specular": 0.1}, "s_clear": {"roughness": 0.95, "metallic_specular": 0.1},
 	},
 }
 
@@ -659,7 +863,14 @@ const RIBS := {"mcg": {"roof_soffit_s0": [0.15, 105.0, 0.0], "roof_soffit_s1": [
 ## this by day, nothing after dark). The Shane Warne Stand's read as white as the sky in the photo of December 2025.
 ## scr_day: the glass beside the two screens, a dark pane that the day behind it turns white (photos 03, 10, 2026), dark again
 ## seen from the air (photo 25): under 0, only from level with it or from below.
-const DAY_WINDOWS := {"sw_day": 1.0, "scr_day": -14.0}
+const DAY_WINDOWS := {
+		# Marrara (26 Dec, photos 04, 10, 16, 18 and 21 of September 2025): the stand's underside, its black steel, the block walls and the
+		# Long Centre's front stand in shade in every photo, brown-black and warm grey; the blue sky light alone drew them navy.
+		"mr_under": 0.45, "mr_black": 1.0, "mr_steel": 0.7, "mr_bracket": 0.8, "mr_deckedge": 0.6, "mr_blockdark": 0.6, "mr_dark": 0.6, "mr_slab": 0.35, "mr_planter": 0.4,
+		"mr_clad": 0.2, "mr_lcpane": 0.4, "mr_panel": 0.3, "mr_terr": 0.25, "mr_white": 0.12, "mr_col": 0.25, "mr_block": 0.3, "mr_blockgrey": 0.25, "mr_weather": 0.25, "mr_louvre": 0.3,
+		"mr_cream": 0.15, "mr_cream2": 0.25, "mr_sheetgrey": 0.3, "mr_brownframe": 0.35, "mr_timber": 0.4, "mr_navy": 0.3, "mr_screen2": 0.6, "mr_conc": 0.12, "mr_step": 0.12,
+		"mr_fascia": 0.28, "mr_ceil": 0.15, "mr_cwall": 0.2, "mr_ply": 0.2, "mr_navylo": 0.3, "mr_gfront": 0.6, "mr_s_name": 0.28, "mr_s_tiostad": 0.3,
+		"sw_day": 1.0, "scr_day": -14.0}
 ## Glass that leans out over the field and mirrors the mown grass by day wherever the mirrored line of sight lands on it (the
 ## stand shader's field_glass, the grass in linear light). The Shane Warne Stand's boxes over and under its light blue deck: green
 ## in every photo from the stands across (2013, December 2025), dark in the one from the boundary (2026).
@@ -701,12 +912,64 @@ const FILL_LIT := ["mcc_conc", "mcc_ceil", "mcc_glaze", "mcc_lounge", "mcc_reces
 ## as steel in shade reads; 0.12 left 5% black.
 const DAY_LAMPS := {"mcc_conc": 0.547, "mcc_ceil": 0.238, "mcc_lounge": 0.547, "mcc_recess": 0.547, "mcc_rback": 0.547,
 		"mcc_soffit": 0.238, "mcc_glaze": 0.238, "walk_dark": 1.4, "tier_balus_po": 1.4, "roof_rafter": 0.3, "mcc_bx_tan": 0.547, "mcc_col_w": 0.547, "mcc_cwall_d": 0.547, "mcc_bx_b": 0.55, "mcc_bx_sof": 0.6, "mcc_lpier": 0.547, "mcc_door": 0.547, "mcc_lwall": 0.547}
+
+## A material's own light after dark, linear (the stand shader's night_glow, times oval_night): none by day. Optus
+## (photo 3a, night): the floodlight heads round the roof's inner edge a near-continuous white ring, the LED strips on
+## the inner rim and along the trusses lilac, the speaker pods as pale as photo 04 has them, and a warm cream strip under the rim
+## beam where the lamps light it.
+const NIGHT_GLOW := {
+		# Football Park (tools/grounds/football_park/polish.py): the lamps of the four light towers, dark by day.
+		"fp_lamp": Color(6.0, 6.0, 6.2),
+		# ENGIE: the small lights in the roofs over the back rows (photos of 2018 and March 2024).
+		"engie_down": Color(3.4, 2.9, 2.0), "sail_cream": Color(0.16, 0.1, 0.022), "post_lamp": Color(3.6, 3.2, 2.5),   # the entrance: its two sails lit from below, the plaza's lamp posts
+		# GMHBA (26 Dec, the night photo of 2024 and the entrance at dusk): the rooms behind the entrance glass.
+		"nw_glass": Color(0.028, 0.025, 0.017), "nw_glass_top": Color(0.085, 0.057, 0.018), "nw_slat": Color(0.05, 0.025, 0.01), "membrane_lit_nw": Color(0.165, 0.112, 0.034),
+		# and its roofs from below, lit by the lamps of the ground itself: the white fabric, the grey sheets behind it.
+		"membrane_lit_gm": Color(0.112, 0.118, 0.12), "zinc_under": Color(0.002, 0.002, 0.002),
+		# Bruce Stadium (tools/grounds/bruce/polish.py): the lamps of the four light towers, dark by day.
+		"br_flood": Color(6.0, 6.0, 6.2),
+		# Accor Stadium (26 Dec, the 2025 grand final at night): the lamps under the roof edge and on the arches.
+		"acc_lamp": Color(6.0, 6.0, 6.2),
+		# Adelaide Oval (26 Dec, the April 2025 match photos at dusk): the lamps of the light towers and under the roofs, the LED ribbons and screens
+		"ao_lamp": Color(6.0, 6.0, 6.2), "ao_led": Color(0.03, 0.06, 0.3),
+		# Manuka Oval (26 Dec, the 2026 photo from behind with the lights on): the lamps of the light towers, dark by day
+		"mk_lamp": Color(6.0, 6.0, 6.2),
+		# People First Stadium (26 Dec, two night photos of 2026): the floodlights along the roof front, the west stand's blue light bands
+		"pf_lamp": Color(6.0, 6.0, 6.2), "pf_ledw": Color(0.02, 0.12, 0.26),
+		"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.45, 0.18, 1.1),
+		"membrane_lit_lilac": Color(0.45, 0.18, 1.1),
+		"optus_pod": Color(0.29, 0.36, 0.39), "optus_led": Color(0.35, 0.6, 5.0), "optus_rimlight": Color(1.3, 1.2, 0.95), "optus_suite": Color(0.048, 0.046, 0.032),
+		"optus_suitelamp": Color(0.15, 0.125, 0.075), "optus_clubback": Color(0.016, 0.024, 0.013),
+		"optus_tunroom": Color(0.03, 0.032, 0.018), "optus_glassbox": Color(0.09, 0.075, 0.045),
+		"optus_tunsign": Color(0.26, 0.09, 0.05), "optus_tunlamp": Color(0.1, 0.08, 0.035),
+		"optus_blocklamp": Color(0.7, 0.6, 0.3), "optus_glazed": Color(0.02, 0.023, 0.02), "gantry_lamp": Color(6.0, 6.0, 6.2), "sign_teal": Color(0.0, 0.41, 0.46),
+		# (26 Dec, photos 3c and 3d) the light strips on the planks; the rooms behind the street glass
+		"optus_strip": Color(2.6, 1.1, 0.3), "storey": Color(0.3, 0.215, 0.1), "pav_glass": Color(0.24, 0.18, 0.09),
+		"hall_far": Color(0.26, 0.19, 0.095), "hall_stair": Color(0.32, 0.25, 0.14), "hall_edge": Color(0.36, 0.28, 0.16),
+		# Marvel (26 Dec): the terrace's strings of lamps, the lounge windows and the street front's glass
+		"outer_bulb": Color(3.0, 2.1, 1.0), "outer_black": Color(0.05, 0.044, 0.03), "fcglass": Color(0.1, 0.115, 0.1),
+		# The Gabba (26 Dec, photos lv10 and tg_v): the gate boxes lit through their ribs, the halls and shops behind them
+		"gb_box_y": Color(0.5, 0.33, 0.04), "gb_box_y2": Color(0.2, 0.13, 0.015), "gb_box_t": Color(0.012, 0.15, 0.27), "gb_box_t2": Color(0.004, 0.05, 0.1),
+		"gb_box_p": Color(0.1, 0.11, 0.24), "gb_box_p2": Color(0.02, 0.018, 0.07), "gb_foyer": Color(0.15, 0.135, 0.105), "gb_shopglass": Color(0.14, 0.11, 0.06)}
+## Letters lit from inside after dark, painted on the same picture as the wall behind them: how strongly the picture's bright parts
+## (the letters) glow (oval3d_stand's sign_glow). Optus's name signs, white and yellow on the dark bronze (photo 3d).
+const NIGHT_SIGNS := {"roof_board": 1.4, "entry_sign": 0.5, "gm_led": 0.7, "gm_entry": 0.8, "gm_roofword": 0.6, "gm_roofsign": 0.6, "acc_sign": 0.6, "pf_led": 0.7, "pf_sign2": 0.6, "sign_a": 1.5, "sign_marvel": 1.2, "sign_stadium": 1.2, "sign_marvel_e": 1.2, "sign_stadium_e": 1.2, "outer_grid": 1.6, "gb_lit": 1.5}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
 ## its own colour in MATERIAL_FIX (red over green by 1.15 or more: the soffits, ceilings, voids) taken back to grey.
 const NIGHT_GREY := Vector3(0.91, 1.06, 1.03)
+## Bellerive's pale concrete, render and white steel burnt out to plain white in the day's sun (Sept 2022 photos 04 and 05: sunlit
+## concrete 208 207 207 and 213 207 190). Paints whose names begin so carry this share of their colour in the model
+## (tools/grounds/bellerive/polish.py, the same numbers) and get it back under the night lights.
+const BEL_DAY := {"acc_soffit": Vector3(3.86, 3.94, 4.92), "bel_": Vector3(0.475, 0.525, 0.63), "belh_": Vector3(0.69, 0.725, 0.79), "belw_": Vector3(0.26, 0.295, 0.37),
+	# Barossa Park (26 Dec): linings and ceilings raised for the day in MATERIAL_FIX, taken back under the lamps (measured in both films)
+	"bz_soffit": Vector3(2.85, 3.26, 4.05), "bz_zinc_u": Vector3(4.1, 4.1, 4.0), "bz_ceil": Vector3(2.81, 2.74, 2.6),
+	"bz_inner": Vector3(1.11, 0.93, 1.05), "bz_door": Vector3(1.11, 0.93, 1.05), "bz_fascia": Vector3(1.05, 0.92, 1.02)}
 static func night_tint(mat: String) -> Vector3:
+	for pale: String in BEL_DAY:
+		if mat.begins_with(pale):
+			return Vector3.ONE / (BEL_DAY[pale] as Vector3)
 	var fix: Dictionary = MATERIAL_FIX["mcg"].get(mat, {})
 	if mat.begins_with("roof_soffit_s") and fix.has("albedo_color"):   # raised for the day only: its own paint at night
 		var day := (fix["albedo_color"] as Color).srgb_to_linear()
@@ -782,6 +1045,17 @@ const SEAT_FAR_SHADER := "res://scripts/ui/match/seat_far.gdshader"
 const SEAT_NEAR_SHADER := "res://scripts/ui/match/seat_near.gdshader"
 ## The surrounds' ground shader.
 const SURROUNDS_SHADER := "res://scripts/ui/match/surrounds_ground.gdshader"
+## The land's close-up grain (land_detail.gdshader), at the grounds it was looked at on (26 Dec 2026).
+const LAND_SHADER := "res://scripts/ui/match/land_detail.gdshader"
+const LAND_GRAIN := "res://assets/oval3d/turf/land_detail.png"
+const DETAILED_LAND := ["marvel", "optus", "gabba", "scg", "adelaide", "people_first", "manuka", "york_park", "bellerive", "north_hobart", "macpoint",
+		"ikon_park", "whitten", "windy_hill", "moorabbin", "norwood", "barossa", "summit", "hands", "riverway", "cazalys", "traeger", "mars", "blacktown", "victoria_park",
+		"engie", "gmhba", "sky", "waca", "football_park", "subiaco", "waverley_park", "bruce", "jiangwan", "accor", "marrara"]
+## The land close round a ground traced sharp (<slug>/near_land.webp, tools/grounds/near_land.py): how wide (m) the ground's own land map is;
+## the traced one is NEAR_LAND_SPAN m wide and both are centred on the model's origin. A traced one of another width: map width * 640 / that width (bruce: 3000 m, traced 800 m wide, 2400).
+const NEAR_LAND := {"optus": 3000.0, "marvel": 2048.0, "scg": 2048.0, "people_first": 3000.0, "york_park": 2048.0, "riverway": 3000.0, "summit": 3000.0,
+	"blacktown": 3000.0, "cazalys": 2048.0, "macpoint": 3000.0, "victoria_park": 2048.0, "engie": 2048.0, "gmhba": 2048.0, "sky": 3000.0, "jiangwan": 3000.0, "accor": 3000.0, "marrara": 2048.0, "waverley_park": 2048.0, "bruce": 2400.0}
+const NEAR_LAND_SPAN := 640.0
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
 ## Where (m) the seats start turning into far rows.
@@ -796,25 +1070,54 @@ const SEAT_NEAR_TO := {"mcg": 55.0}
 
 ## Each seat colour as the model paints it (the mean of its seat texture; sRGB).
 const SEAT_COLOURS := {
+	# Football Park (tools/grounds/football_park/polish.py): bare aluminium benches, the front rows old timber (1997 aerial, the empty bays).
+	"seat_fp_silver": Color8(152, 153, 157), "seat_fp_timber": Color8(134, 121, 102), "seat_fp_post": Color8(80, 77, 75),
+	# Waverley Park (tools/grounds/waverley_park/polish.py): painted timber benches, a colour to a block (1996 aerial).
+	"seat_wv_blue": Color8(74, 88, 134), "seat_wv_dkgreen": Color8(42, 68, 50), "seat_wv_dusk": Color8(136, 102, 98), "seat_wv_green": Color8(54, 118, 82),
+	"seat_wv_maroon": Color8(112, 50, 56), "seat_wv_navy": Color8(34, 38, 60), "seat_wv_red": Color8(176, 42, 48), "seat_wv_rose": Color8(186, 86, 84),
+	"seat_wv_rust": Color8(140, 78, 66), "seat_wv_sage": Color8(122, 142, 116), "seat_wv_timber": Color8(116, 102, 90), "seat_wv_white": Color8(176, 170, 166),
+	"seat_wv_yellow": Color8(206, 156, 62), "seat_wv_post": Color8(88, 82, 78),
+	# Bruce Stadium (tools/grounds/bruce/polish.py): one orange-brown everywhere (two photos of 18 April 1990).
+	"seat_br_orange": Color8(190, 104, 42),
+	# Subiaco Oval (tools/grounds/subiaco/polish.py): the dark green seats of all its stands (level photo from the south seats).
+	"seat_subi_green": Color8(36, 74, 72),
+	# Accor Stadium (tools/grounds/accor/polish.py): slate blue and aqua in waves, the club seats black (006, stands_050, stands_059, 7 April 2023); its seat brackets.
+	"seat_acc_slate": Color8(136, 160, 198), "seat_acc_aqua": Color8(126, 184, 200), "seat_acc_club": Color8(52, 58, 66), "acc_leg": Color8(120, 124, 128),
+	# The WACA (tools/grounds/waca/polish.py): brown and clay terraces, green, cream and old green rows, the Inverarity's orange and blue, the Prindiville's grey-brown and maroon, the Lillee-Marsh's green and navy, bare timber benches (1987 State Library photos, 1992 aerial).
+	"seat_wa_brown": Color8(122, 66, 50), "seat_wa_clay": Color8(172, 98, 72), "seat_wa_tan": Color8(194, 174, 152), "seat_wa_green": Color8(46, 112, 66), "seat_wa_old": Color8(84, 138, 100),
+	"seat_wa_orange": Color8(204, 138, 54), "seat_wa_blue": Color8(62, 88, 168), "seat_wa_dark": Color8(112, 104, 98), "seat_wa_maroon": Color8(82, 50, 50),
+	"seat_wa_lgreen": Color8(34, 136, 84), "seat_wa_navy": Color8(44, 52, 68), "seat_wa_bench": Color8(96, 82, 70),
+	# People First Stadium (tools/grounds/people_first/polish.py): red, pale grey and slate, by rows as in the 2026 photos from the field.
+	"seat_pf_red": Color8(178, 29, 37), "seat_pf_grey": Color8(138, 141, 142), "seat_pf_slate": Color8(80, 84, 90),
+	# Windy Hill (tools/grounds/windy_hill/polish.py): dark slatted benches under the roofs, weathered timber in the open (Essendon Historical Society and The Holy Boot photos).
+	"seat_wh_bench_dark": Color8(62, 60, 58), "seat_wh_bench_pale": Color8(112, 108, 100),
+	# Moorabbin Oval (tools/grounds/moorabbin/polish.py): blue seats before the Huggins Stand, green and bare timber benches (austadiums photos).
+	"seat_mb_blue": Color8(64, 96, 150), "seat_mb_green": Color8(58, 96, 74), "seat_mb_bench_green": Color8(54, 94, 68), "seat_mb_bench_timber": Color8(134, 124, 110),
+	# Ikon Park (tools/grounds/ikon_park/polish.py): Legends blocks blue and pale by turns, Heroes and Pratt red, blue, yellow and grey, painted timber benches (photos 2017-2025).
+	"seat_ip_navy": Color8(66, 80, 108), "seat_ip_pale": Color8(114, 126, 112), "seat_ip_red": Color8(168, 52, 46), "seat_ip_blue": Color8(62, 104, 156),
+	"seat_ip_tan": Color8(196, 172, 122), "seat_ip_yellow": Color8(222, 204, 48), "seat_ip_grey": Color8(136, 130, 124), "seat_ip_bench_red": Color8(196, 40, 40), "seat_ip_bench_green": Color8(58, 92, 72),
+	"seat_ip_bench_timber": Color8(118, 112, 102), "seat_ip_bench_maroon": Color8(112, 48, 48), "seat_ip_bench_yellow": Color8(216, 204, 60),
+	# Summit Park: the lime tip-up seats of the clubroom stand (photos of 9 January 2026).
+	"seat_summit_lime": Color(0.463, 0.537, 0.204),
+	# Traeger Park: the grandstand's navy tip-up seats, the three front rows faded pale by the sun with some slate ones between (October 2025 photos).
+	"seat_tr_pale": Color8(196, 200, 206), "seat_tr_slate": Color8(112, 124, 146), "seat_tr_navy": Color8(44, 54, 80),
 	# Mars Stadium (seat_blue and seat_greyblue there keep the values already here).
 	"seat_cream": Color(0.785, 0.747, 0.655), "seat_white": Color(0.815, 0.830, 0.845),
 	"seat_navyblue": Color(0.157, 0.235, 0.502), "seat_charcoal": Color(0.141, 0.165, 0.227),
-	"seat_slategrey": Color(0.361, 0.392, 0.447), "seat_lightgrey": Color(0.698, 0.714, 0.737),
+	"seat_slategrey": Color8(56, 59, 66), "seat_lightgrey": Color(0.698, 0.714, 0.737),
 	# Accor: aqua lower bowl (seat_teal there keeps the value already here).
 	"seat_aqua": Color(0.527, 0.719, 0.757),
-	# Bellerive: pale grey-blue plastic all round the Boon and Ponting stands, the sunlit seats'
-	# median in Google Earth from the field (PC seat checks 2026-11-23: 72,108,146 and 100,130,158 read too blue;
-	# 108,142,160 read N 77,108,129 against GE 91,129,140 and E 56,94,123 against 58,97,113: red and green up a ninth).
-	"seat_bel_blue": Color8(120, 158, 160),
-	# The Members' front rows dark grey; the Northern Stand's and the east terrace's benches white.
-	"seat_bel_pale": Color8(150, 168, 186), "seat_bel_dark": Color8(58, 62, 70), "seat_bel_white": Color8(214, 216, 214),
-	# Manuka (Google Earth from the field, 2026-11-22): pale grey front terraces, white Bradman, red east terraces,
-	# and the A-frame stands' scattered reds, oranges, blues, greys, teals and yellows.
-	"seat_mk_pale": Color8(196, 198, 196), "seat_mk_white": Color8(226, 228, 226), "seat_mk_red": Color8(176, 40, 42),
-	"seat_mk_orange": Color8(214, 108, 42), "seat_mk_blue": Color8(44, 84, 150), "seat_mk_grey": Color8(112, 116, 122),
-	"seat_mk_teal": Color8(38, 128, 138), "seat_mk_yellow": Color8(222, 182, 44),
+	# Bellerive (tools/grounds/bellerive/polish.py): sky and royal blue low down, grey-green over them in the Ponting Stand and warm grey in the David Boon Stand (May 2024
+	# and April 2022 photos); the members' pale blue and the media centre's dark seats; the hill's grey-white rows; cream and teal in the North East Stand.
+	"seat_bel_blue": Color8(54, 145, 203), "seat_bel_royal": Color8(34, 64, 175), "seat_bel_green": Color8(135, 153, 148), "seat_bel_warm": Color8(163, 158, 151),
+	"seat_bel_pale": Color8(150, 168, 186), "seat_bel_dark": Color8(58, 62, 70), "seat_bel_white": Color8(206, 196, 184), "seat_bel_cream": Color8(222, 200, 180), "seat_bel_teal": Color8(110, 146, 146),
+	# Manuka, measured in the photo from the Bradman side with the media centre in it (26 Dec 2026): pale blue-green front rows with a dark green back
+	# row, the mixed stands' five colours, the Hill Stands' red, the Bradman's pale slate blue-grey.
+	"seat_mk_sky": Color8(118, 150, 164), "seat_mk_teal": Color8(16, 64, 62), "seat_mk_blue": Color8(28, 36, 70),
+	"seat_mk_grey": Color8(134, 156, 164), "seat_mk_red": Color8(168, 34, 38), "seat_mk_orange": Color8(222, 102, 40),
+	"seat_mk_navy": Color8(142, 149, 157),
 	# GMHBA, from photo p12: blue and white shells in pairs (tools/grounds/gmhba/post/post.py).
-	"seat_gmhba_blue": Color8(52, 60, 74), "seat_gmhba_white": Color8(172, 176, 180),
+	"seat_gmhba_blue": Color8(82, 84, 104), "seat_gmhba_kj": Color8(28, 74, 124), "seat_gmhba_white": Color8(172, 176, 180),
 	# The Ponsford and Olympic stands (bearings 235-305 and 16-69) by tier, l1 lower to l3 top, one pink-grey seat in
 	# both: (e4) photo R2's (2022, overcast) sRGB medians of each tier's seat patches, as e1 read the Warne's right
 	# block, the true colour with no lift: lower (159, 152, 154), top (160, 151, 147). The middle tier sits under L3's
@@ -842,12 +1145,16 @@ const SEAT_COLOURS := {
 	"seat_mcg_sw_l2b": Color(0.335, 0.53, 0.84), "seat_mcg_sw_l2br": Color(0.335, 0.53, 0.84),
 	"seat_mcg_sw_l2a": Color(0.05, 0.19, 0.41), "seat_mcg_sw_l2ar": Color(0.05, 0.19, 0.41),
 	"seat_mcg_sw_l1": Color(0.05, 0.19, 0.41), "seat_mcg_sw_l1r": Color(0.385, 0.41, 0.51),
-	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
-	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
+	# Marvel Stadium by level and side (tools/grounds/marvel/inside.py): each block against the white MARVEL seats of the same
+	# picture (Wikimedia Commons "Marvel Stadium during curtain raiser", 1 July 2022): the lower level warm grey; the middle
+	# pale blue-grey on the city side and the ends (mid), dark on the members' half (mdk); the top cream on the wings (upc),
+	# blue-grey at the ends (up). One grey all round until 25 Dec 2026.
+	"seat_marvel_lo": Color8(161, 160, 154), "seat_marvel_mid": Color8(111, 123, 128), "seat_marvel_mdk": Color8(80, 78, 80),
+	"seat_marvel_up": Color8(110, 119, 124), "seat_marvel_upc": Color8(143, 135, 126),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
 	# roof shut, photos read red 1.2-1.4x the grey with green and blue at about half, saturation 0.65; 196,28,36 rendered
 	# 2.05x and 0.30 (PC check 29 Nov, archive round19/seat_red). This red renders as the photos read.
-	"seat_marvel_mred": Color8(134, 48, 47), "seat_marvel_mwhite": Color8(232, 232, 228),
+	"seat_marvel_mred": Color8(190, 60, 57), "seat_marvel_mwhite": Color8(250, 248, 243),
 	# The MCC (north-west; each tier to its own aisle: lower 286.7-8.2, middle 287.0-7.7, top 288.9-8.0), one teal-green
 	# seat in the director's photo of the MCC tiers under the MELBOURNE CRICKET CLUB sign (10 Dec). By level, each fitted to photo 01's seat-coloured pixels (people masked out, step1/seatfit.py): the
 	# light differs level to level (L1 in the sun, L2 and L3 under the slab above, L4 open), and the photo's seats read
@@ -931,43 +1238,70 @@ const SEAT_COLOURS := {
 	"seat_blue": Color(0.2, 0.318, 0.467), "seat_paleblue": Color(0.482, 0.612, 0.714),
 	"seat_mint": Color(0.502, 0.706, 0.655), "seat_dkgreen": Color(0.039, 0.243, 0.125),
 	"seat_greyblue": Color(0.361, 0.471, 0.525),
-	"s_blue": Color(0.211, 0.28, 0.448), "s_orange": Color(0.785, 0.426, 0.158),
-	"s_grey": Color(0.64, 0.648, 0.663), "s_maroon": Color(0.443, 0.129, 0.16),
-	"s_gold": Color(0.863, 0.649, 0.129), "s_teal": Color(0.135, 0.479, 0.456),
-	# Optus: each tier's colour pushed grey-blue or tan (optus build.py), the whole bowl then scaled (two passes) so the
-	# sunlit west seats match Google Earth's colour on a PC render under the same sun (tools/grounds/optus).
-	"seat_lo_blue": Color(0.411, 0.544, 0.550), "seat_lo_tan": Color(0.459, 0.556, 0.489),
-	"seat_mid_blue": Color(0.475, 0.580, 0.518), "seat_mid_tan": Color(0.518, 0.592, 0.457),
-	"seat_up_blue": Color(0.330, 0.473, 0.510), "seat_up_tan": Color(0.378, 0.485, 0.450),
+	"s_blue": Color(0.10, 0.47, 0.80), "s_orange": Color(0.87, 0.60, 0.17),
+	"s_grey": Color(0.80, 0.82, 0.82), "s_maroon": Color(0.34, 0.12, 0.13),
+	"s_gold": Color(0.87, 0.60, 0.17), "s_teal": Color(0.46, 0.55, 0.55),
+	# Optus, fitted to photo 2a's empty seats from the photo's own spot. Middle tier: each seat grey-blue or tan
+	# (optus build.py), peach-tan overall. Upper tier under the roof: pale sand seats with the odd dark one
+	# (optus/seat_classes.py: the real bays' dark-seat motif, read seat by seat from a held-out photo). The dark seats
+	# warm brown as 2a's: there they render 0.56/0.56/0.57 of the pale seats per channel (sRGB, same box), and drew
+	# 0.59/0.64/0.71 (neutral grey), so the dark paint's channels times 0.949/0.875/0.803 (photo over game).
+	# The lower tier is grey-blue with tan chairs among it, thickening to the back rows (2a read at 7,360 px, and the
+	# empty ground of 3 Oct 2026: optus/finish.py). The grey fitted per channel, in linear light, to 2a's
+	# shaded lower seats (58/62/72; the old grey-blue drew 58/74/94, too blue under a sky that is itself less blue than
+	# the photo's, so paint, not light). PROVISIONAL until the sky item: refit then, as the balustrade's clear share.
+	# Upper and lower refit 13 Dec: empty seats (crowd 1,500) at 2a's spot against 2a, same box per tier, per
+	# channel in linear light, each game read first divided by a true neutral card (linear 0.2591) set in that box
+	# under the same light, so only paint is fitted (the cards: upper 0.95 of lower, both a little yellow, B/G 0.85,
+	# which is the light's); the frame's exposure from the lower tier. The upper seats drew neutral grey (Lab a/b
+	# about 1) where 2a's are warm sand (+5/+10); the lower seats mauve (a +6.9 against +3.8, B over G).
+	# Refit 25 Dec 2026 to today's match light, the same photo and spot (the light has moved since: the upper seats drew
+	# orange-brown, the middle cream-white, the lower brown): each times photo over game, per channel in linear light, the
+	# mean of two sunny and two shaded boxes a tier.
+	# (the lower tier's grey chairs are lilac beside its tan ones: red over blue 1.10 against 1.28 in the sun of 2a)
+	"seat_lo_grey": Color(0.553, 0.54, 0.572), "seat_lo_tan": Color(0.59, 0.515, 0.47),
+	"seat_mid_blue": Color(0.63, 0.61, 0.6), "seat_mid_tan": Color(0.63, 0.57, 0.51),
+	"seat_up_pale": Color(0.273, 0.237, 0.2), "seat_up_dark": Color(0.214, 0.181, 0.141),
 	# ENGIE Stadium: red tip-up seats on black shells with the odd orange one under the roofs, orange with
 	# some red at the open north-east end (a photo sphere in the stands, Jan 2019).
-	"seat_engie_red": Color8(206, 44, 40), "seat_engie_orange": Color8(232, 112, 36),
+	"seat_engie_red": Color8(168, 30, 38), "seat_engie_orange": Color8(214, 92, 30),
+	"seat_engie_pale": Color8(178, 94, 98), "seat_engie_faded": Color8(186, 58, 62), "seat_engie_slate": Color8(150, 158, 172),   # the front rows' and the south side's faded red, the Suttor's and Members' grey back rows (R18 2026)
 	"seat_engie_shell": Color8(34, 34, 36),
 	# York Park's teal-green plastic (york_park/model/paint.py), the SCG's two seat colours
 	# (their glb material colours, linear -> sRGB).
-	"seat_plastic": Color(0.255, 0.365, 0.33),
+	"seat_plastic": Color(0.34, 0.46, 0.455),
 	# Barossa Park: the bright blue seats of Gather Round's temporary stands (the 2026 match photo).
 	"seat_barossa_blue": Color(0.12, 0.29, 0.62),
 	# The SCG's teal: lighter and greener than its glb material, as the seats read in Google Earth
 	# and photos of the ground in daylight (2026-11-22).
-	"seat_scg_teal": Color(0.22, 0.55, 0.49), "seat_scg_maroon": Color(0.443, 0.125, 0.163),
-	# The seven first drafts (#1930; Jiangwan and Summit have no seats).
-	"seat_hands": Color(0.151, 0.319, 0.502),
-	"seat_sky_gold": Color(0.778, 0.609, 0.197), "seat_sky_grey": Color(0.266, 0.281, 0.304),
-	"seat_bt": Color(0.173, 0.18, 0.196), "seat_mp": Color(0.219, 0.25, 0.296),
+	"seat_scg_teal": Color(0.25, 0.55, 0.55), "seat_scg_maroon": Color(0.443, 0.125, 0.163), "seat_scg_black": Color(0.06, 0.065, 0.07),
+	# The seven first drafts (#1930; Summit has no seats).
+	# Mars Stadium: the two 2026 stands, dark navy with mid grey above the two mountains of their pattern (photo of the finished ground, October 2026).
+	"seat_mars_navy": Color8(22, 38, 64),   # the grey is seat_slategrey, a colour only this ground has
+	# Hands Oval: the 2023 grandstand's mixed warm grey, grey and dark green seats, the orange stools along its terrace (photos of the finished stand).
+	"seat_hands": Color8(196, 186, 182), "seat_hands_grey": Color8(128, 124, 124), "seat_hands_green": Color8(52, 108, 98), "seat_hands_orange": Color8(214, 132, 40),
+	"seat_jw_navy": Color8(58, 68, 96),
+	"seat_sky_gold": Color(0.775, 0.640, 0.270), "seat_sky_grey": Color(0.266, 0.281, 0.304),
+	"seat_bt": Color(0.29, 0.345, 0.39), "seat_mp": Color(0.219, 0.25, 0.296),
 	# Adelaide Oval's stand colours, as its model paints them (tools/grounds/adelaide/export.py).
 	"seat_ao_navy": Color8(35, 55, 77), "seat_ao_charcoal": Color8(70, 70, 75),
-	"seat_ao_slate": Color8(100, 116, 114), "seat_ao_sage": Color8(95, 118, 112),
-	"seat_ao_red": Color8(150, 45, 50), "seat_ao_orange": Color8(200, 62, 36),
-	# The Gabba's seats (tools/grounds/gabba/build.py v7, from a 2019 photo sphere on the ground): gold above all,
-	# maroon in whole blocks, some white; and its steel seat legs.
-	"seat_gabba_gold": Color8(226, 168, 30), "seat_gabba_maroon": Color8(112, 30, 46),
-	"seat_gabba_white": Color8(236, 236, 230),
+	"seat_ao_slate": Color8(150, 178, 182), "seat_ao_sage": Color8(114, 142, 132),
+	"seat_ao_red": Color8(150, 38, 44), "seat_ao_orange": Color8(150, 62, 56),
+	# The Gabba's seats, dealt at random in the photos of 2017-2024 (tools/grounds/gabba/polish.py): muted teal near half, gold under a third,
+	# maroon the rest; no white ones.
+	"seat_gabba_gold": Color8(222, 158, 38), "seat_gabba_maroon": Color8(112, 30, 46),
+	"seat_gabba_teal": Color8(88, 128, 134),
 	"gabba_steel": Color(0.45, 0.46, 0.47),
 	# Norwood (AFLW 2025 photos 01 and 23): the Sir Edwin Smith Stand's green and blue plastic and its
 	# timber benches; the Western Stand's teal with its red blocks (Google Earth).
 	"seat_nw_green": Color8(46, 112, 74), "seat_nw_blue": Color8(38, 72, 138), "seat_nw_timber": Color8(150, 84, 50),
-	"seat_nw_teal": Color8(70, 124, 134), "seat_nw_red": Color8(168, 44, 40),
+	"seat_nw_teal": Color8(70, 124, 134), "seat_nw_red": Color8(70, 124, 134),   # Norwood's stand is all teal (photos 01, 02, 23)
+	# Marrara (tools/grounds/marrara, photos of September 2025): the stand's sun-faded blue, orange and purple shells on galvanised legs.
+	"seat_mr_blue": Color8(112, 172, 208), "seat_mr_orange": Color8(232, 104, 58), "seat_mr_purple": Color8(144, 82, 124), "mr_strap": Color8(98, 103, 106),
+	# Victoria Park (tools/grounds/victoria_park, photos of 2026): the terraces' weathered planks, the Ryder Stand's varnished timber,
+	# its old rows, the black plastic seats and their galvanised straps.
+	"seat_vp_terrace": Color8(122, 108, 90), "seat_vp_timber": Color8(158, 124, 72), "seat_vp_old": Color8(104, 88, 70),
+	"seat_vp_black": Color8(40, 41, 44), "vp_strap": Color8(150, 153, 155),
 }
 
 
@@ -1216,6 +1550,9 @@ static func instantiate(slug: String, base := "") -> Node3D:
 			# sun's shadow map, its shadows broke into blue-white speckle across the roof (PC check 2026-11-23)
 			for mi in model.find_children("nocast*", "GeometryInstance3D", true, false):
 				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if FULL_DETAIL.has(slug):
+				for mi in model.find_children(FULL_DETAIL[slug], "GeometryInstance3D", true, false):
+					(mi as GeometryInstance3D).lod_bias = 128.0
 			root.add_child(model)
 	slice_big_meshes(root, SLICE_AT.get(slug, [SLICE_OVER, SLICES]))
 	var fit: Array = FIT.get(slug, [0.0, 0.0])
@@ -1232,6 +1569,8 @@ static func instantiate(slug: String, base := "") -> Node3D:
 			and not files(slug + "_backdrop", dir).is_empty()):
 		_add_surrounds(root, SURROUNDS[slug], dir, FIT.get(slug, []),
 				GroundTerrain.load_for(dir, FIT.get(slug, [])))
+	if not slug in SEE_THROUGH_HELD:
+		_after_film(root)
 	var bd := backdrop(slug, dir)
 	if bd != null:
 		root.add_child(bd)
@@ -1363,6 +1702,8 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 			sm.set_shader_parameter("span", span)
 			sm.set_shader_parameter("near_span", float(s.get("near_span", 768.0)))
 			mat = sm
+		elif dir.get_base_dir().get_file() in DETAILED_LAND:
+			mat = _detailed_land(map, mm.albedo_color, "surrounds", dir.get_base_dir().get_file())
 		var g := MeshInstance3D.new()
 		g.name = "Surrounds"
 		g.mesh = mesh
@@ -1376,7 +1717,11 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 			nm.albedo_texture = near
 			var gn := MeshInstance3D.new()
 			gn.name = "SurroundsNear"
-			gn.mesh = _ring_mesh(func(i, d): return [start.call(i, d), r_near], n, y, span_near, relief, land, inner, follow)
+			# On real land (Adelaide) the near ring takes the land's own rings too: with only its two edges it was a straight
+			# ramp 150 m long, up to 2.8 m over or under the land its trees and buildings stand on (26 Dec 2026).
+			var steps := 1 if land == null else maxi(1, int((r_near - inner) / LAND_STEP))
+			gn.mesh = _ring_mesh(func(i, d): return range(steps + 1).map(func(q): return lerpf(start.call(i, d), r_near, float(q) / steps)),
+					n, y, span_near, relief, land, inner, follow)
 			gn.material_override = nm
 			gn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			gn.set_meta("open_ground", true)
@@ -1388,12 +1733,19 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 				tree_rgb = FileAccess.get_file_as_bytes(dir + str(s["tree_colours"])).to_float32_array()
 			_add_trees(root, FileAccess.get_file_as_bytes(dir + str(s["trees"])).to_float32_array(), y, 5,
 					str(s.get("tree_kind", "")), bool(s.get("deep_crowns", false)), bool(s.get("tree_lod", false)),
-					relief, land, reach, tree_rgb)
+					relief, land, reach, tree_rgb, not slug_of(dir) in PAINTED_CROWNS)
+			if s.has("bark"):   # its photos' own trunk colour (Norwood)
+				for trunks: MultiMeshInstance3D in root.find_children("Trunks_*", "MultiMeshInstance3D", false, false):
+					(trunks.material_override as StandardMaterial3D).albedo_color = s["bark"]
 		# `gum_trees`: a second list drawn as eucalypts (grey-green, pale limbs) among the ground's other trees
 		# (Norwood: the crowns the imagery shows grey-green and broad, tools/grounds/norwood/surrounds.py).
 		if s.has("gum_trees") and FileAccess.file_exists(dir + str(s["gum_trees"])):
+			var gum_rgb := PackedFloat32Array()
+			if s.has("gum_colours") and FileAccess.file_exists(dir + str(s["gum_colours"])):
+				gum_rgb = FileAccess.get_file_as_bytes(dir + str(s["gum_colours"])).to_float32_array()
 			_add_trees(root, FileAccess.get_file_as_bytes(dir + str(s["gum_trees"])).to_float32_array(), y, 5,
-					"gum", true, bool(s.get("tree_lod", false)), relief, land, reach)
+					"gum", true, bool(s.get("tree_lod", false)), relief, land, reach, gum_rgb, not slug_of(dir) in PAINTED_CROWNS,
+					s.get("gum_bark", []))
 		if s.has("buildings") and FileAccess.file_exists(dir + str(s["buildings"])):
 			# `building_colours`: each building's wall and roof colour (6 bytes, the map's order), from
 			# OpenStreetMap's building:colour and roof:colour where mapped (Adelaide).
@@ -1545,6 +1897,12 @@ static func _add_land(root: Node3D, s: Dictionary, dir: String) -> void:
 	if not s.has("trees") or not FileAccess.file_exists(dir + str(s["trees"])):
 		return
 	var buf := FileAccess.get_file_as_bytes(dir + str(s["trees"])).to_float32_array()
+	# `tree_colours`: the leafy crowns every other ground has, each tree its own colour (Barossa Park)
+	if s.has("tree_colours") and FileAccess.file_exists(dir + str(s["tree_colours"])):
+		_add_trees(root, buf, float(s["y"]), 6 if s.get("trees_y", false) else 5, str(s.get("tree_kind", "")),
+				bool(s.get("deep_crowns", false)), bool(s.get("tree_lod", false)), PackedFloat32Array(), null, INF,
+				FileAccess.get_file_as_bytes(dir + str(s["tree_colours"])).to_float32_array(), not slug_of(dir) in PAINTED_CROWNS)
+		return
 	var gums := load_glb(dir + str(s["gums"])) if s.has("gums") else null
 	if gums == null:
 		_add_trees(root, buf, float(s["y"]), 6 if s.get("trees_y", false) else 5)
@@ -1684,6 +2042,20 @@ static func relief_at(rel: PackedFloat32Array, x: float, z: float) -> float:
 const TREE_BLOCK := 250.0
 ## Past this many metres from a tree block's middle a ground with "tree_lod" draws its crowns plain (_canopy_far_mesh).
 const TREE_NEAR := 320.0
+## Past this many metres a leafy crown is one small ball of 15 triangles or so: it is a few pixels wide there, and a
+## town's trees are mostly that far off (Mars Stadium: 7,100 of its 10,200; Barossa Park has 19,200).
+const TREE_PLAIN := 800.0
+## Grounds whose goal-end camera looks up a bare hill past TREE_PLAIN: its long lens shows those single trees large, so they keep
+## the fuller crown and a trunk (Summit Park: 1,200 trees).
+const LONG_LENS_TREES := ["summit"]
+## Leaves on the trees near the camera, everywhere but the MCG (he passed its park as it is) and the grounds not looked at yet.
+const LeafSprays := preload("res://scripts/ui/match/LeafSprays.gd")
+const PAINTED_CROWNS := ["mcg"]
+
+
+## The ground a folder of ground files is (".../norwood/" -> "norwood").
+static func slug_of(dir: String) -> String:
+	return dir.trim_suffix("/").get_file()
 
 
 ## Every tree of the map (x, z, height, canopy radius, shade; model metres) as a trunk and a rounded
@@ -1692,7 +2064,7 @@ const TREE_NEAR := 320.0
 ## Google Earth: one deep mass, not a ball on a bare trunk); it stays as wide as measured.
 static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride := 5, kind := "", deep := false,
 		lod := false, relief := PackedFloat32Array(), land: GroundTerrain = null, reach := INF,
-		rgb := PackedFloat32Array()) -> void:
+		rgb := PackedFloat32Array(), sprays := false, stem := [], long_lens := false) -> void:
 	var gum := kind == "gum"
 	var own := rgb.size() >= buf.size() / stride * 3 and not rgb.is_empty()   # each tree its own colour (`tree_colours`)
 	var canopy := _crown_mesh(1) if own else (_gum_canopy_mesh() if gum else _canopy_mesh())
@@ -1713,7 +2085,8 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 	leaf.roughness = 1.0
 	_leaf_look(leaf)
 	leaf.disable_receive_shadows = true
-	var near_leaf: Material = _crown_material(true) if own else leaf
+	var near_leaf: Material = _crown_material(true, sprays) if own else leaf
+	var crowns := []   # [transform, colour] of each, for its leaf sprays
 	var far_leaf: Material = _crown_material(false) if own else leaf
 	var bark := StandardMaterial3D.new()
 	bark.resource_name = "tree_bark"
@@ -1722,6 +2095,10 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 	bark.roughness = 1.0
 	bark.metallic_specular = 0.0
 	bark.disable_receive_shadows = true
+	if not stem.is_empty():   # SURROUNDS "gum_bark": [the trunks' colour, how thick against the usual]
+		bark.albedo_color = stem[0]
+		trunk.top_radius *= float(stem[1])
+		trunk.bottom_radius *= float(stem[1])
 	var blocks := {}
 	# Each tree's x, z (and its own ground height when stride is 6) begin its record.
 	var zo := 2 if stride == 6 else 1
@@ -1735,6 +2112,7 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 		blocks[key].append(i)
 	# One far crown mesh shared by every block.
 	var far_mesh: ArrayMesh = (_crown_mesh(0) if own else _canopy_far_mesh()) if lod else null
+	var plain_mesh: ArrayMesh = _crown_mesh(-1) if lod and own and not long_lens else null
 	for key: Vector2i in blocks:
 		var ids: Array = blocks[key]
 		var leaves := MultiMesh.new()
@@ -1757,6 +2135,13 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 			far.use_colors = true
 			far.mesh = far_mesh
 			far.instance_count = ids.size()
+		var plain: MultiMesh = null
+		if plain_mesh != null:
+			plain = MultiMesh.new()
+			plain.transform_format = MultiMesh.TRANSFORM_3D
+			plain.use_colors = true
+			plain.mesh = plain_mesh
+			plain.instance_count = ids.size()
 		for j in ids.size():
 			var i: int = ids[j]
 			var h: float = buf[i + 2 + o]
@@ -1797,14 +2182,23 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 				leaf_rgb = Color(rgb[k], rgb[k + 1], rgb[k + 2])
 			leaves.set_instance_transform(j, leaf_xf)
 			leaves.set_instance_color(j, leaf_rgb)
+			if own and sprays:
+				crowns.append([leaf_xf, leaf_rgb])
 			if far != null:
 				far.set_instance_transform(j, leaf_xf)
 				far.set_instance_color(j, leaf_rgb)
+			if plain != null:
+				plain.set_instance_transform(j, leaf_xf)
+				plain.set_instance_color(j, leaf_rgb)
 			stems.set_instance_transform(j, Transform3D(Basis().scaled(Vector3(h, crown, h)), at + Vector3(0, crown * 0.5, 0)))
 		var sets := [[leaves, near_leaf, "Trees", 0.0, 0.0], [stems, bark, "Trunks", 0.0, 0.0]]
 		if lod:
 			sets = [[leaves, near_leaf, "Trees", 0.0, TREE_NEAR], [stems, bark, "Trunks", 0.0, TREE_NEAR],
-					[far, far_leaf, "TreesFar", TREE_NEAR, 0.0]]
+					[far, far_leaf, "TreesFar", TREE_NEAR, TREE_PLAIN if plain != null else 0.0]]
+			if long_lens:
+				sets.append([stems, bark, "TrunksFar", TREE_PLAIN, 0.0])
+			if plain != null:
+				sets.append([plain, far_leaf, "TreesPlain", TREE_PLAIN, 0.0])
 		for tree_set: Array in sets:
 			var mi := MultiMeshInstance3D.new()
 			mi.name = "%s_%d_%d" % [tree_set[2], key.x, key.y]
@@ -1814,6 +2208,10 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 			mi.visibility_range_begin = tree_set[3]
 			mi.visibility_range_end = tree_set[4]
 			root.add_child(mi)
+	if not crowns.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 9   # _crown_mesh's own, for the same clumps
+		LeafSprays.add(root, crowns, _crown_clumps(10, rng))
 
 
 ## The map's buildings round the ground (point count, height, then the footprint's x, z): plain
@@ -2802,15 +3200,21 @@ static func _canopy_far_mesh() -> ArrayMesh:
 
 ## A leafy crown's shader (_crown_mesh): each tree's own colour, broken into clumps of leaves by a small noise picture (red:
 ## how light a clump is; green, blue: which way its leaves face), a clump the same size on a big tree and a small one. Near
-## crowns also end in leaves, not in a smooth line (the EDGE lines, left out of the far crowns' own shader).
+## crowns also end in leaves, not in a smooth line (the EDGE lines, left out of the far crowns' own shader). Where leaf sprays
+## stand over the crown (LeafSprays.gd) it is the shade behind them (the LEAFY lines).
 const CROWN_SHADER := """
 shader_type spatial;
 render_mode shadows_disabled, specular_disabled;
 uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
 const float TILE = 7.0;   // metres a repeat of the picture covers
 
+uniform float leafy = 1.0;   // LEAFY
+
 void vertex() {
 	UV = UV * length(MODEL_MATRIX[0].xyz) / TILE + MODEL_MATRIX[3].xz * 0.37;
+	float near = leafy * NEAR;   // LEAFY
+	VERTEX *= 1.0 - 0.13 * near;   // LEAFY
+	COLOR.rgb *= 1.0 - 0.45 * near;   // LEAFY
 }
 
 void fragment() {
@@ -2830,9 +3234,10 @@ void fragment() {
 static var _crown_mats := {}
 
 
-static func _crown_material(near: bool) -> ShaderMaterial:
-	if _crown_mats.has(near):
-		return _crown_mats[near]
+static func _crown_material(near: bool, leafy := false) -> ShaderMaterial:
+	var want := int(near) + int(near and leafy)   # 0 far, 1 near, 2 near with leaf sprays over it
+	if _crown_mats.has(want):
+		return _crown_mats[want]
 	const N := 128
 	var clump := FastNoiseLite.new()
 	clump.noise_type = FastNoiseLite.TYPE_CELLULAR
@@ -2860,24 +3265,44 @@ static func _crown_material(near: bool) -> ShaderMaterial:
 	var img := Image.create_from_data(N, N, false, Image.FORMAT_RGB8, rgb)
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
-	for edge: bool in [true, false]:
+	for kind in 3:
 		var sh := Shader.new()
 		var code := PackedStringArray()
 		for line in CROWN_SHADER.split("\n"):
-			if edge or not line.ends_with("// EDGE"):
+			if (kind > 0 or not line.ends_with("// EDGE")) and (kind > 1 or not line.ends_with("// LEAFY")):
 				code.append(line)
-		sh.code = "\n".join(code)
+		sh.code = "\n".join(code).replace("NEAR", LeafSprays.NEAR)
 		var m := ShaderMaterial.new()
 		m.resource_name = "tree_crown"
 		m.shader = sh
 		m.set_shader_parameter("leaves", tex)
-		_crown_mats[edge] = m
-	return _crown_mats[near]
+		_crown_mats[kind] = m
+	return _crown_mats[want]
+
+
+## Leaf sprays on the near trees (LeafSprays.gd) or, on Low (Oval3DQuality), the painted crowns alone.
+static func leaf_sprays(root: Node, on: bool) -> void:
+	for g: Node3D in root.find_children("TreeSprays_*", "Node3D", true, false):
+		g.visible = on
+	if _crown_mats.has(2):
+		(_crown_mats[2] as ShaderMaterial).set_shader_parameter("leafy", float(on))
+
+
+## A crown's leaf clumps, [middle, radius] each: a big one in the middle, `count` round it.
+static func _crown_clumps(count: int, rng: RandomNumberGenerator) -> Array:
+	var clumps: Array = [[Vector3(0, -0.02, 0), 0.6]]
+	for k in count:
+		var h := 0.93 - 1.38 * k / (count - 1.0)
+		var a := k * 2.39996
+		var out := sqrt(maxf(0.0, 1.0 - h * h))
+		clumps.append([Vector3(cos(a) * out, h, sin(a) * out) * rng.randf_range(0.5, 0.68), rng.randf_range(0.34, 0.47)])
+	return clumps
 
 
 ## A crown for a ground that gives each tree its own colour (`tree_colours`): a heap of uneven leaf clumps, radius about 1,
 ## not a ball. The gaps between the clumps and its underside are darker on the vertices, so it reads as leaves from the air.
-## `steps`: how often a clump's faces are cut in four (1 near; 0 far, and there with fewer clumps and no underside).
+## `steps`: how often a clump's faces are cut in four (1 near; 0 far, and there with fewer clumps and no underside; -1 one
+## plain ball past TREE_PLAIN, as wide and as light as the far crown it takes over from).
 static func _crown_mesh(steps: int) -> ArrayMesh:
 	var t := (1.0 + sqrt(5.0)) / 2.0
 	var ball: Array[Vector3] = []
@@ -2905,12 +3330,7 @@ static func _crown_mesh(steps: int) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var count := 10 if steps > 0 else 6
-	var clumps: Array = [[Vector3(0, -0.02, 0), 0.6]]
-	for k in count:
-		var h := 0.93 - 1.38 * k / (count - 1.0)
-		var a := k * 2.39996
-		var out := sqrt(maxf(0.0, 1.0 - h * h))
-		clumps.append([Vector3(cos(a) * out, h, sin(a) * out) * rng.randf_range(0.5, 0.68), rng.randf_range(0.34, 0.47)])
+	var clumps := _crown_clumps(count, rng) if steps >= 0 else [[Vector3(0, 0.1, 0), 0.83]]   # far off, one ball the size of them all
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	var at := {}
@@ -2943,7 +3363,7 @@ static func _crown_mesh(steps: int) -> ArrayMesh:
 				b = e
 				e = w
 			# far crowns go without what only looks at the ground
-			if steps == 0 and n.normalized().y < -0.55:
+			if steps <= 0 and n.normalized().y < -0.55:
 				continue
 			# each face takes the leaves' picture from the side it faces most (UV, in crown radii: CROWN_SHADER)
 			var side := n.abs().max_axis_index()
@@ -2954,7 +3374,7 @@ static func _crown_mesh(steps: int) -> ArrayMesh:
 					var q := pos[i]
 					vert.append(q)
 					norm.append((ball[i] * 0.7 + q.normalized() * 0.3).normalized())
-					var light := lerpf(0.34, 1.16, smoothstep(0.5, 1.0, q.length())) * lerpf(0.42, 1.0, smoothstep(-0.65, 0.4, q.y))
+					var light := lerpf(0.34, 1.16, smoothstep(0.5, 1.0, q.length())) * lerpf(0.42, 1.0, smoothstep(-0.65, 0.4, q.y)) * (0.84 if steps < 0 else 1.0)
 					tint.append(Color(light, light, light))
 					uv.append(Vector2(q.y, q.z) if side == 0 else (Vector2(q.x, q.z) if side == 1 else Vector2(q.x, q.y)))
 				faces.append(at[key])
@@ -3110,8 +3530,10 @@ static func slice_big_meshes(root: Node, at := [SLICE_OVER, SLICES]) -> void:
 ## they are drawn twice (`both`): lit by the lamps from inside the bowl and by the street from outside.
 const SHELL := {"marvel": {"mesh": "merged", "from": 95.0, "roof": "slab_roof",
 		"walls": ["white", "base", "bluepanel", "podiumpanel", "slate", "curtain",
-				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter"],
-		"both": ["bowlband", "bowlglass", "upperwall"],
+				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter",
+				"outer_slate", "outer_mint", "outer_conc", "outer_mesh", "outer_ledge", "outer_vent", "outer_frame", "outer_void", "outer_tent",
+				"outer_dark", "outer_rail", "outer_bulb", "outer_grid", "outer_green", "walls_sheet1", "walls_sheet2", "walls_sheet3", "walls_sheet4", "walls_sheet5", "walls_sheet6"],
+		"both": ["bowlband", "bowlglass", "upperwall", "outer_pale", "outer_black"],
 		"roof_mats": ["deck", "endroof"]}}
 ## How far a face must look outward to count as the shell's.
 const SHELL_OUTWARD := 0.35
@@ -3381,13 +3803,21 @@ const BACKDROP_FAR := 7000.0
 const BACKDROP_FAR_AT := {"whitten": 9000.0, "windy_hill": 9500.0, "north_hobart": 14000.0, "macpoint": 14000.0}
 ## Grounds whose backdrop runs further, [camera far, haze end] in m.
 const BACKDROP_RANGE := {
+		# Football Park: the Mount Lofty Ranges stand blue over the south-east stand, 17 to 27 km out (2008 photo from the north-west stand).
+		"football_park": [32000.0, 60000.0],
+		# Adelaide Oval: the Mount Lofty Ranges stand blue over the eastern stand 8 to 16 km out (afl04_2025); at 7 km they were cut off.
+		"adelaide": [20000.0, 60000.0],
 		# Manuka: the Brindabellas stand on Canberra's western skyline 25 km out, Black Mountain's tower 5.4 km.
 		"manuka": [32000.0, 70000.0],
 		# Bellerive reaches kunanyi / Mount Wellington, 11 km across the Derwent, which a Hobart crowd sees clearly.
 		"bellerive": [20000.0, 60000.0],
+		# North Hobart: the same mountain 7 km off, clear and blue-grey behind the stands in every photo; the standard haze hid it.
+		"north_hobart": [14000.0, 60000.0],
 		# Cazaly's reaches the ranges behind Cairns and the sea, which the crowd sees clearly, blue with the distance.
 		"cazalys": [56000.0, 150000.0],
 		"norwood": [23000.0, 60000.0],
+		# Riverway: Mount Stuart, 6 km off, stands dark and clear behind the south-east boundary in every photo.
+		"riverway": [14000.0, 60000.0],
 		# York Park reaches the hills round Launceston out to Mount Barrow.
 		"york_park": [26000.0, 70000.0],
 		# Traeger Park's runs to the MacDonnell Ranges' ridges 20 km east and west in clear desert air.
@@ -3444,9 +3874,9 @@ static func has_horizon(slug: String, base := "") -> bool:
 static func backdrop(slug: String, base := "") -> Node3D:
 	var dir := base if base != "" else DIR + slug + "/"
 	var paths := files(slug + "_backdrop", dir)
-	if paths.is_empty():
-		return null
 	var horizon := has_horizon(slug, base)
+	if paths.is_empty() and not horizon:
+		return null
 	if horizon:
 		paths.append(horizon_path(slug, base))
 	var root := Node3D.new()
@@ -3463,8 +3893,13 @@ static func backdrop(slug: String, base := "") -> Node3D:
 					old.free()
 		for gi in model.find_children("*", "GeometryInstance3D", true, false):
 			(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_backdrop_materials(model, dir + slug + "_plain.webp", 1.0 if slug == "mcg" else 0.0)
+		_backdrop_materials(model, dir + slug + "_plain.webp", 1.0 if slug == "mcg" else 0.0, slug in DETAILED_LAND)
 		root.add_child(model)
+	# the scene's near trees as places (tools/grounds/leafy_trees.py lift): drawn with the leafy crowns, not as baked balls
+	if FileAccess.file_exists(dir + "backdrop_trees.bin"):
+		_add_trees(root, FileAccess.get_file_as_bytes(dir + "backdrop_trees.bin").to_float32_array(), 0.0, 6, "", true, true,
+				PackedFloat32Array(), null, INF, FileAccess.get_file_as_bytes(dir + "backdrop_trees_col.bin").to_float32_array(),
+				not slug_of(dir) in PAINTED_CROWNS, [], slug_of(dir) in LONG_LENS_TREES)
 	return root
 
 
@@ -3487,11 +3922,52 @@ const BACKDROP_LEAF_SHADER := "res://scripts/ui/match/oval3d_backdrop_leaf.gdsha
 const TERRAIN_SHADER := "res://scripts/ui/match/oval3d_terrain.gdshader"
 
 
+## Hills inside a backdrop's painted near land that go dark after sunset, from this many metres up: the lights of the ground do not
+## reach them. Riverway: the spur of Mount Stuart, a kilometre off (tools/grounds/riverway/mount.py).
+const DARK_HILLS := {"riverway": 12.0}
+
+
+## The painted map `map` with the land's close-up grain (LAND_SHADER).
+static func _detailed_land(map: Texture2D, tint: Color, called: String, slug := "") -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(LAND_SHADER)
+	m.resource_name = called
+	m.set_shader_parameter("map", map)
+	m.set_shader_parameter("grain", load(LAND_GRAIN))
+	m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	m.set_shader_parameter("hills_from", float(DARK_HILLS.get(slug, 0.0)))
+	if NEAR_LAND.has(slug) and ResourceLoader.exists(DIR + slug + "/near_land.webp"):
+		m.set_shader_parameter("near_map", load(DIR + slug + "/near_land.webp"))
+		m.set_shader_parameter("near_scale", float(NEAR_LAND[slug]) / NEAR_LAND_SPAN)
+	return m
+
+
+## Adelaide's far land (material adl_ranges): its vertex colours under the day's light. The ground's lights do not reach
+## 8 km, so after dark it goes dark with the sky; the suburbs' trees and houses nearer than 2.6 km fade out to it. One-sided: the back of a far slope drew a black line along each ridge.
+const RANGES_SHADER := """
+shader_type spatial;
+render_mode cull_back, shadows_disabled;
+global uniform float oval_night;
+uniform float dark_near = 1300.0;   // m from the middle: where the night starts to take the land
+uniform float dark_far = 2600.0;    // m: where it has it all
+varying vec3 at;
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float dark = mix(0.3, 0.97, smoothstep(dark_near, dark_far, length(at.xz)));
+	ALBEDO = COLOR.rgb * (1.0 - dark * clamp(oval_night, 0.0, 1.0));
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+"""
+
+
 ## The scene's materials as Blender drew them: the trees and everything else tinted by their
 ## vertex colours; the walls and roofs (facade_*, roof_*) through oval3d_backdrop.gdshader, which
 ## leaves their glass and frames untinted; one-sided cut-out leaf cards through
 ## oval3d_backdrop_leaf.gdshader. Materials are shared, so each is made once.
-static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0) -> void:
+static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0, detailed := false) -> void:
 	var made := {}
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
@@ -3526,7 +4002,11 @@ static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0) -> 
 			if mat == null:
 				continue
 			var key := mat.resource_name
-			if mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_BACK \
+			if detailed and key in ["ground", "town_ground"] and mat.albedo_texture != null:
+				if not made.has(key):
+					made[key] = _detailed_land(mat.albedo_texture, mat.albedo_color, key, plain.get_base_dir().get_file() if key == "ground" else "")
+				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
+			elif mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_BACK \
 					and not key.begins_with("tree_"):
 				# one-sided leaf cards (Traeger's gums): through oval3d_backdrop_leaf.gdshader, as the
 				# standard material's alpha scissor drew them black
@@ -3556,6 +4036,16 @@ static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0) -> 
 					tm.set_shader_parameter("tint", Color.WHITE)
 					tm.set_shader_parameter("far_lights", far_lights)
 					made[key] = tm
+				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
+			elif key == "adl_ranges":   # Adelaide's plain and the Mount Lofty Ranges
+				if not made.has(key):
+					var rm := ShaderMaterial.new()
+					rm.shader = Shader.new()
+					rm.shader.code = RANGES_SHADER
+					if DARK_HILLS.has(plain.get_base_dir().get_file()):
+						rm.set_shader_parameter("dark_near", 200.0)
+						rm.set_shader_parameter("dark_far", 1200.0)
+					made[key] = rm
 				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
 			elif key.begins_with("facade_") or key.begins_with("roof_"):
 				if not made.has(key):
@@ -3874,10 +4364,25 @@ static func _plain_alpha(model: Node) -> void:
 				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 
+## Grounds whose see-through parts wait for a look before _after_film draws them (Macquarie Point: its roof's skin).
+const SEE_THROUGH_HELD := ["macpoint"]
+
+
+## A ground's see-through parts (glass, wire mesh, pickets) drawn after the film. The film (Oval3D's full-screen pass,
+## priority MAX - 1) redraws the screen as it was copied before any see-through surface, so a blended part drawn before it
+## vanished: Optus's glass band, Traeger's rails, Cazaly's fence and name signs (26 Dec 2026; the MCC's panes first, t21).
+static func _after_film(root: Node3D) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+			var mat := mi.get_active_material(i) as BaseMaterial3D
+			if mat != null and mat.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS]:
+				mat.render_priority = Material.RENDER_PRIORITY_MAX
+
+
 ## Paving and practice wickets a model lays on the land outside the bowl, by mesh name: lit like the
 ## land round them (the surrounds), not like a stand. Under a stand's light and its shade they read a
 ## saturated blue beside sunlit grass (Bellerive's practice nets, 2026-11-22).
-const OPEN_GROUND := {"bellerive": ["nets_ground", "forecourt"]}
+const OPEN_GROUND := {"bellerive": ["land_"]}
 
 
 ## Marks the model's meshes named in names as open ground: no shadows cast or taken, and fully rough.
@@ -3964,12 +4469,16 @@ static func _sign_depth(model: Node) -> void:
 ## clear band: its top (roof_mint, every normal up) seen from above as before, nothing from below, where the sky shows
 ## through the clear sheet's underside (roof_soffit_c, see MATERIAL_FIX).
 ## (22 Dec) nth_glass: the glazed strip under the north roof's edge, for the outside only (north_wall.py).
-const FRONT_ONLY := {"mcg": ["roof_mint", "nth_glass"]}
+## (27 Dec) acc_soffit: the bright underside 0.26 m below Accor's roof sheet, from below only (from high up it came through the sheet in white hatching).
+const FRONT_ONLY := {"mcg": ["roof_mint", "nth_glass"], "accor": ["acc_soffit"]}
 ## Steel that throws no sun shadow (faces 4): the MCG's white steel standing 56-61 m up behind the roof's front edge
 ## (ray cast from the match camera, 30 May 15:15) cut the sun passing over that edge into a few big diagonal bars across
 ## open sun. The real shadow (Commons "2024 Essendon v Hawthorn", 16 Mar 2024 16:19) is a deep solid one with a fine
 ## grid along its sunward edge, so solid-only is the closer of the two (43fdc94f 15 Dec 12:05; the grid is later).
 const NO_SHADOW := {"mcg": ["steel_white", "mast_grey"]}
+## Meshes kept at full detail however far the camera is: Adelaide Oval's white shells carry a net of steel tubes 0.2 m under
+## a thin skin, and in the engine's coarser far copies (the import's LODs) that steel stood up through the skin as bright patches.
+const FULL_DETAIL := {"adelaide": "ao_*_roof*"}
 ## The dark bezel drawn round a big screen's lit picture, a share of its width (Oval3DScreens._Face.BEZEL where a ground
 ## sets none). 0 at the MCG: its LED face is built to R2's lit area (25.24 m) inside the housing's own dark frame, so a
 ## bezel drawn inside it as well made the lit picture small (R2: 979 v the photo's 1037 px across, ~10% short in height;
