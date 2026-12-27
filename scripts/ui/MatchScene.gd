@@ -5461,7 +5461,7 @@ func _calls_by_quarter(page: Container, told: Dictionary) -> Control:
 	for q in let_go:
 		var gone: Array = let_go[q]
 		var words := "%s: %s. %s" % [gone[0], NO_CALL, NO_CHANGE] if gone.size() == 1 \
-				else "%s. %s %s." % [NO_CALL, NO_CHANGE, "; ".join(gone)]
+				else "%s: %s each time. %s" % ["; ".join(gone), NO_CALL.to_lower(), NO_CHANGE]
 		(said[q] as Array).insert(int(let_go_at[q]), [words, UiKit.MUTED])
 	if said.is_empty():
 		return null

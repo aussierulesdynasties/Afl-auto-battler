@@ -447,7 +447,7 @@ static func club_choice(current: String, across: int, on_pick: Callable, says :=
 			# Six rows of them stand in a low window.
 			b.inset(UiKit.Space.ROOM, UiKit.GAP, UiKit.Space.TIGHT)
 		b.row.add_theme_constant_override("separation", UiKit.Space.PAD if more else UiKit.GAP)
-		b.row.add_child(UiKit.club_marker(code, 40.0 if more or across < 3 else 46.0))
+		b.row.add_child(UiKit.club_marker(code, 40.0 if more else 30.0 if across < 3 else 46.0))
 		var v := UiKit.vbox(UiKit.Space.HAIR if more else 0)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.alignment = BoxContainer.ALIGNMENT_CENTER

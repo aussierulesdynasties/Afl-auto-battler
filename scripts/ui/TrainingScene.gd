@@ -1176,7 +1176,7 @@ func _learn_picker(p: Dictionary, on_pick: Callable, across := 2, fs := UiKit.SE
 ## What learning a position costs, a point for each part of the sentence that says it.
 static func _learn_points(said: String) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.THIN)
-	for part in said.trim_suffix(".").replace(": ", ". ").replace("; ", ". ").split(". ", false):
+	for part in said.trim_suffix(".").replace(": ", ". ").split(". ", false):
 		v.add_child(UiParts.point(UiKit.lbl(part.substr(0, 1).to_upper() + part.substr(1), UiKit.SECONDARY, UiKit.TEXT)))
 	return v
 

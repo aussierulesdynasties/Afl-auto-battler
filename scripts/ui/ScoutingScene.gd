@@ -426,19 +426,12 @@ func _age(p: Dictionary) -> String:
 	return "%d yo" % int(float(p.get("age", 18.0)))
 
 
-## The first man on the page each draft-fit mark was said of: the words of the mark -> his id.
-var _marks_said := {}
-
-
-## A line for each draft-fit mark on him, in your club's colour: it is about your club. The next
-## man with the same words has only what the mark is called.
+## A line for each draft-fit mark on him, in your club's colour: it is about your club.
 func _marks(into: VBoxContainer, id: String) -> void:
 	var ink := Parts.fit_colour(GameState.my_club)
 	for m in _fit.get(id, []):
 		var words := str(m.get("text", ""))
-		if not _marks_said.has(words):
-			_marks_said[words] = id
-		var mark := UiKit.lbl(words if _marks_said[words] == id else words.get_slice(":", 0), UiKit.SECONDARY, ink, true)
+		var mark := UiKit.lbl(words, UiKit.SECONDARY, ink, true)
 		Parts.hold(mark, [Parts.tail(mark.text)])
 		into.add_child(UiParts.point(mark, ink))
 
