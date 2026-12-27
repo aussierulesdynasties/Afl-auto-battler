@@ -329,16 +329,16 @@ func _test_smart_delisting() -> void:
 			kid = p
 		elif vet.is_empty():
 			vet = p
-	kid.merge({"potential": 75, "age": 20.0, "contract_years": 3}, true)
-	Ovr.to(kid, 69)
-	vet.merge({"potential": 70, "age": 35.0, "contract_years": 3}, true)
-	Ovr.to(vet, 70)
+	kid.merge({"potential": 82, "age": 20.0, "contract_years": 3}, true)
+	Ovr.to(kid, 77)
+	vet.merge({"potential": 78, "age": 35.0, "contract_years": 3}, true)
+	Ovr.to(vet, 78)
 	vet.erase("retiring")
 	# Everyone else outranks both, so one of the two must go to reach 42.
 	var others := 0
 	for p in list:
 		if p != kid and p != vet:
-			Ovr.to(p, maxi(int(Ovr.of(p, 0)), 80))
+			Ovr.to(p, maxi(int(Ovr.of(p, 0)), 85))
 			p["age"] = minf(float(p.get("age", 25.0)), 27.0)
 			others += 1
 	var base: Dictionary = {}
@@ -437,12 +437,8 @@ func _test_tactical_sub_2011() -> void:
 	for e in _events(sim, "substitute"):
 		var club := "GEE" if int(e["side"]) == 0 else "CAR"
 		var want := "Substitute: %s on for %s (%s)" % [e["name"], e["off_name"], GameDB.club_short(club)]
-		if e.has("synergy_on") or e.has("synergy_off"):
-			# A substitute who switches a synergy on or off is called by that line,
-			# which names him and the man he replaced.
-			want = MatchNotes.synergy_switch_words(e, "GEE", "CAR")
 		var line := MatchNotes.feed_line(e, "GEE", "CAR")
-		if bool(e.get("for_injury", false)) and not (e.has("synergy_on") or e.has("synergy_off")):
+		if bool(e.get("for_injury", false)):
 			# On for a hurt man: the injury line names him, once.
 			_check(line.is_empty(), "A substitute on for an injury is said once, in the injury line")
 		else:

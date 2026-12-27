@@ -1,6 +1,6 @@
 extends RefCounted
 ## Can anyone become a Unicorn? At the career start: who already is one, and
-## who could get there - POT 90+ (the gate for a third position, GameState
+## who could get there - POT 91+ (the gate for a third position, GameState
 ## PROJECT_POT) with forward, midfield and back within reach. Counts the
 ## opening pool (every 2027 list) and the 2026 National Draft class. Reads;
 ## changes nothing. No arguments.
@@ -22,7 +22,7 @@ func run() -> void:
 		if Traits.is_unicorn(p):
 			unicorns += 1
 		var pot := int(p.get("potential", 0))
-		var band := "90+" if pot >= 90 else ("85-89" if pot >= 85 else ("80-84" if pot >= 80 else ("70-79" if pot >= 70 else "<70")))
+		var band := "92+" if pot >= 92 else ("89-91" if pot >= 89 else ("85-88" if pot >= 85 else ("78-84" if pot >= 78 else "<78")))
 		pot_hist[band] = int(pot_hist.get(band, 0)) + 1
 		if pot < third_pot:
 			continue

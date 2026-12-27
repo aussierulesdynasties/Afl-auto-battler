@@ -90,6 +90,10 @@ static func items(gs) -> Array:
 	if gs.fitness_week() > 0 and gs.can_revise_fitness():
 		out.append({"key": "fitness", "text": "Review the fitness plan: it's open this week",
 				"done": _done(gs, "fitness"), "route": PLAN_SHEET})
+	# A super draft comes at season's end: said from the pre-season to Round 2.
+	if gs.super_draft_known(gs.season_year) and gs.season.round_index <= 1:
+		out.append({"key": "superdraft", "text": "Super draft this year: see the class",
+				"done": _done(gs, "superdraft"), "route": "scouting"})
 	# The open jobs the Coaching button counts.
 	var jobs: int = gs.staff_vacancies.size()
 	if _seen(gs, "coaching", jobs > 0):

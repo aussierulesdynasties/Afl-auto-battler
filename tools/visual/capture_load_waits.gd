@@ -42,6 +42,11 @@ func _run() -> void:
 				_png = false
 			"--web":
 				web = true
+	# "sim" times the week's matches: none are played until the players' brain plays them (row 233).
+	if "sim" in flows and not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_load_waits: the \"sim\" flow needs played matches; none until the players' brain plays matches (row 233). --flows load,list,skip works.")
+		quit(1)
+		return
 	await process_frame
 	_state = root.get_node("GameState")
 	var db = root.get_node("GameDB")

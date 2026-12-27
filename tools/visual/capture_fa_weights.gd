@@ -54,6 +54,12 @@ func _run() -> void:
 	DisplayServer.window_set_size(Vector2i(W, H))
 	state.season.round_index = state.season.fixture.size()
 	state.ensure_finals()
+	# The season below is played week by week: none is until the players' brain plays matches
+	# (the dice are gone, row 233), so this loop would never end. Stop here, plainly.
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_fa_weights: needs played matches; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	while not state.season.is_season_over():
 		state.advance()
 	state.open_offseason()

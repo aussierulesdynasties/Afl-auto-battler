@@ -13,6 +13,9 @@ const INTAKE_SORTS := [["overall", "Best scouted"], ["potential", "Highest upsid
 ## How many rows a list builds at a time.
 const PAGE_SIZE := 60
 
+## What the board says of a pick the AFL gave a struggling club (AflHelp).
+const AFL_HELP_PICK := "Extra pick: AFL help"
+
 ## The draft being shown (GameState.draft).
 var _draft: Draft
 ## The recruiting meeting, while it is open.
@@ -760,11 +763,15 @@ func _end_first_offseason() -> void:
 
 ## Closes the first off-season and saves, then the season or the board.
 func _close_first_offseason() -> void:
-	GameState.close_first_offseason()
+	# The rival picks the close starts (trades first, then the draft) are
+	# spread over frames like any other run of them.
+	_last_batch_start = _draft.pick_history.size()
+	_held(GameState.close_first_offseason)
 	GameState.autosave()
 	if _season_without_draft():
 		return
 	_show_board()
+	_run_rivals(func() -> void: pass)
 	if not _meet_if_due():
 		FirstVisitIntro.show_if_due.call_deferred(self, _intro_key())
 
@@ -899,6 +906,7 @@ func _pc_gate(area: Vector2) -> bool:
 func _pc_fit_window() -> void:
 	if is_instance_valid(_margin):
 		_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_root.queue_sort()   # the rows keep the tall room otherwise, Pass off the foot of it
 
 
 ## The PC board: header, clock strip, pool, card and activity side by side,
@@ -907,10 +915,8 @@ func _show_board_pc() -> void:
 	# A room grows to its contents and never shrinks back: the club chooser, and
 	# the board's first layout before its text knows its width, leave it
 	# thousands of units tall. The PC board fits the window, so the room snaps
-	# back now and again on the next frame, once the layout has settled.
+	# back now and again on the frame after each refresh, once the layout has settled.
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if is_inside_tree() and not get_tree().process_frame.is_connected(_pc_fit_window):
-		get_tree().process_frame.connect(_pc_fit_window, CONNECT_ONE_SHOT)
 	_root.add_theme_constant_override("separation", 8)
 	if _draft.intake_mode:
 		_root.add_child(_pc_header("%d National Draft" % GameState.season_year,
@@ -1403,8 +1409,7 @@ func _pc_card_refresh() -> void:
 	var kind: PackedStringArray = [str(f["where"]), PlayerProfile.player_type(seen)]
 	if _tie_word(p) != "":
 		kind.insert(1, _tie_word(p))
-	for t in _traits_of(seen):
-		kind.append(_trait_label(str(t)))
+	kind.append_array(_kind_words(seen))
 	var kind_l := UiKit.lbl(" · ".join(kind), UiKit.SMALL, UiKit.TEXT)
 	kind_l.name = "CardKind"
 	kind_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2111,18 +2116,15 @@ func _set_role(role: String) -> void:
 	_refresh_board(true)
 
 
-## His traits, and Tagger when he is one (Roles: a role, read like a trait
-## when choosing players).
-func _traits_of(p: Dictionary) -> Array:
-	var out: Array = Traits.of(p).duplicate()
-	if Roles.is_tagger(p):
-		out.append("tagger")
+## His DNA and his other traits as the board's rows name them: "Contested Bull,
+## dormant", "Hothead" (director 18 Dec 2026: the DNA replace the old Football DNA).
+func _kind_words(p: Dictionary) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for d in PlayerDNA.of(p):
+		out.append(PlayerDNA.label(d))
+	for t in PlayerDNA.other_traits(p):
+		out.append(UiKit.trait_label(str(t)))
 	return out
-
-
-## A trait's name, with Tagger for the tagger role.
-func _trait_label(key: String) -> String:
-	return "Tagger" if key == "tagger" else Traits.label(key)
 
 
 ## The pool's players for the filters and sort.
@@ -2343,8 +2345,7 @@ func _player_row(p: Dictionary) -> Control:
 	var tie_word := _tie_word(p)
 	if tie_word != "":
 		kind.insert(1, tie_word)
-	for t in _traits_of(seen):
-		kind.append(_trait_label(str(t)))
+	kind.append_array(_kind_words(seen))
 	var kind_line := _row_line(" · ".join(kind), UiKit.MUTED)
 	kind_line.name = "Kind_" + str(p["id"])
 	face.add_child(kind_line)
@@ -3332,7 +3333,11 @@ func _open_player(id: String) -> void:
 	type_l.name = "DetailType"
 	kv.add_child(type_l)
 	PlayerSheet.top_attributes_block(kv, seen, scouted, 14, UiKit.SECONDARY)
-	var traits: Array = Traits.of(seen)
+	var dna := UiKit.dna_block(seen, UiKit.SECONDARY, UiKit.SECONDARY)
+	if dna.get_child_count() > 0:
+		kv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+		kv.add_child(dna)
+	var traits: Array = PlayerDNA.other_traits(seen)
 	if not traits.is_empty():
 		kv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		for t in traits:
@@ -3343,7 +3348,6 @@ func _open_player(id: String) -> void:
 			if TraitLink.known(str(t)):
 				TraitLink.tappable(tl, str(t))
 			kv.add_child(tl)
-	PlayerSheet.synergy_fit_block(kv, seen, 13)
 
 	# Draft fit (row 127): how he suits your coach's game.
 	var fits := _fit_of(p)
@@ -3452,7 +3456,7 @@ func _open_player(id: String) -> void:
 				rl.name = "DetailAttributesRead"
 				rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				v.add_child(rl)
-			var groups := PlayerSheet.attr_groups(self, seen["attr"], str(p.get("speed_src", "")) == "est")
+			var groups := PlayerSheet.attr_groups(self, seen["attr"])
 			groups.name = "DetailAttributes"
 			v.add_child(groups)
 
@@ -4060,6 +4064,8 @@ func _refresh_order() -> void:
 			var said := "Compensation for losing %s" % str(comp.get("name", "a free agent"))
 			if bool(comp.get("bid_comp", false)):
 				said = "Extra pick: first-round pick pushed back by a bid"
+			elif bool(comp.get("afl_help", false)):
+				said = AFL_HELP_PICK
 			elif bool(comp.get("concession", false)):
 				var from := GameDB.club_name(str(comp.get("origin", code)))
 				said = ("Traded by %s for a senior player" % from) if bool(comp.get("traded", false)) \
@@ -4095,6 +4101,8 @@ func _refresh() -> void:
 	# The pick log out of view (a phone on another tab) is rebuilt when it is
 	# opened, not at every pick: it grows by 30-odd rows a round.
 	_refresh_side_views()
+	if _pc and is_inside_tree() and not get_tree().process_frame.is_connected(_pc_fit_window):
+		get_tree().process_frame.connect(_pc_fit_window, CONNECT_ONE_SHOT)
 
 
 ## The cap, the position counts and needs, the next picks line, and the state
@@ -4552,7 +4560,7 @@ func _my_picks() -> void:
 		if str(_draft.pick_sequence[index]) != _club:
 			continue
 		var comp := _draft.comp_at(index)
-		var story := ("Extra pick: first-round pick pushed back by a bid" if bool(comp.get("bid_comp", false)) else "Compensation for losing %s" % str(comp.get("name", "a free agent"))) if not comp.is_empty() else GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), str(_draft.pick_origin[index]))
+		var story := ("Extra pick: first-round pick pushed back by a bid" if bool(comp.get("bid_comp", false)) else AFL_HELP_PICK if bool(comp.get("afl_help", false)) else "Compensation for losing %s" % str(comp.get("name", "a free agent"))) if not comp.is_empty() else GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), str(_draft.pick_origin[index]))
 		var taken := ""
 		if index < _draft.pick_index:
 			var entry: Dictionary = by_pick.get(index + 1, {})

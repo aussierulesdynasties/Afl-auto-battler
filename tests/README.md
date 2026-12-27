@@ -7,11 +7,10 @@ intake harness), with a pass/fail table at the end:
 ```sh
 GODOT=/path/to/godot tools/run_tests.sh ai save  # just some suites
 tools/run_tests.sh --verbose ai                  # every step and suite line (default: failures and one summary line)
-GO="<the director's exact words>" GODOT=/path/to/godot tools/run_tests.sh  # everything
+GODOT=/path/to/godot tools/run_tests.sh  # everything (long: prefer CI)
 ```
 
-The full run needs the director's go: the `rule_guard.py` hook refuses it, and any suite run in the
-background or with a Bash timeout over 5 minutes, without `GO="<his words>"` (docs/RULE_ENFORCEMENT_HOOKS.md).
+The full run takes a long time on this PC; run only the suites your change touches and let CI run the rest.
 
 GitHub Actions (`.github/workflows/tests.yml`) runs the same script on every
 pull request and every push to `main`, with Godot 4.7.2 downloaded and cached.
@@ -99,7 +98,7 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `legacy_start_2020` | The 2020 Legacy start: the set loads (18 clubs rated on 2019), a Richmond career replaces Damien Hardwick, every club has its real coach and captain, the hub season's clock, and the 2020 season rolls into 2021 |
 | `legacy_2020_long` | Nightly: the seeded 2020 Richmond career skips and rolls every season from 2020 to 2028, no end year |
 | `career` | Games, goals and club stints across a dynasty |
-| `coaches` | The coaching world: six jobs a club, records, grades, the Staff screen |
+| `coaches` | The coaching world: six jobs a club, records, grades, the Staff screen, the coach board, watchlist, signing a coach out of work, approaching a rival's and making room in a filled job, and rival clubs doing the same (sideways moves, making room) |
 | `coach_market` | Coach moves, hiring, sackings, retirements, assistant contracts |
 | `coach_pathway` | Retired players becoming coaches, and the record they carry |
 | `coach_effects` | What coaching does: teaching, tactics, man-management |
@@ -178,10 +177,21 @@ More suites, A to Z (one line each from the suite's header comment):
 | `archetypes` | The coach's two archetypes (Archetypes.gd): the interview's totals and tie rule, drift, match levers, saves |
 | `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
 | `back_nav` | Back on every screen, opened the way a player gets to it |
+| `speccy_clips` | The speccies read off footage (assets/oval3d/speccy_pairs.json): both men's clips on every player as filmed and on one clock, no tackle plays one, the ball stays in his hands, or where it spills goes out of them and back on its filmed path |
+| `ball_flight` | The ball in the 3D match (BallPath.gd, the brain's ball): kicks take as long as real ones timed off film, one nobody takes bounces and rolls until it stops, a loose ball stops where the match has it, none goes through the fence; a kick is low to a lead, over a man in front, floated or driven to a pack by his leg, scrubbed or high under pressure (director 24 Dec 2026); drawn, it never jumps or stops dead. Plays no match |
+| `loose_ball_clips` | The loose-ball moments read off footage (assets/oval3d/loose_ball_clips.json): every man's clip on every player as it is in the file, every key of it, and the ball in his hands from the second the entry gives, but for the time a fumble or a drop has it loose, on the fingers that tap or smother it for as long as the entry says, and on the boot that kicks it, when no hand ever has it too |
+| `ball_clips` | Kicks, handballs and marks in the 3D match (Oval3DAnim.gd): the contact pose is drawn on the touch, once; his run falls in with a kick's stride; a kick straight after his mark starts on time; the running drop punt never lurches and keeps the film's own ball and head; the jogging handball (not played yet) is on every man, its ball in his right hand until his left fist hits it |
+| `ruck_contest_clips` | The ruck contest read off footage (ruck_contest_win_01, ruck_contest_loss_01): both load on the footballer unchanged, every bone keyed on every frame, their ground paths and the tap agree with the clips. |
+| `mark_punt_clips` | The mark and drop punt clip, either foot: on the figures with every key, left as approved by the joint limits, and its catch, ball and ground path agree (Oval3D.PUNT_CLIPS) |
 | `behaviour_probe` | The behaviour harness (`tools/balance.sh behaviour`): a position log read, checked and refused by name, and scored into known answers from hand-written logs and tests/fixtures/poslog/ |
 | `big_call` | The Hub's weekly "one big call": which beat, press item or approach comes first |
+| `body_contact` | Real body contact on the 3D oval (Oval3DBodies): untouched men are drawn exactly as their clips, men who meet part and are pushed, and in a tackle or a speccy (`fixtures/two_man_clips.json`) no head, arm or boot is spun or flicked off its clip |
 | `bonds` | Player bonds: seeded by one rule at every club, both sides of a tie, the cap, the fallout of a drop, trade or delisting |
-| `brain_centre` | The players' brain at a centre ball-up: the ground at its published size and traced shape (an untraced ground refused by name), the arc, square and circle from the Laws, the ball under gravity and still when dead, no man faster than his rated top speed, and a legal setup on 200 seeds at Norwood for every man a line places (the full forwards and full backs left out by a named gap; the MCG and Bellerive refused until traced) |
+| `brain_centre` | The players' brain at a centre ball-up, the ground, the bodies and the rucks: the MCG and Marvel at their published sizes (a ground with no line, as the SCG, refused by name), the arc, square and circle from the Laws; a legal setup on 200 seeds at each for every man a line places; the ball under gravity, off the turf, losing speed on every hop as it does rolling (a grubber goes on as far as one that only rolls), rolling and still when dead; no man faster than his rated top speed, none turning sharper than real players can (his path bent by at most a 6.0 m/s² sideways push, braking at up to 6.0 m/s² to turn sharper, as Neale running east at 6.1 m/s brakes for 1.0 s before he sets off west) or pulling up harder, each new thing answered 0.7 s after it happened by a man whose run it changes, and running with a man on the move; the world over time, the same twice on one seed; the umpire's throw and the rucks' hit against the reference port; and the winner's tap from his palm, push and body. Its worlds and helpers are shared with the three below (`tests/brain_kit.gd`) |
+| `brain_with_ball` | The man with the ball at a centre ball-up: each option weighed in points of the next score (running on, a handball or a kick to each team-mate, a long kick at goal) and the best taken, running on only when it is worth more than giving it off, and rid of it before he is over the line, his Vision deciding only whether he sees the open man; bouncing it at least every 15 m he runs, slower while it is out of his hands, as late as he can, or sooner when a man coming at him would get there with it out of his hands, and a free kick for running too far; a handball harder the further his man is off, meeting him on the run and his alone, now and then going straight to the man on him; how far to one side his kick strays, by his Kicking and who is on him, and how it flies; and a shot at goal in his reach worth what it scores (about the set-shot figures from 25, 35 and 45 m) |
+| `brain_without_ball` | Everyone without the ball at a centre ball-up: each man's job from the throw until someone has it, with opposite numbers thinking together so neither side gains; both rucks making their call before the throw goes up, and the man the tap is meant for on the move as it is hit, first to it and running on with it, no tap planned harder than a handball; the nearest man going at the man with it, a man in front with a man of his own to mind only when he is 80 in 100 to have a hand on him before he can answer, the next backing him up only when that leaves them worse off than minding his man, and a chaser dropping off once a team-mate is sooner with the 0.7 s that man must spend first counted in, but never one whose own man has it; a man with another to go at now, or whose own man is given the ball, answering that 0.7 s later, only the Tagger set on him going straight on; with the goal in the runner's range, the nearest back leaving his man to go at him when that leaves them less than leaving him alone, one at a time; a back who reads the play well leaving his man to cut off the kick he reads coming, one at most, an Interceptor ahead of a team-mate, alike at every tier and making more only of what his going brings, never for a shot or when his man would then be the better kick; a mid meeting a loose ball where it will be, or, beaten to it, going at the man who will have it first when that is his own man or he is on his way at him already, whoever is nearer, and else to his own man when theirs are the likelier to have it and that is worth most, none of them with anything new to answer as the ball is taken; a Tagger staying with his man as the tap comes to that man, and going for it himself when his man will not have it first; nobody going in too or blocking when it makes next to no difference who wins the ball, and a block holding its man up, only with the ball within 5 m of them as they meet (Law 18.3.4); a back running with his man; a man running round whoever is in his way and never backwards, and at a loose ball only a step from touching him; and nobody running off the ground |
+| `brain_contest` | Men at the ball together at a centre ball-up: who gets there first, a ball two or three reach at once shared by their Contested ball ratings; the tackle, Pressure against Strength 0.7 s after the gather, each man one go and each further one counting less, the man getting it away first by Contested ball against Pressure; a tackler and the man he has pulling up together; a caught man handballing, held with it or spilling it, or penalised for holding the ball once he has had his chance or has it out of his hands in a bounce; solid bodies, two men stopping at shoulder width with nobody listed first gaining; and every ball-up ending in a kick, a free kick or another ball-up |
+| `brain_dna` | Each man's DNA at a centre ball-up: the match's DNA table, the same for every club; each ball-up DNA's boost in its own moment (Grundy's Ruck 91 at the hitout and his Vision 63 on the ruck's look, Bontempelli's kick 75 sent forward on the move, Walsh's supporting Pressure 87 and block 71); a locked one tried with no boost; a ruck looking for his playmaker first, and for another mid when a man is tight on him; a Tagger set only by hand, only a Tagger, taking 4 off Bontempelli's skills within a tackle and none 20 m clear, his own Pressure 56 on his man; a holder making a more of his DNA's thing by that thing's own pull, measured to 12 for 10 (his 12 in 20 against 10; tools/brain/dna_pulls.gd), a Bronze choosing as a Legend does; nobody first of his side to a loose ball standing off it; the stronger giving less when two bodies meet; and the same ball-up twice on one seed, with or without a Basketball background |
 | `brain_rules` | The brain's rules as data (data/brain/): a source on every line, gaps null and named, every position in every phase, each job's own reasons to end |
 | `break_talks` | Quarter-break talks (BreakTalks): the dice rules, the sit-down and half-time speech, rival clubs |
 | `calls` | The match calls: old calls (main ruck, play-through, rotation) load cleanly and are ignored |
@@ -204,13 +214,16 @@ More suites, A to Z (one line each from the suite's header comment):
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
 | `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |
+| `fend_off_clips` | The don't argues read off footage (assets/oval3d/fend_off_pairs.json): both men's clips on every player as filmed and on one clock, no tackle plays one, the palm is on the chest when the entry says, the ball stays in his hand |
 | `first_visit_intro` | First-visit intros on the main screens: each opens once, "Got it" closes it, tips off opens none |
+| `foot_plant` | The 3D match's foot plant (Oval3DAnim) on men walking, running, backing off and side-stepping: no knee jumps or bends backwards, a held foot stays put, both feet take their turn; a man sent back the way he came does not jump, or hang on one leg as he pulls up |
 | `form_marks` | Form marks on Team selection: the three worst- and best-form players in the side |
 | `goal_run_moves` | A run of goals against you offers two football moves, each with gain and cost, neither called better |
 | `ground_seats` | Every ground's instanced seats keep the shared seat rule (tools/grounds/seat_rule.gd) |
 | `international_dealt` | An international's own story cards can come up in his first season |
 | `international_tap` | An international player's story card on a phone, by real taps |
 | `kick_range` | Kick range: the receiver is within the kicker's reach on every match path |
+| `lead_mark` | A key forward's uncontested mark on the lead (Oval3D.LEAD_CLIP): the clip loads on the footballer and plays once, the joint limits leave it as approved, the ball meets both hands overhead and stays in his left, and its ground path fits |
 | `legacy_2000` | The 2000 Legacy start: real 2000 lists rated on 1999, coaches, captains, a seeded career |
 | `legacy_2000_long` | Nightly, part 1: a seeded 2000 Geelong career rolls to 2014 (Gold Coast 2011, GWS 2012) and saves |
 | `legacy_2000_long_2` | Nightly, part 2: loads part 1's 2014 save and rolls past 2027, no end year (run part 1 first) |
@@ -220,6 +233,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `legacy_players` | No real player goes missing or is axed early in a Legacy career |
 | `legacy_rollover` | Legacy rollovers (LegacyRollover): a seeded 1990 Fitzroy career drafts the real class and rolls into 1991 |
 | `list_turnover` | Every list turns over, the coach's included, over ten seasons on today's and the 1990 lists |
+| `loop_clips` | The 3D match's walk, jog, sprint, backing-off and side-step loops: each has every key its file has, closes on itself, nothing jumps as it comes round, no boot is thrown across in one picture |
 | `matchday_breaks` | Every break fits its sheet: three pairings at a PC and a phone size, each break of the match |
 | `match_flow` | Match flow: stoppages come from locked contests, shorter and more numerous chains |
 | `match_marks` | The oval marks the call: corridor shade and contest ring in the side's colour, under the players |
@@ -231,6 +245,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `newsfront` | League news as a front page: a lead story, secondary stories and grouped briefs |
 | `onboarding_walk` | Onboarding walked on genuinely fresh saves with full onboarding on |
 | `orbit` | The aerial orbit round a ground (Oval3DOrbit.gd), measured on a made-up ground |
+| `mark_turn` | The mark, turn and handball in one take: when MatchDirector stages it, and the clip and its ball on the figures (Oval3DAnim.TURN_CLIP) |
+| `set_off` | How every man sets off, turns and stops: 36 men with no ball, nobody thrown back as a start ends, no boot he has down sliding as a move ends |
 | `owasp` | OWASP Top 10 (2025) pass, no career (intake): shipped export presets, markup escapes, Forge validators, backups carrying objects or the wrong field type, the settings file, ground-pack download checks; current plus expected-fail tests for F-054, F-062, F-063 and F-064 |
 | `owasp_logic` | OWASP pass on one seeded career (intake): recruiting refused in season, match XP once across a reload, contract terms clamped, repeated releases, signings and trade accepts refused, the minimum list; current plus expected-fail tests for F-066 |
 | `papers` | The pre-season papers: the predicted ladder, the one story they ask you and the three answers |
@@ -238,6 +254,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `planpane` | The break's Game plan, Pep talk and Rotations panes |
 | `plan_know` | Plan familiarity (PreSeason.gd): drilling a plan moves it up a step, the off-season fade |
 | `player_condition` | Fatigue, morale and form shown as numbers on team selection |
+| `ball_carrier` | The man running with the ball in 3D: both hands on it on every size of man from a jog to flat out, standing, through a turn and into a kick or a handball, on the run's own legs, his head out in front and his eyes up; out of every turn at a run, into his run, a kick or a handball, his body goes no further in a picture than his pace allows. Plays no match |
+| `guernseys` | The 3D guernseys: home or away, every club's picture, bindings and body cut. Plays no match |
 | `player_looks` | Player looks: hair styles and the face overlay, so players don't look like clones |
 | `practice` | The pre-season practice match (PreSeason.gd): pairings, sides, what it leaves behind, AI clubs, saves |
 | `premade_history` | Pre-made histories: every shipped file fresh against the save format and real lists, plays on and reloads |
@@ -248,6 +266,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `rowgap` | A number sits next to the name it belongs to |
 | `save_release` | Release engineering for saves: a frozen fixture for every save version written |
 | `score_clock` | The score and the clock never leave the match screen on an upright phone |
+| `economy` | Every club's money by the same rules: rivals' department splits and what they drive, fines, save and load |
+| `club_money` | Club revenue, the soft cap and its tax, coach wages, paying over a coach's ask, the Budget tab and the offers |
 | `scouting_list` | The scouting list: add and remove, the cap, a listed prospect's read narrowing faster |
 | `scroll` | Scrolling never fights the player (no sticky bar or jump back up) |
 | `second_tier` | The real second tier by season (Legacy L7, SecondTier); a 2026 career unchanged |

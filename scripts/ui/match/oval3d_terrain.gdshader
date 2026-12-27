@@ -6,6 +6,7 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 
+global uniform float oval_night;   // unshaded, so it goes dark by itself after sunset (Cazaly's range stood bright green at night)
 uniform sampler2D plain : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float span = 10240.0;
 uniform bool has_plain = false;
@@ -21,5 +22,5 @@ void fragment() {
 		vec4 p = texture(plain, map_uv);
 		c = mix(c, p.rgb, p.a * COLOR.a);
 	}
-	ALBEDO = c;
+	ALBEDO = c * (1.0 - 0.965 * clamp(oval_night, 0.0, 1.0));
 }

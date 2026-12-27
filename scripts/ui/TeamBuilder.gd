@@ -4,8 +4,8 @@ extends BoxContainer
 ## oval with the interchange under it, and everyone else in a compact grid
 ## beside it (under it on a phone). Tap one player, then another, to swap
 ## them - field, bench or grid; on a PC drag one onto another. Every move is
-## your selection at once: the match uses it, and the screen's lines and
-## synergies follow (`changed`). A player who can't play (injured, suspended)
+## your selection at once: the match uses it, and the screen's lines
+## follow (`changed`). A player who can't play (injured, suspended)
 ## can't be put in the side; the screen says why.
 
 ## Sent with the move's note whenever the side changes.
@@ -1229,10 +1229,13 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 			third.append(_why_out(p))
 		elif not _rival and Workload.value(p) >= Workload.CARRYING:
 			third.append(Workload.label(p))
-		for t in Traits.of(p):
+		# His active DNA, then his other traits (director 18 Dec 2026: the DNA
+		# replace the old Football DNA; a dormant one waits for his profile).
+		for d in PlayerDNA.of(p):
+			if not PlayerDNA.dormant(d):
+				third.append(PlayerDNA.name_of(d))
+		for t in PlayerDNA.other_traits(p):
 			third.append(Traits.label(str(t)))
-		if Roles.is_tagger(p):
-			third.append("Tagger")
 		var third_l := UiKit.ellipsis(" · ".join(third) if not third.is_empty() else " ", 12,
 				UiKit.BAD if not Ratings.available(p) else UiKit.MUTED)
 		third_l.name = "Third"

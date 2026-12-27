@@ -126,7 +126,8 @@ twelfth, Low the same. On a phone that struggles at night, Medium is the step do
   atlas (assets/oval3d/kits_today.png, 8192 x 5120, about 210 MB with its mipmaps) and the Tripo head
   photos. Every ground's model kept its textures uncompressed too (embedded_image_handling=3, #1931);
   Whitten Oval's added about 440 MB. Now the atlas and heads are GPU-compressed (ASTC on a phone,
-  high quality) and the grounds' textures are stored as Basis Universal. Measured on High:
+  high quality) and the grounds' textures are stored as Basis Universal. (2026-12-22: the atlas is gone. A match
+  loads its two clubs' own guernsey pictures instead, 1024 x 512, about 2.8 MB each with mipmaps.) Measured on High:
 
   | | Before | After |
   |---|---|---|

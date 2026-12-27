@@ -34,8 +34,9 @@ static func to(d: Dictionary, n: float) -> Dictionary:
 			break
 		for k in weights:
 			a[k] = clampi(int(round(float(a.get(k, 50)))) + gap, 1, 99)
-	# The stretch moves OVR more than a point for an even point: the last steps
-	# go one attribute at a time, lightest first.
+	# An even point of every weighed attribute need not move OVR by exactly a
+	# point (the slope is Rating.K): the last steps go one attribute at a time,
+	# lightest first.
 	var keys: Array = weights.keys()
 	keys.sort_custom(func(x, y): return int(weights[x]) < int(weights[y]))
 	for _i in 400:

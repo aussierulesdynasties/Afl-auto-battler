@@ -2,6 +2,10 @@ extends RefCounted
 ## Coaching mobility: how many assistants move each offseason league-wide, and
 ## how long your own original assistants stay, with no action from you.
 
+## Off-seasons run (30 since row 191 step 5, for a steadier average).
+const SEASONS := 30
+
+
 func run() -> void:
 	var seed := 20270
 	var my := "GEE"
@@ -15,8 +19,9 @@ func run() -> void:
 		if str(c.get("status", "")) == "club" and str(c["club"]) == my:
 			original[cid] = str(c["job"])
 	var y0 := 2027
-	var tot := {"sc": 0, "assistant_moves": 0, "retired": 0, "poached": 0}
-	for y in range(y0, y0 + 10):
+	var tot := {"sc": 0, "assistant_moves": 0, "retired": 0, "poached": 0, "room": 0, "lateral": 0,
+			"club_moves": 0}
+	for y in range(y0, y0 + SEASONS):
 		var where := {}
 		for cid in coaches:
 			var c: Dictionary = coaches[cid]
@@ -49,7 +54,16 @@ func run() -> void:
 		tot["sc"] += int(out["log"]["sc_changes"])
 		tot["assistant_moves"] += a_moves
 		tot["poached"] += int(out["log"].get("poached_from_you", 0))
+		tot["room"] += int(out["log"].get("room", 0))
+		tot["lateral"] += int(out["log"].get("lateral", 0))
+		tot["club_moves"] += int(out["log"].get("promotions", 0))
 		print("offseason %d: AI senior coach changes %d | AI assistant jobs changing hands %d of %d (%.0f%%) | yours poached %d | your original %d assistants still in the same job: %d" % [
 			y, int(out["log"]["sc_changes"]), a_moves, ai_assist, 100.0 * a_moves / maxf(1, ai_assist),
 			int(out["log"].get("poached_from_you", 0)), original.size(), kept])
-	print("TOTAL 10 offseasons: SC changes %d, AI assistant moves %d, yours poached %d" % [tot["sc"], tot["assistant_moves"], tot["poached"]])
+	print("TOTAL %d offseasons: SC changes %d, AI assistant moves %d, yours poached %d" % [SEASONS, tot["sc"], tot["assistant_moves"], tot["poached"]])
+	print("A season: SC changes %.1f, AI assistant moves %.1f, yours poached %.1f" % [
+			tot["sc"] / float(SEASONS), tot["assistant_moves"] / float(SEASONS), tot["poached"] / float(SEASONS)])
+	# Row 191 step 5: coaches moving from a job at one club to another, the
+	# sideways moves among them, and the room clubs made in filled jobs.
+	print("A season: coaches taken from a job at a club %.1f, sideways %.1f, room made %.1f" % [
+			tot["club_moves"] / float(SEASONS), tot["lateral"] / float(SEASONS), tot["room"] / float(SEASONS)])

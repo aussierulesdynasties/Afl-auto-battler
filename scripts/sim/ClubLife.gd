@@ -83,6 +83,52 @@ static func board_goal(rank: int, prev := 0, clubs := 18, finalists := Season.FI
 	return {"key": "wins7", "text": "Win at least 7 games", "wins": 7}
 
 
+## The goals in order, each a step harder than the one before. Above the top four they are
+## finals results (director, 2026-12-13): "finish" is how far the club must get
+## (FINISH_RANK), and "pos" stands for it where only the ladder is known.
+const GOAL_LADDER := ["wins7", "top12", "finals", "top4", "prelim", "grand_final", "flag"]
+## How far a season's finish (ClubMoney.finish_of) went.
+const FINISH_RANK := {"prelim": 1, "grand_final": 2, "flag": 3}
+
+
+## The goal `key` of GOAL_LADDER as the board writes it.
+static func goal_of(key: String, clubs: int, finalists: int) -> Dictionary:
+	var mid := top_two_thirds(clubs)
+	var out: Dictionary = {
+		"wins7": {"text": "Win at least 7 games", "wins": 7},
+		"top12": {"text": STAY_OUT + bottom_places(clubs), "pos": mid},
+		"finals": {"text": "Make the finals", "pos": finalists},
+		"top4": {"text": "Finish in the top four", "pos": 4},
+		"prelim": {"text": "Make a preliminary final", "pos": 4, "finish": "prelim"},
+		"grand_final": {"text": "Make the Grand Final", "pos": 4, "finish": "grand_final"},
+		"flag": {"text": "Win the flag", "pos": 4, "finish": "flag"},
+	}[key]
+	out["key"] = key
+	return out
+
+
+## The goal one better than a season's finish (the hardest goal it met): what a board that
+## pays extra asks for at least ("Last season sets the step", director 2026-12-13).
+static func one_better(position: int, wins: int, clubs: int, finalists: int, finish: String) -> String:
+	var best := 0
+	for i in GOAL_LADDER.size():
+		if goal_met(goal_of(GOAL_LADDER[i], clubs, finalists), position, wins, clubs, finish):
+			best = i
+	return GOAL_LADDER[mini(best + 1, GOAL_LADDER.size() - 1)]
+
+
+## `goal` for a season the board paid extra for: one step up, or `least` (one_better) where
+## that is harder. The flag has none above it.
+static func raised(goal: Dictionary, clubs: int, finalists: int, least := "") -> Dictionary:
+	var at := GOAL_LADDER.find(str(goal.get("key", "")))
+	if at < 0:
+		return goal
+	var to := clampi(maxi(at + 1, GOAL_LADDER.find(least)), 0, GOAL_LADDER.size() - 1)
+	var out := goal_of(GOAL_LADDER[to], clubs, finalists)
+	out["raised"] = true
+	return out
+
+
 ## Why the board set `goal`, in the board's words, with where the list ranked
 ## on paper going into the season (the rank is the pre-season snapshot, so it
 ## is said in the past tense: it stays true all season) (`rank` of `clubs`; either 0 leaves the rank out, for a board with
@@ -91,6 +137,8 @@ static func goal_reason(goal: Dictionary, rank: int, clubs: int) -> String:
 	if rank <= 0 or clubs <= 0:
 		return _no_rank_reason(goal, rank)
 	var paper := "Going into the season your list ranked %s of %d on paper" % [PreSeason.ordinal(rank), clubs]
+	if bool(goal.get("raised", false)):
+		return paper + ": the board gave the club extra money and asks more for it."
 	match str(goal.get("key", "")):
 		"top4":
 			return paper + ", and you finished top four last year: the board expects it again."
@@ -105,6 +153,8 @@ static func goal_reason(goal: Dictionary, rank: int, clubs: int) -> String:
 
 ## The reason as it read before the rank was said aloud (no rank on record).
 static func _no_rank_reason(goal: Dictionary, rank: int) -> String:
+	if bool(goal.get("raised", false)):
+		return "The board gave the club extra money and asks more for it."
 	match str(goal.get("key", "")):
 		"top4":
 			return "One of the best lists in the competition, and top four last year: the board expects it again."
@@ -118,7 +168,10 @@ static func _no_rank_reason(goal: Dictionary, rank: int) -> String:
 
 
 ## Whether the season met its goal: enough wins for a wins goal, otherwise a ladder position at or above the one asked for.
-static func goal_met(goal: Dictionary, position: int, wins: int, clubs := 18) -> bool:
+## `finish`: how the finals ended for it (ClubMoney.finish_of), "?" before they are over.
+static func goal_met(goal: Dictionary, position: int, wins: int, clubs := 18, finish := "?") -> bool:
+	if goal.has("finish") and finish != "?":
+		return int(FINISH_RANK.get(finish, 0)) >= int(FINISH_RANK[str(goal["finish"])])
 	if goal.has("wins"):
 		return wins >= int(goal["wins"])
 	return position <= int(goal.get("pos", clubs))
@@ -132,7 +185,8 @@ static func default_rank(clubs: int) -> int:
 ## How one result moves the board, by what the season's goal asks: a side
 ## expected to finish top four gains little for a win and loses more for a
 ## loss; a side asked to win seven games, the other way round. [win, loss].
-const GOAL_STEPS := {"top4": [2, -3], "finals": [2, -2], "top12": [2, -2], "wins7": [3, -1]}
+const GOAL_STEPS := {"top4": [2, -3], "finals": [2, -2], "top12": [2, -2], "wins7": [3, -1],
+		"prelim": [2, -3], "grand_final": [2, -3], "flag": [2, -3]}
 ## Losses in a row before the board starts to count them extra.
 const RESTLESS_AFTER := 3
 
@@ -174,7 +228,8 @@ static func board_state(confidence: int, line := WARN_LINE) -> String:
 
 ## The goal as the board would put it in a sentence.
 const GOAL_PHRASE := {"top4": "a top-four finish", "finals": "a finals spot",
-		"top12": "a top-12 finish", "wins7": "seven wins"}
+		"top12": "a top-12 finish", "wins7": "seven wins",
+		"prelim": "a preliminary final", "grand_final": "a Grand Final", "flag": "the flag"}
 
 
 ## The middle goal's opening words; what follows them names the bottom places.
@@ -454,9 +509,9 @@ const DEV_WEEK_XP := 26
 
 ## Rating from which a player is a star who may ask to extend early (the
 ## line MatchSim calls a star).
-const EXTENSION_MIN_OVR := 80
+const EXTENSION_MIN_OVR := 85
 ## The Irish and New Zealand contract cards ask less of him (director 2026-11-09).
-const INTL_EXTENSION_MIN_OVR := 75
+const INTL_EXTENSION_MIN_OVR := 82
 
 
 ## Is this player the kind who asks to extend early: a star, out of contract

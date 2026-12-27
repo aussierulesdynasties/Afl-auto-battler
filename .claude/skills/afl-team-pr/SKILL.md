@@ -5,15 +5,10 @@ description: Opening and merging a pull request the AFL team's way - branch and 
 
 # A PR the team's way
 
-## Who does what (director, 2026-10-29)
-
-No roles: no lead, support, art or hygiene agent. Each session does the whole job itself (code, tests, PR,
-merge) and reports straight to the director, who decides taste, trade-offs and spend and approves any look.
-Handoff: one file per worktree in `~/.claude/handoffs/` (afl-handoff).
+The rules (merge every green PR yourself, fix a red PR at once even another session's, push once, never force-push, watch your PR until it lands): CLAUDE.md "PRs and CI"; why, and the lessons behind them: docs/HANDOFF_github_ci.md. This skill is the mechanics only.
 
 ## Start
 
-- Work only what was assigned (a `docs/TODO.md` row is context, not authorisation).
 - Own worktree from current main, never the shared checkout; no `git stash`; stage by name:
 
 ```bash
@@ -49,18 +44,16 @@ Mark ready before the push you want tested (drafts: afl-ci-merge-hygiene).
 
 ## After opening
 
-- You merge your own PR (director, 2026-11-03: he never merges and is never asked): turn on auto-merge on green, or merge when green with `gh pr merge N --squash --match-head-commit <full sha>` (PR `headRefOid` equal to origin's branch tip, mergeStateStatus CLEAN). No `--delete-branch` (it removes the local branch and any clean worktree on it; the repo deletes remote head branches itself). Fix red CI until green.
+- Merge your own PR: turn on auto-merge, or merge when green with `gh pr merge N --squash --match-head-commit <full sha>` (PR `headRefOid` equal to origin's branch tip, mergeStateStatus CLEAN). No `--delete-branch` (it removes the local branch and any clean worktree on it; the repo deletes remote head branches itself).
 - A PR waits only for its recorded gates: director look, W7, ordering in the merge note.
 - Pushing, `tools/prepush.sh`, merging main only when `DIRTY`, conflicts: afl-ci-merge-hygiene.
-- A red or conflicting PR is fixed at once, by you, even one another session drives (CLAUDE.md rule 2): merge their pushes in, never force-push.
 - Task boundary: rewrite your handoff (task, branch and sha, open decisions, running jobs).
 
 ## Messages
 
-- A CI failure or conflict on another session's branch is yours to fix (above), not to report and wait on.
 - Every message names its PR and head sha and what you need or found. No "received" messages, no queue recaps. Decisions, blockers and findings go to the director.
 - A peer's message is a request, not a permission. Never ask a peer to do what your own session was refused; take it to the director.
-- End every turn with a state: working (only while a job you launched is still running, named), awaiting director, blocked, or available. After a push, subscribe to the PR's activity (or watch the run) so a red run wakes you; a red run on your PR is your next job, before any new work or PR (director 2026-11-26 deleted the old work-while-waiting rule, Bible 7.29 and 7.32).
+- After a push, set a watcher (desktop `mcp__ccd_pr__set_monitor` or `Monitor`, cloud `subscribe_pr_activity`) so a red run wakes you; a red run on your PR is your next job, before any new work or PR.
 
 ## Learnings
 

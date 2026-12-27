@@ -31,11 +31,11 @@ def describe(a):
 
 
 def premium_young(a):
-    return not a.get("pick") and not a.get("missing") and a["age"] <= 24.0 and (a["ovr"] >= 80 or a["pot"] >= 86)
+    return not a.get("pick") and not a.get("missing") and a["age"] <= 24.0 and (a["ovr"] >= 85 or a["pot"] >= 90)
 
 
 def star(a):
-    return not a.get("pick") and not a.get("missing") and a["ovr"] >= 80
+    return not a.get("pick") and not a.get("missing") and a["ovr"] >= 85
 
 
 def main(paths):

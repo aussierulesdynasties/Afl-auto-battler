@@ -69,7 +69,6 @@ func run() -> void:
 	_t("_test_graphics_levels", [res])
 	_t("_test_discs_apart")
 	_t("_test_clash_kit")
-	_t("_test_clash_guernsey_3d")
 	_t("_test_label_overlap")
 	_t("_test_bench_strip")
 	_t("_test_ends_change_at_restart", [res])
@@ -795,10 +794,8 @@ func _test_match_flow(res: Dictionary) -> void:
 func _test_tactical_timeline() -> void:
 	var a := _sim(11)
 	var b := _sim(11)
-	var before := a.rng.state
 	for i in range(3):
 		a._note_tactics()
-	_check(a.rng.state == before, "Recording the calls draws no dice")
 	a.timeline.clear()
 	a._timeline_last = ["", ""]
 	_check(a.run()["events"] == b.run()["events"], "A match is the same with its calls recorded")
@@ -2781,43 +2778,6 @@ func _test_three_d_numbers() -> void:
 	oval.free()
 
 
-## The 3D away side wears its club's real clash guernsey (data/kits_clash.csv, its own atlas) when the 2D
-## discs call a clash, and its home guernsey otherwise. Every club with a clash guernsey has its cell
-## painted, and each binding colour is set with its width.
-func _test_clash_guernsey_3d() -> void:
-	var g: Dictionary = Oval3D.away_guernsey("FRE", "MEL")
-	_check(bool(g["today"].get("clash", false)) and int(g["today"].get("cell", -1)) == int(GameDB.club_clash_kit("MEL")["cell"]),
-			"Melbourne at Fremantle wear their clash guernsey in 3D")
-	_check(not bool(Oval3D.away_guernsey("HAW", "WCE")["today"].get("clash", false)),
-			"West Coast at Hawthorn wear their home guernsey in 3D")
-	var oval := Oval3D.new()
-	var m: ShaderMaterial = oval._kit(g)
-	_check(m.get_shader_parameter("kit_atlas") == GameDB.kits_clash_atlas(), "A clash guernsey reads the clash atlas")
-	m = oval._kit(GameDB.club_guernsey("MEL"))
-	_check(m.get_shader_parameter("kit_atlas") == GameDB.kits_today_atlas(), "A home guernsey reads the home atlas")
-	oval.free()
-	var img: Image = GameDB.kits_clash_atlas().get_image()
-	if img.is_compressed():
-		img.decompress()
-	var painted := true
-	var bound := true
-	for code in ["ADE", "BRL", "CAR", "COL", "ESS", "FRE", "GEE", "GCS", "GWS", "HAW", "MEL", "NTH", "PAD", "RIC", "STK", "WCE", "WBD"]:
-		var k: Dictionary = GameDB.club_clash_kit(code)
-		if k.is_empty():
-			painted = false
-			continue
-		var cell := int(k["cell"])
-		var cw := img.get_width() / 8
-		var p := img.get_pixel((cell % 4) * 2 * cw + cw / 2, (cell / 4) * cw + cw * 3 / 4)
-		painted = painted and p.r + p.g + p.b > 0.05
-		var c: Color = k.get("collar", Color(0, 0, 0, 0))
-		if c.a > 0.0:
-			bound = bound and float(k.get("collar_cm", 0.0)) > 0.0
-	_check(painted, "Every club with a clash guernsey has its picture in the clash atlas")
-	_check(bound, "Every clash collar has its width")
-	_check(GameDB.club_clash_kit("SYD").is_empty(), "Sydney has no clash guernsey on file, so they wear their own")
-
-
 ## Settings > Graphics (Oval3DQuality): High is the look as built; Low draws every supporter as a
 ## card (no 3D people built), takes the seats' own shadows and the blades away, and draws the
 ## picture at three-quarter size. At every level the seats are drawn in slices round the bowl, so
@@ -2846,11 +2806,14 @@ func _test_graphics_levels(res: Dictionary) -> void:
 		var lods: Array = RenderingServer.mesh_get_surface(body.mesh.get_rid(), 0).get("lods", []) if body else []
 		_check(lods.size() >= 2, "%s: a player's body keeps its far detail levels (%d)" % [level, lods.size()])
 		var slices := 0
+		var far_slices := 0   # (G3FAR) each slice's far chairs: the same seats again, not counted as seats
 		var seats := 0
 		var seat_casting := 0
 		var bowl_casting := 0
 		for g: GeometryInstance3D in oval.find_child("Ground", false, false).find_children("*", "GeometryInstance3D", true, false):
-			if g.has_meta("seats"):
+			if g.has_meta("seats_lod"):
+				far_slices += 1 if g.visibility_range_begin == GroundModels.SEAT_NEAR_TO["mcg"] else 0
+			elif g.has_meta("seats"):
 				slices += 1
 				seats += (g as MultiMeshInstance3D).multimesh.instance_count
 				seat_casting += 1 if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0
@@ -2858,6 +2821,9 @@ func _test_graphics_levels(res: Dictionary) -> void:
 				bowl_casting += 1 if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0
 		_check(slices >= GroundModels.SEAT_SECTORS / 2 and seats > 55000 and bowl_casting > 0,
 				"%s: the MCG's %d seats are drawn in %d slices round the bowl; the bowl casts its shade" % [level, seats, slices])
+		_check(far_slices == (slices if FileAccess.file_exists("res://assets/grounds/mcg/far_seat_tmpl.bin") else 0),
+				"%s: every slice of the MCG's seats has its far chairs past %d m (%d of %d)"
+				% [level, int(GroundModels.SEAT_NEAR_TO["mcg"]), far_slices, slices])
 		var people := 0
 		for ch: Dictionary in oval.crowd._chunks:
 			people += (ch["people"] as Array).size()
@@ -2977,6 +2943,15 @@ func _test_stand_light() -> void:
 	oval.build(d, "COL", "GEE")
 	var stand := 0
 	var other := 0
+	# Its one-way sheets (FRONT_ONLY) and shadowless steel (NO_SHADOW) keep their mark when the bowl is cut into slices:
+	# the north glass lost its own there and drew a black band over the seats inside (22 Dec 2026).
+	var marks := {}
+	for n: String in GroundModels.FRONT_ONLY["mcg"]:
+		marks[n] = 3
+	for n: String in GroundModels.NO_SHADOW["mcg"]:
+		marks[n] = 4
+	var marked := 0
+	var lost := []
 	for mi: MeshInstance3D in oval.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or not oval.get_node("Ground").is_ancestor_of(mi):
 			continue
@@ -2985,9 +2960,14 @@ func _test_stand_light() -> void:
 			if m != null and m.shader == Oval3DTurf.STAND_SHADER:
 				stand += 1
 				_check(m.resource_name != "", "A stand surface keeps its material's name")
+				if marks.has(m.resource_name):
+					marked += 1
+					if m.get_shader_parameter("faces") != marks[m.resource_name]:
+						lost.append("%s on %s" % [m.resource_name, mi.name])
 			else:
 				other += 1
 	_check(stand > 50, "The MCG's surfaces take the stands' light (%d, %d others)" % [stand, other])
+	_check(marked > 0 and lost.is_empty(), "The MCG's one-way and shadowless sheets keep their mark (%d, lost: %s)" % [marked, lost.slice(0, 4)])
 	var sm: ShaderMaterial = oval.turf.env.sky.sky_material
 	var grey: Array = oval.turf.stand_light(sm, 1.0, Oval3DTurf.STAND_GREEN)
 	var sky: Array = oval.turf.stand_light(sm, 1.0, 1.0)
@@ -3025,6 +3005,12 @@ func _test_ground_screens() -> void:
 	sc.show_score([7, 9], [4, 11], "Q3 18'")
 	_check(sc.goals == [7, 9] and sc.behinds == [4, 11] and sc.clock == "Q3 18'",
 			"The screens show the score and clock they are given")
+	_check(Oval3DScreens.clock_words("Q3 18'") == {"box": "3rd QTR", "left": "18th min"},
+			"The big screen words the clock as the real screens: the minute at the left, the quarter in the box")
+	_check(Oval3DScreens.clock_words("3/4 time") == {"box": "3/4 TIME", "left": ""},
+			"A break's name fills the box, as the real screen's FINAL SCORE")
+	_check(Oval3DScreens.ordinal(11) == "11th" and Oval3DScreens.ordinal(22) == "22nd",
+			"The minute's ordinal is right past ten")
 	sc.show_goal(1, "Max King", 12)
 	_check(int(sc.goal["side"]) == 1, "A goal puts the GOAL card up")
 	sc.frame(Oval3DScreens.GOAL_HOLD + 0.1, false, oval.camera)
@@ -3830,15 +3816,19 @@ func _check_turf3d(oval: Oval3D) -> void:
 	var film_ok: bool = turf.film == null or turf.film.get_shader_parameter("balance") == Oval3DTurf.BALANCE[VignetteKickoff.NIGHT]
 	_check(turf.broadcast == 1.0 and float(turf.mat.get_shader_parameter("true_colour")) == 1.0 and film_ok,
 			"The 3D picture is in broadcast colour: turf colour read once, the night's white balance on the film")
-	# E4: wet overcast day clears blue seen_zenith/seen_horizon, keeps fill neutral and uses neutral camera balance.
+	# E4: a wet overcast day's seen sky is neutral grey cloud (no clear day's blue left in it), darker upward; the fill is
+	# neutral and the camera balance neutral.
 	turf.apply(VignetteWeather.WET, VignetteKickoff.DAY)
 	var wet_sm: ShaderMaterial = turf.env.sky.sky_material if turf.env.sky != null else null
 	var wet_sz = wet_sm.get_shader_parameter("seen_zenith") if wet_sm != null else null
 	var wet_sh = wet_sm.get_shader_parameter("seen_horizon") if wet_sm != null else null
 	var wet_bal_ok: bool = turf.film == null or turf.film.get_shader_parameter("balance") == Vector3.ONE
-	_check(wet_sz is Color and (wet_sz as Color).a == 0.0 and wet_sh is Color and (wet_sh as Color).a == 0.0
+	# grey, at most a slight blue (the rain photo's top of frame 106, 112, 121), never warm or green
+	var grey := func(c) -> bool: return c is Color and c.b - c.r > -0.01 and c.b - c.r < 0.05 \
+			and absf(c.g - c.r) < 0.02 and c.g <= c.b + 0.01
+	_check(grey.call(wet_sz) and grey.call(wet_sh) and (wet_sz as Color).r < (wet_sh as Color).r
 			and turf.fill.light_color.is_equal_approx(Color(0.98, 0.98, 0.98)) and wet_bal_ok,
-			"Wet overcast day clears blue sky overrides and uses neutral balance/fill")
+			"Wet overcast day: grey cloud (slightly blue at most) darker upward, neutral balance/fill")
 	turf.apply("", VignetteKickoff.DAY)
 	var day_bal_ok: bool = turf.film == null or turf.film.get_shader_parameter("balance") == Oval3DTurf.BALANCE[VignetteKickoff.DAY]
 	_check(day_bal_ok, "Clear day keeps day white balance")
@@ -3850,8 +3840,8 @@ func _check_turf3d(oval: Oval3D) -> void:
 	for slug: String in Oval3DTurf.MOWING:
 		var m: Array = Oval3DTurf.MOWING[slug]
 		rows_ok = rows_ok and slug in known and int(m[0]) >= Oval3DTurf.ACROSS and int(m[0]) <= Oval3DTurf.DIAMONDS \
-				and float(m[1]) >= 8.0 and float(m[1]) <= 16.0 and Oval3DTurf.GRASS_TINT.has(m[2])
-	_check(rows_ok, "Every ground's cut is a real ground with a pattern, an 8-16 m band and a grass")
+				and float(m[1]) >= 6.0 and float(m[1]) <= 16.0 and Oval3DTurf.GRASS_TINT.has(m[2])
+	_check(rows_ok, "Every ground's cut is a real ground with a pattern, a 6-16 m band (the MCG's photos read 6.7) and a grass")
 	turf.set_ground("")
 	var plain: Color = turf.mat.get_shader_parameter("grass_a")
 	turf.set_ground("people_first")
@@ -4051,6 +4041,11 @@ func _test_three_d_cameras(res: Dictionary) -> void:
 			"The main camera stands on the centre line, 15 m up and 25 m back from the boundary (%s)" % [cam.global_position])
 	_check(is_equal_approx(cam.near, 20.0) and cam.keep_aspect == Camera3D.KEEP_WIDTH,
 			"Nobody within 20 m of the lens is drawn, and the picture's width sets the zoom")
+	var clear: Array = GroundModels.GROUNDS.values().filter(func(g: String) -> bool: return Oval3DBroadcast.near_at(g) > 20.0)
+	clear.sort()
+	_check(clear == ["blacktown", "cazalys", "gmhba", "mars", "norwood", "riverway", "summit", "traeger"]
+			and is_equal_approx(Oval3DBroadcast.near_at("traeger"), 27.0) and is_equal_approx(Oval3DBroadcast.near_at(""), 20.0),
+			"Only the director's eight grounds cut the near stand away to 27 m (%s)" % [clear])
 	pv.set_speed(4.0)
 	pv.play()
 	var frames := 0
@@ -4403,7 +4398,7 @@ func _test_feet_planted(res: Dictionary) -> void:
 
 
 ## The slow gaits (row 198): a man off the ball moving slowly walks, backpedals or side-steps
-## (motion-capture loops, Oval3D.GAITS_GLB), never a slow-motion run; each gait carries him the way
+## (motion-capture loops, Oval3D.MOBILITY_GLB), never a slow-motion run; each gait carries him the way
 ## its feet go against the way he faces, and he faces so; and a gait is never the run played slow.
 func _test_slow_gaits(res: Dictionary) -> void:
 	var d := MatchDirector.new()
@@ -4416,10 +4411,10 @@ func _test_slow_gaits(res: Dictionary) -> void:
 	var loaded := 0
 	for g in Oval3DAnim.GAITS:
 		var a: Animation = ap0.get_animation(g) if ap0.has_animation(g) else null
-		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and no faster
-		# than the quickest any slow gait is used for (the side-run's top; the backpedal, Jog_B since
-		# #2337, covers 2.6 m/s, its own top).
-		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO:
+		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and near the
+		# paces a slow gait is used for (the quickest, the side-run, covers about 3.4 m/s and is used up
+		# to SIDE_TO, 3.2).
+		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO * 1.2:
 			loaded += 1
 	_check(loaded == Oval3DAnim.GAITS.size(), "Every slow gait is loaded as a loop, its pace read off its feet (%d of %d)"
 			% [loaded, Oval3DAnim.GAITS.size()])

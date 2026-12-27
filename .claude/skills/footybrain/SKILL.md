@@ -33,6 +33,19 @@ behaviour codes in the register"; `brain_rules` runs 12 functions, 396 checks.
   contested; wingers forgotten after interchanges; the after-goal bounce while men still walk back).
 - Row 198 (animation) waits for N3. `implementation-plan.md` is stale: N2 shows "Pending", the header "Draft, waiting
   for owner approval".
+- **DNA (17 Dec 2026): read `docs/DNA.md`.** Every real player carries his DNA in `p["dna"]`
+  (`data/player_dna_2026.csv`; his 19 DNA, e.g. Tagger, Mosquito, Brick Wall, each Bronze to Legend), approved by
+  him player by player. Never call them jobs: "theyre not jobs its DNA"; "it should indicate the way they play"; "it
+  should inform their tendencies". His aim: "My plan for the DNA is to directly tie into their onfield behaviours
+  for the Brain". The brain does not read them yet; they come in as its per-player layer is built. How each DNA
+  makes a player play is in his own words in `docs/DNA.md` (his DNA sheet, 17 Dec): they become `DIR-` codes when the
+  layer is built; never re-ask what they answer. Where a boost starts is his 17 Dec ladder (`docs/DNA.md`, "What a
+  tier is worth"; plan in `docs/specs/dna-tiers.spec.md`); anything he has not ruled stays null with a gap.
+  His words that day: "the whole brain is not written essentially, even the ruck contest will likely need to be
+  reworked now".
+  The brain's own jobs (`jobs.json`: what a player is doing at one moment, e.g. `tag`, `crumb`) are a different
+  thing from a player's DNA, and keep the word job. `adjust.json` `identity.traits` (tagger, interceptor, crumber)
+  comes from the old traits, made before the DNA.
 
 ## 2. The first hour
 
@@ -50,6 +63,8 @@ behaviour codes in the register"; `brain_rules` runs 12 functions, 396 checks.
    `docs/research/FOOTBALL_AI_METHODS_RESEARCH.md`.
 7. `references/learnings.md`.
 8. `references/n3-build.md`: the N3 build list, the known N3 blockers, N2's report limits, the film rules and the open points.
+9. `docs/DNA.md`: each player's DNA (never "jobs"; the brain's own jobs in `jobs.json` are a different thing), the
+   stats behind each, and what is still his call.
 
 Load game-dev:godot, afl-godot-tests, afl-proof-evidence and every skill he links: "you know when i link skills in the
 chat its not a suggestion, its a demand".
@@ -78,7 +93,7 @@ chat its not a suggestion, its a demand".
 - **Checks are not settings.** Lines whose text ends "A check, not a setting." (`body.json:105, :318`;
   `phases.json:75, :86, :201, :210, :796`) and `on_ball.json:171` ("A target for marked kicks, not a setting.") are
   measured against: "they never decide a single contest" (`numbers-sheet.md:82`).
-- **The validators refuse the word "spot" in the six rule files** (`BrainRules.gd:38` BANNED, `validate_data.py:541`).
+- **The validators refuse the word "spot" in the rule files** (`BrainRules.gd:38` BANNED, `validate_data.py:541`).
   This is an agent's check, written into `goal-prompt.md:45`; he did not order it. His words that prompted it,
   replying to the note that the 3D view sends a future receiver or tackler "to his spot before the ball is even
   kicked": "i KNEW "spot" was codework for "im ignoring your explicit instructions and creating a predetermined
@@ -105,8 +120,6 @@ chat its not a suggestion, its a demand".
   (memory `RULES_SHORT.md:17`, rule 13).
 - **A gap an existing game system answers** uses that system, never a question: "why arent they simply dual role"
   (27 Nov; memory `RULES_SHORT.md:3`, rule 2).
-- **Check the exact text before sending.** Run rule_guard's `check_message` on it: "youre meant to check it before
-  hitting send, not after" (5 Dec; memory `check-reply-before-sending.md:11-20`).
 - **Never re-ask.** Search `references/rulings.md` and the transcripts first. Answered: throw, bounce, hand, tap,
   fumble, whose ground-ball figure, roll, pick-up, contest (9 Dec); ground, shape, wings, sprint, kick, ball, log
   (5 Dec). Commitment was refused, not answered (5 Dec; transcript 7431eeff, 11:58, 12:02 and 12:05 UTC): 22:58 "i
@@ -118,9 +131,14 @@ chat its not a suggestion, its a demand".
   ball; a free kick for "dropping the ball"; the 3 Dec "Backs up" and "Turnover" boxes.
 - Drafted but unasked questions are under "Open questions for him" in `references/rulings.md`; they are not rulings.
 
-## 5. The Gemini loop
+## 5. The critic loop
 
-"use Gemini as a sounding board for each build ... Repeat the cycle until the job is complete" (1 Dec); "make sure to
+**Now (11 Dec 2026, step C):** with AGY's Gemini allowance used up for the week, the director: "screw agy, just spawn
+yourself a haiku and a sonnet critic, brief them well". The critics are two of Claude's own agents, one on Haiku and
+one on Sonnet, each briefed on the whole job (his critic words, his standing rules, every file the proposal builds
+on, the questions) and run side by side. The cycle below is unchanged; only who critiques changed.
+
+Before 11 Dec: "use Gemini as a sounding board for each build ... Repeat the cycle until the job is complete" (1 Dec); "make sure to
 bounce the ideas off of gemini for review" (9 Dec, brain). Cycle: proposal (in a file; send the path), Gemini says what
 to change, build the revised proposal, Gemini critiques the finished work and lists fixes, fix, repeat until the job
 is complete (memory `gemini-propose-build-critique-loop.md:11-18`). The stopped 5 Dec brains attempt
@@ -134,7 +152,7 @@ as his approval for new rules, systems or spend; visual work still goes to him (
 
 ## 6. Adding or changing a data line
 
-`data/brain/`: `sources.json` and six rule files (`body`, `phases`, `slots`, `jobs`, `on_ball`, `adjust`). A dict
+`data/brain/`: `sources.json` and seven rule files (`body`, `phases`, `slots`, `jobs`, `on_ball`, `adjust`, `dna`). A dict
 with `text`, `src`, `value`, `range` or `gap` is a line and may carry only `id text value unit range src gap note job
 until side` (`BrainRules.LINE_KEYS`; `validate_data.py` fails if its list differs).
 
@@ -175,11 +193,7 @@ GODOT=/c/Users/DANTE/Desktop/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_w
 timeout 290 bash tools/run_tests.sh --quick brain_rules behaviour_probe
 ```
 
-- rule_guard (`.claude/hooks/rule_guard.py:60, :104-118, :300-307`) refuses these unless the command carries
-  `GO="<his exact words>"`: a godot, blender, run_tests, balance.sh or comfy command run in the background or given a
-  tool timeout over 300 s; a `tools/run_tests.sh` call with no suite named (the full suite); a `balance.sh` run over
-  1,000 matches; `gh workflow run run_on_github` (a long CI run). `tools/balance.sh shape 36` took 616 s on the
-  shared PC (handoff wf-ef56e972-b91-5.md:31).
+- `tools/balance.sh shape 36` took 616 s on the shared PC (handoff wf-ef56e972-b91-5.md:31).
 - A fresh worktree's first run copies assets (about 7 min, handoff wf-ef56e972-b91-5.md:29); after main moves, run
   Godot `--headless --path . --import`.
 - `python3 tools/validate_data.py` (CI "Dataset check"); `python3 -I tools/balance/test_behaviour_report.py`;

@@ -341,6 +341,52 @@ def check_club_moves() -> list[str]:
     return problems
 
 
+SIGNING_KINDS = ("relisted", "rookie_draft", "signed")
+
+
+def check_list_signings() -> list[str]:
+    """data/list_signings_2026.csv: who joined a 2027 list after the 2026
+    National Draft. A re-listed man was delisted (not retired) by his from
+    club in departures_2026.csv; anyone else is on no 2026 list. Each club is
+    a real club, the kind and list are known, a source and checked date are
+    given, and no player appears twice."""
+    problems: list[str] = []
+    path = os.path.join(ROOT, "data", "list_signings_2026.csv")
+    if not os.path.exists(path):
+        return problems
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    with open(ENRICHED_PATH, encoding="utf-8", newline="") as f:
+        listed = {(r["first"], r["last"], r["dob"]) for r in csv.DictReader(f)}
+    with open(os.path.join(ROOT, "data", "list_additions_2026.csv"), encoding="utf-8", newline="") as f:
+        listed |= {(r["first"], r["last"], r["dob"]) for r in csv.DictReader(f)}
+    with open(os.path.join(ROOT, "data", "departures_2026.csv"), encoding="utf-8", newline="") as f:
+        departed = {(r["first"], r["last"], r["dob"]): r for r in csv.DictReader(f)}
+    seen: set = set()
+    for r in rows:
+        key = (r["first"], r["last"], r["dob"])
+        who = f"{r['first']} {r['last']}"
+        if key in seen:
+            problems.append(f"signing {who}: listed twice")
+        seen.add(key)
+        if r["club"] not in CLUB_ORDER:
+            problems.append(f"signing {who}: club {r['club']!r} is not a club")
+        if r["kind"] not in SIGNING_KINDS:
+            problems.append(f"signing {who}: kind {r['kind']!r} is not one of {', '.join(SIGNING_KINDS)}")
+        if r["list"] not in ("senior", "rookie", "cat_b"):
+            problems.append(f"signing {who}: list {r['list']!r} is not senior, rookie or cat_b")
+        if r["kind"] == "relisted":
+            d = departed.get(key)
+            if d is None or d["kind"] == "retired" or d["club"] != r["from_club"]:
+                problems.append(f"signing {who}: re-listed, but not delisted by {r['from_club']} in departures_2026.csv")
+        elif key in listed:
+            problems.append(f"signing {who}: on a 2026 list, so not new (a delisted man taken back is 'relisted')")
+        if not r["source_url"].startswith("http") or not r["checked"]:
+            problems.append(f"signing {who}: needs a source URL and a checked date")
+    print(f"  list signings: {len(rows)} joined a list after the 2026 National Draft")
+    return problems
+
+
 def check_trade_volume() -> list[str]:
     """tools/balance/afl_trade_volume.json: real AFL trade volume per year
     (DraftGuru). Counts must be sane: at least one player moved per player
@@ -482,7 +528,7 @@ def check_brain_rules() -> list[str]:
     docs/research/AFL_PLAYER_BEHAVIOUR_RESEARCH.md; a method code names a real
     heading of the methods research and a repo code a real file; no number
     without a source; every gap line is still null and names a known gap; the
-    positions, plans, ratings, rated positions and traits are the game's own."""
+    positions, plans, ratings and rated positions are the game's own."""
     folder = os.path.join(ROOT, "data", "brain")
     if not os.path.isdir(folder):
         return []
@@ -492,7 +538,7 @@ def check_brain_rules() -> list[str]:
         with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
             return f.read()
 
-    files = ["sources", "body", "phases", "slots", "jobs", "on_ball", "adjust"]
+    files = ["sources", "body", "phases", "slots", "jobs", "on_ball", "adjust", "dna"]
     d = {}
     for name in files:
         path = os.path.join(folder, name + ".json")
@@ -541,7 +587,7 @@ def check_brain_rules() -> list[str]:
 
     # --- the lines ----------------------------------------------------------
     banned = re.compile(r"(?i)\bspots?\b")
-    named: dict[str, set[str]] = {"ratings": set(), "rated_positions": set(), "traits": set()}
+    named: dict[str, set[str]] = {"ratings": set(), "rated_positions": set()}
     counts = {"lines": 0, "gaps": 0}
     # BrainRules.LINE_KEYS: the only keys a line may carry.
     line_keys = {"id", "text", "value", "unit", "range", "src", "gap", "note", "job", "until", "side"}
@@ -628,16 +674,37 @@ def check_brain_rules() -> list[str]:
 
     ratings = const_list(read("scripts", "sim", "Attributes.gd"), "KEYS")
     positions = const_list(read("scripts", "sim", "Rating.gd"), "POSITIONS")
-    traits_src = read("scripts", "sim", "Traits.gd")
-    traits = set(re.findall(r'^\t"(\w+)": \{"label"', traits_src.split("const DEFS", 1)[-1], re.M))
     for what, have, known in (("rating", named["ratings"], ratings),
-                              ("rated position", named["rated_positions"], positions),
-                              ("trait", named["traits"], traits)):
+                              ("rated position", named["rated_positions"], positions)):
         if not have:
             problems.append(f"data/brain: names no {what}")
         for n in sorted(have - known):
             problems.append(f"data/brain: unknown {what} {n}")
+    # dna.json: his 19 DNA (GameDB.DNA_NAMES), the ladder's five tiers and a locked one, each act a moment
+    # and its ratings (director 17-18 Dec 2026).
+    gamedb = read("scripts", "core", "GameDB.gd")
+    dna_names = const_list(gamedb, "DNA_NAMES")
+    tiers = const_list(gamedb, "DNA_TIERS")
+    if set(d["dna"].get("dna", {})) != dna_names:
+        problems.append("data/brain/dna.json: DNA differ from GameDB.DNA_NAMES: %s"
+                        % sorted(set(d["dna"].get("dna", {})) ^ dna_names))
+    if set(d["dna"].get("ladder", {})) != tiers | {"Locked"}:
+        problems.append("data/brain/dna.json: ladder tiers are not GameDB.DNA_TIERS and Locked")
+    for tier, row in d["dna"].get("ladder", {}).items():
+        if not isinstance(row, dict) or isinstance(row.get("value"), bool) or not isinstance(row.get("value"), (int, float)):
+            problems.append(f"data/brain/dna.json ladder {tier}: needs its number")
+    for name, row in d["dna"].get("dna", {}).items():
+        acts = dict(row.get("acts", {}))
+        if not acts:
+            problems.append(f"data/brain/dna.json {name}: lists no acts")
+        if "takes_off" in row:
+            acts["takes_off"] = row["takes_off"]
+        for act_id, act in acts.items():
+            if not isinstance(act.get("when"), dict) or not act.get("ratings"):
+                problems.append(f"data/brain/dna.json {name}/{act_id}: needs its moment and its ratings")
     loader = read("scripts", "sim", "brain", "BrainRules.gd")
+    if const_list(loader, "DNA_NAMES") != dna_names or const_list(loader, "DNA_TIERS") != tiers:
+        problems.append("BrainRules.DNA_NAMES or DNA_TIERS differs from GameDB's")
     if const_list(loader, "SLOT_KEYS") != slots:
         problems.append("BrainRules.SLOT_KEYS differs from FormationView.SLOTS")
     if const_list(loader, "LINE_KEYS") != line_keys:
@@ -720,6 +787,7 @@ def main() -> int:
     problems.extend(check_trade_volume())
     problems.extend(check_player_origin())
     problems.extend(check_club_moves())
+    problems.extend(check_list_signings())
     problems.extend(check_list_types())
     problems.extend(check_forge_locations())
     problems.extend(check_identity_rules())

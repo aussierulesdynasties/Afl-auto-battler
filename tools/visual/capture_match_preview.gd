@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --path . --script tools/visual/capture_match_preview.gd -- --out /tmp/prev [--club COL] [--rounds N] [--size 390x844]
 ## Needs a real renderer and a window (keep it off screen with an override.cfg).
 ## Writes <out>_1_top.png (the page as it opens), <out>_2_bottom.png (scrolled to
-## the end, Continue under it), <out>_tips.png (scrolled to the papers' tips), <out>_3_synergies.png (the synergy guide over it)
+## the end, Continue under it), <out>_tips.png (scrolled to the papers' tips)
 ## and <out>_4_report.png (the Assistant's report over it). Nothing touches a save.
 
 var W := 390
@@ -75,9 +75,6 @@ func _run() -> void:
 		sc.scroll_vertical = 100000
 	await _save(out + "_2_bottom.png")
 	var week = ui.get("_week")
-	week.show_synergies()
-	await _save(out + "_3_synergies.png")
-	week.close_overlay()
 	week.show_report(str(state.my_next_opponent().get("code", "")))
 	await _save(out + "_4_report.png")
 	quit(0)

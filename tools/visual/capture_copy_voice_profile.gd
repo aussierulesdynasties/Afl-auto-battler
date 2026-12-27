@@ -78,7 +78,7 @@ func _run() -> void:
 	if _want("beyond"):
 		_fresh(intro_keys)
 		var p5 := _best()
-		p5["potential"] = int(Ovr.of(p5)) - 2
+		p5["potential"] = int(Ovr.of(p5)) - 1
 		var sheet5: Control = await _sheet(p5)
 		await _scroll_to(sheet5, "ProfileOVR")
 		await _shot("beyond")
@@ -124,7 +124,7 @@ func _best() -> Dictionary:
 func _young() -> Dictionary:
 	var pick: Dictionary = _state.my_list[0]
 	for q in _state.my_list:
-		if int(q.get("potential", 0)) - int(Ovr.of(q, 0)) >= 3 and float(q.get("age", 99)) < float(pick.get("age", 99)):
+		if int(q.get("potential", 0)) - int(Ovr.of(q, 0)) >= 2 and float(q.get("age", 99)) < float(pick.get("age", 99)):
 			pick = q
 	return pick
 

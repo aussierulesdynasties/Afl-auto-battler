@@ -20,7 +20,7 @@ const JOBS := ["contest", "ruck", "lead", "press", "support", "chase", "man", "s
 const CARDS := {"FB": "A5", "CB": "A5", "BPL": "A7", "BPR": "A7", "HBFL": "A7", "HBFR": "A7",
 		"FF": "A1", "HFF": "A1", "HFFL": "A4", "HFFR": "A4", "FPL": "A2", "FPR": "A2",
 		"C": "A9", "IL": "A9", "IR": "A9", "WL": "A10", "WR": "A10", "RUCK": "A11"}
-const RULE_FILES := ["body", "phases", "slots", "jobs", "on_ball", "adjust"]
+const RULE_FILES := ["body", "phases", "slots", "jobs", "on_ball", "adjust", "dna"]
 
 var _fixture := {}
 
@@ -40,6 +40,8 @@ func run() -> void:
 	_t("_test_every_job_has_its_own_end_reasons")
 	_t("_test_gaps_stay_unsourced")
 	_t("_test_wings_split_at_a_stoppage")
+	_t("_test_dna_file_is_checked")
+	_t("_test_dna_tier_boost")
 	print(Ran.line("Brain rules", self))
 
 
@@ -307,12 +309,11 @@ func _test_shipped_rules_load_clean() -> void:
 			_check(ok, "%s in %s has its duty (or the shape and an unsourced note)" % [slot, phase])
 		var cards: Array = (d["slots"][slot] as Dictionary).get("cards", [])
 		_check(cards.has(CARDS[slot]), "%s reads role card %s (has %s)" % [slot, CARDS[slot], str(cards)])
-	# Every rating, rated position, trait and plan named exists in the game.
+	# Every rating, rated position and plan named exists in the game.
 	var attributes = load("res://scripts/sim/Attributes.gd")
 	var rating = load("res://scripts/sim/Rating.gd")
-	var traits = load("res://scripts/sim/Traits.gd")
 	var match_sim = load("res://scripts/sim/MatchSim.gd")
-	var named := {"ratings": [], "rated_positions": [], "traits": []}
+	var named := {"ratings": [], "rated_positions": []}
 	_named(d, named)
 	_check(not (named["ratings"] as Array).is_empty(), "the rules name ratings")
 	for k in named["ratings"]:
@@ -320,9 +321,6 @@ func _test_shipped_rules_load_clean() -> void:
 	_check(not (named["rated_positions"] as Array).is_empty(), "the rules name rated positions")
 	for k in named["rated_positions"]:
 		_check((rating.POSITIONS as Array).has(k), "rated position '%s' is in Rating.POSITIONS" % k)
-	_check(not (named["traits"] as Array).is_empty(), "the rules name traits")
-	for k in named["traits"]:
-		_check((traits.DEFS as Dictionary).has(k), "trait '%s' is in Traits.DEFS" % k)
 	var plans: Array = (d["adjust"]["plans"] as Dictionary).keys()
 	plans.sort()
 	var real_plans: Array = (match_sim.PLANS as Dictionary).keys()
@@ -370,7 +368,7 @@ func _named(node, into: Dictionary) -> void:
 
 
 ## 9. Body numbers: top speed from the Speed rating's own scale, the sprint
-## curve with the timing-gate fix, the think and the reaction.
+## curve with the timing-gate fix, the think, the reaction and the turn.
 func _test_body_numbers() -> void:
 	var rules = _loader()
 	if rules == null:
@@ -395,10 +393,34 @@ func _test_body_numbers() -> void:
 	var reaction: Dictionary = rules.body("reaction_s")
 	_check(_near(reaction.get("value"), 0.7, 0.0001) and (reaction.get("src", []) as Array).has("M-PC"),
 			"reaction 0.7 s [M-PC]")
-	for key in ["radius_m", "avoidance_m"]:
+	var width: Dictionary = rules.body("radius_m")
+	_check(_near(width.get("value"), 0.22, 0.0001) and (width.get("src", []) as Array).has("DIR-2026-12-13-SOLID"),
+			"half a body is 0.22 m across [DIR-2026-12-13-SOLID]")
+	for key in ["avoidance_m", "acceleration_limit"]:
 		var line: Dictionary = rules.body(key)
 		_check(line.has("value") and line["value"] == null and str(line.get("gap", "")) != "",
 				"%s is null with its gap named" % key)
+	var brake: Dictionary = rules.body("braking_limit")
+	_check(_near(brake.get("value"), 6.0, 0.0001) and (brake.get("src", []) as Array).has("HARP22")
+			and (brake.get("src", []) as Array).has("DIR-2026-12-22-TURN"),
+			"to turn sharper than he can bend he brakes at up to 6.0 m/s2 [HARP22, DIR-2026-12-22-TURN]")
+	var bend: Dictionary = rules.body("bend_push_mps2")
+	_check(_near(bend.get("value"), 6.0, 0.0001) and (bend.get("src", []) as Array).has("LOTU20")
+			and (bend.get("src", []) as Array).has("SOLL26") and (bend.get("src", []) as Array).has("DIR-2026-12-22-TURN"),
+			"his path bends with at most 6.0 m/s2 of sideways push [LOTU20, SOLL26, DIR-2026-12-22-TURN]")
+	# The running bounce, and how far he can run without one (Law 18.13(c)).
+	for pin in [["bounce_every_m", 15.0, ["LAWS26", "DIR-2026-12-22-REAL-RULES"], "he bounces it at least every 15 m"],
+			["bounce_top_share", 0.94, ["STAM23", "DIR-2026-12-22-REAL-RULES"], "he runs at up to 0.94 of his top speed with it out of his hands"],
+			["bounce_tilt_deg", 30.0, ["BOUNCEWIKI"], "he pushes it down tilted 30 degrees"]]:
+		var line: Dictionary = rules.body(pin[0])
+		_check(_near(line.get("value"), pin[1], 0.0001) and (pin[2] as Array).all(func(c): return (line.get("src", []) as Array).has(c)),
+				"%s %s" % [pin[3], str(pin[2])])
+	var ahead: Dictionary = rules.body("run_bounce")
+	_check(ahead.get("range") == [1.5, 2.0] and (ahead.get("src", []) as Array).has("BOUNCEWIKI"),
+			"he bounces it 1.5 to 2 m in front of him, a check and not a setting [BOUNCEWIKI]")
+	var held: Dictionary = rules.body("holding_the_ball")
+	_check((held.get("src", []) as Array).has("LAWS26") and (held.get("src", []) as Array).has("DIR-2026-12-22-REAL-RULES")
+			and str(held.get("gap", "")) == "", "holding the ball is the Law's [LAWS26, DIR-2026-12-22-REAL-RULES]")
 
 
 ## 10. Every job has its own sourced end reasons, and there is no list shared
@@ -546,3 +568,93 @@ func _test_wings_split_at_a_stoppage() -> void:
 		_check(sides.get("wing_join", "") == "near", "%s joins a centre ball-up after the tap on its side" % wing)
 		_check(sides.get("wing_hold", "") == "far", "%s holds width at a centre ball-up when the tap goes away" % wing)
 		_check(how_far, "%s: how far he goes in at a centre ball-up is measured [GF26]" % wing)
+
+
+## 13. dna.json is checked like every rule file: his 19 DNA, the six ladder
+## steps, and each act a moment and the ratings it boosts.
+func _test_dna_file_is_checked() -> void:
+	var rules = _loader()
+	if rules == null:
+		return
+	for fault in ["unknown_dna", "missing_dna", "dna_unknown_tier", "dna_act_no_rating", "dna_unknown_rating",
+			"dna_ladder_no_number"]:
+		_refused(rules, fault)
+	_check((rules.DNA_NAMES as Array).size() == 19 and (rules.DNA_TIERS as Array).size() == 5,
+			"the loader knows his 19 DNA and five tiers")
+	for name in rules.DNA_NAMES:
+		var acts: Array = rules.dna_acts(name)
+		_check(not acts.is_empty(), "%s has its acts in dna.json" % name)
+		for act_id in acts:
+			_check(not (rules.dna_act_ratings(act_id) as Array).is_empty(), "%s names its ratings" % act_id)
+
+
+## 14. What a tier is worth (director, 17-18 Dec 2026): his ladder on the
+## ratings each act uses, in that act only; the bigger one only; past 99; a
+## locked DNA and a man with none get nothing.
+func _test_dna_tier_boost() -> void:
+	var rules = _loader()
+	if rules == null:
+		return
+	var want := {"Bronze": 2.0, "Silver": 4.0, "Gold": 6.0, "Hall of Fame": 8.0, "Legend": 10.0}
+	for tier in want:
+		_check(_near(rules.dna_tier_boost({"dna": "Engine", "tier": tier, "locked": false}), want[tier], 0.0),
+				"a %s boost is +%d" % [tier, int(want[tier])])
+	_check(_near(rules.dna_tier_boost({"dna": "Engine", "tier": "Bronze", "locked": true}), 0.0, 0.0),
+			"a locked (dormant) Bronze boosts nothing")
+	_check(rules.dna_tier_boost({"dna": "Engine", "tier": "Platinum"}) == null, "an unknown tier has no number")
+	# Luke Ryan, Legend Distributor (docs/DNA.md): on the ambitious kick 76 kicks like 86 and 25 sees like 35;
+	# anywhere else he is a 76.
+	var ryan := {"attr": {"kicking": 76, "vision": 25, "speed": 70},
+			"dna": [{"dna": "Distributor", "tier": "Legend", "locked": false}]}
+	var kick := ["Distributor/ambitious_kick"]
+	_check(_near(rules.boosted_rating(ryan, "kicking", kick), 86.0, 0.0)
+			and _near(rules.boosted_rating(ryan, "vision", kick), 35.0, 0.0)
+			and _near(rules.boosted_rating(ryan, "speed", kick), 70.0, 0.0),
+			"Luke Ryan's ambitious kick: Kicking 86, Vision 35, Speed his own 70")
+	_check(_near(rules.boosted_rating(ryan, "kicking", ["Dasher/out_of_defence"]), 76.0, 0.0)
+			and _near(rules.boosted_rating(ryan, "kicking", []), 76.0, 0.0),
+			"Luke Ryan anywhere else kicks at his own 76")
+	var locked := {"attr": {"kicking": 76}, "dna": [{"dna": "Distributor", "tier": "Bronze", "locked": true}]}
+	_check(_near(rules.boosted_rating(locked, "kicking", kick), 76.0, 0.0), "a locked Distributor kicks at his own 76")
+	# Past 99: Jacob Weitering, Legend Brick Wall, One-on-one 91 counts 101.
+	var weitering := {"attr": {"one_on_one": 91, "strength": 59, "contested_marking": 65},
+			"dna": [{"dna": "Brick Wall", "tier": "Legend", "locked": false}]}
+	var wall := ["Brick Wall/one_on_one"]
+	_check(_near(rules.boosted_rating(weitering, "one_on_one", wall), 101.0, 0.0)
+			and _near(rules.boosted_rating(weitering, "strength", wall), 69.0, 0.0)
+			and _near(rules.boosted_rating(weitering, "contested_marking", wall), 75.0, 0.0),
+			"Weitering's one-on-one: 101, 69, 75 (past 99)")
+	# The bigger one only: a Gold Mobile Ruck and Legend Contested Bull going for the same ball, +10 not +16.
+	var both := {"attr": {"contested_ball": 70}, "dna": [{"dna": "Mobile Ruck", "tier": "Gold", "locked": false},
+			{"dna": "Contested Bull", "tier": "Legend", "locked": false}]}
+	_check(_near(rules.dna_boost(both, "contested_ball", ["Mobile Ruck/hunt", "Contested Bull/in_tight"]), 10.0, 0.0),
+			"two DNA on one act: the bigger boost only")
+	# Sam Walsh, Legend Two Way Runner: each act its own rating.
+	var walsh := {"attr": {"pressure": 77, "strength": 61, "work_rate": 42},
+			"dna": [{"dna": "Two Way Runner", "tier": "Legend", "locked": false}]}
+	_check(_near(rules.boosted_rating(walsh, "pressure", ["Two Way Runner/support_pressure"]), 87.0, 0.0)
+			and _near(rules.boosted_rating(walsh, "strength", ["Two Way Runner/support_pressure"]), 61.0, 0.0)
+			and _near(rules.boosted_rating(walsh, "strength", ["Two Way Runner/stoppage_block"]), 71.0, 0.0)
+			and _near(rules.boosted_rating(walsh, "work_rate", ["Two Way Runner/run_back"]), 52.0, 0.0),
+			"Sam Walsh: Pressure 87 in support, Strength 71 on the block, Work Rate 52 on the run back")
+	# The Tagger: Jarrod Berry (Silver) on Bontempelli takes 4 off his skills, none off his body; his own
+	# Pressure counts 56. A locked Tagger takes nothing.
+	var berry := {"attr": {"pressure": 52}, "dna": [{"dna": "Tagger", "tier": "Silver", "locked": false}]}
+	_check(_near(rules.tag_takes_off(berry, "kicking"), 4.0, 0.0) and _near(rules.tag_takes_off(berry, "contested_marking"), 4.0, 0.0)
+			and _near(rules.tag_takes_off(berry, "speed"), 0.0, 0.0) and _near(rules.tag_takes_off(berry, "pressure"), 0.0, 0.0),
+			"Berry takes 4 off Bontempelli's skills and nothing off his Speed or Pressure")
+	_check(_near(rules.boosted_rating(berry, "pressure", ["Tagger/on_his_man"]), 56.0, 0.0), "Berry on his man: Pressure 56")
+	var cable := {"dna": [{"dna": "Tagger", "tier": "Bronze", "locked": true}]}
+	_check(_near(rules.tag_takes_off(cable, "kicking"), 0.0, 0.0), "a locked Tagger takes nothing off")
+	# His profile: every rating any of his DNA lifts, the biggest boost each.
+	var shown: Dictionary = rules.dna_rating_boosts(ryan)
+	_check(shown.keys().size() == 2 and _near(shown["kicking"]["boost"], 10.0, 0.0)
+			and _near(shown["vision"]["boost"], 10.0, 0.0), "Luke Ryan's profile: +10 on Kicking and Vision: %s" % str(shown))
+	_check(_near(rules.dna_rating_boosts(both)["contested_ball"]["boost"], 10.0, 0.0)
+			and str(rules.dna_rating_boosts(both)["contested_ball"]["dna"]["dna"]) == "Contested Bull",
+			"two DNA on one rating: the profile shows the bigger, and whose it is")
+	_check(rules.dna_rating_boosts(locked).is_empty() and rules.dna_rating_boosts(berry).keys() == ["pressure"],
+			"a locked DNA shows no boost; a Tagger's shows only his own Pressure")
+	# A man with no DNA: no boost, no crash.
+	_check(_near(rules.dna_boost({}, "kicking", kick), 0.0, 0.0) and _near(rules.tag_takes_off({}, "kicking"), 0.0, 0.0),
+			"no DNA, no boost")

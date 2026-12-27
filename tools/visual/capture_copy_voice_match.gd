@@ -7,7 +7,7 @@ extends SceneTree
 ## Writes <prefix>_<state>.png for: pre_calls (Our calls, Our side), pre_who (Who tags, the
 ## assistant's pick), q2_break, q2_did (What our calls did), q2_stats (Back to our calls),
 ## live (the setup line and the momentum note), momentum (the momentum sheet), live_back (Finish
-## the match first), ft_why (Why we won or lost, Our best), ft_glance (Our synergies, the calls by
+## the match first), ft_why (Why we won or lost, Our best), ft_glance (the calls by
 ## quarter, Our week), ft_stats (What our calls did for the match).
 ##   --club CODE (default FRE)   --vs CODE (default MEL)
 
@@ -19,6 +19,11 @@ var _db: Node
 
 
 func _initialize() -> void:
+	# No match is played until the players' brain plays matches (the dice are gone, row 233).
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_copy_voice_match: needs a played match; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	_run.call_deferred()
 
 
@@ -174,7 +179,7 @@ func _run() -> void:
 	await _frames(20)
 	await _scroll_to(scene, "WhyReasons", 200)
 	await _shot("ft_why")
-	await _scroll_to(scene, "FullTimeSynergies", 80)
+	await _scroll_to(scene, "ReportLift", 80)
 	await _shot("ft_glance")
 	# The calls readout shows on the Stats tab of a match you played; this review stands in for one.
 	scene.set("_interactive", true)

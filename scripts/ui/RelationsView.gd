@@ -12,7 +12,7 @@ extends RefCounted
 
 ## A player rated this or more is "one of our best" when left out (the line
 ## GameState uses for the morale sting and the Opinion mark).
-const STAR_OVR := 78
+const STAR_OVR := 84
 
 
 ## His opinion of you: {"shown": 0..100, "marks": [{"text", "points", "weeks"}]

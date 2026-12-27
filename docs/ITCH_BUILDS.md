@@ -23,7 +23,7 @@ Every upload goes to all three channels with the same `--userversion` (`<config/
 
 | Channel | File | Made by |
 |---|---|---|
-| `html5` | `builds/web/` (index.html at the top) | the Web build workflow, or `tools/export_builds.sh web` (every `tools/export_builds.sh` run needs `GO="<the director's exact words>"` in front: the rule_guard hook refuses it otherwise) |
+| `html5` | `builds/web/` (index.html at the top) | the Web build workflow, or `tools/export_builds.sh web` |
 | `windows` | `builds/windows/AussieRulesDynasties.exe` (64-bit, project icon, version from config/version) | `tools/export_builds.sh windows` |
 | `android` | `builds/android/aussie-rules-dynasties.apk` (arm64-v8a and armeabi-v7a, release-signed) | `tools/export_builds.sh android` |
 

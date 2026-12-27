@@ -199,6 +199,83 @@
     "max": 5.63
    }
   },
+  "football_park": {
+   "frame": [
+    0.0,
+    0.0,
+    90.0
+   ],
+   "goal_x": 81.2,
+   "boundary": [
+    73.8546,
+    0.0,
+    0.0,
+    7.9422,
+    -0.0,
+    -0.0,
+    0.0,
+    0.6399,
+    0.0,
+    -0.0,
+    0.0,
+    0.0573,
+    0.0,
+    -0.0,
+    0.0,
+    0.0054,
+    0.0,
+    -0.0,
+    -0.0,
+    0.0005,
+    0.0,
+    -0.0,
+    0.0,
+    0.0001,
+    0.0
+   ],
+   "boundary_fit": {
+    "order": 12,
+    "rms_m": 0.0,
+    "max_m": 0.0
+   },
+   "fence": [
+    82.6045,
+    -0.0,
+    0.0,
+    9.391,
+    0.0,
+    -0.0,
+    0.0,
+    -0.8768,
+    0.0,
+    -0.0,
+    0.0,
+    -0.3486,
+    0.0,
+    -0.0,
+    0.0,
+    -0.1656,
+    0.0,
+    -0.0,
+    -0.0,
+    -0.0424,
+    0.0,
+    -0.0,
+    0.0,
+    -0.0356,
+    0.0
+   ],
+   "fence_fit": {
+    "order": 12,
+    "rms_m": 0.015,
+    "max_m": 0.057
+   },
+   "runoff_m": {
+    "min": 6.02,
+    "max": 10.71
+   },
+   "source": "Boundary not traced: the line the match already played on, kept as it was (GroundModels.FIT football_park less 6 m, an ellipse 165 x 133 m). Fence: a superellipse fitted to the sharp aerial of 2017 (half axes 90.47 and 72.52 m, power 2.278, 0.4 m rms; tools/grounds/football_park/polish.py), so the boards stand on the real fence at the corners."
+  },
   "gmhba": {
    "frame": [
     -6.1,
@@ -416,92 +493,242 @@
     "max": 6.95
    }
   },
-  "north_hobart": {
+  "marrara": {
    "frame": [
-    -5.135,
-    0.89,
-    -35.427
+    -0.3,
+    1.75,
+    90.0
    ],
-   "goal_x": 75.75,
+   "goal_x": 82.05,
    "boundary": [
-    64.414,
-    0.7043,
-    0.706,
-    10.3726,
-    -0.23,
-    -0.0196,
-    0.2584,
-    -0.2053,
-    -0.1817,
-    -0.5246,
-    0.2405,
-    0.5299,
-    -0.1526,
-    -0.118,
-    -0.0714,
-    0.521,
-    -0.0245,
-    -0.0719,
-    0.0521,
-    0.0518,
-    0.0523,
-    -0.0685,
-    0.0341
+    74.264,
+    -0.1658,
+    0.6911,
+    8.8529,
+    0.0703,
+    0.0239,
+    0.0848,
+    0.2518,
+    0.0243,
+    0.0408,
+    0.0091,
+    -0.3701,
+    -0.0164,
+    0.0109,
+    -0.0357,
+    -0.0896,
+    -0.024,
+    -0.0082,
+    -0.0341,
+    0.0661,
+    -0.0108
    ],
    "boundary_fit": {
-    "n": 1125,
-    "order": 11,
-    "rms_m": 0.218,
-    "p95_m": 0.461,
-    "max_m": 0.864,
-    "largest_gap_deg": 11.44
+    "n": 1278,
+    "order": 10,
+    "rms_m": 0.103,
+    "p95_m": 0.157,
+    "max_m": 0.977,
+    "left_out": [
+     {
+      "at": [
+       -66.9,
+       -42.8
+      ],
+      "off_m": 1.23
+     },
+     {
+      "at": [
+       -66.7,
+       -43.1
+      ],
+      "off_m": 1.25
+     },
+     {
+      "at": [
+       -66.4,
+       -43.3
+      ],
+      "off_m": 1.19
+     },
+     {
+      "at": [
+       -66.1,
+       -43.5
+      ],
+      "off_m": 1.11
+     },
+     {
+      "at": [
+       -65.7,
+       -43.7
+      ],
+      "off_m": 1.05
+     }
+    ],
+    "largest_gap_deg": 8.52
    },
    "ends_vs_goal_lines_m": [
-    -0.164,
-    0.032
+    0.827,
+    1.024
    ],
-   "source": "Google Earth web historical imagery: aerials of 8 Feb 2022 (anchor) and 2 Oct 2024, straight-down captures at 0.132 m a pixel. Each date's painted line traced along 1440 rays; 2024 lined up on 2022 by the line itself (shift [3.535, 2.05] m) and the median taken. Goals: 50 m arc then the goal square (north-east goal on both dates, 0.49 m apart; south-west goal 2022 only).",
-   "trace_error": {
-    "seen_share": 0.781,
-    "longest_unseen_arc_deg": 11.4,
-    "placement": "Google Earth places the 2022 and 2024 aerials 4.1 m apart, so the frame is the 2022 aerial's (line, goals and fence all from it). Checked against main's model (a first draft by eye) in a match top-down render: model fence edge minus traced fence median -0.32 m, p5-p95 -1.6 to +2.3 m; painted line in the match vs trace rms 0.40 m."
-   },
+   "source": "Google's satellite picture of the oval (zoom 20, 0.1 m/px, straight down): the painted boundary line read on 1440 rays, the weak readings in front of the goals and in a light tower's shadow left out; the goal lines and the centre circle read off the same picture. Fence: the same picture unrolled, corrected by photos 07 and 18 (tools/grounds/marrara/parts.py E).",
+   "trace_error": 0.3,
+   "centre_vs_goals_mid_m": [
+    -0.25,
+    -0.0
+   ],
    "fence": [
-    69.8245,
-    -0.3652,
-    0.8287,
-    10.2398,
-    0.2618,
-    -0.3483,
-    0.9076,
-    -0.3611,
-    0.1537,
-    -0.147,
-    0.597,
-    1.2105,
-    0.0055,
-    0.2411,
-    0.0841,
-    0.6885,
-    -0.1025,
-    0.0472,
-    -0.1018,
-    0.2628,
-    -0.0581,
-    -0.1724,
-    -0.0099
+    80.9733,
+    -0.0381,
+    0.7114,
+    9.1725,
+    -0.0125,
+    0.0491,
+    0.1227,
+    0.2308,
+    0.0779,
+    -0.0225,
+    -0.007,
+    -0.3303,
+    0.0653,
+    -0.0422,
+    -0.0543,
+    -0.1202,
+    0.0338,
+    0.005,
+    0.0256
    ],
    "fence_fit": {
-    "n": 1356,
-    "order": 11,
-    "rms_m": 0.33,
-    "p95_m": 0.665,
-    "max_m": 1.26,
-    "largest_gap_deg": 7.15
+    "n": 720,
+    "order": 9,
+    "rms_m": 0.065,
+    "p95_m": 0.14,
+    "max_m": 0.27,
+    "largest_gap_deg": 0.51
    },
    "runoff_m": {
-    "min": 1.16,
-    "max": 6.83
+    "min": 6.31,
+    "max": 7.31
+   }
+  },
+  "north_hobart": {
+   "frame": [
+    -7.1,
+    0.55,
+    -43.719
+   ],
+   "goal_x": 77.483,
+   "boundary": [
+    66.3493,
+    0.5186,
+    0.3212,
+    10.5295,
+    0.6004,
+    -0.0218,
+    0.2396,
+    -0.1086,
+    -0.0919,
+    -0.4918,
+    0.2725,
+    0.5095,
+    -0.1135,
+    -0.0427,
+    -0.1097,
+    0.4766,
+    0.1752,
+    0.0203,
+    -0.1833,
+    0.1318,
+    0.0799
+   ],
+   "boundary_fit": {
+    "n": 1440,
+    "order": 10,
+    "rms_m": 0.021,
+    "p95_m": 0.037,
+    "max_m": 0.04,
+    "largest_gap_deg": 0.25
+   },
+   "ends_vs_goal_lines_m": [
+    0.388,
+    0.423
+   ],
+   "source": "The ground as it stood in 1990-92. Goals and painted line: the June 1990 Tasmania v Victoria television broadcast at North Hobart Oval, 19 frames of its one high camera solved together from the scoreboard, two stands, the fence, the edges of the boards on it, the centre square, the 40 m arcs and the posts. Fence: the model's own 1992 fence, traced from the Land Tasmania aerial 1182_185 of 16 Feb 1992. That aerial shows no painted line (cricket season), but the straight edge of the mown grass across each end lies parallel to these goal lines, 155.0 m apart (these goals: 155.0 m). Replaces the Google Earth trace of 8 Feb 2022, which was laid north-up although this model stands turned about 8.5 degrees from north. The goals themselves have not moved since: brought into the model's frame, the 2022 goals lie 1.3 m and 2.2 m from these, within the error of the two measurements added together.",
+   "trace_error": {
+    "goals": "1 to 1.5 m",
+    "line": "about 0.5 m where measured",
+    "measured_bearings_deg": [
+     [
+      -8,
+      8
+     ],
+     [
+      20,
+      46
+     ],
+     [
+      85,
+      95
+     ],
+     [
+      123,
+      170
+     ],
+     [
+      173,
+      231
+     ],
+     [
+      252,
+      267
+     ]
+    ],
+    "measured_share": 0.482,
+    "filled_in": "Everywhere else no frame shows the line: it runs smoothly between the measured stretches at about their mean run-off (3.8 m). Bearings are degrees round from the north-east goals towards Ryde Street."
+   },
+   "fence": [
+    70.1782,
+    0.3084,
+    0.5053,
+    10.6169,
+    0.2918,
+    -0.1938,
+    0.2463,
+    -0.2108,
+    -0.1218,
+    -0.4848,
+    0.1534,
+    0.8292,
+    -0.0805,
+    -0.1919,
+    0.021,
+    0.4599,
+    0.0699,
+    -0.0263,
+    0.0047,
+    0.1556,
+    0.0945,
+    -0.0568,
+    0.0932,
+    0.0421,
+    -0.0052,
+    0.0295,
+    0.0556,
+    0.1049,
+    -0.0162
+   ],
+   "fence_fit": {
+    "n": 1440,
+    "order": 14,
+    "rms_m": 0.07,
+    "p95_m": 0.149,
+    "max_m": 0.246,
+    "largest_gap_deg": 0.31
+   },
+   "runoff_m": {
+    "min": 3.14,
+    "max": 4.91
    }
   },
   "norwood": {
@@ -512,42 +739,50 @@
    ],
    "goal_x": 81.93,
    "boundary": [
-    70.276,
-    -0.3548,
-    -2.7987,
-    14.4082,
-    -1.1538,
-    0.3478,
-    0.7845,
-    -1.4082,
-    -0.4339,
-    -0.248,
-    0.5334,
-    -0.7432,
-    0.3971,
-    0.2232,
-    -0.3171,
-    -0.5161,
-    -0.3209,
-    0.3574,
-    -0.0664,
-    0.2981,
-    0.0799
+    69.2967,
+    -0.2425,
+    -2.7976,
+    15.0549,
+    -1.532,
+    0.0189,
+    0.0774,
+    -1.3237,
+    -0.1592,
+    0.244,
+    0.2493,
+    -0.5608,
+    0.0697,
+    0.0002,
+    -0.0919,
+    0.0742,
+    -0.0222,
+    -0.0744,
+    0.0392,
+    -0.2102,
+    -0.0531,
+    0.0224,
+    0.0947,
+    -0.2055,
+    -0.0498,
+    0.0223,
+    0.0103,
+    -0.1137,
+    0.0149
    ],
    "boundary_fit": {
-    "n": 360,
-    "order": 10,
-    "rms_m": 0.017,
-    "p95_m": 0.026,
-    "max_m": 0.031,
-    "largest_gap_deg": 1.03
+    "n": 720,
+    "order": 14,
+    "rms_m": 0.169,
+    "p95_m": 0.436,
+    "max_m": 0.84,
+    "largest_gap_deg": 0.51
    },
    "ends_vs_goal_lines_m": [
-    0.711,
-    0.06
+    0.073,
+    0.091
    ],
-   "source": "Google Earth top-down mosaic (0.2 m/px, ground level so no lean), 2026-11-22: painted line read along 1440 rays round a hand prior of 29 points read off gridded crops (50 m arc junctions, goal lines), fitted as a 10-term Fourier radius about (1, 0). Goals: middle of each goal line from the goal squares (posts lean in Google Earth, squares do not). Centre: centre square's middle. Fence: model/arena.py LOOP (OSM pitch edge shifted onto Google Earth; along the Western Stand it follows the stand's podium).",
-   "trace_error": 0.62,
+   "source": "Line read again 26 Dec 2026 off Google's 2026 satellite picture (zoom 21, 0.08 m/px, straight down): the picture unrolled round the centre and the painted line followed all the way round; the goal and behind lines straight between the behind posts. The first trace (22 Nov) left the paint by up to 5 m in five places. Goals: middle of each goal line from the goal squares (posts lean in Google Earth, squares do not). Centre: centre square's middle. Fence: model/arena.py LOOP (OSM pitch edge shifted onto Google Earth; along the Western Stand it follows the stand's podium).",
+   "trace_error": 0.3,
    "centre_vs_goals_mid_m": [
     -0.2,
     -0.005
@@ -631,8 +866,8 @@
     "largest_gap_deg": 1.77
    },
    "runoff_m": {
-    "min": 0.41,
-    "max": 9.37
+    "min": 4.36,
+    "max": 9.57
    }
   },
   "people_first": {
@@ -681,7 +916,7 @@
     0.374,
     0.232
    ],
-   "source": "Two pictures, both with the AFL markings: (1) Queensland Government aerial (State Remotely Sensed Image Library, latest public State program), about 0.1 m; (2) Esri World Imagery Wayback release 13192, satellite dated 2025-10-01, 0.34 m, which sees the west side that the aerial has under the roof's shadow. Painted line traced in each as the ridge of a thin bright line with lit grass 1.5 m either side, along 1440 rays. The satellite picture was laid on the aerial by its own goals and goal midpoint (painted, ground level), then the seen points of both were fitted with one 12-term Fourier radius about the goals' midpoint. Goals: middle of each goal line (goal-square template) from the aerial; 50 m arcs found at 50.1 and 50.2 m in the aerial and 50.2 and 50.4 m in the satellite picture. Aerial placed on Google Earth by ground-level edges 130-280 m out (shift -0.36 E, -0.35 N).",
+   "source": "Two pictures, both with the AFL markings: (1) Queensland Government aerial (State Remotely Sensed Image Library, latest public State program), about 0.1 m; (2) Esri World Imagery Wayback release 13192, satellite dated 2025-10-01, 0.34 m, which sees the west side that the aerial has under the roof's shadow. Painted line traced in each as the ridge of a thin bright line with lit grass 1.5 m either side, along 1440 rays. The satellite picture was laid on the aerial by its own goals and goal midpoint (painted, ground level), then the seen points of both were fitted with one 12-term Fourier radius about the goals' midpoint. Goals: middle of each goal line (goal-square template) from the aerial; 50 m arcs found at 50.1 and 50.2 m in the aerial and 50.2 and 50.4 m in the satellite picture. Aerial placed on Google Earth by ground-level edges 130-280 m out (shift -0.36 E, -0.35 N). Crowd fence: traced again on 26 Dec 2026, see fence_how in tools/grounds/boundary/traced/people_first.json.",
    "trace_error": {
     "line_rms_to_fit": 0.1,
     "seen_share": 0.89,
@@ -700,64 +935,67 @@
      ]
     },
     "placement_on_google_earth": "about 1 m: the Queensland aerial and Google Earth agree to 0.5 m overall",
-    "model_check": "Rebuilt model (#2019) in a match top-down render: painted line within 0.05 m of the trace from -60 to +180 deg; on the shadowed north side the render's paint is too dark for the check to find (offsets there are the stand). Model fence rail within about 1.5 m of the traced fence on the north, 0.3-0.5 m elsewhere."
+    "model_check": "Rebuilt model (#2019) in a match top-down render: painted line within 0.05 m of the trace from -60 to +180 deg; on the shadowed north side the render's paint is too dark for the check to find (offsets there are the stand). Crowd fence, 26 Dec 2026: the model's stands within 0.01 m of this file's.",
+    "fence": {
+     "points": 1981,
+     "rms_to_fit": 0.056,
+     "p95": 0.111,
+     "max": 0.288,
+     "seen_share": 0.77,
+     "longest_unseen_arc_deg": 69.0,
+     "unseen_part_good_to": 0.5
+    }
    },
    "centre_vs_goals_mid_m": [
     0.005,
     -0.002
    ],
    "fence": [
-    78.3366,
-    0.1478,
-    0.4763,
-    6.9962,
-    0.3915,
-    0.5657,
-    0.1502,
-    -0.7435,
-    -0.5925,
-    -0.4492,
-    -0.3262,
-    -0.2651,
-    0.187,
-    0.1986,
-    0.1736,
-    -0.0102,
-    0.1653,
-    0.1423,
-    -0.1453,
-    -0.0236,
-    -0.1843,
-    -0.2039,
-    0.0069
+    80.0279,
+    0.1472,
+    0.269,
+    6.7193,
+    0.0411,
+    0.0511,
+    0.0232,
+    -0.9419,
+    -0.022,
+    -0.0348,
+    0.0151,
+    0.2034,
+    0.0236,
+    -0.0103,
+    0.0137,
+    -0.0373,
+    0.0473,
+    0.0599,
+    -0.033,
+    -0.0607,
+    -0.0843,
+    -0.0856,
+    0.0044,
+    0.0322,
+    0.0946,
+    0.0609,
+    -0.0314,
+    -0.009,
+    -0.0541,
+    -0.0284,
+    0.009,
+    0.0033,
+    0.0441
    ],
    "fence_fit": {
-    "n": 319,
-    "order": 11,
-    "rms_m": 0.245,
-    "p95_m": 0.452,
-    "max_m": 0.904,
-    "left_out": [
-     {
-      "at": [
-       -41.2,
-       -62.5
-      ],
-      "off_m": 1.49
-     },
-     {
-      "at": [
-       -43.6,
-       -61.3
-      ],
-      "off_m": 1.28
-     }
-    ],
-    "largest_gap_deg": 22.01
+    "n": 720,
+    "order": 16,
+    "rms_m": 0.0,
+    "p95_m": 0.0,
+    "max_m": 0.0,
+    "largest_gap_deg": 0.5
    },
    "runoff_m": {
-    "min": 1.31,
-    "max": 5.72
+    "min": 3.4,
+    "max": 7.04
    }
   },
   "riverway": {
@@ -842,6 +1080,98 @@
    "runoff_m": {
     "min": 4.44,
     "max": 7.78
+   }
+  },
+  "victoria_park": {
+   "frame": [
+    17.55,
+    16.8,
+    5.3
+   ],
+   "goal_x": 79.902,
+   "boundary": [
+    72.844,
+    -0.8205,
+    1.4494,
+    7.8846,
+    0.0807,
+    1.0859,
+    0.037,
+    -0.1036,
+    -0.2027,
+    -0.0395,
+    0.2051,
+    -0.1135,
+    0.2529,
+    -0.1892,
+    -0.1262,
+    -0.1237,
+    0.004,
+    -0.0692,
+    -0.0844,
+    -0.0552,
+    -0.0581,
+    -0.0239,
+    -0.0308,
+    -0.081,
+    0.041,
+    0.0353,
+    -0.0401
+   ],
+   "boundary_fit": {
+    "n": 720,
+    "order": 13,
+    "rms_m": 0.096,
+    "p95_m": 0.246,
+    "max_m": 0.374,
+    "largest_gap_deg": 0.51
+   },
+   "ends_vs_goal_lines_m": [
+    0.329,
+    0.371
+   ],
+   "source": "Google's satellite picture (zoom 21, 0.075 m/px, straight down) shows no painted boundary line, so none is traced. Goals: the four posts at the Lulie Street end read off the picture; the other end laid at the measured 159.8 m along the same axis. Line: through the goal and behind posts at both ends, 5.5 m inside the measured fence along the flanks, which gives the published 160 m by 130 m. Fence: measured off the same picture (victoria_park/parts.py E).",
+   "trace_error": 1.0,
+   "centre_vs_goals_mid_m": [
+    0.0,
+    0.0
+   ],
+   "fence": [
+    78.5315,
+    -0.6696,
+    1.4632,
+    8.24,
+    0.0641,
+    1.203,
+    0.0809,
+    0.1889,
+    -0.2269,
+    0.0549,
+    0.2727,
+    0.1064,
+    0.2287,
+    -0.1311,
+    -0.0574,
+    0.027,
+    -0.0142,
+    -0.0414,
+    -0.0236,
+    0.0458,
+    -0.0694,
+    -0.0167,
+    0.0171
+   ],
+   "fence_fit": {
+    "n": 360,
+    "order": 11,
+    "rms_m": 0.042,
+    "p95_m": 0.098,
+    "max_m": 0.131,
+    "largest_gap_deg": 1.02
+   },
+   "runoff_m": {
+    "min": 5.4,
+    "max": 7.31
    }
   },
   "marvel": {
@@ -997,6 +1327,176 @@
     "max": 7.19
    },
    "source": "Not traced: no aerial found shows the AFL markings all round (Victoria's government aerial is from the cricket season; the footy-season satellite shots leave half the line in the stands' shadow). Director 11 Dec 2026: \"the dimensions of the ground are easily googlable\": play the MCG on its published 160 x 141 m field (data/grounds.json). The line is that size as an ellipse, centred and turned as the model's measured fence (GroundModels.FIT mcg); the goal lines 1.3 m inside its ends as on every untraced ground; the fence is the model's fence ellipse (87.19 x 73.39 m half-axes)."
+  },
+  "accor": {
+   "frame": [
+    -0.4,
+    1.85,
+    -80.0
+   ],
+   "goal_x": 78.7,
+   "boundary": [
+    68.3063,
+    -0.0,
+    0.0,
+    10.3494,
+    0.0,
+    -0.0,
+    0.0,
+    1.1738,
+    0.0,
+    0.0,
+    0.0,
+    0.1479,
+    0.0,
+    -0.0,
+    0.0,
+    0.0196,
+    0.0,
+    -0.0,
+    0.0,
+    0.0027,
+    0.0,
+    -0.0,
+    0.0,
+    0.0004,
+    0.0
+   ],
+   "boundary_fit": {
+    "order": 12,
+    "rms_m": 0.0,
+    "max_m": 0.0001
+   },
+   "fence": [
+    75.8618,
+    0.0,
+    0.0,
+    10.67,
+    0.0,
+    -0.0,
+    0.0,
+    -1.1857,
+    0.0,
+    0.0,
+    0.0,
+    -0.6051,
+    0.0,
+    -0.0,
+    0.0,
+    -0.2309,
+    0.0,
+    0.0,
+    0.0,
+    -0.0593,
+    0.0,
+    -0.0,
+    0.0,
+    -0.0385,
+    0.0,
+    0.0,
+    0.0,
+    -0.0151,
+    0.0,
+    -0.0,
+    0.0,
+    -0.0143,
+    0.0
+   ],
+   "fence_fit": {
+    "order": 16,
+    "rms_m": 0.0078,
+    "max_m": 0.0329
+   },
+   "runoff_m": {
+    "min": 4.38,
+    "max": 10.0
+   },
+   "source": "The line: the published 160 x 118 m oval; the painted one in the solved photo of the AFL game of 2011 measures the same to 1 m or 2. Fence: a superellipse fitted to that photo and to the front rows on today's aerial (half axes 84.35 and 64.40 m, power 2.45; tools/grounds/accor/fence.py), so the boards stand on the real fence at the corners."
+  },
+  "waverley_park": {
+   "frame": [
+    -1.08,
+    5.64,
+    -34.6
+   ],
+   "goal_x": 86.9,
+   "boundary": [
+    75.3696,
+    -0.0,
+    0.0,
+    10.3323,
+    0.0,
+    -0.0,
+    0.0,
+    1.0607,
+    -0.0,
+    0.0,
+    0.0,
+    0.1209,
+    0.0,
+    -0.0,
+    -0.0,
+    0.0145,
+    0.0,
+    0.0,
+    0.0,
+    0.0018,
+    -0.0,
+    0.0,
+    -0.0,
+    0.0002,
+    -0.0
+   ],
+   "boundary_fit": {
+    "order": 12,
+    "rms_m": 0.0,
+    "max_m": 0.0
+   },
+   "fence": [
+    81.5694,
+    -0.0027,
+    -0.0025,
+    10.3021,
+    0.0225,
+    -0.0978,
+    -0.0623,
+    1.0259,
+    -0.0721,
+    0.2789,
+    0.0277,
+    -0.151,
+    -0.0349,
+    0.123,
+    0.0585,
+    -0.0727,
+    0.0687,
+    0.1055,
+    0.0676,
+    -0.0403,
+    0.0506,
+    0.0253,
+    0.0552,
+    0.0015,
+    0.055,
+    0.0389,
+    0.0401,
+    0.0288,
+    0.0293,
+    -0.0098,
+    0.0255,
+    0.0119,
+    0.0322
+   ],
+   "fence_fit": {
+    "order": 16,
+    "rms_m": 0.148,
+    "max_m": 0.446
+   },
+   "runoff_m": {
+    "min": 5.31,
+    "max": 6.95
+   },
+   "source": "Boundary not traced: the line the match already played on, kept as it was (GroundModels.FIT waverley_park less 6 m, an ellipse 173.8 x 132 m). Fence: the inner face of the model's own wall, whose line was solved on the 1996 and late 1990s aerials (tools/grounds/waverley_park/polish.py), so the boards stand on it all the way round."
   }
  }
 }

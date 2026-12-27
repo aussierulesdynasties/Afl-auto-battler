@@ -158,8 +158,6 @@ var draftees := []         # the shipped draft class, projections applied
 ## project), by age and list type; their position is estimated from height.
 ## Not in the League redraft pool.
 var list_additions := []
-## Curated Football DNA rows no listed player took (the data check reports them).
-var dna_unmatched := []
 ## The list additions file (list_additions).
 var LIST_ADDITIONS_CSV := "res://data/list_additions_2026.csv"
 ## Senior numbers for the additions who have played AFL before (built by
@@ -172,6 +170,25 @@ var LIST_ADDITION_STATS_CSV := "res://data/list_additions_stats.csv"
 ## docs/RATING_REBUILD.md §2; tools/wheelo/attributes.py). The attributes are
 ## the only thing a rating is: OVR is worked out from them (Rating.ovr).
 var ATTRIBUTES_CSV := "res://data/attributes_2026.csv"
+## Each real player's DNA (director, 16-17 Dec 2026: "start fresh with dna",
+## "Stats suggest, I approve"): the stats he picked on the DNA boards suggested
+## them and he approved every player by hand ("ok done", 17 Dec).
+## data/player_dna_2026.csv, one row per DNA: club, first, last, dna (one of
+## DNA_NAMES), tier (DNA_TIERS), locked ("yes": greyed on his profile until he
+## earns it) and source ("stats", "stats, tier by hand", "by hand" or "twin"). Read into
+## p["dna"] by mark_player_dna. "" for a dataset with none.
+var PLAYER_DNA_CSV := "res://data/player_dna_2026.csv"
+## The DNA of the 2026 draft class (data/draftee_dna_2026.csv, director 17
+## Dec 2026: "I pick each on a page"; "the idea was every player has at least a
+## locked bronze, even sub 22 gamers"): one row per DNA, first, last, dob, dna,
+## tier, locked and source, every one a locked Bronze. Read into p["dna"]
+## by mark_player_dna. "" for a dataset with none.
+var DRAFTEE_DNA_CSV := "res://data/draftee_dna_2026.csv"
+## The DNA of the listed men who played no 2026 game (data/listed_dna_2026.csv,
+## director 17 Dec 2026: "the idea was every player has at least a locked
+## bronze"): list additions and men who joined a list after the draft, keyed
+## by name and birth date, every one a locked Bronze. "" for a dataset with none.
+var LISTED_DNA_CSV := "res://data/listed_dna_2026.csv"
 ## Which players who played a 2026 game were on a rookie list, not the senior
 ## list (data/list_types_2026.csv, from DraftGuru's 2026 lists, club by club):
 ## "rookie" (Category A) or "cat_b" (Category B). Everyone else in
@@ -194,6 +211,19 @@ var DEPARTURES_CSV := "res://data/departures_2026.csv"
 var club_moves := {}
 ## The trade and free agency moves file (club_moves).
 var CLUB_MOVES_CSV := "res://data/club_moves_2026.csv"
+## Who joined a 2027 list after the 2026 National Draft, as DraftGuru's 2027
+## lists have them (data/list_signings_2026.csv): one row each, {"first",
+## "last", "dob", "club", "list", "kind", "from_club", "how", "pick", "key"},
+## kind "relisted" (delisted at the end of 2026 and taken back),
+## "rookie_draft" or "signed"; pick is his Rookie Draft pick (0 if none) and
+## key his _look_key. An "After the draft" real-lists start puts each on the
+## list that took him (GameState.begin_real_lists).
+var list_signings := []
+## The men in list_signings new to the game (on no 2026 list and not in the
+## 2026 class), by key, rated as a list addition is (_load_additions).
+var signing_players := {}
+## The after-the-draft signings file (list_signings); "" for a dataset with none.
+var LIST_SIGNINGS_CSV := "res://data/list_signings_2026.csv"
 ## The real 2026 National Draft (19-20 November 2026), every selection in pick
 ## order: {"pick", "first", "last", "dob", "club", "kind", ...} as the rows of
 ## data/national_draft_2026.csv. An "After the draft" real-lists start puts each
@@ -314,6 +344,8 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	var unrated := _apply_attributes(players)
 	_apply_history(players)
 	_apply_bests(players)
+	# Before POT, which starts from his headline OVR (a utility's is higher).
+	mark_utilities(players)
 	# A listed player his season's file has no row for (a namesake's season
 	# given to him in the list file, or no season found) is rated as the
 	# prospect he would be with no senior record.
@@ -333,18 +365,19 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	national_draft = _load_national_draft()
 	draftees = _load_draftees()
 	list_additions = _load_list_additions()
+	_load_list_signings()
 	_apply_indigenous(players, list_additions, draftees)
 	# List additions become real players here, so the hand-set POTs reach
 	# them too; a row that matched nobody in either list is reported.
 	_apply_potential_overrides(list_additions)
 	override_unmatched = _report_unmatched_overrides()
-	# Football DNA (director, #2344 sign-off, 2026-11-29): the curated lists and
-	# each player's 2026 production numbers, for the 2026 start only.
-	dna_unmatched = []
-	if DATA_SEASON == FootballDNA.DATA_SEASON:
+	_player_dna = _load_player_dna()
+	mark_player_dna(players + list_additions + draftees + signing_players.values())
+	# The Basketball background on the director's list (Traits.BASKETBALL_REAL),
+	# for the 2026 start only.
+	if DATA_SEASON == Traits.BASKETBALL_SEASON:
 		for p in players + list_additions:
-			FootballDNA.stamp_real(p, DATA_SEASON)
-		dna_unmatched = FootballDNA.unmatched_curated(players + list_additions)
+			Traits.stamp_basketball(p)
 	departures = _load_departures()
 	club_moves = _load_club_moves()
 	mark_unicorns(players + draftees)
@@ -388,9 +421,13 @@ func _use_dataset(id: String, row: Dictionary) -> void:
 	LIST_ADDITIONS_CSV = str(row.get("list_additions", ""))
 	LIST_ADDITION_STATS_CSV = str(row.get("list_addition_stats", ""))
 	ATTRIBUTES_CSV = str(row.get("attributes", ""))
+	PLAYER_DNA_CSV = str(row.get("player_dna", ""))
+	DRAFTEE_DNA_CSV = str(row.get("draftee_dna", ""))
+	LISTED_DNA_CSV = str(row.get("listed_dna", ""))
 	LIST_TYPES_CSV = str(row.get("list_types", ""))
 	DEPARTURES_CSV = str(row.get("departures", ""))
 	CLUB_MOVES_CSV = str(row.get("club_moves", ""))
+	LIST_SIGNINGS_CSV = str(row.get("list_signings", ""))
 	NATIONAL_DRAFT_CSV = str(row.get("national_draft", ""))
 	LADDER_PATH = str(row.get("ladder", ""))
 	POTENTIAL_CSV = str(row.get("potential_overrides", ""))
@@ -528,8 +565,8 @@ var LADDER_PATH := "res://data/ladder_2026.csv"
 const LEGACY_LADDERS := "res://data/legacy/%ds/ladders.csv"
 
 
-## A real season's final ladder: rows of {"pos", "club", "finals"} in ladder
-## order. The data season reads the dataset's own ladder, any other season
+## A real season's final ladder: rows of {"pos", "club", "finals", "w"} in ladder
+## order ("w" is -1 where the file has no wins). The data season reads the dataset's own ladder, any other season
 ## its decade's file. [] when no file has that season.
 func ladder_of(season: int) -> Array:
 	var out := []
@@ -561,7 +598,8 @@ func _read_ladder(path: String, season: int) -> Array:
 		if at.has("year") and int(row[at["year"]]) != season:
 			continue
 		out.append({"pos": int(row[at["pos"]]), "club": club_code(str(row[at["club"]]).strip_edges()),
-				"finals": str(row[at["finals"]]).strip_edges() if at.has("finals") else ""})
+				"finals": str(row[at["finals"]]).strip_edges() if at.has("finals") else "",
+				"w": int(row[at["w"]]) if at.has("w") else -1})
 	out.sort_custom(func(a, b): return int(a["pos"]) < int(b["pos"]))
 	return out
 
@@ -682,22 +720,178 @@ func all_draftees_sorted() -> Array:
 	return out
 
 
-## The Unicorns at the start of a career, picked by the director
-## (2026-10-08): real players and the 2026 draft class, by their own names.
+## The Unicorns, picked by the director, by their own names: only utilities
+## who can ruck (director 2026-12-13: "Our unicorn badge should only apply to
+## utilities who can ruck"). Each is in UTILITIES with RUCK among his lines.
+## Mac Andrew too, but not the other ruck utilities (director 2026-12-13:
+## "Petty and McDonald no, Mac Andrew yes"). Sam Darcy and Xavier Ladbrook
+## lost it that day, and no draft class makes one.
 ## Traits.is_unicorn reads the flag this sets.
-const UNICORNS := ["Luke Jackson", "Sam Darcy", "Mark Blicavs", "Xavier Ladbrook"]
+const UNICORNS := ["Mark Blicavs", "Rory Lobb", "Luke Jackson", "Mac Andrew"]
 
 
 ## Flag the hand-picked Unicorns among `list` by real name (a player keeps
-## his name wherever the draft sends him), never a generated player. A save
-## from before the flag gets it back on load (GameState).
+## his name wherever the draft sends him), and take it off everyone else,
+## generated players included. A save from before gets the same list on load
+## (GameState): a Unicorn not on it loses the trait.
 func mark_unicorns(list: Array) -> void:
 	pristine = false
 	for p in list:
+		var named := UNICORNS.has("%s %s" % [str(p.get("first", "")), str(p.get("last", ""))])
+		if named and not bool(p.get("generated", false)):
+			p["unicorn"] = true
+		else:
+			p.erase("unicorn")
+
+
+## The utilities (director 2026-12-13): players a club throws wherever it
+## needs to win, moving lines within quarters ("Nick Daicos is a player they
+## throw wherever they need to win"). Picked by hand by the director, because
+## a season's line only shows where a player starts, and each one's lines set
+## by hand too (director 2026-12-13, as "Primary/utility (other roles)", e.g.
+## "Nick Daicos: playmaker/utility (half back/gen. Fwd)": MID, DEF, FWD).
+## Keyed by his club in the data season and his real name (two Bailey
+## Williamses). A utility's headline OVR is Rating.UTILITY_BONUS higher, and
+## selection can pick him in each of his lines (Ratings.second_positions).
+const UTILITIES := {
+	"ADE|Daniel Curtin": ["MID", "FWD"],
+	"ADE|Isaac Cumming": ["DEF", "MID"],
+	"ADE|Jordan Dawson": ["DEF", "MID", "FWD"],
+	"COL|Nick Daicos": ["DEF", "MID", "FWD"],
+	"COL|Steele Sidebottom": ["DEF", "MID", "FWD"],
+	"ESS|Andrew McGrath": ["DEF", "MID"],
+	"FRE|Jaeger O'Meara": ["DEF", "MID"],
+	"FRE|Luke Jackson": ["MID", "FWD", "RUCK"],
+	"GCS|Mac Andrew": ["DEF", "FWD", "RUCK"],
+	"GEE|Mark Blicavs": ["MID", "RUCK"],
+	"MEL|Ed Langdon": ["DEF", "MID", "FWD"],
+	"MEL|Harrison Petty": ["DEF", "FWD", "RUCK"],
+	"MEL|Tom McDonald": ["DEF", "FWD", "RUCK"],
+	"NTH|Harry Sheezel": ["DEF", "MID", "FWD"],
+	"PAD|Connor Rozee": ["DEF", "MID", "FWD"],
+	"PAD|Jack Lukosius": ["DEF", "MID", "FWD"],
+	"STK|Mason Wood": ["DEF", "MID", "FWD"],
+	"STK|Nasiah Wanganeen-Milera": ["DEF", "MID", "FWD"],
+	"WBD|Ed Richards": ["DEF", "MID"],
+	"WBD|Rory Lobb": ["DEF", "FWD", "RUCK"],
+}
+
+
+## Flag the utilities among `list` (UTILITIES): p["utility"] holds his lines.
+## Never a generated player. A save from before the flag gets it on load
+## (GameState), wherever he now plays, by his data-season club; a saved POT
+## below his new OVR comes up to it. A player taken off the list loses it.
+func mark_utilities(list: Array) -> void:
+	for p in list:
 		if bool(p.get("generated", false)):
 			continue
-		if UNICORNS.has("%s %s" % [str(p.get("first", "")), str(p.get("last", ""))]):
-			p["unicorn"] = true
+		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
+		if UTILITIES.has(key):
+			p["utility"] = (UTILITIES[key] as Array).duplicate()
+			# A saved POT under his new headline OVR comes up to it.
+			if p.has("potential"):
+				p["potential"] = maxi(int(p["potential"]), int(Rating.ovr(p, 0)))
+		else:
+			# No longer one (director 2026-12-13: e.g. "Zorko: not a utility").
+			p.erase("utility")
+
+
+## The director's 19 DNA (16 Dec 2026), in his words and his order: Ruck,
+## Mids, Forwards, Key forwards, Key defenders, Defenders. Tagger he picks by
+## hand. Never call them jobs (17 Dec 2026: "theyre not jobs its DNA", "it
+## should indicate the way they play", "it should inform their tendencies").
+## Nothing in a match reads them yet: the brain takes them up when its
+## per-player layer is built.
+const DNA_NAMES := [
+	"Tap Ruck", "Mobile Ruck",
+	"Tagger", "Contested Bull", "Playmaker", "Engine", "Two Way Runner",
+	"Sharpshooter", "Mosquito", "Goalsneak",
+	"Gorilla", "Ruckcraft", "Aerial Threat",
+	"Interceptor", "Backline General", "Brick Wall",
+	"Dasher", "Distributor", "Lockdown",
+]
+## A DNA's tiers, lowest first. A locked DNA is always Bronze.
+const DNA_TIERS := ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"]
+
+
+## PLAYER_DNA_CSV's DNA keyed "club|first last", DRAFTEE_DNA_CSV's keyed
+## _dna_key (the draft class has no club) and LISTED_DNA_CSV's "look|" and his
+## _look_key, each a list of {dna, tier, locked} in the file's order ({} when
+## there is none).
+var _player_dna := {}
+
+
+func _load_player_dna() -> Dictionary:
+	var out := {}
+	if PLAYER_DNA_CSV == "" or not FileAccess.file_exists(PLAYER_DNA_CSV):
+		return out
+	for row in _read_dicts(PLAYER_DNA_CSV):
+		var key := "%s|%s %s" % [row.get("club", ""), row.get("first", ""), row.get("last", "")]
+		if not out.has(key):
+			out[key] = []
+		(out[key] as Array).append({"dna": str(row.get("dna", "")), "tier": str(row.get("tier", "")),
+				"locked": str(row.get("locked", "")) == "yes"})
+	if DRAFTEE_DNA_CSV != "" and FileAccess.file_exists(DRAFTEE_DNA_CSV):
+		for row in _read_dicts(DRAFTEE_DNA_CSV):
+			var key := _dna_key({"draft_class": true, "first": row.get("first", ""), "last": row.get("last", ""),
+					"dob": row.get("dob", "")})
+			if not out.has(key):
+				out[key] = []
+			(out[key] as Array).append({"dna": str(row.get("dna", "")), "tier": str(row.get("tier", "")),
+					"locked": str(row.get("locked", "")) == "yes"})
+	if LISTED_DNA_CSV != "" and FileAccess.file_exists(LISTED_DNA_CSV):
+		for row in _read_dicts(LISTED_DNA_CSV):
+			var key := "look|" + _look_key(row)
+			if not out.has(key):
+				out[key] = []
+			(out[key] as Array).append({"dna": str(row.get("dna", "")), "tier": str(row.get("tier", "")),
+					"locked": str(row.get("locked", "")) == "yes"})
+	return out
+
+
+## Where a player's DNA is filed: his data-season club and name, or for
+## a man of the draft class (who has none) "draft|" and his _look_key.
+static func _dna_key(p: Dictionary) -> String:
+	if bool(p.get("draft_class", false)):
+		return "draft|" + _look_key(p)
+	return "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
+
+
+## Give each real player in `list` his DNA (p["dna"]) from the DNA
+## files, by his data-season club and name (a draftee by name and birth date,
+## _dna_key; a listed man with no 2026 game by name and birth date), so a
+## traded player keeps his. A man
+## the file doesn't name gets [], so a save from before (GameState) loses any
+## DNA the file no longer gives him. Never a generated player; nothing at all
+## for a dataset with no DNA file. A save written on 17 Dec 2026 carries the
+## list under an older key; the erase below takes that key off every player.
+##
+## A real son of a past father then gets each DNA of his father's best form
+## that he does not hold, as a locked Bronze (director, 19 Dec 2026, "Locked
+## Bronze, like game sons"; 21 Dec "the best form of their father", judged by
+## "Strongest DNA": PastFathers.best_form_dna), in every start, a dataset with
+## no DNA file of its own too. Example: Nick Daicos holds his own DNA and adds
+## Peter Daicos's that he lacks, each a locked Bronze.
+func mark_player_dna(list: Array) -> void:
+	for p in list:
+		p.erase("dna_jobs")
+		if bool(p.get("generated", false)):
+			continue
+		if not _player_dna.is_empty():
+			var dna: Variant = _player_dna.get(_dna_key(p))
+			if dna == null and not bool(p.get("draft_class", false)):
+				dna = _player_dna.get("look|" + _look_key(p))
+			p["dna"] = (dna if dna != null else []).duplicate(true)
+			# A start with no hand-picked file for its men with no game yet (the
+			# 1990-2020 starts): each real man the files name nowhere gets his
+			# best-suited DNA, dormant (director 21 Dec: "Yes, give them one").
+			if dna == null and LISTED_DNA_CSV == "" and not bool(p.get("draft_class", false)):
+				var best := MadeUpDNA.best_suited(p)
+				if best != "":
+					p["dna"] = [MadeUpDNA.dormant(best)]
+		var dad := PastFathers.father_of(p)
+		if dad != "":
+			FamilyTies.inherit_dna(p, PastFathers.best_form_dna(dad))
 
 
 ## data/draftees_2026.csv - the real 2026 national-draft class, 77 players
@@ -796,10 +990,53 @@ func _load_draftees() -> Array:
 ## listed player; everyone else is rated as a prospect (_rate_as_prospect).
 ## [] when the file is missing.
 func _load_list_additions() -> Array:
+	return _load_additions(LIST_ADDITIONS_CSV, "L")
+
+
+## LIST_SIGNINGS_CSV read into list_signings, and signing_players built for
+## the men new to the game: the rows that match no 2026 list and no man in the
+## 2026 class, rated as list additions are, ids "S<season>_<club>_<n>".
+func _load_list_signings() -> void:
+	list_signings = []
+	signing_players = {}
+	if LIST_SIGNINGS_CSV == "" or not FileAccess.file_exists(LIST_SIGNINGS_CSV):
+		return
+	var rows := _read_rows(LIST_SIGNINGS_CSV)
+	if rows.size() < 2:
+		return
+	var header: Array = rows[0]
+	var idx := {}
+	for j in range(header.size()):
+		idx[header[j]] = j
+	for i in range(1, rows.size()):
+		var cells: Array = rows[i]
+		if cells.size() < header.size() or _cell_str(cells, idx, "club") == "":
+			continue
+		var row := {}
+		for k in ["first", "last", "dob", "club", "list", "kind", "from_club", "how"]:
+			row[k] = _cell_str(cells, idx, k)
+		# "#10 Rookie 2026": his pick at the data season's Rookie Draft.
+		var how := str(row["how"])
+		row["pick"] = int(how.get_slice(" ", 0).trim_prefix("#")) if row["kind"] == "rookie_draft" \
+				and how.begins_with("#") and how.ends_with("Rookie %d" % DATA_SEASON) else 0
+		row["key"] = _look_key(row)
+		list_signings.append(row)
+	# The data names a re-listed man or a 2026 prospect as the game has him.
+	var skip := {}
+	for p in players + list_additions + draftees:
+		skip[_look_key(p)] = true
+	for p in _load_additions(LIST_SIGNINGS_CSV, "S", skip):
+		signing_players[_look_key(p)] = p
+
+
+## The players of an additions file (LIST_ADDITIONS_CSV's columns), ids
+## "<prefix><season>_<club>_<n>"; a row whose _look_key is in skip is left out
+## (its n still counted). [] when the file is missing.
+func _load_additions(path: String, prefix: String, skip := {}) -> Array:
 	var out := []
-	if not FileAccess.file_exists(LIST_ADDITIONS_CSV):
+	if path == "" or not FileAccess.file_exists(path):
 		return out
-	var rows := _read_rows(LIST_ADDITIONS_CSV)
+	var rows := _read_rows(path)
 	if rows.size() < 2:
 		return out
 	var header: Array = rows[0]
@@ -817,11 +1054,13 @@ func _load_list_additions() -> Array:
 		var p := {}
 		p["first"] = _cell_str(cells, idx, "first")
 		p["last"] = _cell_str(cells, idx, "last")
+		if skip.has(_look_key({"first": p["first"], "last": p["last"], "dob": _cell_str(cells, idx, "dob")})):
+			continue
 		p["real_name"] = "%s %s" % [p["first"], p["last"]]
 		p["generic_name"] = ""
 		p["name"] = ""
 		var club := _cell_str(cells, idx, "club")
-		p["id"] = "L%d_%s_%03d" % [DATA_SEASON, club, n]
+		p["id"] = "%s%d_%s_%03d" % [prefix, DATA_SEASON, club, n]
 		p["club"] = club
 		p["num"] = 0
 		p["src"] = "LIST"
@@ -1678,57 +1917,61 @@ func season_kit(code: String, year: int) -> Dictionary:
 	return {}
 
 
-## Every club's current home guernsey for the 3D match player (tools/kits/kits_today.py draws
-## both from tools/kits/kits_today.txt): code -> {cell, collar, collar_cm, armholes, armholes_cm, shorts},
-## a binding's colour Color(0, 0, 0, 0) where the guernsey has none.
+## Every club's current home guernsey for the 3D match player (tools/kits/guernsey3d/README.md):
+## code -> {picture, collar, collar_cm, armholes, armholes_cm, shorts, colours}, a binding's colour
+## Color(0, 0, 0, 0) where the guernsey has none. kits_clash.csv adds collar_end, where a collar that stops short of the
+## front ends, and collar_lip, a second colour inside it (oval3d_player.gdshader: kit_collar_end, kit_lip).
 const KITS_TODAY_CSV := "res://data/kits_today.csv"
-## The picture of every current home guernsey.
-const KITS_TODAY_ATLAS := "res://assets/oval3d/kits_today.png"
-## The current guernsey atlas's cells a row.
-const KITS_TODAY_PER_ROW := 4
+## Each club's picture, front square + back square (tools/kits/guernsey3d/edges.py). One file a club, not
+## packed on the graphics card: packing smears one colour's edge into the next, and a match only holds two.
+const KITS_TODAY_PICTURES := "res://assets/oval3d/kits_today/%s.png"
 ## KITS_TODAY_CSV once read (_today_kits); null before.
 var _kits_today = null
-## KITS_TODAY_ATLAS once loaded (kits_today_atlas).
-var _kits_today_tex: Texture2D = null
 
 
 ## Every club's current home guernsey by code, read on first use.
 func _today_kits() -> Dictionary:
 	if _kits_today == null:
-		_kits_today = _read_kits(KITS_TODAY_CSV)
+		_kits_today = _read_kits(KITS_TODAY_CSV, KITS_TODAY_PICTURES)
 	return _kits_today
 
 
-## A guernsey file by club code: its cell, and its colour and size fields, a
+## A guernsey file by club code: where its picture is, and its colour and size fields, a
 ## blank colour read as Color(0, 0, 0, 0). {} when the file is missing.
-func _read_kits(path: String) -> Dictionary:
+func _read_kits(path: String, pictures: String) -> Dictionary:
 	var out := {}
 	if FileAccess.file_exists(path):
 		for r in _read_dicts(path):
 			var trim := func(c: String) -> Color: return Color.from_string(c, Color(0, 0, 0, 0)) if c != "" else Color(0, 0, 0, 0)
-			out[str(r["code"])] = {"cell": int(r["cell"]), "collar": trim.call(str(r.get("collar", ""))),
-					"collar_cm": float(str(r.get("collar_cm", "0"))), "armholes": trim.call(str(r.get("armholes", ""))),
+			# The cloth's colours, one a channel of the club's picture; clear where it has fewer than four.
+			var colours: Array[Color] = []
+			var named := str(r.get("colours", "")).split(";", false)
+			for k in 4:
+				colours.append(trim.call(named[k]) if k < named.size() else Color(0, 0, 0, 0))
+			var end := str(r.get("collar_end", "")).split_floats(";", false)
+			out[str(r["code"])] = {"picture": pictures % r["code"], "colours": colours, "collar": trim.call(str(r.get("collar", ""))),
+					"collar_cm": float(str(r.get("collar_cm", "0"))),
+					"collar_end": Vector3(end[0], end[1], end[2]) if end.size() == 3 else Vector3.ZERO,
+					"collar_lip": trim.call(str(r.get("collar_lip", ""))), "collar_lip_cm": float(str(r.get("collar_lip_cm", "0"))), "armholes": trim.call(str(r.get("armholes", ""))),
 					"armholes_cm": float(str(r.get("armholes_cm", "0"))), "shorts": trim.call(str(r.get("shorts", ""))),
 					"number": trim.call(str(r.get("number", ""))), "number_edge": trim.call(str(r.get("number_edge", "")))}
 	return out
 
 
 ## Each club's current clash guernsey for the 3D match player, drawn from the club's shop photos onto
-## its home cut (tools/kits/guernsey3d/clash): data/kits_clash.csv, same fields as kits_today and the
-## same cells, in its own atlas. A club with none (Sydney) is missing.
+## its home cut (tools/kits/guernsey3d/clash): data/kits_clash.csv, same fields as kits_today. A club
+## with none (Sydney) is missing.
 const KITS_CLASH_CSV := "res://data/kits_clash.csv"
-## The picture of every clash guernsey.
-const KITS_CLASH_ATLAS := "res://assets/oval3d/kits_clash.png"
+## Each club's clash picture, as KITS_TODAY_PICTURES.
+const KITS_CLASH_PICTURES := "res://assets/oval3d/kits_clash/%s.png"
 ## KITS_CLASH_CSV once read (club_clash_kit); null before.
 var _kits_clash = null
-## KITS_CLASH_ATLAS once loaded (kits_clash_atlas).
-var _kits_clash_tex: Texture2D = null
 
 
 ## The club's clash guernsey ({} when it has none), marked "clash" for Oval3D._kit.
 func club_clash_kit(code: String) -> Dictionary:
 	if _kits_clash == null:
-		_kits_clash = _read_kits(KITS_CLASH_CSV)
+		_kits_clash = _read_kits(KITS_CLASH_CSV, KITS_CLASH_PICTURES)
 	if not _kits_clash.has(code):
 		return {}
 	var k: Dictionary = (_kits_clash[code] as Dictionary).duplicate()
@@ -1736,25 +1979,10 @@ func club_clash_kit(code: String) -> Dictionary:
 	return k
 
 
-## The clash guernsey atlas (loaded once; null when the file is missing).
-func kits_clash_atlas() -> Texture2D:
-	if _kits_clash_tex == null and ResourceLoader.exists(KITS_CLASH_ATLAS):
-		_kits_clash_tex = load(KITS_CLASH_ATLAS)
-	return _kits_clash_tex
-
-
-## The current guernseys' atlas and its cells a row and rows (kits_today.py: 4 a row, square sides).
-func kits_today_atlas() -> Texture2D:
-	if _kits_today_tex == null and ResourceLoader.exists(KITS_TODAY_ATLAS):
-		_kits_today_tex = load(KITS_TODAY_ATLAS)
-	return _kits_today_tex
-
-
-## The current guernsey atlas's cells a row and rows, worked out from its size
-## (one row when the atlas is missing).
-func kits_today_grid() -> Vector2i:
-	var t := kits_today_atlas()
-	return Vector2i(KITS_TODAY_PER_ROW, maxi(1, int(t.get_height()) * KITS_TODAY_PER_ROW * 2 / int(t.get_width())) if t != null else 1)
+## The picture of a current or clash guernsey (null when it has none, or in a build without the 3D view).
+func kit_picture(kit: Dictionary) -> Texture2D:
+	var path := str(kit.get("picture", ""))
+	return load(path) if path != "" and ResourceLoader.exists(path) else null
 
 
 ## The kit atlas (loaded once; null when the file is missing).
@@ -2492,14 +2720,17 @@ func _report_unmatched_overrides() -> Array:
 
 
 ## Hand-set potentials, matched on club + first + last name: a number, or a
-## relative row (+5% or -5%) that scales the POT he would otherwise have. An
-## unmatched row is reported rather than silently ignored, so a typo is easy to spot.
+## relative row (+5% or -5%) that scales the POT he would otherwise have (its
+## part above Rating.SCALE_ZERO, so +5% lifts him as it did before the 12 Dec
+## rescale). An unmatched row is reported rather than silently ignored, so a
+## typo is easy to spot.
 func _apply_potential_overrides(list: Array) -> void:
 	_each_override_row(POTENTIAL_CSV, "potential", list, func(p, cell):
 		var text: String = str(cell).strip_edges()
 		if (text.begins_with("+") or text.begins_with("-")) and text.ends_with("%"):
 			var mult := 1.0 + text.trim_suffix("%").to_float() / 100.0
-			Potential.set_override(p, int(round(float(p.get("potential", Rating.ovr(p))) * mult)))
+			var pot := float(p.get("potential", Rating.ovr(p)))
+			Potential.set_override(p, int(round((pot - Rating.SCALE_ZERO) * mult + Rating.SCALE_ZERO)))
 		else:
 			Potential.set_override(p, int(text)))
 

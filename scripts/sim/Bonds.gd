@@ -55,7 +55,7 @@ const PROTEGE_GRADUATES_AT := 25.0
 ## The widest age gap, in years, between two close mates.
 const MATE_MAX_AGE_GAP := 3.0
 ## The widest OVR gap between two rivals for the spot.
-const RIVAL_MAX_OVR_GAP := 4
+const RIVAL_MAX_OVR_GAP := 3
 ## The widest age gap, in years, between two rivals for the spot.
 const RIVAL_MAX_AGE_GAP := 6.0
 ## The strongest a tie can be.

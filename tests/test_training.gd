@@ -27,7 +27,6 @@ func run() -> void:
 	_t("_test_plans_survive_save")
 	_t("_test_plans_match_the_engine")
 	_t("_test_archetypes_differ")
-	_t("_test_traits_through_training")
 	_t("_test_old_plans_migrate")
 	_t("_test_training_news")
 	_t("_test_reserves_development")
@@ -49,8 +48,6 @@ func run() -> void:
 	_t("_test_stat_focus_unlocks_next_season")
 	_t("_test_stat_focus_old_saves")
 	_t("_test_stat_focus_club_move")
-	_t("_test_focus_grows_a_trait")
-	_t("_test_rivals_grow_traits")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Training", self))
@@ -247,7 +244,7 @@ func _test_changing_plans() -> void:
 	var p: Dictionary = {}
 	for q in GameState.my_list:
 		var room := int(q.get("potential", 0)) - int(Ovr.of(q))
-		if room >= 3 and p.is_empty():
+		if room >= 2 and p.is_empty():
 			p = q
 	p["xp"] = float(p.get("xp", 0)) + 400.0
 	var banked := float(p["xp"])
@@ -259,7 +256,7 @@ func _test_changing_plans() -> void:
 	var other: Dictionary = {}
 	for q in GameState.my_list:
 		var room := int(q.get("potential", 0)) - int(Ovr.of(q))
-		if q != p and room >= 3 and other.is_empty():
+		if q != p and room >= 2 and other.is_empty():
 			other = q
 	other["xp"] = float(other.get("xp", 0)) + 400.0
 	var other_xp := float(other["xp"])
@@ -310,8 +307,6 @@ func _pick(id: String, senior: bool) -> void:
 		arr[arr.size() - 1] = id
 	side["OUT"] = [] if senior else [id]
 	GameState.set_selection(side)
-
-
 
 
 func _row(id: String) -> Dictionary:
@@ -492,7 +487,6 @@ func _test_stat_guide_complete() -> void:
 	_check(labels_ok, "Every plan has a label and a description")
 
 
-
 ## Every plan spends only on what the engine uses for the role it is offered
 ## to: the role core behind OVR, or a stat behind a trait that role can earn.
 func _test_plans_match_the_engine() -> void:
@@ -557,31 +551,6 @@ func _test_archetypes_differ() -> void:
 	small["xp"] = 4000
 	var sg := _spend(small, GameState.plan_weights(small, "small_fwd"))
 	_check(not sg.has("contested_marking"), "A small forward never trains contested marking (it would stop him crumbing)")
-
-
-## Traits are still reached through the plan that suits them.
-func _test_traits_through_training() -> void:
-	_new_season()
-	var fwd: Dictionary = _first_of("FWD").duplicate(true)
-	fwd["attr"]["contested_marking"] = Traits.SMALL_MAX_CM - 5
-	fwd["attr"]["forward_craft"] = int(Traits.DEFS["crumber"]["min"]) - 4
-	fwd["role2"] = ""
-	fwd["potential"] = 99
-	fwd["xp"] = 2500
-	_check(not Traits.has(fwd, "crumber"), "(setup) no Crumber yet")
-	_spend(fwd, GameState.plan_weights(fwd, "small_fwd"))
-	_check(Traits.has(fwd, "crumber"), "Small forward training unlocks Crumber")
-	var d: Dictionary = _first_of("DEF").duplicate(true)
-	# Controlled fixture: only Reading the play is buyable, so this tests the plan/trait
-	# path rather than whichever real defender happens to be first in the list.
-	d["potential"] = 99
-	d["gm"] = 0
-	d["attr"]["reading_play"] = 74
-	d["attr"]["pressure"] = 99
-	d["xp"] = 3000
-	_spend(d, GameState.plan_weights(d, "key_def"))
-	_check(int(d["attr"]["reading_play"]) >= 80 and Traits.of(d).has("interceptor") or Traits.of(d).filter(func(k): return k != "wet_weather").size() >= 2,
-			"Key defender training reaches Interceptor (%d)" % int(d["attr"]["reading_play"]))
 
 
 ## Saves from before the overhaul: removed plans and off-role plans fall
@@ -663,12 +632,6 @@ func _test_training_news() -> void:
 	_check(not GameState.training_summary_line().contains("more"), "The summary never says 'N more'")
 	GameState.last_training_report = {"auto": {"points": 5, "rises": [], "traits": []}}
 	_check(GameState.training_summary_line() == "", "Stat points alone are not news")
-	# Bug bash 5: a trait pushed out by the five-trait cap is news too.
-	var q: Dictionary = GameState.my_list[0]
-	GameState.last_training_report = {"auto": {"rises": [], "traits": [], "lost": [[str(q["id"]), "engine"]], "at_pot": []}}
-	var lost_line := GameState.training_summary_line()
-	_check(lost_line.contains("lost Engine") and lost_line.contains("five Football DNA"),
-			"A trait lost to the five-trait cap is announced (%s)" % lost_line)
 
 
 ## A dual-role player can train toward either of his roles: a ruck who also
@@ -770,7 +733,7 @@ func _test_plan_is_not_identity() -> void:
 
 
 ## Learning another position (M5-003 / RC-003, director rules 2026-10-06): a
-## plausible job for his size, POT 70 for a second position and 90 for a
+## plausible job for his size, POT 78 for a second position and 91 for a
 ## third, PROJECT_WEEKS fit weeks, then he earns it within PROJECT_PASS of his
 ## own rating or it has not taken. Two at once a club, one a season a player.
 func _test_learning_a_position() -> void:
@@ -788,15 +751,15 @@ func _test_learning_a_position() -> void:
 	_learning_season()
 	var cand := {}
 	for q in GameState.my_list:
-		if str(q.get("role2", "")) == "" and int(q.get("potential", 0)) >= 70 and not GameState.learnable_jobs(q).is_empty():
+		if str(q.get("role2", "")) == "" and int(q.get("potential", 0)) >= 78 and not GameState.learnable_jobs(q).is_empty():
 			cand = q
 			break
 	_check(not cand.is_empty(), "Someone on the list can learn a position")
 	if cand.is_empty():
 		return
 	var pot := int(cand["potential"])
-	cand["potential"] = 69
-	_check(GameState.learnable_jobs(cand).is_empty(), "Under POT 70 a player cannot learn a second position")
+	cand["potential"] = 77
+	_check(GameState.learnable_jobs(cand).is_empty(), "Under POT 78 a player cannot learn a second position")
 	cand["potential"] = pot
 	var job: String = GameState.learnable_jobs(cand)[0]
 	var role: String = GameState.LEARN_JOBS[job]["role"]
@@ -899,14 +862,12 @@ func _test_learning_a_position() -> void:
 				"Switching plan ends the project; this season's chance is spent")
 
 
-## A Unicorn is born, not trained (director, 2026-10-08): a hand-picked few
-## and a rare tall draft prospect. He plays forward, midfield and back, and on
-## the ground fills one missing place in one synergy, in his line for a line
-## synergy.
+## A Unicorn is born, not trained (director, 2026-10-08): a hand-picked few,
+## only utilities who can ruck (director 2026-12-13). He plays forward, midfield and back.
 func _test_unicorn() -> void:
-	var u := Ovr.to({"id": "U1", "role": "MID", "role2": "FWD", "potential": 87,  "attr": {"contested_ball": 60}}, 70)
-	_check(GameState.learn_pot_needed(u) == 88 and int(u["potential"]) < 88,
-			"A third position takes POT 88 (director 2026-11-26)")
+	var u := Ovr.to({"id": "U1", "role": "MID", "role2": "FWD", "potential": 90,  "attr": {"contested_ball": 60}}, 78)
+	_check(GameState.learn_pot_needed(u) == 91 and int(u["potential"]) < 91,
+			"A third position takes POT 91 (director 2026-11-26: 88; 91 since the 12 Dec rescale)")
 	u["learned"] = ["DEF"]
 	_check(not Traits.is_unicorn(u) and Ratings.role_tag(u) == "MID/FWD/DEF",
 			"Learning forward, midfield and back is not a Unicorn: that is born")
@@ -915,65 +876,37 @@ func _test_unicorn() -> void:
 	_check(Traits.is_unicorn(born) and Traits.of(born).has("unicorn")
 			and Ratings.positions(born).has("FWD") and Ratings.positions(born).has("MID")
 			and Ratings.positions(born).has("DEF"), "A born Unicorn can be picked at forward, midfield and back")
-	# The director's three at the start, and nobody else; a move keeps it.
+	# The director's four at the start, utilities who can ruck, and nobody else; a move keeps it.
 	var start := []
 	for p in GameDB.players:
 		if Traits.is_unicorn(p):
 			start.append("%s %s" % [p["first"], p["last"]])
 	start.sort()
-	_check(start == ["Luke Jackson", "Mark Blicavs", "Sam Darcy"], "The Unicorns at the start: %s" % str(start))
+	_check(start == ["Luke Jackson", "Mac Andrew", "Mark Blicavs", "Rory Lobb"], "The Unicorns at the start: %s" % str(start))
+	_check(not start.has("Harrison Petty") and not start.has("Tom McDonald"),
+			"Petty and McDonald ruck as utilities but are not Unicorns (director 2026-12-13)")
+	for name in GameDB.UNICORNS:
+		var lines: Array = []
+		for key in GameDB.UTILITIES:
+			if str(key).ends_with("|" + str(name)):
+				lines = GameDB.UTILITIES[key]
+		_check(lines.has("RUCK"), "Every Unicorn is a utility who can ruck: %s (%s)" % [name, str(lines)])
+	var darcy := {"first": "Sam", "last": "Darcy", "unicorn": true}
+	GameDB.mark_unicorns([darcy])
+	_check(not Traits.is_unicorn(darcy), "Sam Darcy loses it in a save from before (director 2026-12-13)")
 	var moved := {"first": "Luke", "last": "Jackson", "club": "COL"}
 	GameDB.mark_unicorns([moved])
 	_check(Traits.is_unicorn(moved), "A Unicorn keeps it wherever the draft sends him (a save from before)")
 	var fake := {"first": "Luke", "last": "Jackson", "generated": true}
 	GameDB.mark_unicorns([fake])
 	_check(not Traits.is_unicorn(fake), "A generated player who shares the name is not one")
-	# Rare in later classes: about two in five, its tallest non-ruck 194 cm+.
-	var with_one := 0
-	var bad := ""
+	# No draft class makes one (director 2026-12-13): only the hand-picked few.
+	var made := 0
 	for y in range(2027, 2057):
-		var n := 0
 		for p in Prospects.generate_class(y, 77):
 			if Traits.is_unicorn(p):
-				n += 1
-				if str(p["role"]) == "RUCK" or float(p["height_cm"]) < Prospects.UNICORN_MIN_CM:
-					bad = "%d: %s %.0f" % [y, p["role"], float(p["height_cm"])]
-		if n > 1:
-			bad = "%d: %d in one class" % [y, n]
-		with_one += 1 if n == 1 else 0
-	_check(bad == "" and with_one >= 6 and with_one <= 18,
-			"A Unicorn in %d of 30 classes, never more than one, always tall (%s)" % [with_one, bad])
-	u["unicorn"] = true
-	# Built from the synergy rules, so the test holds whatever the counts are.
-	var er: Dictionary = Traits.SYNERGIES["engine_room"]["needs"]
-	var bulls := []
-	for i in range(int(er["bull"]) - 1):
-		# Gold bulls (3 points each, FootballDNA.POINTS): one short of the count
-		# is under the ramp's start (Traits.part_level), and the Unicorn's
-		# WILD_POINTS take it past.
-		bulls.append({"id": "B%d" % i, "role": "MID", "gm": 250, "attr": {"contested_ball": 80}})
-	_check(not Traits.active(bulls).has("engine_room"), "One contested bull short is not an Engine room")
-	var with_u := Traits.active(bulls + [u])
-	_check(with_u.has("engine_room"), "A Unicorn fills the missing bull (%s)" % str(with_u))
-	_check(Traits.wildcards(bulls + [u]).size() == 1, "...and fills only one synergy")
-	# A forward-line synergy one short: the Unicorn counts only playing forward.
-	var ts: Dictionary = Traits.SYNERGIES["tall_small"]["needs"]
-	var fwds := []
-	for i in range(int(ts["aerial"])):
-		fwds.append({"id": "A%d" % i, "role": "FWD", "gm": 250, "attr": {"contested_marking": 99}})
-	for i in range(int(ts["crumber"]) - 1):
-		fwds.append({"id": "C%d" % i, "role": "FWD", "gm": 250, "attr": {"forward_craft": 38, "contested_marking": Traits.SMALL_MAX_CM - 8}})
-	var u_mid := u.duplicate(true)
-	u_mid["id"] = "U2"
-	# One Bronze crumber short already runs it partly (the ramp): the Unicorn
-	# lifts it only playing forward.
-	var lv0 := float(Traits.levels(fwds).get("tall_small", 0.0))
-	_check(is_equal_approx(float(Traits.levels(fwds + [u_mid]).get("tall_small", 0.0)), lv0),
-			"A Unicorn in the midfield cannot fill a forward-line synergy")
-	var u_fwd := u.duplicate(true)
-	u_fwd["role"] = "FWD"
-	u_fwd["own_role"] = "MID"
-	_check(float(Traits.levels(fwds + [u_fwd]).get("tall_small", 0.0)) > lv0, "Playing forward, he can")
+				made += 1
+	_check(made == 0, "No Unicorn in 30 later draft classes (%d)" % made)
 
 
 ## Rival clubs learn positions too, up to PROJECT_MAX at once, by the same
@@ -1006,12 +939,13 @@ func _test_rival_projects() -> void:
 
 
 ## The pass margin, tightened (row 93, T8.Q15, director 2026-11-06: "Tighten
-## pass margin"): a project that ends with his rating there 3 below his own
-## passed at the old margin of 3 and no longer takes; one that ends within
-## PROJECT_PASS still does. Reach and the price stay where they were.
+## pass margin"): a project that ends with his rating there 2 below his own
+## (the old margin of 3 on the 12 Dec scale) passed at that margin and no
+## longer takes; one that ends within PROJECT_PASS still does. Reach and the
+## price stay where they were.
 func _test_pass_margin_tightened() -> void:
-	_check(GameState.PROJECT_PASS == 2, "The pass margin is 2 (3, then 1 on 6 Nov, 2 on 28 Nov)")
-	_check(GameState.PROJECT_REACH == 6, "Reach is unchanged: a move within 6 may be tried")
+	_check(GameState.PROJECT_PASS == 1, "The pass margin is 1 (3, then 1 on 6 Nov, 2 on 28 Nov; 1 on 12 Dec with the rescale)")
+	_check(GameState.PROJECT_REACH == 4, "Reach is unchanged: a move within 4 may be tried (6 before the 12 Dec rescale)")
 	_learning_season()
 	var cand := {}
 	var job := ""
@@ -1025,12 +959,12 @@ func _test_pass_margin_tightened() -> void:
 			var jrole := str(GameState.LEARN_JOBS[j]["role"])
 			if Rating.second_lines(q).has(jrole) or Rating.natural_lines(Rating.apos_of(q)).has(jrole):
 				continue
-			# And one whose rating there can sit 3 below his own: a midfielder's
+			# And one whose rating there can sit 2 below his own: a midfielder's
 			# forward line holds Mid-Forward, which rates as he does.
 			var trial: Dictionary = q.duplicate(true)
-			_gap_to(trial, jrole, 3)
+			_gap_to(trial, jrole, 2)
 			if cand.is_empty() and at != Rating.apos_of(q) \
-					and int(Rating.ovr(trial, 0)) - GameState.rating_as(trial, jrole) == 3:
+					and int(Rating.ovr(trial, 0)) - GameState.rating_as(trial, jrole) == 2:
 				cand = q
 				job = str(j)
 		if not cand.is_empty():
@@ -1040,14 +974,14 @@ func _test_pass_margin_tightened() -> void:
 		return
 	var role := str(GameState.LEARN_JOBS[job]["role"])
 	var keep: Dictionary = (cand["attr"] as Dictionary).duplicate()
-	# 3 behind at the verdict: learned at the old margin, not now.
+	# 2 behind at the verdict: learned at the old margin, not now.
 	GameState._start_project(cand, job)
-	_gap_to(cand, role, 3)
+	_gap_to(cand, role, 2)
 	var r := GameState._finish_project(cand, false)
-	_check(int(r.get("own", 0)) - int(r.get("there", 0)) == 3,
-			"The case: he ends 3 below his own rating there, a pass at the old margin (%s)" % str(r))
+	_check(int(r.get("own", 0)) - int(r.get("there", 0)) == 2,
+			"The case: he ends 2 below his own rating there, a pass at the old margin (%s)" % str(r))
 	_check(not bool(r.get("learned", true)) and not Ratings.plays_role(cand, role),
-			"3 behind no longer takes: he cannot be picked there (%s)" % str(r))
+			"2 behind no longer takes: he cannot be picked there (%s)" % str(r))
 	# Exactly PROJECT_PASS behind: still learned.
 	GameState._start_project(cand, job)
 	_gap_to(cand, role, GameState.PROJECT_PASS)
@@ -1136,7 +1070,7 @@ func _test_retraining_is_additive() -> void:
 	if cand.is_empty():
 		return
 	var id := str(cand["id"])
-	cand["potential"] = 95
+	cand["potential"] = 96
 	var first := str(cand["role"])
 	var learned_roles := []
 	for n in range(2):
@@ -1192,7 +1126,7 @@ func _focus_subject() -> Array:
 	for q in GameState.my_list:
 		if str(q.get("role2", "")) != "" or int(q.get("age", 30)) > 24:
 			continue
-		if int(q.get("potential", 0)) - int(Ovr.of(q)) < 6:
+		if int(q.get("potential", 0)) - int(Ovr.of(q)) < 4:
 			continue
 		var w: Dictionary = GameState.plan_weights(q)
 		var low := ""
@@ -1355,7 +1289,7 @@ func _test_season_record() -> void:
 	_new_season()
 	var one: Dictionary = (_first_of("MID") as Dictionary).duplicate(true)
 	one.erase("season_gains")
-	one["potential"] = int(Ovr.of(one)) + 20
+	one["potential"] = int(Ovr.of(one)) + 14
 	one["xp"] = 400.0
 	var bought := _spend(one, Rating.shares(one))
 	_check(not bought.is_empty() and (one.get("season_gains", {}) as Dictionary) == bought,
@@ -1395,58 +1329,3 @@ func _mean_attr(players: Array, key: String) -> float:
 	return s / maxf(1.0, float(players.size()))
 
 
-
-## Row 103: a stat focus names the trait it grows him toward and how far.
-func _test_focus_grows_a_trait() -> void:
-	_new_season()
-	var p := {}
-	var bull_min := int(Traits.DEFS["bull"]["min"])
-	for q in GameState.my_list:
-		if str(q["role"]) == "MID" and int(q["attr"]["contested_ball"]) < bull_min and not Traits.of(q).has("bull"):
-			p = q
-			break
-	_check(not p.is_empty(), "A midfielder short of Contested bull")
-	if p.is_empty():
-		return
-	var ft := GameState.focus_trait(p, "contested_ball")
-	_check(str(ft.get("key", "")) == "bull" and int(ft["gap"]) == bull_min - int(p["attr"]["contested_ball"]),
-			"A contested focus grows him toward Contested bull, and says how far")
-	_check(GameState.focus_trait(p, "ruck").is_empty(), "A midfielder's ruck focus names no trait")
-	p["attr"]["contested_ball"] = 99
-	_check(GameState.focus_trait(p, "contested_ball").is_empty() or Traits.of(p).size() >= Traits.MAX_GOOD,
-			"Once he has it the focus names it no more")
-	# Bug bash 5: Defensive forward is a forward's own job, so a midfielder who
-	# also plays forward is never pointed at it.
-	var mf := {"id": "b5_df", "role": "MID", "role2": "FWD", "attr": {"pressure": 70}}
-	_check(str(GameState.focus_trait(mf, "pressure").get("key", "")) != "def_forward",
-			"A pressure focus never points a midfielder at Defensive forward")
-
-
-## Every club gets it: a rival player near a synergy trait puts his focus on
-## it, keeps it, and his training lifts that stat.
-func _test_rivals_grow_traits() -> void:
-	_new_season()
-	var p := {}
-	var stat := ""
-	for code in GameState.season.lists:
-		if str(code) == GameState.my_club:
-			continue
-		for q in GameState.season.lists[code]:
-			var s := GameState._ai_trait_focus(q)
-			if s != "":
-				p = q
-				stat = s
-				break
-		if not p.is_empty():
-			break
-	_check(not p.is_empty(), "Some rival player is working toward a synergy trait")
-	if p.is_empty():
-		return
-	_check(str(p.get("train_focus", "")) == stat and GameState._ai_trait_focus(p) == stat, "He keeps his focus")
-	var ft := GameState.focus_trait(p, stat)
-	_check(not ft.is_empty() and int(ft["gap"]) <= GameState.AI_TRAIT_REACH, "It is a trait within reach")
-	var before := int(p["attr"][stat])
-	# A season's XP to spend.
-	p["xp"] = float(p.get("xp", 0)) + 3000.0
-	GameState.ai_spend_xp(p)
-	_check(int(p["attr"][stat]) > before, "His training lifts the focus stat (%d to %d)" % [before, int(p["attr"][stat])])

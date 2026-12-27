@@ -51,13 +51,10 @@ const DUEL_CENTRE := -7.6
 ## An entry's marking contest before the match-up (MatchSim.resolve_forward50):
 ## a bit under even (0.45 then, so marks inside 50 sat at real AFL's 12.4 a team a
 ## game, director 2026-11-21; 0.38 once kicks went longer, row 201 gap 6), moved by the two lines (their forwards' marking against
-## your backs' intercepting, over MARK_LINES points), and a little more for
-## an aerial specialist. The floor is the engine's own.
+## your backs' intercepting, over MARK_LINES points). The floor is the engine's own.
 const MARK_BASE := 0.38
 ## The line points that move the chance by 1.0.
 const MARK_LINES := 240.0
-## The extra chance for an aerial forward.
-const AERIAL_EDGE := 0.06
 ## The lowest chance.
 const MARK_FLOOR := 0.10
 
@@ -95,8 +92,7 @@ static func mark_shift(fwd: Dictionary, dfn: Dictionary) -> float:
 ## `def_lines` are the two Squads' fwd_mark and def_intercept (equal lines
 ## when unknown).
 static func mark_chance(fwd: Dictionary, dfn: Dictionary, fwd_lines := 0.0, def_lines := 0.0) -> float:
-	var edge := AERIAL_EDGE if Traits.has(fwd, "aerial") else 0.0
-	return clampf(MARK_BASE + (fwd_lines - def_lines) / MARK_LINES + edge + mark_shift(fwd, dfn), MARK_FLOOR, DUEL_CAP)
+	return clampf(MARK_BASE + (fwd_lines - def_lines) / MARK_LINES + mark_shift(fwd, dfn), MARK_FLOOR, DUEL_CAP)
 
 
 ## A key forward and a key defender, as fielded (`p` is a match-day copy:
@@ -202,11 +198,7 @@ static func defaults(attack_ground: Array, defence_ground: Array) -> Dictionary:
 ## Suitability to roam as the spare: reading the ball and marking first,
 ## defensive pressure second. OVR and height are deliberately not inputs.
 static func interceptor_score(p: Dictionary) -> float:
-	var score := 0.55 * _a(p, "reading_play") + 0.30 * _a(p, "contested_marking") + 0.15 * _a(p, "pressure")
-	var traits: Array = Traits.of(p)
-	if traits.has("interceptor"):
-		score += 6.0
-	return score
+	return 0.55 * _a(p, "reading_play") + 0.30 * _a(p, "contested_marking") + 0.15 * _a(p, "pressure")
 
 
 ## Defenders who can be used loose, best football fit first.
@@ -234,20 +226,18 @@ static func best_interceptor(ground: Array, minimum := -1.0) -> Dictionary:
 	return candidates[0]
 
 
-## Forwards who can be sent to an opposition loose defender: Defensive
-## forwards first, then by Pressure (the one stat the job runs on).
+## Forwards who can be sent to an opposition loose defender, by Pressure (the
+## one stat the job runs on).
 static func minder_candidates(ground: Array) -> Array:
 	var rows := []
 	for p in ground:
 		if str(p.get("role", "")) == "FWD":
-			rows.append([Traits.has(p, "def_forward"), _a(p, "pressure"), str(p.get("id", "")), p])
+			rows.append([_a(p, "pressure"), str(p.get("id", "")), p])
 	rows.sort_custom(func(a, b):
-		if bool(a[0]) != bool(b[0]):
-			return bool(a[0])
-		if int(a[1]) != int(b[1]):
-			return a[1] > b[1]
-		return str(a[2]) < str(b[2]))
-	return rows.map(func(r): return r[3])
+		if int(a[0]) != int(b[0]):
+			return a[0] > b[0]
+		return str(a[1]) < str(b[1]))
+	return rows.map(func(r): return r[2])
 
 
 ## A player in a coach's words for a match-up: "Key defender, 196 cm".

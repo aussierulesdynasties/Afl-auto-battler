@@ -82,7 +82,7 @@ static func _class_now(gs) -> Array:
 
 
 ## Runs the carnival once a season: three of this year's class, picked by
-## rating plus a seeded roll of up to 10 either way, saved with their position
+## rating plus a seeded roll of up to 7.2 either way, saved with their position
 ## and state, news filed when there are any, and the save marked dirty.
 static func _carnival(gs) -> void:
 	var rec := _record(gs)
@@ -95,7 +95,7 @@ static func _carnival(gs) -> void:
 	rng.seed = hash("carnival|%d|%d" % [gs.career_seed, gs.season_year])
 	var scored := []
 	for p in cls:
-		scored.append([float(Rating.ovr(p, 50)) + rng.randf_range(-10.0, 10.0), str(p["id"]), p])
+		scored.append([float(Rating.ovr(p, 63.6)) + rng.randf_range(-7.2, 7.2), str(p["id"]), p])
 	scored.sort_custom(func(a, b):
 		if a[0] != b[0]:
 			return a[0] > b[0]

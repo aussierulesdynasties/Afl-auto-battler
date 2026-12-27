@@ -4,6 +4,8 @@ extends SceneTree
 ## A seeded Fremantle v St Kilda match played through MatchDirector, the 3D oval copying it.
 ## Per size (PC 1920x1080 wing camera, phone 390x844 behind the goals): stills at a few
 ## moments, and SEQ frames of play for a moving clip. Prints the frame time.
+## Until the players' brain plays matches (row 233) no match is played: the men stand in their
+## places with the ball dead in the centre, so the frames show the oval and the men, not play.
 
 const SIZES := [[Vector2i(1920, 1080), "wing"], [Vector2i(390, 844), "end"], [Vector2i(1920, 1080), "close"]]
 const MOMENTS := [3.0, 14.0, 26.0]   # seconds of play
@@ -25,11 +27,15 @@ func _run() -> void:
 	var gdb = root.get_node("GameDB")
 	var Squad_ = load("res://scripts/sim/Squad.gd")
 	var Sim = load("res://scripts/sim/MatchSim.gd")
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
 	var res: Dictionary = Sim.new(Squad_.new("FRE", gdb.club_list("FRE"), true, "FRE"),
-			Squad_.new("STK", gdb.club_list("STK"), false, "STK"), 31).run()
+			Squad_.new("STK", gdb.club_list("STK"), false, "STK"), 31).result()
 	res["home"] = "FRE"
 	res["away"] = "STK"
 	res["label"] = "Round 1"
+	if not Sim.ENGINE_ON:
+		print("OVAL3D no match played (row 233): the men stand in their places, the ball dead in the centre")
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	for entry in SIZES:
 		var sz: Vector2i = entry[0]

@@ -17,9 +17,9 @@ ground. A seat's row is counted from the tier's local back row (0.76 m per row);
 left to right, stretched to the real row's length. Game rows past the real bay's last row (the deeper west half of the
 tier) repeat its front 5 rows: a deep stretch seen in another photo (21 Jan, near-right tier) stays 73-75% dark down
 to its front rail, and the repeat gives about 70%.
-Lower tier (seats_seat_lo_blue/tan.bin -> seats_seat_lo_grey.bin): one grey-blue class. Photo 2a in shade and the
-2022 photo's near seats show one seat colour; the tan in 2a's sunlit lower tier is sun between the roof's shadow
-stripes, not tan seats.
+Lower tier (seats_seat_lo_blue/tan.bin -> seats_seat_lo_grey.bin): written out here as one class. finish.py then deals
+it into grey and tan row by row, the share of each counted in three blocks of photo 2a (the pale tan seats are real: they stay
+tan in the shade and, in photo 04, under the lights).
 """
 import os, sys, numpy as np
 from scipy.spatial import cKDTree

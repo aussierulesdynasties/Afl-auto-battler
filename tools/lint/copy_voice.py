@@ -47,6 +47,7 @@ ALLOW = {
 
     "scripts/ui/FirstVisitIntro.gd": [1, "auto-pick", "kept: names the Auto-pick button (director, 2026-11-12)"],
     "scripts/ui/SelectionScene.gd": [5, "auto-pick", "kept: the Auto-pick button and the lines that name it (director, 2026-11-12)"],
+    "scripts/ui/match/LeafSprays.gd": [1, "projection", "shader code (PROJECTION_MATRIX), never shown"],
 }
 
 ## The stats and menus pass (copy voice pass 10, row 139): per file, the rewritten lines and the
@@ -59,7 +60,6 @@ STATS_PASS = {
         "Tackles and hurries the opposition. Most of our defence comes from it.",
         "Where we expect him to peak. It is not a limit. His growth slows as he nears it.",
         "Contest is our stoppage work. Attack is our forwards and our midfielders' running. Defence is our defenders' pressure and how they read the play.",
-        "A standout stat or season earns Football DNA, Bronze to Legend. The right mix of it on the ground switches on a synergy. The Team screen shows ours, and when one is a player short",
         "Every player risks injury each game. Durability lowers the risk. Tired players win less ball. Rotate them from the coach's box.",
         "Players earn development every game. What each one is developing as decides where it goes. A stat costs more the higher it already is. Past POT it costs much more.",
     ], [
@@ -246,10 +246,10 @@ MATCH_NEW = [
     "The side on top wins a little more of the ball at centre bounces, stoppages and loose balls. Never a guarantee.",
     "can run away with it. The further ahead, the more of the ball it wins. The run lasts longer and takes more goals to turn.",
     "Momentum swings with each goal and fades with time. The side on top wins a little more of the ball. %s it for more.",
-    "\"What our calls did\"", "\"Our calls\"", "\"Our side\"", "\"Assistant's pick\"", "\"Ours:\"",
+    "\"What our calls did\"", "\"Our calls\"", "\"Our side\"", "\"Assistant's pick\"",
     "An even quarter. None of our calls shifted the margin by a point.", "Our tag on %s: %d disposal%s, %d goal%s.",
     "\"Back to our calls\"", "\"Our plan: \"", "\"Our best: %s\"", "\"Why we won\"", "\"Why we lost\"",
-    "\"Our synergies\"", "\"Our calls by quarter\"", "\"Our week\"", "Finish the match first. Skip to full time jumps ahead.",
+    "\"Our calls by quarter\"", "\"Our week\"", "Finish the match first. Skip to full time jumps ahead.",
 ]
 MATCH_OLD = [
     "a behind a little; it fades", "loose balls - never a guarantee", "can run away with it: the further ahead",
@@ -321,11 +321,11 @@ DRAFT_PASS = {
 ## The contracts and trades pass (copy voice pass 8, with the T3.R56 trade and contract tutorials
 ## and the off-season brief): per file, the rewritten lines and the lines they replaced.
 CONTRACTS_PASS = {
+    "scripts/ui/DepartmentMoney.gd": [["It lets us spend %s on football. Nothing carries over.", "That is after a %s league fine."], []],
     "scripts/ui/OffseasonScene.gd": [[
         "%s of the %s salary cap", "%d on our list", "They close when the national draft starts.",
         "\"We delisted %s.\"", "\"%s signed with us.\"", "Undo it any time before the national draft starts.",
-        "We have %s to spend on the football year. It resets next off-season. Nothing carries over.",
-        "\"%s spent  ·  %s left\"", "off our budget this year.", "\"Fully funded.\"", "We get a draft pick %s for losing %s to %s.",
+        "We get a draft pick %s for losing %s to %s.",
         "Leave one of our best 23 unsigned and he tests free agency. Our offer stands at his asking price. Rivals can beat it.",
         "Re-signed for %d more seasons at %s", "Talks broke down. He'll test free agency", "\"Our whole list\"",
         "He went around again once already. This time he's going.",

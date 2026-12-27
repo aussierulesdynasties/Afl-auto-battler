@@ -23,10 +23,8 @@ func run() -> void:
 	_t("_test_ruck_selection_integrity")
 	_t("_test_named_side")
 	_t("_test_formation_layout")
-	_t("_test_complete_synergy")
 	_t("_test_blooding_net_change")
 	_t("_test_blooding_note_fits")
-	_t("_test_complete_synergy_reentry")
 	_t("_test_gaps_and_overflow")
 	_t("_test_left_out_player_sits_out")
 	_t("_test_gap_goes_to_best_suited")
@@ -98,7 +96,7 @@ func _test_ruck_selection_integrity() -> void:
 			Ovr.to(p, 99)
 			p["attr"]["ruck"] = 55
 		elif str(p["id"]) == tapper:
-			Ovr.to(p, 50)
+			Ovr.to(p, 64)
 			p["attr"]["ruck"] = 90
 	var side := Ratings.select_22(list)
 	var starter := ""
@@ -166,15 +164,15 @@ func _test_blooding_net_change() -> void:
 	for p in GameState.my_list:
 		p["age"] = 28
 		p["injury_weeks"] = 0
-		Ovr.to(p, 72 if in23.has(str(p["id"])) else 40)
+		Ovr.to(p, 79 if in23.has(str(p["id"])) else 56)
 	var fwd: Array = side["FWD"]
 	var young_starter: Dictionary = GameState.list_player(str(fwd[0]))
 	var w1: Dictionary = GameState.list_player(str(fwd[1]))
 	var w2: Dictionary = GameState.list_player(str(fwd[2]))
 	young_starter["age"] = 21.6
-	Ovr.to(young_starter, 60)
-	Ovr.to(w1, 65)
-	Ovr.to(w2, 66)
+	Ovr.to(young_starter, 71)
+	Ovr.to(w1, 74)
+	Ovr.to(w2, 75)
 	var youngs: Array = []
 	for p in GameState.my_list:
 		if youngs.size() < 2 and not in23.has(str(p["id"])) and str(p["role"]) == "FWD":
@@ -185,9 +183,9 @@ func _test_blooding_net_change() -> void:
 	var y1: Dictionary = youngs[0]
 	var y2: Dictionary = youngs[1]
 	y1["age"] = 19
-	Ovr.to(y1, 64)
+	Ovr.to(y1, 74)
 	y2["age"] = 21.4
-	Ovr.to(y2, 63)
+	Ovr.to(y2, 73)
 	var pool: Array = GameState.my_list.filter(func(p): return Ratings.available(p))
 	var r: Dictionary = GameState.blood_youth(side, pool)
 	var out: Dictionary = r["side"]
@@ -234,99 +232,6 @@ func _test_blooding_note_fits() -> void:
 			GameState.BLOODING_NOTE_MAX, note.length(), note])
 	note = GameState._blooding_note(["L1"], ["L5"], by_id)
 	_check(note == "Blooding Archer Day-Wicks for Christopher Petracca.", "One each way keeps full names (%s)" % note)
-
-
-## Complete synergy: a player left out for lacking one trait can come back
-## for another the synergy needs. Tall-small needs two aerial forwards and
-## two crumbers; the forward line's only crumber is its weakest man, so he is
-## the one out while the aerials come in, and the list has one other crumber.
-## He must come back (not "Not enough crumbers"), and the note is the net change.
-func _test_complete_synergy_reentry() -> void:
-	_new_season()
-	var side := GameState.current_side()
-	var in23 := {}
-	for k in side:
-		for id in side[k]:
-			in23[str(id)] = true
-	for p in GameState.my_list:
-		p["injury_weeks"] = 0
-		Ovr.to(p, 70 if in23.has(str(p["id"])) else 40)
-		var attr: Dictionary = p.get("attr", {})
-		attr["contested_marking"] = Traits.SMALL_MAX_CM - 5
-		# A crumber is read from forward craft (FootballDNA: Bronze from 37), so
-		# 30 keeps the rest of the forwards off it and he is the side's only one.
-		attr["forward_craft"] = 30
-		p["attr"] = attr
-	var crumber: Dictionary = GameState.list_player(str(side["FWD"][0]))
-	Ovr.to(crumber, 50)
-	crumber["attr"]["forward_craft"] = 60
-	crumber["attr"]["contested_marking"] = Traits.SMALL_MAX_CM - 5
-	var spare: Array = []
-	for p in GameState.my_list:
-		if spare.size() < 3 and not in23.has(str(p["id"])):
-			p["role"] = "FWD"
-			Ovr.to(p, 72)
-			spare.append(p)
-	_check(spare.size() == 3, "(three players outside the 23)")
-	if spare.size() < 3:
-		return
-	spare[0]["attr"]["contested_marking"] = 80
-	spare[1]["attr"]["contested_marking"] = 80
-	spare[2]["attr"]["forward_craft"] = 60
-	# Ovr.to lifts every attribute a forward weighs, his marking too: small again.
-	spare[2]["attr"]["contested_marking"] = Traits.SMALL_MAX_CM - 5
-	_check(Traits.of(crumber).has("crumber") and Traits.of(spare[0]).has("aerial") and Traits.of(spare[2]).has("crumber"),
-			"(one crumber in the side, two aerials and a crumber outside it)")
-	var r: Dictionary = GameState.complete_synergy("tall_small", side)
-	var ids := GameState._ids_in(r["side"])
-	_check(str(r["problem"]) == "" and Traits.active(GameState._ground_for(r["side"])).has("tall_small"),
-			"The crumber left out for an aerial comes back: tall-small is on (%s%s)" % [r["problem"], r["note"]])
-	_check(ids.has(str(crumber["id"])) and not str(r["note"]).contains(GameDB.player_display_name(crumber)),
-			"He is in the side, and the note is the net change without him (%s)" % r["note"])
-
-
-## Complete synergy (director, 2026-10-07): it switches the synergy on with a
-## legal 23 from available players, or leaves the side alone and says why.
-func _test_complete_synergy() -> void:
-	# Most real lists are short of the traits for most synergies, and say so;
-	# the first club (in club order) whose side has one to complete shows it
-	# done. Collingwood's auto-picked side already has Supply line on since
-	# every Mid-Forward can be picked forward (director 2026-11-28), so it is
-	# not assumed to be the one.
-	var done := 0
-	for code in GameDB.club_order:
-		if done >= 1:
-			break
-		done += _complete_synergy_for(str(code))
-	_check(done >= 1, "At least one synergy can be completed from a real list (%d)" % done)
-
-
-func _complete_synergy_for(code: String) -> int:
-	GameState.reset()
-	GameState.start_season(code, GameDB.club_list(code))
-	var side := GameState.current_side()
-	var done := 0
-	for key in Traits.SYNERGIES:
-		if Traits.active(GameState._ground_for(side)).has(key):
-			continue
-		var r: Dictionary = GameState.complete_synergy(str(key), side)
-		if str(r["problem"]) != "":
-			_check(r["side"] == side, "%s: can't be done, the side is untouched (%s)" % [key, r["problem"]])
-			continue
-		done += 1
-		var ground: Array = GameState._ground_for(r["side"])
-		var ids := {}
-		var count := 0
-		var fit := true
-		for k in r["side"]:
-			for id in r["side"][k]:
-				ids[str(id)] = true
-				count += 1
-				if not Ratings.available(GameState.list_player(str(id))):
-					fit = false
-		_check(Traits.active(ground).has(key) and count == 23 and ids.size() == 23 and fit,
-				"%s: completed with 23 different available players (%s)" % [key, r["note"]])
-	return done
 
 
 func _test_named_side() -> void:
@@ -564,25 +469,6 @@ func _test_fifth_interchange() -> void:
 					quiet.append("%s %s %s" % [seed, id, str(st)])
 	_check(played_all, "All five on the bench come on during a match")
 	_check(stats_all and quiet.size() * 10 <= stints, "All five on the bench take the field, and almost all get involved (quiet: %s)" % str(quiet))
-	# A Running machine side (three Engines, tires 50% slower) barely needs to
-	# rotate, but every interchange player still gets on, as in every AFL match.
-	var rm_missed := []
-	for seed in [701, 702, 703, 704]:
-		var sim := MatchSim.new(Squad.new("GEE", GameDB.club_list("GEE"), true, "GEE"),
-				Squad.new("COL", GameDB.club_list("COL"), false, "COL"), seed)
-		for side in 2:
-			sim.synergy_forced[side]["running_machine"] = true
-			sim._refresh_synergies(side, false)
-		var bench_ids := [[], []]
-		for side in 2:
-			for p in (sim.squads[side] as Squad).bench:
-				bench_ids[side].append(str(p["id"]))
-		sim.run()
-		for side in 2:
-			for id in bench_ids[side]:
-				if not (sim._played[side] as Dictionary).has(id):
-					rm_missed.append("%d %d %s" % [seed, side, id])
-	_check(rm_missed.is_empty(), "A Running machine side gets every interchange player on (missed: %s)" % str(rm_missed))
 
 	# XP and the game count: a round through the real season.
 	_new_season()
@@ -881,7 +767,7 @@ func _test_key_posts() -> void:
 	for i in range(6):
 		var c: Dictionary = (smalls[i] as Dictionary).duplicate()
 		c["id"] = "k%d" % i
-		Ovr.to(c, 70 - i)
+		Ovr.to(c, 78 - i)
 		c["height_cm"] = heights[i]
 		line.append(c)
 	_check(line.all(func(c): return not Roles.is_key_post(c, "DEF")), "(the made-up line has no key defender)")
@@ -895,9 +781,9 @@ func _test_key_posts() -> void:
 	var k1: Dictionary = (keys[0] as Dictionary).duplicate()
 	var k2: Dictionary = (keys[1] as Dictionary).duplicate()
 	k1["id"] = "K1"
-	Ovr.to(k1, 80)
+	Ovr.to(k1, 85)
 	k2["id"] = "K2"
-	Ovr.to(k2, 75)
+	Ovr.to(k2, 82)
 	var five := [line[0], k2, line[2], k1, line[4]]
 	laid = Roles.key_post_order(five, "DEF").map(func(p): return str(p["id"]))
 	_check(laid == ["K1", "k0", "K2", "k2", "k4"],
@@ -981,7 +867,7 @@ func _test_youth_no_cycle() -> void:
 	for p in GameState.my_list:
 		p["injury_weeks"] = 0
 		p["age"] = 28.0 if in23.has(str(p["id"])) else 19.0
-		Ovr.to(p, 72 if in23.has(str(p["id"])) else 70)
+		Ovr.to(p, 79 if in23.has(str(p["id"])) else 78)
 	# The youth pick starts from the best side on these ratings: on the
 	# director's position-relative skills (row 200) that can differ from the
 	# side picked before the ages and ratings above were set.

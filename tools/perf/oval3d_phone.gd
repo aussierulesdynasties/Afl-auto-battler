@@ -26,6 +26,7 @@ const SPEED := 4.0
 ## tools/visual/capture_look3d.gd).
 const VIEW := Vector2i(1012, 1242)
 var _view: SubViewport
+var _empty := false
 
 var label: Label
 var rows: Array = []
@@ -66,6 +67,12 @@ func _run() -> void:
 	await get_tree().process_frame
 	var res: Dictionary = Sim.new(Squad_.new("FRE", gdb.club_list("FRE"), true, "FRE"),
 			Squad_.new("STK", gdb.club_list("STK"), false, "STK"), 31).run()
+	# MatchSim plays no match since the dice left main (10 Dec 2026): run() returns {}. Then an empty match is
+	# measured: the ground, the crowd and the light, no players (no tool stages them), and the camera goes once round
+	# the ground at the broadcast camera's height (every stand in view once) instead of following play.
+	_empty = not res.has("events")
+	if _empty:
+		res = {"events": []}
 	res["home"] = "FRE"
 	res["away"] = "STK"
 	var grounds: Array = ["(stand)"]
@@ -94,7 +101,8 @@ func _run() -> void:
 	move_child(show, 0)
 	_view = vp
 	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
-	head = "%s | %s | 3D %dx%d\n" % [OS.get_model_name(), RenderingServer.get_video_adapter_name(), vp.size.x, vp.size.y]
+	head = "%s | %s | 3D %dx%d%s\n" % [OS.get_model_name(), RenderingServer.get_video_adapter_name(), vp.size.x, vp.size.y,
+			" | empty match: no players, the camera once round the ground" if _empty else ""]
 	var f := FileAccess.open("user://oval3d_phone.txt", FileAccess.WRITE)
 	if f:
 		f.store_line(head + COLS)
@@ -209,6 +217,12 @@ func _play(secs: float, acc, director, oval: Oval3D, tv: Oval3DBroadcast) -> voi
 		director.advance(wall * SPEED)
 		oval.sync(wall * SPEED)
 		tv.frame(wall * SPEED, wall)
+		if _empty:
+			# once round the ground over the run, at the broadcast camera's distance and height, looking at the centre
+			var eye := Oval3DBroadcast.main_eye()
+			var cam: Camera3D = oval.camera
+			cam.global_position = eye.rotated(Vector3.UP, TAU * t / secs)
+			cam.look_at(Vector3.ZERO, Vector3.UP)
 		if acc != null:
 			acc["proc"] += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 			acc["frames"].append(wall * 1000.0)

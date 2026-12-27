@@ -1,0 +1,1881 @@
+{
+ "about": "Real 2026 numbers per DNA and tier: each tier's real holders (data/player_dna_2026.csv, 10 or more 2026 games) and their mean a game on the stats he picked for that DNA (his floors not applied). The target for tuning each boost (docs/specs/dna-tiers.spec.md, phase 1). Built by tools/balance/build_dna_tier_rates.py; nothing in the game reads it.",
+ "source": "docs/research/wheelo/afl_player_stats_2026.json (Wheelo Ratings, Champion Data, 2026)",
+ "min_games": 10,
+ "dna": {
+  "Tap Ruck": {
+   "stats": [
+    {
+     "stat": "HitoutsToAdvantage",
+     "label": "Hitouts to advantage"
+    },
+    {
+     "stat": "HitoutsWinPercentage",
+     "label": "Hitouts won %"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 3,
+     "names": [
+      "Kieren Briggs",
+      "Lachlan McAndrew",
+      "Ned Moyle"
+     ],
+     "HitoutsToAdvantage": 9.069,
+     "HitoutsWinPercentage": 45.619
+    },
+    "Bronze": {
+     "players": 3,
+     "names": [
+      "Jordon Sweet",
+      "Lloyd Meek",
+      "Toby Nankervis"
+     ],
+     "HitoutsToAdvantage": 8.284,
+     "HitoutsWinPercentage": 45.271
+    },
+    "Silver": {
+     "players": 1,
+     "names": [
+      "Jarrod Witts"
+     ],
+     "HitoutsToAdvantage": 8.231,
+     "HitoutsWinPercentage": 50.545
+    },
+    "Gold": {
+     "players": 1,
+     "names": [
+      "Max Gawn"
+     ],
+     "HitoutsToAdvantage": 10.625,
+     "HitoutsWinPercentage": 48.614
+    },
+    "Hall of Fame": {
+     "players": 1,
+     "names": [
+      "Brodie Grundy"
+     ],
+     "HitoutsToAdvantage": 10.783,
+     "HitoutsWinPercentage": 46.635
+    },
+    "Legend": {
+     "players": 0,
+     "names": [],
+     "HitoutsToAdvantage": null,
+     "HitoutsWinPercentage": null
+    }
+   }
+  },
+  "Mobile Ruck": {
+   "stats": [
+    {
+     "stat": "PostClearanceContestedPossessions",
+     "label": "Contested ball after the clearance"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 9,
+     "names": [
+      "Dante Visentini",
+      "Darcy Fort",
+      "Marc Pittonet",
+      "Mitchell Edwards",
+      "Ned Reeves",
+      "Nick Bryan",
+      "Sam Draper",
+      "Toby Murray",
+      "Wil Dawson"
+     ],
+     "PostClearanceContestedPossessions": 1.95
+    },
+    "Bronze": {
+     "players": 5,
+     "names": [
+      "Bailey Williams",
+      "Peter Wright",
+      "Rowan Marshall",
+      "Tim English",
+      "Tom De Koning"
+     ],
+     "PostClearanceContestedPossessions": 3.123
+    },
+    "Silver": {
+     "players": 5,
+     "names": [
+      "Brodie Grundy",
+      "Darcy Cameron",
+      "Mark Blicavs",
+      "Rory Lobb",
+      "Tristan Xerri"
+     ],
+     "PostClearanceContestedPossessions": 3.663
+    },
+    "Gold": {
+     "players": 0,
+     "names": [],
+     "PostClearanceContestedPossessions": null
+    },
+    "Hall of Fame": {
+     "players": 1,
+     "names": [
+      "Max Gawn"
+     ],
+     "PostClearanceContestedPossessions": 3.958
+    },
+    "Legend": {
+     "players": 1,
+     "names": [
+      "Luke Jackson"
+     ],
+     "PostClearanceContestedPossessions": 4.259
+    }
+   }
+  },
+  "Tagger": {
+   "stats": [],
+   "tiers": {
+    "Locked": {
+     "players": 26,
+     "names": [
+      "Alex Neal-Bullen",
+      "Andrew McGrath",
+      "Archer Day-Wicks",
+      "Beau McCreery",
+      "Ben Keays",
+      "Conor Stone",
+      "Cooper Lord",
+      "George Wardlaw",
+      "Harry Perryman",
+      "Hugh Boxshall",
+      "Hugo Garcia",
+      "Jack Graham",
+      "Jack Ross",
+      "Jackson Mead",
+      "Jai Serong",
+      "Jase Burgoyne",
+      "Judd McVee",
+      "Lachlan Cowan",
+      "Liam Stocker",
+      "Luke Parker",
+      "Max Michalanney",
+      "Milan Murdock",
+      "Tom Atkins",
+      "Touk Miller",
+      "Wil Powell",
+      "Xavier O'Halloran"
+     ]
+    },
+    "Bronze": {
+     "players": 13,
+     "names": [
+      "Corey Wagner",
+      "Ed Langdon",
+      "Edward Allan",
+      "George Hewett",
+      "Hayden Young",
+      "James Peatling",
+      "James Rowbottom",
+      "Jy Simpkin",
+      "Mark Blicavs",
+      "Miles Bergman",
+      "Ryan Angwin",
+      "Sam Berry",
+      "Will Setterfield"
+     ]
+    },
+    "Silver": {
+     "players": 8,
+     "names": [
+      "Brady Hough",
+      "Conor Nash",
+      "Finn O'Sullivan",
+      "Jarrod Berry",
+      "Koltyn Tholstrup",
+      "Marcus Windhager",
+      "Mark O'Connor",
+      "Tom Sparrow"
+     ]
+    },
+    "Gold": {
+     "players": 2,
+     "names": [
+      "Oisin Mullin",
+      "Toby Bedford"
+     ]
+    },
+    "Hall of Fame": {
+     "players": 1,
+     "names": [
+      "Willem Drew"
+     ]
+    },
+    "Legend": {
+     "players": 1,
+     "names": [
+      "James Jordon"
+     ]
+    }
+   }
+  },
+  "Contested Bull": {
+   "stats": [
+    {
+     "stat": "ContestedPossessionRate",
+     "label": "Contested possession %"
+    },
+    {
+     "stat": "StoppageClearances",
+     "label": "Stoppage clearances"
+    },
+    {
+     "stat": "GroundBallGets",
+     "label": "Ground ball gets"
+    },
+    {
+     "stat": "HardBallGets",
+     "label": "Hard ball gets"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 4,
+     "names": [
+      "Dyson Sharp",
+      "Harvey Langford",
+      "Joel Fitzgerald",
+      "Sullivan Robey"
+     ],
+     "ContestedPossessionRate": 40.836,
+     "StoppageClearances": 1.827,
+     "GroundBallGets": 5.028,
+     "HardBallGets": 1.417
+    },
+    "Bronze": {
+     "players": 22,
+     "names": [
+      "Angus Sheldrick",
+      "Bailey Smith",
+      "Darcy Parish",
+      "Ed Richards",
+      "George Hewett",
+      "Hugo Garcia",
+      "Jack Macrae",
+      "Jack Steele",
+      "Jake Soligo",
+      "James Peatling",
+      "James Worpel",
+      "Jason Horne-Francis",
+      "Jye Caldwell",
+      "Matthew Kennedy",
+      "Nick Daicos",
+      "Sam Berry",
+      "Sam Durham",
+      "Sam Lalor",
+      "Sam Walsh",
+      "Tim Kelly",
+      "Will Day",
+      "Willem Drew"
+     ],
+     "ContestedPossessionRate": 41.968,
+     "StoppageClearances": 2.518,
+     "GroundBallGets": 6.413,
+     "HardBallGets": 1.751
+    },
+    "Silver": {
+     "players": 12,
+     "names": [
+      "Christian Petracca",
+      "Conor Nash",
+      "Elliot Yeo",
+      "George Wardlaw",
+      "Izak Rankine",
+      "Jacob Hopper",
+      "Jai Newcombe",
+      "James Rowbottom",
+      "Luke Davies-Uniacke",
+      "Marcus Bontempelli",
+      "Ollie Wines",
+      "Zak Butters"
+     ],
+     "ContestedPossessionRate": 47.036,
+     "StoppageClearances": 2.903,
+     "GroundBallGets": 6.934,
+     "HardBallGets": 2.176
+    },
+    "Gold": {
+     "players": 5,
+     "names": [
+      "Harley Reid",
+      "Isaac Heeney",
+      "Josh Dunkley",
+      "Patrick Dangerfield",
+      "Tom Sparrow"
+     ],
+     "ContestedPossessionRate": 46.91,
+     "StoppageClearances": 2.318,
+     "GroundBallGets": 6.632,
+     "HardBallGets": 2.283
+    },
+    "Hall of Fame": {
+     "players": 5,
+     "names": [
+      "Caleb Serong",
+      "Lachie Neale",
+      "Tim Taranto",
+      "Tom Atkins",
+      "Tom Liberatore"
+     ],
+     "ContestedPossessionRate": 47.858,
+     "StoppageClearances": 3.363,
+     "GroundBallGets": 7.825,
+     "HardBallGets": 2.337
+    },
+    "Legend": {
+     "players": 3,
+     "names": [
+      "Clayton Oliver",
+      "Matt Rowell",
+      "Patrick Cripps"
+     ],
+     "ContestedPossessionRate": 53.138,
+     "StoppageClearances": 4.304,
+     "GroundBallGets": 9.091,
+     "HardBallGets": 3.798
+    }
+   }
+  },
+  "Playmaker": {
+   "stats": [
+    {
+     "stat": "GoalAssists",
+     "label": "Goal assists"
+    },
+    {
+     "stat": "xThreatPerKick",
+     "label": "Threat per kick"
+    },
+    {
+     "stat": "ScoreLaunches",
+     "label": "Score launches"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 3,
+     "names": [
+      "Harvey Langford",
+      "Joel Fitzgerald",
+      "Josh Ward"
+     ],
+     "GoalAssists": 0.587,
+     "xThreatPerKick": 26.094,
+     "ScoreLaunches": 1.033
+    },
+    "Bronze": {
+     "players": 20,
+     "names": [
+      "Andrew Brayshaw",
+      "Caleb Serong",
+      "Caleb Windsor",
+      "George Hewett",
+      "Izak Rankine",
+      "Jagga Smith",
+      "Jai Newcombe",
+      "Joel Freijah",
+      "Lachie Neale",
+      "Luke Davies-Uniacke",
+      "Matt Rowell",
+      "Max Holmes",
+      "Noah Anderson",
+      "Sam Durham",
+      "Stephen Coniglio",
+      "Tom Liberatore",
+      "Touk Miller",
+      "Willem Duursma",
+      "Zac Bailey",
+      "Zach Merrett"
+     ],
+     "GoalAssists": 0.638,
+     "xThreatPerKick": 26.34,
+     "ScoreLaunches": 1.415
+    },
+    "Silver": {
+     "players": 10,
+     "names": [
+      "Bailey Smith",
+      "Errol Gulden",
+      "Hayden Young",
+      "Jason Horne-Francis",
+      "Jordan Dawson",
+      "Jordan de Goey",
+      "Max Hall",
+      "Nasiah Wanganeen-Milera",
+      "Will Ashcroft",
+      "Zak Butters"
+     ],
+     "GoalAssists": 0.822,
+     "xThreatPerKick": 26.1,
+     "ScoreLaunches": 1.59
+    },
+    "Gold": {
+     "players": 3,
+     "names": [
+      "Isaac Heeney",
+      "Justin McInerney",
+      "Kysaiah Pickett"
+     ],
+     "GoalAssists": 0.935,
+     "xThreatPerKick": 27.873,
+     "ScoreLaunches": 1.638
+    },
+    "Hall of Fame": {
+     "players": 4,
+     "names": [
+      "Christian Petracca",
+      "Ed Richards",
+      "Nick Daicos",
+      "Shai Bolton"
+     ],
+     "GoalAssists": 0.956,
+     "xThreatPerKick": 28.672,
+     "ScoreLaunches": 1.663
+    },
+    "Legend": {
+     "players": 3,
+     "names": [
+      "Chad Warner",
+      "Marcus Bontempelli",
+      "Scott Pendlebury"
+     ],
+     "GoalAssists": 1.094,
+     "xThreatPerKick": 28.405,
+     "ScoreLaunches": 1.628
+    }
+   }
+  },
+  "Engine": {
+   "stats": [
+    {
+     "stat": "TimeOnGround",
+     "label": "Time on ground %"
+    },
+    {
+     "stat": "UncontestedPossessions",
+     "label": "Uncontested possessions"
+    },
+    {
+     "stat": "UncontestedMarks",
+     "label": "Uncontested marks"
+    },
+    {
+     "stat": "HandballReceives",
+     "label": "Handball receives"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 31,
+     "names": [
+      "Adam Cerra",
+      "Archie Perkins",
+      "Bo Allan",
+      "Brady Hough",
+      "Brayden Cook",
+      "Bruce Reville",
+      "Caleb Windsor",
+      "Cooper Hynes",
+      "Cooper Lord",
+      "Corey Wagner",
+      "Ewan Mackinlay",
+      "Harry Morrison",
+      "Hugh McCluggage",
+      "Hugo Ralphsmith",
+      "James Trezise",
+      "James Tunstill",
+      "Lachie Weller",
+      "Lachlan McNeil",
+      "Liam Baker",
+      "Luke Nankervis",
+      "Matt Carroll",
+      "Oisin Mullin",
+      "Patrick Retschko",
+      "Ryan Maric",
+      "Sam Banks",
+      "Sam Clohesy",
+      "Sam Davidson",
+      "Sam Lalor",
+      "Tanner Bruhn",
+      "Tom Blamires",
+      "Zeke Uwland"
+     ],
+     "TimeOnGround": 75.73,
+     "UncontestedPossessions": 10.635,
+     "UncontestedMarks": 3.594,
+     "HandballReceives": 6.158
+    },
+    "Bronze": {
+     "players": 32,
+     "names": [
+      "Caleb Daniel",
+      "Chad Warner",
+      "Christian Petracca",
+      "Clayton Oliver",
+      "Darcy Wilson",
+      "Dylan Stephens",
+      "Ed Richards",
+      "Finn O'Sullivan",
+      "Isaac Heeney",
+      "Jagga Smith",
+      "Jarrod Berry",
+      "Jase Burgoyne",
+      "Jaspa Fletcher",
+      "Joel Freijah",
+      "Josh Dunkley",
+      "Justin McInerney",
+      "Levi Ashcroft",
+      "Luke Parker",
+      "Marcus Windhager",
+      "Mason Wood",
+      "Massimo D'Ambrosio",
+      "Matt Roberts",
+      "Max Hall",
+      "Oliver Dempsey",
+      "Oliver Florent",
+      "Ryan Byrnes",
+      "Sam Flanders",
+      "Tim Taranto",
+      "Touk Miller",
+      "Will Setterfield",
+      "Xavier Duursma",
+      "Zac Bailey"
+     ],
+     "TimeOnGround": 80.953,
+     "UncontestedPossessions": 13.936,
+     "UncontestedMarks": 4.306,
+     "HandballReceives": 8.436
+    },
+    "Silver": {
+     "players": 15,
+     "names": [
+      "Andrew Brayshaw",
+      "Blake Acres",
+      "Finn Callaghan",
+      "Jordan Dawson",
+      "Jy Simpkin",
+      "Lachie Neale",
+      "Luke Davies-Uniacke",
+      "Marcus Bontempelli",
+      "Max Holmes",
+      "Nasiah Wanganeen-Milera",
+      "Oliver Hollands",
+      "Rory Laird",
+      "Sam Walsh",
+      "Steele Sidebottom",
+      "Zak Butters"
+     ],
+     "TimeOnGround": 81.115,
+     "UncontestedPossessions": 15.832,
+     "UncontestedMarks": 4.334,
+     "HandballReceives": 10.268
+    },
+    "Gold": {
+     "players": 3,
+     "names": [
+      "Bailey Williams",
+      "Jake Lloyd",
+      "Will Ashcroft"
+     ],
+     "TimeOnGround": 83.18,
+     "UncontestedPossessions": 14.521,
+     "UncontestedMarks": 4.883,
+     "HandballReceives": 8.268
+    },
+    "Hall of Fame": {
+     "players": 5,
+     "names": [
+      "Bailey Smith",
+      "Ed Langdon",
+      "Errol Gulden",
+      "Nick Daicos",
+      "Zach Merrett"
+     ],
+     "TimeOnGround": 84.327,
+     "UncontestedPossessions": 19.044,
+     "UncontestedMarks": 4.151,
+     "HandballReceives": 13.433
+    },
+    "Legend": {
+     "players": 4,
+     "names": [
+      "Bradley Hill",
+      "Harry Sheezel",
+      "Josh Daicos",
+      "Noah Anderson"
+     ],
+     "TimeOnGround": 83.945,
+     "UncontestedPossessions": 19.941,
+     "UncontestedMarks": 5.951,
+     "HandballReceives": 12.59
+    }
+   }
+  },
+  "Two Way Runner": {
+   "stats": [
+    {
+     "stat": "PressureActsDefensiveHalf",
+     "label": "Pressure acts in the back half"
+    },
+    {
+     "stat": "BackHalfShare",
+     "label": "Share of his pressure in the back half %"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 16,
+     "names": [
+      "Caleb Windsor",
+      "Christian Moraes",
+      "Daniel Curtin",
+      "Hamish Davis",
+      "Harry Rowston",
+      "Harvey Langford",
+      "Hugh Boxshall",
+      "Isaac Cumming",
+      "Matthew Johnson",
+      "Max Kondogiannis",
+      "Nathan O'Driscoll",
+      "Neil Erasmus",
+      "Roan Steele",
+      "Sam Cumming",
+      "Will Graham",
+      "Willem Duursma"
+     ],
+     "PressureActsDefensiveHalf": 6.387,
+     "BackHalfShare": 49.057
+    },
+    "Bronze": {
+     "players": 26,
+     "names": [
+      "Bailey Smith",
+      "Caleb Serong",
+      "Cam Mackenzie",
+      "Clayton Oliver",
+      "Darcy Parish",
+      "Dion Prestia",
+      "Dylan Stephens",
+      "Ed Richards",
+      "Edward Allan",
+      "Errol Gulden",
+      "Jack Crisp",
+      "Jack Ross",
+      "Jack Steele",
+      "Jacob Wehr",
+      "James Peatling",
+      "Jase Burgoyne",
+      "Justin McInerney",
+      "Kane McAuliffe",
+      "Max Hall",
+      "Ned Long",
+      "Sam Berry",
+      "Sam Flanders",
+      "Sam Lalor",
+      "Tim Kelly",
+      "Tim Taranto",
+      "Will Day"
+     ],
+     "PressureActsDefensiveHalf": 8.425,
+     "BackHalfShare": 50.489
+    },
+    "Silver": {
+     "players": 11,
+     "names": [
+      "Andrew Brayshaw",
+      "Jai Serong",
+      "Jordan Dawson",
+      "Jye Caldwell",
+      "Luke Davies-Uniacke",
+      "Marcus Windhager",
+      "Matt Rowell",
+      "Ryan Angwin",
+      "Tom Atkins",
+      "Will Setterfield",
+      "Zak Butters"
+     ],
+     "PressureActsDefensiveHalf": 9.234,
+     "BackHalfShare": 49.097
+    },
+    "Gold": {
+     "players": 4,
+     "names": [
+      "Jack Graham",
+      "Jai Newcombe",
+      "Josh Dunkley",
+      "Zach Merrett"
+     ],
+     "PressureActsDefensiveHalf": 10.477,
+     "BackHalfShare": 48.704
+    },
+    "Hall of Fame": {
+     "players": 3,
+     "names": [
+      "Harry Sheezel",
+      "Steele Sidebottom",
+      "Willem Drew"
+     ],
+     "PressureActsDefensiveHalf": 9.713,
+     "BackHalfShare": 54.39
+    },
+    "Legend": {
+     "players": 3,
+     "names": [
+      "Finn Callaghan",
+      "Noah Anderson",
+      "Sam Walsh"
+     ],
+     "PressureActsDefensiveHalf": 10.421,
+     "BackHalfShare": 58.951
+    }
+   }
+  },
+  "Sharpshooter": {
+   "stats": [
+    {
+     "stat": "xScoreRatingPerShot",
+     "label": "Scores above expected, per shot"
+    },
+    {
+     "stat": "GoalAccuracy",
+     "label": "Goal accuracy %"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 4,
+     "names": [
+      "Angus Anderson",
+      "Archie May",
+      "Jobe Shanahan",
+      "Oscar Allen"
+     ],
+     "xScoreRatingPerShot": 0.555,
+     "GoalAccuracy": 59.437
+    },
+    "Bronze": {
+     "players": 12,
+     "names": [
+      "Aaron Cadman",
+      "Ben Keays",
+      "Ben Long",
+      "Jack Darling",
+      "Josh Treacy",
+      "Michael Frederick",
+      "Mitch Lewis",
+      "Oliver Henry",
+      "Paul Curtis",
+      "Shaun Mannagh",
+      "Taylor Walker",
+      "Will Hayward"
+     ],
+     "xScoreRatingPerShot": 0.324,
+     "GoalAccuracy": 55.034
+    },
+    "Silver": {
+     "players": 8,
+     "names": [
+      "Brody Mihocek",
+      "Cooper Trembath",
+      "Izak Rankine",
+      "Jacob van Rooyen",
+      "Jeremy Cameron",
+      "Max Gruzewski",
+      "Nick Watson",
+      "Shannon Neale"
+     ],
+     "xScoreRatingPerShot": 0.473,
+     "GoalAccuracy": 58.904
+    },
+    "Gold": {
+     "players": 4,
+     "names": [
+      "Bayley Fritsch",
+      "Ben King",
+      "Jamie Elliott",
+      "Logan McDonald"
+     ],
+     "xScoreRatingPerShot": 0.619,
+     "GoalAccuracy": 61.74
+    },
+    "Hall of Fame": {
+     "players": 1,
+     "names": [
+      "Peter Wright"
+     ],
+     "xScoreRatingPerShot": 0.825,
+     "GoalAccuracy": 58.333
+    },
+    "Legend": {
+     "players": 2,
+     "names": [
+      "Darcy Fogarty",
+      "Josh Rachele"
+     ],
+     "xScoreRatingPerShot": 0.913,
+     "GoalAccuracy": 61.344
+    }
+   }
+  },
+  "Mosquito": {
+   "stats": [
+    {
+     "stat": "TacklesInside50",
+     "label": "Tackles inside 50"
+    },
+    {
+     "stat": "PressureActs",
+     "label": "Pressure acts"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 20,
+     "names": [
+      "Archer Day-Wicks",
+      "Billy Cootee",
+      "Campbell Lake",
+      "Charlie Spargo",
+      "Darcy Byrne-Jones",
+      "Harvey Harrison",
+      "Jack Watkins",
+      "Jackson Mead",
+      "Jacob Konstanty",
+      "Lachlan Gulbin",
+      "Milan Murdock",
+      "Paddy Cross",
+      "Patrick Lipinski",
+      "Ryley Sanders",
+      "Steely Green",
+      "Talor Byrne",
+      "Will Hayes",
+      "Xavier Bamert",
+      "Xavier O'Halloran",
+      "Zac Taylor"
+     ],
+     "TacklesInside50": 0.887,
+     "PressureActs": 13.463
+    },
+    "Bronze": {
+     "players": 19,
+     "names": [
+      "Ben Long",
+      "Brad Close",
+      "Caiden Cleary",
+      "Cody Weightman",
+      "Connor Macdonald",
+      "Dan Butler",
+      "Dylan Moore",
+      "Francis Evans",
+      "Gryan Miers",
+      "Harry Sheezel",
+      "Harvey Thomas",
+      "Isaac Kako",
+      "James Jordon",
+      "Jamie Elliott",
+      "Leo Lombard",
+      "Mattaes Phillipou",
+      "Matthew Kennedy",
+      "Seth Campbell",
+      "Tom Sparrow"
+     ],
+     "TacklesInside50": 0.937,
+     "PressureActs": 16.071
+    },
+    "Silver": {
+     "players": 10,
+     "names": [
+      "Alex Neal-Bullen",
+      "Bailey Humphrey",
+      "Ben Keays",
+      "Brent Daniels",
+      "Hugo Garcia",
+      "Jack Higgins",
+      "Kai Lohmann",
+      "Kysaiah Pickett",
+      "Rhylee West",
+      "Sam Switkowski"
+     ],
+     "TacklesInside50": 1.008,
+     "PressureActs": 15.952
+    },
+    "Gold": {
+     "players": 4,
+     "names": [
+      "Joe Richards",
+      "Maurice Rioli",
+      "Paul Curtis",
+      "Shaun Mannagh"
+     ],
+     "TacklesInside50": 1.413,
+     "PressureActs": 16.405
+    },
+    "Hall of Fame": {
+     "players": 2,
+     "names": [
+      "Kade Chandler",
+      "Toby Bedford"
+     ],
+     "TacklesInside50": 1.466,
+     "PressureActs": 18.543
+    },
+    "Legend": {
+     "players": 2,
+     "names": [
+      "Beau McCreery",
+      "Lachie Schultz"
+     ],
+     "TacklesInside50": 1.656,
+     "PressureActs": 20.553
+    }
+   }
+  },
+  "Goalsneak": {
+   "stats": [
+    {
+     "stat": "CrumbingPossessions",
+     "label": "Crumbing possessions"
+    },
+    {
+     "stat": "GroundBallGetsForward50",
+     "label": "Ground ball gets inside forward 50"
+    },
+    {
+     "stat": "Goals_Avg",
+     "label": "Goals"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 19,
+     "names": [
+      "Bailey Laurie",
+      "Ben Ainsworth",
+      "Callum Brown",
+      "Cameron Zurhaar",
+      "Conor McKenna",
+      "Harry Sharp",
+      "Jack Martin",
+      "Joe Berry",
+      "Josh Dolan",
+      "Latrelle Pickett",
+      "Luke Pedlar",
+      "Malcolm Rosas",
+      "Mattaes Phillipou",
+      "Oliver Wiltshire",
+      "Phoenix Gothard",
+      "Taj Hotton",
+      "Tom Cole",
+      "Tyler Sonsie",
+      "Zane Duursma"
+     ],
+     "CrumbingPossessions": 1.125,
+     "GroundBallGetsForward50": 1.02,
+     "Goals_Avg": 0.788
+    },
+    "Bronze": {
+     "players": 20,
+     "names": [
+      "Alex Neal-Bullen",
+      "Arthur Jones",
+      "Bayley Fritsch",
+      "Cam Rayner",
+      "Cody Weightman",
+      "Connor Macdonald",
+      "Corey Durdin",
+      "Dylan Moore",
+      "Harry Sheezel",
+      "Isaac Kako",
+      "Isaiah Dudley",
+      "Jack Ginnivan",
+      "Kade Chandler",
+      "Lachie Schultz",
+      "Matthew Cottrell",
+      "Mitch Owens",
+      "Murphy Reid",
+      "Oliver Henry",
+      "Seth Campbell",
+      "Will Hayward"
+     ],
+     "CrumbingPossessions": 1.275,
+     "GroundBallGetsForward50": 1.432,
+     "Goals_Avg": 0.991
+    },
+    "Silver": {
+     "players": 11,
+     "names": [
+      "Bailey Humphrey",
+      "Ben Long",
+      "Francis Evans",
+      "Jamie Elliott",
+      "Josh Rachele",
+      "Kysaiah Pickett",
+      "Liam Ryan",
+      "Patrick Dangerfield",
+      "Paul Curtis",
+      "Shai Bolton",
+      "Shaun Mannagh"
+     ],
+     "CrumbingPossessions": 1.143,
+     "GroundBallGetsForward50": 1.553,
+     "Goals_Avg": 1.434
+    },
+    "Gold": {
+     "players": 5,
+     "names": [
+      "Charlie Cameron",
+      "Kai Lohmann",
+      "Rhylee West",
+      "Toby Greene",
+      "Tom Papley"
+     ],
+     "CrumbingPossessions": 1.32,
+     "GroundBallGetsForward50": 1.64,
+     "Goals_Avg": 1.663
+    },
+    "Hall of Fame": {
+     "players": 2,
+     "names": [
+      "Izak Rankine",
+      "Jake Stringer"
+     ],
+     "CrumbingPossessions": 1.47,
+     "GroundBallGetsForward50": 1.942,
+     "Goals_Avg": 1.611
+    },
+    "Legend": {
+     "players": 3,
+     "names": [
+      "Ben Keays",
+      "Jack Higgins",
+      "Nick Watson"
+     ],
+     "CrumbingPossessions": 1.643,
+     "GroundBallGetsForward50": 2.172,
+     "Goals_Avg": 1.97
+    }
+   }
+  },
+  "Gorilla": {
+   "stats": [
+    {
+     "stat": "ContestOffensiveOneOnOnes",
+     "label": "One-on-one contests in attack"
+    },
+    {
+     "stat": "ContestOffensiveWinPercentage",
+     "label": "One-on-ones won in attack %"
+    },
+    {
+     "stat": "ContestedMarks",
+     "label": "Contested marks"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 2,
+     "names": [
+      "Ben McKay",
+      "Jack Buller"
+     ],
+     "ContestOffensiveOneOnOnes": 1.567,
+     "ContestOffensiveWinPercentage": 15.384,
+     "ContestedMarks": 1.0
+    },
+    "Bronze": {
+     "players": 4,
+     "names": [
+      "Jack Darling",
+      "Josh Treacy",
+      "Mitch Owens",
+      "Taylor Walker"
+     ],
+     "ContestOffensiveOneOnOnes": 3.005,
+     "ContestOffensiveWinPercentage": 32.408,
+     "ContestedMarks": 1.416
+    },
+    "Silver": {
+     "players": 1,
+     "names": [
+      "Harry McKay"
+     ],
+     "ContestOffensiveOneOnOnes": 2.826,
+     "ContestOffensiveWinPercentage": 36.923,
+     "ContestedMarks": 1.522
+    },
+    "Gold": {
+     "players": 2,
+     "names": [
+      "Charlie Curnow",
+      "Tom Lynch"
+     ],
+     "ContestOffensiveOneOnOnes": 4.037,
+     "ContestOffensiveWinPercentage": 26.865,
+     "ContestedMarks": 1.867
+    },
+    "Hall of Fame": {
+     "players": 0,
+     "names": [],
+     "ContestOffensiveOneOnOnes": null,
+     "ContestOffensiveWinPercentage": null,
+     "ContestedMarks": null
+    },
+    "Legend": {
+     "players": 1,
+     "names": [
+      "Riley Thilthorpe"
+     ],
+     "ContestOffensiveOneOnOnes": 3.273,
+     "ContestOffensiveWinPercentage": 45.833,
+     "ContestedMarks": 2.182
+    }
+   }
+  },
+  "Ruckcraft": {
+   "stats": [
+    {
+     "stat": "RuckContests",
+     "label": "Ruck contests"
+    },
+    {
+     "stat": "HitoutsToAdvantage",
+     "label": "Hitouts to advantage"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 12,
+     "names": [
+      "Anthony Caminiti",
+      "Ben King",
+      "Ben McKay",
+      "Cooper Duff-Tytler",
+      "Eric Hipwood",
+      "Jed Walter",
+      "Jonty Faull",
+      "Jordan Croft",
+      "Kyle Langford",
+      "Matthew Jefferson",
+      "Ty Gallop",
+      "Will Lewis"
+     ],
+     "RuckContests": 3.34,
+     "HitoutsToAdvantage": 0.18
+    },
+    "Bronze": {
+     "players": 13,
+     "names": [
+      "Cooper Trembath",
+      "Ethan Read",
+      "Harrison Petty",
+      "Harry McKay",
+      "Jack Darling",
+      "Jack Whitlock",
+      "Jacob van Rooyen",
+      "Joel Amartey",
+      "Josh Treacy",
+      "Mabior Chol",
+      "Mitch Owens",
+      "Mykelti Lefau",
+      "Patrick Voss"
+     ],
+     "RuckContests": 5.617,
+     "HitoutsToAdvantage": 0.359
+    },
+    "Silver": {
+     "players": 4,
+     "names": [
+      "Daniel McStay",
+      "Jack Williams",
+      "Riley Thilthorpe",
+      "Shannon Neale"
+     ],
+     "RuckContests": 13.173,
+     "HitoutsToAdvantage": 0.71
+    },
+    "Gold": {
+     "players": 3,
+     "names": [
+      "Hayden McLean",
+      "Mason Cox",
+      "Peter Wright"
+     ],
+     "RuckContests": 24.496,
+     "HitoutsToAdvantage": 2.967
+    },
+    "Hall of Fame": {
+     "players": 0,
+     "names": [],
+     "RuckContests": null,
+     "HitoutsToAdvantage": null
+    },
+    "Legend": {
+     "players": 0,
+     "names": [],
+     "RuckContests": null,
+     "HitoutsToAdvantage": null
+    }
+   }
+  },
+  "Aerial Threat": {
+   "stats": [
+    {
+     "stat": "MarksOnLead",
+     "label": "Marks on the lead"
+    },
+    {
+     "stat": "MarksInside50",
+     "label": "Marks inside 50"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 3,
+     "names": [
+      "Ben McKay",
+      "Cooper Sharman",
+      "Todd Marshall"
+     ],
+     "MarksOnLead": 0.854,
+     "MarksInside50": 1.34
+    },
+    "Bronze": {
+     "players": 13,
+     "names": [
+      "Aaron Cadman",
+      "Ben King",
+      "Brodie Kemp",
+      "Darcy Fogarty",
+      "Harry McKay",
+      "Joel Amartey",
+      "Jye Amiss",
+      "Logan Morris",
+      "Nate Caddy",
+      "Patrick Voss",
+      "Taylor Walker",
+      "Tim Membrey",
+      "Tom Lynch"
+     ],
+     "MarksOnLead": 1.679,
+     "MarksInside50": 2.366
+    },
+    "Silver": {
+     "players": 5,
+     "names": [
+      "Charlie Curnow",
+      "Jeremy Cameron",
+      "Josh Treacy",
+      "Nick Larkey",
+      "Riley Thilthorpe"
+     ],
+     "MarksOnLead": 1.838,
+     "MarksInside50": 2.58
+    },
+    "Gold": {
+     "players": 1,
+     "names": [
+      "Aaron Naughton"
+     ],
+     "MarksOnLead": 2.083,
+     "MarksInside50": 2.708
+    },
+    "Hall of Fame": {
+     "players": 2,
+     "names": [
+      "Jake Waterman",
+      "Mitch Georgiades"
+     ],
+     "MarksOnLead": 2.917,
+     "MarksInside50": 3.433
+    },
+    "Legend": {
+     "players": 1,
+     "names": [
+      "Jack Gunston"
+     ],
+     "MarksOnLead": 3.526,
+     "MarksInside50": 4.0
+    }
+   }
+  },
+  "Interceptor": {
+   "stats": [
+    {
+     "stat": "InterceptMarks",
+     "label": "Intercept marks"
+    },
+    {
+     "stat": "UncontestedMarks",
+     "label": "Uncontested marks"
+    },
+    {
+     "stat": "Intercepts",
+     "label": "Intercepts"
+    },
+    {
+     "stat": "Rebound50s",
+     "label": "Rebound 50s"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 13,
+     "names": [
+      "Alex Pearce",
+      "Campbell Gray",
+      "Charlie Ballard",
+      "Griffin Logue",
+      "Jack Henry",
+      "Jake Kolodjashnij",
+      "Lachlan Blakiston",
+      "Noah Balta",
+      "Oscar Adams",
+      "Oscar McDonald",
+      "Sam De Koning",
+      "Tylar Young",
+      "Wade Derksen"
+     ],
+     "InterceptMarks": 1.561,
+     "UncontestedMarks": 3.431,
+     "Intercepts": 4.423,
+     "Rebound50s": 1.962
+    },
+    "Bronze": {
+     "players": 12,
+     "names": [
+      "Charlie Comben",
+      "Connor O'Sullivan",
+      "Daniel Turner",
+      "Harry Himmelberg",
+      "Jayden Laverde",
+      "Josh Battle",
+      "Josh Worrell",
+      "Mac Andrew",
+      "Mark Keane",
+      "Reuben Ginbey",
+      "Ryan Lester",
+      "Sam Taylor"
+     ],
+     "InterceptMarks": 2.131,
+     "UncontestedMarks": 4.893,
+     "Intercepts": 6.507,
+     "Rebound50s": 3.354
+    },
+    "Silver": {
+     "players": 3,
+     "names": [
+      "Jacob Weitering",
+      "Jake Lever",
+      "Tom McCartin"
+     ],
+     "InterceptMarks": 2.452,
+     "UncontestedMarks": 5.959,
+     "Intercepts": 7.05,
+     "Rebound50s": 3.422
+    },
+    "Gold": {
+     "players": 3,
+     "names": [
+      "James Sicily",
+      "Sam Collins",
+      "Tom Barrass"
+     ],
+     "InterceptMarks": 2.554,
+     "UncontestedMarks": 4.772,
+     "Intercepts": 7.234,
+     "Rebound50s": 3.2
+    },
+    "Hall of Fame": {
+     "players": 3,
+     "names": [
+      "Callum Wilkie",
+      "Harris Andrews",
+      "Tom Stewart"
+     ],
+     "InterceptMarks": 2.725,
+     "UncontestedMarks": 6.172,
+     "Intercepts": 7.68,
+     "Rebound50s": 4.527
+    },
+    "Legend": {
+     "players": 1,
+     "names": [
+      "Aliir Aliir"
+     ],
+     "InterceptMarks": 3.182,
+     "UncontestedMarks": 6.5,
+     "Intercepts": 7.955,
+     "Rebound50s": 3.955
+    }
+   }
+  },
+  "Backline General": {
+   "stats": [
+    {
+     "stat": "OnePercenters",
+     "label": "One-percenters"
+    },
+    {
+     "stat": "DisposalRetentionPercentage",
+     "label": "Disposals his side keeps %"
+    },
+    {
+     "stat": "RetentionRating",
+     "label": "Retention rating"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 7,
+     "names": [
+      "Aidan Corr",
+      "Buku Khamis",
+      "Lewis Melican",
+      "Lewis Young",
+      "Rhett Bazzo",
+      "Tom Barrass",
+      "Will Edwards"
+     ],
+     "OnePercenters": 5.89,
+     "DisposalRetentionPercentage": 74.08,
+     "RetentionRating": -0.209
+    },
+    "Bronze": {
+     "players": 11,
+     "names": [
+      "Brennan Cox",
+      "Charlie Comben",
+      "Connor O'Sullivan",
+      "Harry Dean",
+      "Jack Silvagni",
+      "Mark Keane",
+      "Nick Murray",
+      "Reuben Ginbey",
+      "Sam Taylor",
+      "Tom McDonald",
+      "Zach Reid"
+     ],
+     "OnePercenters": 6.082,
+     "DisposalRetentionPercentage": 76.161,
+     "RetentionRating": 0.05
+    },
+    "Silver": {
+     "players": 6,
+     "names": [
+      "Ben Miller",
+      "Dane Rampe",
+      "James O'Donnell",
+      "James Sicily",
+      "Sam Collins",
+      "Tom Stewart"
+     ],
+     "OnePercenters": 5.745,
+     "DisposalRetentionPercentage": 76.394,
+     "RetentionRating": 0.883
+    },
+    "Gold": {
+     "players": 2,
+     "names": [
+      "Alex Pearce",
+      "Callum Wilkie"
+     ],
+     "OnePercenters": 4.202,
+     "DisposalRetentionPercentage": 79.352,
+     "RetentionRating": 0.051
+    },
+    "Hall of Fame": {
+     "players": 2,
+     "names": [
+      "Billy Frampton",
+      "Jacob Weitering"
+     ],
+     "OnePercenters": 7.92,
+     "DisposalRetentionPercentage": 82.529,
+     "RetentionRating": 5.13
+    },
+    "Legend": {
+     "players": 1,
+     "names": [
+      "Harris Andrews"
+     ],
+     "OnePercenters": 7.625,
+     "DisposalRetentionPercentage": 88.024,
+     "RetentionRating": 12.191
+    }
+   }
+  },
+  "Brick Wall": {
+   "stats": [
+    {
+     "stat": "ContestDefensiveOneOnOnes",
+     "label": "One-on-one contests in defence"
+    },
+    {
+     "stat": "ContestDefensiveLossPercentage",
+     "label": "One-on-ones lost in defence % (lower is better)"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 4,
+     "names": [
+      "Ben McKay",
+      "Darcy Gardiner",
+      "Harry McKay",
+      "Kye Annand"
+     ],
+     "ContestDefensiveOneOnOnes": 2.023,
+     "ContestDefensiveLossPercentage": 28.186
+    },
+    "Bronze": {
+     "players": 9,
+     "names": [
+      "Alex Pearce",
+      "Callum Wilkie",
+      "Charlie Ballard",
+      "Connor O'Sullivan",
+      "Harris Andrews",
+      "James Borlase",
+      "Joel Hamling",
+      "Oscar McDonald",
+      "Reuben Ginbey"
+     ],
+     "ContestDefensiveOneOnOnes": 2.695,
+     "ContestDefensiveLossPercentage": 16.519
+    },
+    "Silver": {
+     "players": 3,
+     "names": [
+      "Ben Miller",
+      "Mark Keane",
+      "Sam Collins"
+     ],
+     "ContestDefensiveOneOnOnes": 2.923,
+     "ContestDefensiveLossPercentage": 15.858
+    },
+    "Gold": {
+     "players": 0,
+     "names": [],
+     "ContestDefensiveOneOnOnes": null,
+     "ContestDefensiveLossPercentage": null
+    },
+    "Hall of Fame": {
+     "players": 1,
+     "names": [
+      "Sam Taylor"
+     ],
+     "ContestDefensiveOneOnOnes": 2.5,
+     "ContestDefensiveLossPercentage": 10.0
+    },
+    "Legend": {
+     "players": 1,
+     "names": [
+      "Jacob Weitering"
+     ],
+     "ContestDefensiveOneOnOnes": 2.929,
+     "ContestDefensiveLossPercentage": 12.195
+    }
+   }
+  },
+  "Dasher": {
+   "stats": [
+    {
+     "stat": "Rebound50s",
+     "label": "Rebound 50s"
+    },
+    {
+     "stat": "Bounces",
+     "label": "Bounces"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 44,
+     "names": [
+      "Bailey Macdonald",
+      "Billy Wilson",
+      "Blake Hardwick",
+      "Blake Howes",
+      "Brandon Starcevich",
+      "Changkuoth Jiath",
+      "Connor Budarick",
+      "Conor Stone",
+      "Harry Cunningham",
+      "Harry Kyle",
+      "Harry Perryman",
+      "Heath Chapman",
+      "Hugo Hall-Kahan",
+      "Isaac Quaynor",
+      "Jack Carroll",
+      "Jacob Farrow",
+      "Jaxon Prior",
+      "Joe Fonti",
+      "Joel Jeffrey",
+      "Josh Lai",
+      "Josh Weddle",
+      "Judd McVee",
+      "Karl Worner",
+      "Keidean Coleman",
+      "Lachie Jaques",
+      "Lachlan Bramble",
+      "Lachlan Cowan",
+      "Liam O'Connell",
+      "Liam Stocker",
+      "Logan Evans",
+      "Luke McDonald",
+      "Luke Trainor",
+      "Marcus Herbert",
+      "Mark O'Connor",
+      "Max Michalanney",
+      "Michael Sellwood",
+      "Mitch McGovern",
+      "Nick Coffield",
+      "Noah Answerth",
+      "Reuben Ginbey",
+      "Sam Grlj",
+      "Sam Wicks",
+      "Tom Brown",
+      "Zach Guthrie"
+     ],
+     "Rebound50s": 2.818,
+     "Bounces": 0.546
+    },
+    "Bronze": {
+     "players": 25,
+     "names": [
+      "Andrew McGrath",
+      "Archie Roberts",
+      "Bodhi Uwland",
+      "Brayden Maynard",
+      "Caleb Daniel",
+      "Colby McKercher",
+      "Connor Idun",
+      "Dan Houston",
+      "Daniel Rioli",
+      "Darcy Wilmot",
+      "Jake Bowey",
+      "Jarman Impey",
+      "Jayden Short",
+      "Jeremy Howe",
+      "Josh Daicos",
+      "Koltyn Tholstrup",
+      "Lawson Humphries",
+      "Liam Duggan",
+      "Mason Redman",
+      "Max Holmes",
+      "Nic Newman",
+      "Oliver Florent",
+      "Riley Bice",
+      "Trent Rivers",
+      "Wil Powell"
+     ],
+     "Rebound50s": 4.047,
+     "Bounces": 0.775
+    },
+    "Silver": {
+     "players": 8,
+     "names": [
+      "Callum Mills",
+      "Jack Sinclair",
+      "John Noble",
+      "Kane Farrell",
+      "Karl Amon",
+      "Lachie Whitfield",
+      "Nick Vlastuin",
+      "Wayne Milera"
+     ],
+     "Rebound50s": 4.926,
+     "Bounces": 0.666
+    },
+    "Gold": {
+     "players": 3,
+     "names": [
+      "Jordan Clark",
+      "Luke Ryan",
+      "Tom McCarthy"
+     ],
+     "Rebound50s": 5.38,
+     "Bounces": 0.894
+    },
+    "Hall of Fame": {
+     "players": 3,
+     "names": [
+      "Bailey Dale",
+      "Dayne Zorko",
+      "Nasiah Wanganeen-Milera"
+     ],
+     "Rebound50s": 5.839,
+     "Bounces": 1.904
+    },
+    "Legend": {
+     "players": 2,
+     "names": [
+      "Lachie Ash",
+      "Nick Blakey"
+     ],
+     "Rebound50s": 6.466,
+     "Bounces": 3.317
+    }
+   }
+  },
+  "Distributor": {
+   "stats": [
+    {
+     "stat": "KickingEfficiency",
+     "label": "Kicking efficiency %"
+    },
+    {
+     "stat": "KickIns",
+     "label": "Kick-ins"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 1,
+     "names": [
+      "Josh Lindsay"
+     ],
+     "KickingEfficiency": 82.5,
+     "KickIns": 4.0
+    },
+    "Bronze": {
+     "players": 11,
+     "names": [
+      "Caleb Daniel",
+      "Darcy Wilmot",
+      "Jayden Short",
+      "John Noble",
+      "Kane Farrell",
+      "Koltyn Tholstrup",
+      "Nic Newman",
+      "Nick Vlastuin",
+      "Riley Bice",
+      "Tom McCarthy",
+      "Wayne Milera"
+     ],
+     "KickingEfficiency": 78.673,
+     "KickIns": 3.401
+    },
+    "Silver": {
+     "players": 7,
+     "names": [
+      "Bailey Dale",
+      "Callum Mills",
+      "Dan Houston",
+      "Jack Sinclair",
+      "Jake Bowey",
+      "Karl Amon",
+      "Mason Redman"
+     ],
+     "KickingEfficiency": 79.946,
+     "KickIns": 4.328
+    },
+    "Gold": {
+     "players": 2,
+     "names": [
+      "Dayne Zorko",
+      "Lachie Whitfield"
+     ],
+     "KickingEfficiency": 77.689,
+     "KickIns": 5.298
+    },
+    "Hall of Fame": {
+     "players": 2,
+     "names": [
+      "Bodhi Uwland",
+      "Jeremy Howe"
+     ],
+     "KickingEfficiency": 85.606,
+     "KickIns": 4.332
+    },
+    "Legend": {
+     "players": 1,
+     "names": [
+      "Luke Ryan"
+     ],
+     "KickingEfficiency": 91.816,
+     "KickIns": 4.154
+    }
+   }
+  },
+  "Lockdown": {
+   "stats": [
+    {
+     "stat": "GroundBallGetsDefensive50",
+     "label": "Ground ball gets in defensive 50"
+    },
+    {
+     "stat": "ContestDefensiveLossPercentage",
+     "label": "One-on-ones lost in defence % (lower is better)"
+    }
+   ],
+   "tiers": {
+    "Locked": {
+     "players": 2,
+     "names": [
+      "Judd McVee",
+      "Miles Bergman"
+     ],
+     "GroundBallGetsDefensive50": 1.49,
+     "ContestDefensiveLossPercentage": 9.729
+    },
+    "Bronze": {
+     "players": 8,
+     "names": [
+      "Brandon Starcevich",
+      "Darcy Wilmot",
+      "Jeremy Howe",
+      "Koltyn Tholstrup",
+      "Lachie Jones",
+      "Michael Sellwood",
+      "Nathan Broad",
+      "Nick Haynes"
+     ],
+     "GroundBallGetsDefensive50": 1.504,
+     "ContestDefensiveLossPercentage": 23.335
+    },
+    "Silver": {
+     "players": 1,
+     "names": [
+      "Bodhi Uwland"
+     ],
+     "GroundBallGetsDefensive50": 2.0,
+     "ContestDefensiveLossPercentage": 17.857
+    },
+    "Gold": {
+     "players": 1,
+     "names": [
+      "Isaac Quaynor"
+     ],
+     "GroundBallGetsDefensive50": 1.667,
+     "ContestDefensiveLossPercentage": 26.667
+    },
+    "Hall of Fame": {
+     "players": 2,
+     "names": [
+      "Brayden Maynard",
+      "Connor Idun"
+     ],
+     "GroundBallGetsDefensive50": 2.15,
+     "ContestDefensiveLossPercentage": 25.714
+    },
+    "Legend": {
+     "players": 0,
+     "names": [],
+     "GroundBallGetsDefensive50": null,
+     "ContestDefensiveLossPercentage": null
+    }
+   }
+  }
+ }
+}

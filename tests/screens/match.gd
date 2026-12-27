@@ -359,10 +359,6 @@ static func plan_known(t: SceneTree, under: Node = null, hidden := false) -> Con
 	return S.find(t, "PlanKnown", under, hidden)
 
 
-static func synergy_block(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "SynergyBlock", under, hidden)
-
-
 # --- The pep talk call -----------------------------------------------------
 
 static func pep_picker(t: SceneTree, under: Node = null, hidden := false) -> Control:

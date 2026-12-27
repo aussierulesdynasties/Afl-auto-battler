@@ -567,8 +567,10 @@ static func actions(t: SceneTree, under: Node = null) -> Control:
 
 # --- Budget ----------------------------------------------------------------------
 
-static func budget_summary(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "BudgetSummary", under, hidden)
+## A row of our money: "wages", "dials", "tax" or "left" (DepartmentMoney.PARTS).
+static func budget_part(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	var row := S.find(t, "Budget_part_" + key, under, hidden)
+	return null if row == null else row.find_child("Figure", true, false) as Control
 
 
 static func budget_fine(t: SceneTree, under: Node = null) -> Control:

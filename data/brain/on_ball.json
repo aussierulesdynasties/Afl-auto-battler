@@ -37,8 +37,10 @@
 				"WOODS19",
 				"WALK24",
 				"GF26",
-				"ALX22"
-			]
+				"ALX22",
+				"DIR-2026-12-22-THINK"
+			],
+			"note": "What real play looks like: the brain does not play by this line, it weighs every option by what it is worth (BrainPlayer.options, DIR-2026-12-22-THINK), and its play is measured against it."
 		},
 		{
 			"text": "If he is clear and in space, he runs 2-4 s, may bounce, then kicks.",
@@ -46,8 +48,26 @@
 				"WOODS19",
 				"WALK24",
 				"GF26",
-				"ALX22"
-			]
+				"ALX22",
+				"DIR-2026-12-22-THINK"
+			],
+			"note": "What real play looks like: the brain does not play by this line, it weighs every option by what it is worth (BrainPlayer.options, DIR-2026-12-22-THINK), and its play is measured against it."
+		},
+		{
+			"text": "With exactly one opponent within 3 m: if an open team-mate is in a good position he gives it to him; else, quicker than his man, he backs his legs; stronger, he takes him on and tries to break the tackle or fend him off; neither, he gets rid of it quickly, as in a crowd.",
+			"src": [
+				"DIR-2026-12-13-HOLDER",
+				"DIR-2026-12-22-THINK"
+			],
+			"note": "What real play looks like: the brain does not play by this line, it weighs every option by what it is worth (BrainPlayer.options, DIR-2026-12-22-THINK), and its play is measured against it."
+		},
+		{
+			"text": "A man with the Vision to see a forward on a lead inside 50 may kick to him instead. How good his Vision must be, and the lead itself, are still open.",
+			"src": [
+				"DIR-2026-12-13-HOLDER",
+				"DIR-2026-12-22-THINK"
+			],
+			"note": "Forwards do not lead at a ball-up yet (jobs.json lead, gap F11): they hold their places, and a man with it weighs a kick to each of them where he stands. How Vision decides where a kick out of a ball-up goes is body.json kick_goes. What real play looks like: the brain does not play by this line, it weighs every option by what it is worth (BrainPlayer.options, DIR-2026-12-22-THINK), and its play is measured against it."
 		},
 		{
 			"text": "If he has marked in space, he looks for a short kick he can keep; if it is covered, he kicks long down the line or switches.",
@@ -55,8 +75,10 @@
 				"WOODS19",
 				"WALK24",
 				"GF26",
-				"ALX22"
-			]
+				"ALX22",
+				"DIR-2026-12-22-THINK"
+			],
+			"note": "What real play looks like: the brain does not play by this line, it weighs every option by what it is worth (BrainPlayer.options, DIR-2026-12-22-THINK), and its play is measured against it."
 		},
 		{
 			"text": "If he is inside 50 with a shot, he takes it.",
@@ -64,8 +86,10 @@
 				"WOODS19",
 				"WALK24",
 				"GF26",
-				"ALX22"
-			]
+				"ALX22",
+				"DIR-2026-12-22-THINK"
+			],
+			"note": "What real play looks like: the brain does not play by this line, it weighs every option by what it is worth (BrainPlayer.options, DIR-2026-12-22-THINK), and its play is measured against it."
 		}
 	],
 	"odds": {
@@ -201,5 +225,104 @@
 		"value": null,
 		"gap": "F4",
 		"text": "Handball lengths (game handballs run from under 2 m to over 10 m [PARR09])."
+	},
+	"worth": {
+		"equity_table": {
+			"text": "What it is worth to have the ball at each place, in points of the next score (+6 a goal for us, +1 a behind, -1 and -6 theirs), for three ways of getting it: a mark or free (set), a handball or a tap meant for him (directed), and won under direct physical pressure (hard). Read off the paper's three contour maps (Figures 1-3, 2004-05 AFL, 350,000 possessions, the MCG as the standard ground) every 8 m from the goal attacked and every 10 m out from the line through both goals, each band read as its middle; the table is data/brain/field_equity.csv. The maps carry drawing lines (the goal squares, the centre circle) that the reading picks up in a few cells near them.",
+			"src": [
+				"OSH06"
+			]
+		},
+		"below_zero_points": {
+			"value": -0.5,
+			"unit": "points",
+			"text": "The maps' lowest band runs from -6 to 0 and prints no figure inside it: the table reads it as -0.5, half the width of the bands above it below 0. A reading, not a measured number.",
+			"src": [
+				"OSH06"
+			]
+		},
+		"set_mean_points": {
+			"value": 1.61,
+			"unit": "points",
+			"text": "A mark or free, averaged over the ground (Table 3).",
+			"src": [
+				"OSH06"
+			]
+		},
+		"directed_mean_points": {
+			"value": 1.32,
+			"unit": "points",
+			"text": "A handball or tap meant for him, averaged over the ground (Table 3).",
+			"src": [
+				"OSH06"
+			]
+		},
+		"loose_mean_points": {
+			"value": 1.11,
+			"unit": "points",
+			"text": "A loose ball get, averaged over the ground (Table 3). The paper prints no map for it: at a place it is read as lying between the hard and the directed maps in the same proportion as the three averages, (1.11 - 0.80) / (1.32 - 0.80) of the way from hard to directed.",
+			"src": [
+				"OSH06"
+			]
+		},
+		"hard_mean_points": {
+			"value": 0.8,
+			"unit": "points",
+			"text": "Won under direct physical pressure, averaged over the ground (Table 3).",
+			"src": [
+				"OSH06"
+			]
+		},
+		"sum_to_zero": {
+			"text": "The two sides' equities always sum to zero: what the ball is worth to them at a place is minus what it is worth to us.",
+			"src": [
+				"OSH06"
+			]
+		},
+		"stoppage_points": {
+			"value": 0,
+			"unit": "points",
+			"text": "With the umpire holding the ball (a ball-up) both sides have equal chances: worth nothing to either.",
+			"src": [
+				"OSH06"
+			]
+		},
+		"handball_keep_share": {
+			"value": 0.97,
+			"text": "Off a mark 70 m out, a handball found a team-mate 97% of the time. A check, not a setting.",
+			"src": [
+				"OSH06"
+			]
+		},
+		"short_kick_keep_share": {
+			"value": 0.78,
+			"text": "Off the same marks, a short kick (gaining under 35 m, or not moving closer to goal) was kept 78% of the time. A check, not a setting.",
+			"src": [
+				"OSH06"
+			]
+		},
+		"long_kick_keep_share": {
+			"value": 0.48,
+			"text": "Off the same marks, a long kick was kept 48% of the time.",
+			"src": [
+				"OSH06"
+			]
+		},
+		"kick_open_keep_share": {
+			"value": 0.7,
+			"text": "Kick effectiveness to an open target: 70%.",
+			"src": [
+				"BRO19"
+			]
+		},
+		"race_sd_s": {
+			"value": 0.45,
+			"unit": "s",
+			"text": "How unsure a man's time to a place is, as a spread: which of two men gets there first goes by the gap in their times over this, a logistic curve. Two men of a side in for one ball get there sooner than the nearer alone by the same spread.",
+			"src": [
+				"M-PC",
+				"DIR-2026-12-22-SECOND-MAN"
+			]
+		}
 	}
 }

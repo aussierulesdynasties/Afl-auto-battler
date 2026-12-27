@@ -48,7 +48,8 @@ bpy.context.scene.render.fps = int(want) if want else blend_fps
 print(f"BAKE at {bpy.context.scene.render.fps} fps")
 # BAKE_SLIDE=1: each clip's first key at time 0. Without it the exporter counts time from frame 0 while
 # the actions start at frame 1, so every clip gains a held copy of its first pose in front. The one-off
-# moves need it: their .moves.json path is one entry per keyed frame and must line up with the clip.
+# moves need it: their .moves.json path is one entry per keyed frame and must line up with the clip. The
+# walking, jogging and sprint loops need it too: the held pose came round once a stride.
 slide = os.environ.get("BAKE_SLIDE") == "1"
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animations=True,
                           export_animation_mode="NLA_TRACKS", export_skins=True,

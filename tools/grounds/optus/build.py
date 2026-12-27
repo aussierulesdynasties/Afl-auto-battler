@@ -14,6 +14,28 @@ me_dir=os.path.dirname(os.path.abspath(__file__))
 here=os.path.join(me_dir,'..','..','..','.claude','review','optus','scripts')
 J=json.load(open(os.path.join(here,'geom.json')));TX=os.path.join(here,'..','tex');TI=json.load(open(os.path.join(TX,'info.json')));BH=TI['bronze_h_m'];GH=30.0   # glass UV height: one 30 m drop (bronze.py draws the glass), no repeat over the east dip
 FJ=json.load(open(os.path.join(me_dir,'facade.json')))
+def _paint_names_once():
+    """Guard (13 Dec): every paint index name (M + a capital or digit) is assigned once at this file's top level, loops
+    included. Twice, a new paint took a name already in use and a later step drew the wrong paint (upper treads in the
+    tunnel room's paint; the suite slabs with the roof slot's leaned normals)."""
+    import ast,collections,re
+    seen=collections.defaultdict(list)
+    def names(t):
+        if isinstance(t,ast.Name):yield t.id
+        elif isinstance(t,(ast.Tuple,ast.List)):
+            for e in t.elts:yield from names(e)
+    class V(ast.NodeVisitor):
+        def visit_FunctionDef(self,n):pass
+        def visit_Lambda(self,n):pass
+        def visit_Assign(self,n):
+            for t in n.targets:
+                for nm in names(t):
+                    if re.match(r'^M[A-Z0-9][A-Za-z0-9_]*$',nm):seen[nm].append(n.lineno)
+            self.generic_visit(n)
+    V().visit(ast.parse(open(os.path.abspath(__file__),encoding='utf-8').read()))
+    dup={k:v for k,v in seen.items() if len(v)>1}
+    assert not dup,'paint index names assigned more than once (name: lines): %s'%dup
+_paint_names_once()
 import numpy as _np0
 bpy.ops.wm.read_factory_settings(use_empty=True)
 me=bpy.data.meshes.new('optus');ob=bpy.data.objects.new('optus',me);bpy.context.scene.collection.objects.link(ob)
@@ -63,8 +85,14 @@ def tube(a,b,r,mi):
     for q in range(4):
         r2=(q+1)%4;w=((ca[q].co+ca[r2].co)/2-a).normalized()
         face([ca[q],ca[r2],cb[r2],cb[q]],mi,[(q/4,0),((q+1)/4,0),((q+1)/4,L/4),(q/4,L/4)],w)
-def cyl(cx,cy,z0,z1,r,mi,n=12):
+def cyl(cx,cy,z0,z1,r,mi,n=12,smooth=False):
     ring=[(cx+r*math.cos(2*math.pi*k/n),cy+r*math.sin(2*math.pi*k/n)) for k in range(n)]
+    if smooth:   # round (13 Dec, 43fdc94f 15:13: the columns were faceted, each face lit flat): shared corners, smooth shading
+        lo_=[bm.verts.new((x_,y_,z0)) for x_,y_ in ring];hi_=[bm.verts.new((x_,y_,z1)) for x_,y_ in ring]
+        for k in range(n):
+            q=(k+1)%n;w=Vector(((ring[k][0]+ring[q][0])/2-cx,(ring[k][1]+ring[q][1])/2-cy,0)).normalized()
+            face([lo_[k],lo_[q],hi_[q],hi_[k]],mi,[(k/n,0),((k+1)/n,0),((k+1)/n,1),(k/n,1)],w).smooth=True
+        return
     for k in range(n):
         a_,b_=ring[k],ring[(k+1)%n];w=Vector(((a_[0]+b_[0])/2-cx,(a_[1]+b_[1])/2-cy,0)).normalized()
         face([bm.verts.new((a_[0],a_[1],z0)),bm.verts.new((b_[0],b_[1],z0)),bm.verts.new((b_[0],b_[1],z1)),bm.verts.new((a_[0],a_[1],z1))],mi,[(k/n,0),((k+1)/n,0),((k+1)/n,1),(k/n,1)],w)
@@ -139,7 +167,8 @@ MEN=mat('entrance',0.12,0.1);MCO=mat('column',0.5);MXG=mat('storey',0.2,0.1);SMA
 # S3 (photo 2a): the decks inside the bowl are dark recesses (70/65/61) under pale grey concrete fronts (180/171/160),
 # not blue glass under white (storey and white stay on the outer podium, which shares them). The big screens: a black
 # face (material "screen": the match lays the game's own scoreboard over it, Oval3DScreens) in a dark grey frame.
-MRC=mat('optus_recess',0.9);MPS=mat('optus_slab',0.75);MSCR=mat('screen',0.4);MSF=mat('screen_frame',0.6)
+MRC=mat('optus_recess',0.9);_msu=bpy.data.materials['optus_recess'].copy();_msu.name='optus_suite';me.materials.append(_msu);MSU=len(me.materials)-1   # the suites' back walls: the recess paint, lit after dark (GroundModels NIGHT_GLOW)
+MPS=mat('optus_slab',0.75);MSCR=mat('screen',0.4);MSF=mat('screen_frame',0.6)
 # S3 r2b, each paint = photo 2a's measured median / the shaded stand's measured response (2.35 in 8-bit, s3/r2b):
 # (MBG: MGT is the gantry's, line ~571)
 # under each screen a dark void (2a 74/71/72) and two dark grey supports (102/97/100); the glazed band above the upper
@@ -599,7 +628,9 @@ for k in range(T):
 MLU=mat('membrane_lit_under',0.9)
 # white by day; after dark the game lights them (GroundModels.NIGHT_GLOW): the floodlight heads, the lilac LED band on
 # the inner rim and a thin lilac line under each truss, the speaker pods (photo 3a, night)
-MLP=mat('optus_lamp',0.5,tex='white');MLL=mat('optus_lilac',0.5,tex='white');MPD=mat('optus_pod',0.5,tex='white')
+# 13 Dec (43fdc94f 15:53): by day the lilac LED line is unlit and photo 2a shows none: the gantry's paint; after dark
+# NIGHT_GLOW lights it
+MLP=mat('optus_lamp',0.5,tex='white');MLL=mat('optus_lilac',0.5,tex='optus_gantry');MPD=mat('optus_pod',0.5,tex='white')
 _ur=[[bm.verts.new((RF[i].lerp(INS[i],t).x,RF[i].lerp(INS[i],t).y,ZM(i,t)-0.12)) for i in range(N)] for t in TT]
 for k in range(T):
     for i in range(N):
@@ -617,8 +648,18 @@ wall(RIM,lambda i:IZL[i]-0.3,lambda i:IZL[i]-0.15,MW,1e6,1e6,outward=False,ctr=o
 MGT=mat('optus_gantry',0.6)
 # Round rim+pods 2 (jury: the solid 1 m band read as a flat ribbon; 2a shows an open walkway, sky between its posts):
 # a 0.35 m girder, the deck on it, and above the deck only posts and two rails (_gantry_rails below)
-wall(RIM,lambda i:IZL[i]-0.15,lambda i:GZL[i],MGT,1e6,1e6,outward=False,ctr=oc)
-flat(RIM,lambda i:GZL[i],RIMD,lambda i:GZL[i],MGT)   # the walkway deck, from the rim beam back
+# Build 6 (f) (photo 2a, solved camera, far rim x 190/450/750 scaled off round 1's own girder in the same frame; near
+# right at full resolution): the gantry is an OPEN truss 0.98 m deep whose foot stands 0.35 m over the white chord's top
+# (2a: a blue strip 2-4 px under it far off), its walkway floor at the foot (2a near right: the floor's cross members
+# read as a ladder under the truss), top and bottom chords and a diagonal each bay (the truss: _gantry_truss below).
+# OPTUS_RIM=old: the round 2 rim, for A/B.
+RIMF=os.environ.get('OPTUS_RIM','girder')!='old'
+GB=lambda i:IZL[i]-0.15+0.35;GT=lambda i:IZL[i]-0.15+1.33   # truss foot and top
+if RIMF:
+    for i in range(0,N,6):tube(Vector((RIM[i].x,RIM[i].y,IZL[i]-0.15)),Vector((RIM[i].x,RIM[i].y,GB(i))),0.035,MGT)   # hangers
+else:
+    wall(RIM,lambda i:IZL[i]-0.15,lambda i:GZL[i],MGT,1e6,1e6,outward=False,ctr=oc)
+    flat(RIM,lambda i:GZL[i],RIMD,lambda i:GZL[i],MGT)   # the walkway deck, from the rim beam back
 flat(RIM,lambda i:IZL[i]-0.15,INS,lambda i:IZL[i]-0.15,MGT,up=False,sel=lambda i:RIMW(i)>0.05)   # its underside in front of the fabric
 _INB=[RIM[i]+_ro(i)*0.2 for i in range(N)];MRB=mat('optus_rimlight',0.5,tex='white')
 flat(RIM,lambda i:IZL[i]-0.3,_INB,lambda i:IZL[i]-0.3,MRB,up=False)
@@ -794,7 +835,81 @@ def obox(c,f,s,u,hf,hs,hu,mi):   # a box centred at c on the axes f (forward), s
 # between narrow lit lines (the night glow keeps its lines)
 import random as _rd_;_rng=_rd_.Random(202)
 _HE0=json.load(open(os.path.join(me_dir,'survey','halo.json')))['end']
-for i in range(N):
+def _head(c_,f,so,u,hf,hs,hu):   # a case and its finned face (three lit bands, 0.30 of the face's height each 0.10/0.44)
+    obox(c_,f,so,u,hf,hs,hu,MLC)
+    for k in range(3):
+        z0_=hu*(-0.18+k*0.13)/0.22;fc=c_+f*(hf+0.01);w_=hs*0.24/0.28
+        face([bm.verts.new(fc+so*a+u*b) for a,b in((-w_,z0_),(w_,z0_),(w_,z0_+hu*0.10/0.22),(-w_,z0_+hu*0.10/0.22))],MLP,None,f)
+# Build 6 (f) (photo 2a far rim, solved camera, three 100 px windows): two staggered rows mounted on the girder, ~12 heads
+# per 100 px in 2a v ~16.5 in round 2's (x0.73: 0.65 a row per station); cases 0.49 m wide and 0.48 m tall (2a's blobs
+# at half contrast, scaled as the truss). Round 3 (2a, solved camera): the front row straddles the truss top (no sky under
+# the cases), the back row 0.71 m higher and set back; pitch, set-back, height and aim vary head to head as 2a's jumble
+_HP=1/0.65
+def _rimat(s):   # a point and height on RIM at a fractional station
+    i=int(math.floor(s))%N;j=(i+1)%N;t=s-math.floor(s);return RIM[i].lerp(RIM[j],t),IZL[i]*(1-t)+IZL[j]*t,i
+if RIMF:
+  for back in(0,1):
+    s=0.5*_HP*back
+    while s<N:
+        q,iz,i=_rimat(s);s+=_HP*_rng.uniform(0.7,1.3)
+        ro=_ro(i);sd=Vector((-ro.y,ro.x,0))
+        q=q+ro*((0.15 if not back else 0.65)+_rng.uniform(-0.12,0.12))
+        zh=iz-0.15+(1.34 if not back else 2.05)+_rng.uniform(-0.12,0.12)
+        tl=math.radians(_rng.uniform(8,35));yw=_rng.uniform(-0.35,0.35)
+        if os.environ.get('OPTUS_NO_HALO')!='1' and math.hypot(q.x-_HE0['c'][0],q.y-_HE0['c'][1])<_HE0['r']+0.4 and q.x>_HE0['cut_x']-0.4:continue   # under HALO's lookout floor (42.1 m)
+        fo=(-ro*math.cos(yw)+sd*math.sin(yw));so=Vector((-fo.y,fo.x,0))
+        f=fo*math.cos(tl)-Vector((0,0,1))*math.sin(tl);u=fo*math.sin(tl)+Vector((0,0,1))*math.cos(tl)
+        c_=Vector((q.x,q.y,zh))
+        tube(Vector((q.x,q.y,GT(i))),c_-u*0.24,0.04,MGT)   # its short post off the girder's deck
+        _head(c_,f,so,u,0.15,0.245,0.24)
+  # Round 3's one final change (2a, solved camera): 2a's far rim (x 170-770, rows ray-cast into our model) is a solid dark
+  # beam from 0.4 m over the truss foot up to the rail (0.94-1.14 m, median 1.0), the heads on top of it; the near right at
+  # full resolution shows the same beam with posts on its face. Set 0.4 m behind the truss face, so the front row and the
+  # posts stand in front of it; it hides the roof trusses' white ends, which showed through the open truss. Its paint and
+  # the truss members': optus_beam, 2a's beam in-frame (GroundModels).
+  MBM=mat('optus_beam',0.6,tex='optus_gantry')
+  if os.environ.get('OPTUS_W3','1')=='1':   # 2a window 3 (x 700-800): 15 heads in 2a v 12 in round 3, three more there
+    _g3=[Vector((34.29,63.14)),Vector((41.96,58.59))]   # the window's edges, 2a pixels ray-cast into round 3's model
+    _i3=sorted(min(range(N),key=lambda i:(RIM[i].xy-p).length) for p in _g3);_r3=_rng.__class__(203)
+    for k in range(3):
+        back=k%2;st=_i3[0]+(k+0.5)*(_i3[1]-_i3[0])/3;q,iz,i=_rimat(st)
+        ro=_ro(i);sd=Vector((-ro.y,ro.x,0))
+        q=q+ro*((0.15 if not back else 0.65)+_r3.uniform(-0.12,0.12))
+        zh=iz-0.15+(1.34 if not back else 2.05)+_r3.uniform(-0.12,0.12)
+        tl=math.radians(_r3.uniform(8,35));yw=_r3.uniform(-0.35,0.35)
+        fo=(-ro*math.cos(yw)+sd*math.sin(yw));so=Vector((-fo.y,fo.x,0))
+        f=fo*math.cos(tl)-Vector((0,0,1))*math.sin(tl);u=fo*math.sin(tl)+Vector((0,0,1))*math.cos(tl)
+        c_=Vector((q.x,q.y,zh));tube(Vector((q.x,q.y,GT(i))),c_-u*0.24,0.04,MGT);_head(c_,f,so,u,0.15,0.245,0.24)
+        print('W3 head %d at model %.2f %.2f %.2f'%(k,c_.x,c_.y,c_.z))
+  _RIMB=[RIM[i]+_ro(i)*0.4 for i in range(N)]
+  # 13 Dec (43fdc94f 15:13, far-rim split): 2a's 6 px pale flange under the beam (x 190/460/750: y 578-583, 623-628,
+  # 658-663, medians 1.9/1.0/1.8 x sky) sits on the sight rays at our rim face at +0.14/+0.04/-0.02 to +0.55/+0.50/+0.50 m
+  # over the rim's top (su/dc/flange.py), where our open truss's foot chord and the beam's lower part were (dark). A pale
+  # flange there, 8 cm in front of the chord; the beam stops at its top (was 0.6 m: GB + 0.4)
+  _mfl=bpy.data.materials['white'].copy();_mfl.name='optus_flange';me.materials.append(_mfl);MFLG=len(me.materials)-1
+  wall([RIM[i]-_ro(i)*0.08 for i in range(N)],lambda i:IZL[i]+0.04,lambda i:IZL[i]+0.52,MFLG,1e6,1e6,outward=False,ctr=oc)
+  wall(_RIMB,lambda i:IZL[i]+0.52,lambda i:GT(i)+0.45,MBM,1e6,1e6,outward=False,ctr=oc)
+  _ring(RIM,lambda i:GT(i)+0.45,0.03,MBM)   # the walkway's rail, behind the front row (2a: one thin line through the posts)
+  # _gantry_truss: chords at the foot and top, a vertical every 1.02 m with one diagonal each bay, alternating (2a near
+  # right at full resolution: the beam's posts 13.6 px apart at 13.35 px/m, our own rail ray-cast in the same frame), and
+  # the walkway floor's cross members every 0.6 m back to RIMD
+  _ring(RIM,GB,0.06,MBM);_ring(RIM,GT,0.06,MBM)
+  _cum=[0.0]
+  for i in range(N):_cum.append(_cum[-1]+(Vector((RIM[(i+1)%N].x-RIM[i].x,RIM[(i+1)%N].y-RIM[i].y))).length)
+  import bisect as _bs_
+  def _atlen(L_):   # the fractional station at arclength L_ round RIM
+      k=min(_bs_.bisect_right(_cum,L_)-1,N-1);return k+(L_-_cum[k])/max(_cum[k+1]-_cum[k],1e-6)
+  def _rp(st,zf,back=False):
+      q,iz,i=_rimat(st);z=zf(i);return Vector((q.x,q.y,z)) if not back else Vector((q.x,q.y,z))+_ro(i)*max(1.3,RIMW(i))
+  nb=int(_cum[-1]/1.02);ss=[_atlen(_cum[-1]*k/nb) for k in range(nb+1)]
+  for k in range(nb):
+      tube(_rp(ss[k],GB),_rp(ss[k],GT),0.04,MBM)
+      tube(_rp(ss[k],GB if k%2 else GT),_rp(ss[k+1],GT if k%2 else GB),0.035,MBM)
+  nr=int(_cum[-1]/0.6)
+  for k in range(nr):
+      st=_atlen(_cum[-1]*k/nr);tube(_rp(st,GB),_rp(st,GB,True),0.03,MGT)
+  for i in range(0,N,3):tube(Vector((RIM[i].x,RIM[i].y,GT(i))),Vector((RIM[i].x,RIM[i].y,GT(i)+0.45)),0.03,MBM)
+for i in range(N if not RIMF else 0):
     ro=_ro(i);sd=Vector((-ro.y,ro.x,0))
     for back in((0,1) if _rng.random()<0.8 else (_rng.randrange(2),)):
         q=RIM[i]+ro*(1.0 if back else 0.4)+sd*_rng.uniform(-0.25,0.25)
@@ -806,12 +921,14 @@ for i in range(N):
         c_=Vector((q.x,q.y,zh))
         tube(Vector((q.x,q.y,GZL[i])),c_-u*0.25,0.04,MGT)   # stalk
         obox(c_,f,so,u,0.15,0.28,0.22,MLC)
-        for k in range(3):   # the finned face: three thin lit lines 1 cm proud of the case's front
-            z0_=-0.15+k*0.12;fc=c_+f*0.16
-            face([bm.verts.new(fc+so*a+u*b) for a,b in((-0.24,z0_),(0.24,z0_),(0.24,z0_+0.04),(-0.24,z0_+0.04))],MLP,None,f)
+        for k in range(3):   # the finned face: three lit bands 1 cm proud of the case's front (round 4, photo 04: every
+            # head on the north span reads lit, a near-continuous band; r3's 4 cm lines were under a pixel there, so the
+            # heads read as pale cases; now 10 cm each, 0.30 of the face)
+            z0_=-0.18+k*0.13;fc=c_+f*0.16
+            face([bm.verts.new(fc+so*a+u*b) for a,b in((-0.24,z0_),(0.24,z0_),(0.24,z0_+0.10),(-0.24,z0_+0.10))],MLP,None,f)
 # the walkway's open rail (2a: posts and two rails with sky between, no solid band)
-_ring(RIM,lambda i:GZL[i]+1.1,0.04,MGT);_ring(RIM,lambda i:GZL[i]+0.55,0.03,MGT)
-for i in range(0,N,3):tube(Vector((RIM[i].x,RIM[i].y,GZL[i])),Vector((RIM[i].x,RIM[i].y,GZL[i]+1.1)),0.035,MGT)
+if not RIMF:_ring(RIM,lambda i:GZL[i]+1.1,0.04,MGT);_ring(RIM,lambda i:GZL[i]+0.55,0.03,MGT)
+for i in range(0,N if not RIMF else 0,3):tube(Vector((RIM[i].x,RIM[i].y,GZL[i])),Vector((RIM[i].x,RIM[i].y,GZL[i]+1.1)),0.035,MGT)
 # the lower lamp platform under the roof's back at truss 41-42 (photo 2a near right, full resolution: a 14 m pale grey
 # walkway hung under the fabric with a rail and a row of six lamp heads aimed at the pitch; located by marching 2a's
 # camera rays through its ends to where they pass ~2 m under the fabric: 39.5, -96.5 to 37.5, -107.0, fabric 38-40 m)
@@ -839,7 +956,8 @@ for bi in range(NB):
     i=bi*K;o=RF[i];n=INS[i];sd=Vector((-EN[i][1],EN[i][0],0))
     def at(t,dz=0.0,off=0.0,o=o,n=n,sd=sd,i=i):
         p=o.lerp(n,t)+sd*off;return Vector((p.x,p.y,ZM(i,t)+dz))   # on the valley line, arch feet and all
-    top=lambda t:(0.6+2.6*min(t/0.3,1.0) if t<0.3 else 3.2-2.3*(t-0.3)/0.7)
+    # 13 Dec (43fdc94f 15:13): the top chord ends 1.2 m over the fabric at the tip (2a x 765: 1.14 m; 04 x 617/706: ~1.3 m), was 0.9
+    top=lambda t:(0.6+2.6*min(t/0.3,1.0) if t<0.3 else 3.2-2.0*(t-0.3)/0.7)
     nseg=16;HW=1.2
     for s_ in range(nseg):
         t0,t1=s_/nseg,(s_+1)/nseg;tm=(t0+t1)/2
@@ -849,11 +967,12 @@ for bi in range(NB):
         tube(at(t0,0.25),at(t1,0.25),0.3,MW)
         tube(at(t0,top(t0),-HW),at(t0,top(t0),HW),0.12,MW)
         tube(at(t0,top(t0),-HW if s_%2 else HW),at(t1,top(t1),HW if s_%2 else -HW),0.11,MW)
-    # the lattice's end at the rim (round rim+pods 2: white, it drew a bright V at every truss along the rim, the
-    # brightest thing there; 2a shows none) in the gantry's slate
-    tube(at(1,top(1),-HW),at(1,top(1),HW),0.08,MGT)
-    for sg in(-1,1):tube(at(0,0.0,sg*HW),at(0,top(0),sg*HW),0.15,MW);tube(at(1,0.0,sg*HW*0.5),at(1,top(1),sg*HW),0.15,MGT)
-_ring(RIMD,lambda i:GZL[i],0.08,MGT)   # the gantry deck's back edge, dark
+    # the lattice's end at the rim: 13 Dec (43fdc94f 15:53, photo 2a x 510 and x 764 at 8x, su/ps/_tips.png): no post
+    # above the flange; a pale slanted foot from the bottom chord's end down onto the flange's top, ~3 px (0.24 m) wide
+    tube(at(1,top(1),-HW),at(1,top(1),HW),0.08,MW)
+    tube(at(1,0.25),Vector((RIM[i].x,RIM[i].y,IZL[i]+0.52)),0.12,MW)
+    for sg in(-1,1):tube(at(0,0.0,sg*HW),at(0,top(0),sg*HW),0.15,MW)
+_ring(RIMD,(lambda i:GB(i)) if RIMF else (lambda i:GZL[i]),0.08,MGT)   # the gantry deck's back edge, dark
 
 # --- HALO, the rooftop climb's platform on the west roof (survey/halo.json, traced off the straight-down Google Earth
 # shot): a deck whose outline is the hull of the lean-out ring and the half-round lookout, an open centre in the ring,
@@ -1028,41 +1147,101 @@ if not os.path.exists(_rib):   # the LED ribbon's teal (photo 2a, medians at y 1
         for x in range(64):
             k=0.92 if x%16==0 else 1.0;_px+=[24/255*k,106/255*k,124/255*k,1.0]
     _im.pixels=_px;_im.filepath_raw=_rib;_im.file_format='PNG';_im.save()
-MRB=mat('ribbon',0.5)
+MRIB=mat('ribbon',0.5)   # MRIB: MRB is optus_rimlight's
 def _sm(x,e0,e1):
     t=max(0.0,min(1.0,(x-e0)/(e1-e0)));return t*t*(3-2*t)
 # the upper tier's front: 20.7 m at the ends and the south (S3: photo 2a's south fascia foot measured 20.1-20.2 m at
 # x 2450, 2700 and 2900, so the old 23 m hump there is gone), 20.0 m on the north
 ZU0V=[20.7+_sm(a,31,39)*(1-_sm(a,141,149))*(20.0-20.7) for a in WA]
+# Suite build (13 Dec, photo 2a ruler from its GPS-spot camera, spread over 25 eyes within 5 m of GPS +-0.25-0.7 m):
+# the upper tier's front (its pale fascia's top) stands higher than the rake's foot on the north, 21.5 m (2a: 20.8-21.5).
+# The rake keeps its line (ZU0V up to ZU1); the rows under the new front are trimmed (_kt) and a deck at ZUF covers them.
+# The south is unchanged: like for like on 2a (same pixels, survey 306-322) its fascia and slab sit within ~2 px of the
+# photo's, and the photo's two floors there are storeys A and B below.
+# Its two ends (round 2, no step): straight ramps from the ends' 20.7 m, east over bearings 31-51 (2a: the fascia top
+# climbs smoothly 20.6 -> 21.1 m over survey 40-51, foot 20.1 -> 20.5), west over 109-149 (04: level within 2 px across
+# survey 146-164, so the climb is spread far into the side).
+ZUF=[20.7+0.8*max(0.0,min(1.0,(a-31)/20,(149-a)/40)) for a in WA]
+def _kt(i):   # upper rows trimmed at station i: every row whose tread starts under the new front
+    return max(0,math.ceil((ZUF[i]-ZU0V[i])/((ZU1-ZU0V[i])/24)-0.02))
 # S3 r2: two tunnel mouths cut into the lower tier (photo 2a, labelled stations s3/r2/tun_lab.png): white cheek walls
 # sloping with the rake, a flat white slab over the back of the big one, a dark inside, the floor at field level.
 # (first station, last+1, slab front row line, back row line; the lower tier has 15 rows)
-TUN=[(112,123,8,11),(162,166,2,4)]
+# Round 2 (D): a third on the north (photo 04, x 717-790 of 2016, survey ~146-151: its top 0.66 of the way up the lower
+# tier with the new rows, its floor at the field; a first try at stations 328-338 drew it 36 px west)
+# Round 3 (photo 04, x 640-880): that north mouth's slab is a thin grey band at its top only (one row deep, 0.35 m),
+# its cheeks slope with the rake down to the front rail with a white stair string beside each (one station wide, no
+# seats on it), and its inside is pale grey and lit, not dark (TUNLIT)
+# Round 5 (photo 04 at 1:1, x 690-810): that mouth's lintel is a bright band at y 586-595 (model: row line 11, 4.1-5.3 m),
+# a grey balustrade over it (580-585) with the crowd on, the rows above it seated; its cheeks grey (0.35-0.40), each with
+# a grey stair ~2 stations wide (15 px); inside dark (0.04-0.08) down to the back wall at row line 14, a red lit sign on it
+# (x 757-770, y 614-621), a dim warm lit patch over that (x 755-775, y 596-608), a dark post at x 740-749, the floor dark
+# (0.12). The 2a mouths are other mouths (survey ~50-74, facing ~95 deg away), so they keep their white paint.
+TUN=[(112,123,8,11),(162,166,2,4),(322,332,11,11)]
+TUNLIT={322};TUNBACK={322:14}
 def _intun(i,r):return any(a<=i<b and r<=tr for a,b,ts,tr in TUN)
+def _instr(i,r):return _intun(i,r) or any(i in(a-2,a-1,b,b+1) and r<=tr for a,b,ts,tr in TUN if a in TUNLIT)
 swall(LA,0.0,ZL0,sel=lambda i:not any(a<=i<b for a,b,ts,tr in TUN))
 rake(LA,ZL0,LB,ZL1,15,skip=_intun)
+# Round 2 (D, photos 04 and 2a): on the north long side the lower tier runs on 7 more rows (5.6 m, same rake) up to the
+# club balcony's front: no open walkway between (04: the crowd runs straight up under the balcony's slab; its lower tier
+# spans 39 px v the old model's 28; both cameras put the club front ~7 m nearer the field than the old one, ~0.5 m higher)
+NXR=7;ZLX=ZL1+(ZL1-ZL0)*NXR/15;LBX=[LB[i]+(LB[i]-LA[i])*(NXR/15) for i in range(N)]
+rake(LB,ZL1,LBX,ZLX,NXR,sel=nN)
 _lr=lambda i,t:LA[i].lerp(LB[i],t/15);_lz=lambda t:ZL0+(ZL1-ZL0)*t/15
+# Round 4 (photo 04): that slab's grey band is ~8 px, 1.05 m (r3's 0.35 m drew 3 px); its inside a lit warm room
+# (optus_tunroom: the concrete, warmed and lit after dark, NIGHT_GLOW)
+_mtr=bpy.data.materials['concrete'].copy();_mtr.name='optus_tunroom';me.materials.append(_mtr);MTNR=len(me.materials)-1
+_mtf=bpy.data.materials['concrete'].copy();_mtf.name='optus_tunfloor';me.materials.append(_mtf);MTF=len(me.materials)-1
+_mts=bpy.data.materials['optus_lamp'].copy();_mts.name='optus_tunsign';me.materials.append(_mts);MTSG=len(me.materials)-1
+_mtl=bpy.data.materials['optus_lamp'].copy();_mtl.name='optus_tunlamp';me.materials.append(_mtl);MTLP=len(me.materials)-1
+def _tunpanel(s0,s1,t,z0,z1,mi,i0):   # a panel on the back wall (row line t), stations s0..s1 (fractional), 3 cm proud
+    q=lambda s:_lr(int(s),t).lerp(_lr(int(s)+1,t),s-int(s))+fw_*0.03
+    fw_=-(Vector((LA[i0].x,LA[i0].y,0))-oc).normalized()
+    face([P(q(s1),z0),P(q(s0),z0),P(q(s0),z1),P(q(s1),z1)],mi,None,fw_)
 for a,b,ts,tr in TUN:
-    zt=_lz(tr);zu=zt-0.6;fwd=lambda i:-(Vector((LA[i].x,LA[i].y,0))-oc).normalized()
+    fwd=lambda i:-(Vector((LA[i].x,LA[i].y,0))-oc).normalized()
+    if a in TUNLIT:   # round 5: the north mouth from photo 04 at 1:1
+        tb=TUNBACK[a];zt=_lz(tr);zu=zt-1.2
+        for i in range(a,b):
+            j=i+1
+            face([P(LA[i],0.02),P(LA[j],0.02),P(_lr(j,tb),0.02),P(_lr(i,tb),0.02)],MTF,None,Vector((0,0,1)))   # floor
+            face([P(_lr(i,tb),0.0),P(_lr(j,tb),0.0),P(_lr(j,tb),zu),P(_lr(i,tb),zu)],MTNR,None,fwd(i))           # back
+            face([P(_lr(i,ts),zu),P(_lr(j,ts),zu),P(_lr(j,tb),zu),P(_lr(i,tb),zu)],MTNR,None,Vector((0,0,-1)))   # ceiling
+            face([P(_lr(i,ts),zu),P(_lr(j,ts),zu),P(_lr(j,ts),zt),P(_lr(i,ts),zt)],MW,None,fwd(i))               # lintel
+            fo=fwd(i)*0.05;face([P(_lr(i,ts)+fo,zt),P(_lr(j,ts)+fo,zt),P(_lr(j,ts)+fo,zt+0.6),P(_lr(i,ts)+fo,zt+0.6)],MPS,None,fwd(i))   # balustrade
+        _tunpanel(325.0,327.2,tb,0.4,1.25,MTSG,a)    # the red sign
+        _tunpanel(323.2,327.5,tb,2.0,3.5,MTLP,a)     # the dim warm lit patch
+        _tunpanel(329.4,331.0,tb,0.0,zu,MX,a)        # the dark post
+        for e,sg in ((a,1),(b,-1)):   # the cheeks, grey, 0.15 m thick, tops 0.6 m over the stair; the stair 2 stations wide
+            sd=(LA[e+sg]-LA[e]);sd.z=0;sd.normalize();ins=sd*0.15
+            face([P(LA[e],0.0),P(_lr(e,ts),0.0),P(_lr(e,ts),zt+0.6),P(LA[e],ZL0+0.6)],MPS,None,-sd)
+            q0,q1,q2=LA[e]+ins,_lr(e,ts)+ins,_lr(e,tb)+ins
+            face([P(q0,0.0),P(q1,0.0),P(q1,zt+0.6),P(q0,ZL0+0.6)],MPS,None,sd)
+            face([P(q1,0.0),P(q2,0.0),P(q2,zu),P(q1,zu)],MTNR,None,sd)
+            s0,s1=(e-2,e) if sg==1 else (e,e+2)
+            face([P(LA[s0],ZL0+0.03),P(LA[s1],ZL0+0.03),P(_lr(s1,tr),zt+0.03),P(_lr(s0,tr),zt+0.03)],MPS,None,Vector((0,0,1)))
+        continue
+    zt=_lz(tr);zu=zt-0.6   # the two 2a mouths, as shipped
+    TMI,TMS=MRC,MW   # inside paint; slab paint
     for i in range(a,b):
         j=i+1
         face([P(LA[i],0.02),P(LA[j],0.02),P(_lr(j,tr),0.02),P(_lr(i,tr),0.02)],MC,None,Vector((0,0,1)))   # floor
-        face([P(_lr(i,tr),0.0),P(_lr(j,tr),0.0),P(_lr(j,tr),zu),P(_lr(i,tr),zu)],MRC,None,fwd(i))           # dark back
-        face([P(_lr(i,ts),zu),P(_lr(j,ts),zu),P(_lr(j,tr),zu),P(_lr(i,tr),zu)],MRC,None,Vector((0,0,-1)))   # slab underside
-        face([P(_lr(i,ts),zt),P(_lr(j,ts),zt),P(_lr(j,tr),zt),P(_lr(i,tr),zt)],MW,None,Vector((0,0,1)))     # slab top
-        face([P(_lr(i,ts),zu),P(_lr(j,ts),zu),P(_lr(j,ts),zt),P(_lr(i,ts),zt)],MW,None,fwd(i))              # slab front
+        face([P(_lr(i,tr),0.0),P(_lr(j,tr),0.0),P(_lr(j,tr),zu),P(_lr(i,tr),zu)],TMI,None,fwd(i))           # back
+        face([P(_lr(i,ts),zu),P(_lr(j,ts),zu),P(_lr(j,tr),zu),P(_lr(i,tr),zu)],TMI,None,Vector((0,0,-1)))   # slab underside
+        face([P(_lr(i,ts),zt),P(_lr(j,ts),zt),P(_lr(j,tr),zt),P(_lr(i,tr),zt)],TMS,None,Vector((0,0,1)))     # slab top
+        face([P(_lr(i,ts),zu),P(_lr(j,ts),zu),P(_lr(j,ts),zt),P(_lr(i,ts),zt)],TMS,None,fwd(i))              # slab front
     for e,sg in ((a,1),(b,-1)):   # the cheeks: white outside, dark inside (0.15 m in)
         sd=(LA[e+sg]-LA[e]);sd.z=0;sd.normalize();ins=sd*0.15
         face([P(LA[e],0.0),P(_lr(e,ts),0.0),P(_lr(e,ts),zt),P(LA[e],ZL0+0.6)],MW,None,-sd)
         face([P(_lr(e,ts),0.0),P(_lr(e,tr),0.0),P(_lr(e,tr),zt),P(_lr(e,ts),zt)],MW,None,-sd)
         q=[_lr(e,ts)+ins,_lr(e,tr)+ins]
-        face([P(q[0],0.0),P(q[1],0.0),P(q[1],zu),P(q[0],zu)],MRC,None,sd)
+        face([P(q[0],0.0),P(q[1],0.0),P(q[1],zu),P(q[0],zu)],TMI,None,sd)
 # the middle tier's front: the ribbon board (8-9 m) over a dark overhang 3 m deep (photo 2a: a dark band under the
 # ribbon the whole way round, the lower tier's walkway in the overhang's shade)
 LCk=BK(LC,3.0)
-flat(LB,c(ZL1),LC,c(ZL1),MC,sel=nN)
 flat(LB,c(ZL1),LCk,c(ZL1),MC,sel=nNot)
-wall(LC,c(ZM0-1.0),c(ZM0),MRB,6.0,1e6,outward=False,ctr=oc,sel=nNot)
+wall(LC,c(ZM0-1.0),c(ZM0),MRIB,6.0,1e6,outward=False,ctr=oc,sel=nNot)
 flat(LC,c(ZM0-1.0),LCk,c(ZM0-1.0),MX,up=False,sel=nNot)
 wall(LCk,c(ZL1),c(ZM0-1.0),MX,1e6,1e6,outward=False,ctr=oc,sel=nNot)
 # under the upper tier: its slab follows the rake 1 m below the treads, over the middle tier's back rows
@@ -1082,11 +1261,47 @@ rake(LC,ZM0,LD,ZM1,MROWS,sel=nE)
 # S3 r2 (photo 2a's ends: a deep dark gallery behind the top row, thin dark posts; r1's flush back wall read as navy
 # glass behind a ring of pale posts and a pale beam): the gallery's floor runs 3 m back to a dark wall, under a dark
 # ceiling, with thin dark posts 1.5 m in
-LDe=BK(LD,3.0)
-flat(LD,c(ZM1),LDe,c(ZM1),MRC,sel=nE)
-wall(LDe,lambda i:ZM1,lambda i:ZUB[i],MRC,1e6,1e6,outward=False,ctr=oc,sel=nE)
+# 13 Dec (43fdc94f 15:22, reading (A); rake table su/dc/band.py): on the end block photo 2a shows, ramp to ramp (2a x
+# 797-1983, model bearing -28.5..50.7 deg), the photo's shaded seat rows run on back under the slab, 12-16 px above
+# the sunlit edge where ours showed bare back wall (every ray in our band hit it); our top rows are 5 px apart there,
+# so 3 more rows, same going and rise; the gallery and its thin posts move back behind them
+# 43fdc94f 15:33 (i): the photo's own count, 3 rows where its shaded band is 13-16 px, 2 where it is 11-12 px: from 2a's
+# column at x 1600 (station 0.88, bearing -1.6 deg; 6x crop su/ps/band_change.png) on to the far ramp, 2 rows
+XR=3;ZMX=ZM1+(ZM1-ZM0)*XR/MROWS;ZM2=ZM1+(ZM1-ZM0)*2/MROWS
+_bb=lambda i:INE[i] and -28.5<=math.degrees(math.atan2(LD[i].y,LD[i].x))<=50.7
+_bb2=lambda i:_bb(i) and _bb((i+1)%N)
+_r3=lambda i:_bb(i) and math.degrees(math.atan2(LD[i].y,LD[i].x))>-1.62   # 3 rows
+_r32=lambda i:_r3(i) and _r3((i+1)%N)
+LD2=[LD[i]+(LD[i]-LC[i])*(2/MROWS) if _bb(i) else LD[i] for i in range(N)]
+LDX=[LD[i]+(LD[i]-LC[i])*(XR/MROWS) if _r3(i) else LD2[i] for i in range(N)]
+_zx=lambda i:ZMX if _r3(i) else (ZM2 if _bb(i) else ZM1)
+rake(LD,ZM1,LD2,ZM2,2,sel=_bb2)
+rake(LD2,ZM2,LDX,ZMX,1,sel=_r32)
+print('end block: 3 rows on %d stations, 2 on %d'%(sum(map(_r3,range(N))),sum(1 for i in range(N) if _bb(i) and not _r3(i))))
+print('end block: %d stations, rows to %.2f m; gallery ceiling over them %.2f-%.2f m'%(sum(map(_bb,range(N))),ZMX,min(ZUB[i] for i in range(N) if _bb(i)),max(ZUB[i] for i in range(N) if _bb(i))))
+LDe=BK(LDX,3.0)
+flat(LDX,_zx,LDe,_zx,MRC,sel=nE)
+wall(LDe,_zx,lambda i:ZUB[i],MRC,1e6,1e6,outward=False,ctr=oc,sel=nE)
 flat(LD,lambda i:ZUB[i],LDe,lambda i:ZUB[i],MX,up=False,sel=nE)
-posts(BK(LD,1.5),lambda i:ZM1,lambda i:ZUB[i],nE,r=0.09,step=K,mi=MRC)
+posts(BK(LDX,1.5),_zx,lambda i:ZUB[i],nE,r=0.09,step=K,mi=MRC)
+# and its ten columns (2a x 813, 948, 1082, 1213, 1343, 1472, 1600, 1728, 1854, 1983: pale, 6-7 px, slab to seats):
+# each where its pixel's sight ray (cam2a_pc, model eye -114.50, -48.13; hit on b26's back wall, su/dc/col10.py)
+# crosses our old top row's line (LD), standing on that row's tread up to the soffit; round, 6.5 px at its distance
+_E=Vector((-114.504,-48.132))
+for _h,_mpx in (((60.22,70.37),.1051),((71.26,61.90),.1074),((79.68,50.96),.1085),((86.39,38.87),.1089),((91.22,25.77),.1088),
+                ((94.03,12.04),.1080),((94.75,-1.93),.1066),((93.37,-15.85),.1047),((89.96,-29.12),.1022),((84.44,-41.90),.0990)):
+    _d=(Vector(_h)-_E).normalized();_best=None
+    for i in range(N):
+        j=(i+1)%N
+        if not _bb2(i):continue
+        a_,b_=LD[i].xy,LD[j].xy;e_=a_-b_;r_=a_-_E;dt_=_d.x*e_.y-_d.y*e_.x
+        if abs(dt_)<1e-9:continue
+        t_=(r_.x*e_.y-r_.y*e_.x)/dt_;w_=(_d.x*r_.y-_d.y*r_.x)/dt_
+        if 0<=w_<=1 and t_>0 and (_best is None or t_<_best[0]):_best=(t_,a_.lerp(b_,w_),i,w_)
+    if _best is None:print('end block column: sight ray misses the block',_h);continue
+    _q=_best[1];_zs=zsof(_best[2],[Vector((_q.x,_q.y,0))]*N)
+    cyl(_q.x,_q.y,ZM1,_zs,6.5*_mpx/2,MPS,n=12,smooth=True)
+    print('end block column at station %.2f: %.2f %.2f, %.2f-%.2f m, d %.2f m'%(_best[2]+_best[3],_q.x,_q.y,ZM1,_zs,6.5*_mpx))
 flat(LD,lambda i:ZUB[i],LE,lambda i:ZU0V[i]-0.9,MU,up=False,sel=nNot)
 # south (photo 2a, S3: heights from rays at x 2450, 2700, 2900): the middle tier to 15.3 m; storey B, a thin dark strip
 # (the boxes) under a grey concrete front with a low rail and a row of pale balcony seats on it, to 16.8; a grey
@@ -1122,35 +1337,109 @@ posts(BK(LDs,2.55),c(ZSA+0.9),lambda i:zsof(i,BK(LDs,2.55)),nS,r=0.09,step=K,mi=
 # north: the concourse behind the lower tier (a dark back wall under the stack), then levels C, B and A, each a thin
 # white slab front on LE, balcony rows rising back from it, dark glass behind them up to the next slab
 NBk=BK(LE,3.0)
-flat(LC,c(ZL1),NBk,c(ZL1),MC,sel=nN)
-wall(NBk,c(ZL1),c(7.5),MX,1e6,1e6,outward=False,ctr=oc,sel=nN)
-SUITES=[(7.5,8.1,10.6,3.0,4,12.4),(12.4,13.0,14.1,1.6,2,16.3),(16.3,16.9,17.7,1.2,2,None)]   # slab foot, top, seats' top, depth, rows, glass top (None: the upper tier's front)
+# Suite build (13 Dec, photo 2a ruler, survey 46-72; 04 agrees at 100-146 within its +-1 m): the club level's slab edge
+# 8.5-9.1 with four club rows to ~12 m, pale slab edges 13.6-14.5 and 17.5-18.4 each with two balcony rows, dark
+# suites behind, the top suites up to the fascia (20.6-21.5). Was 7.5-8.1 / 12.4-13.0 / 16.3-16.9.
+# Round 2 (D): the club level's front stands on the lower tier's new back row (LBX), its floor 9.6 m, four rows to 11.5
+# (2.1 m under the next slab), its dark back at the suites' slab front (LEj).
+SUITES=[(9.3,9.6,11.5,3.0,4,13.6),(13.9,14.5,15.6,1.6,2,17.5),(17.8,18.4,19.5,1.2,2,None)]   # slab foot, top, seats' top, depth, rows, glass top (None: the upper tier's front)
 # S3 r2 (Sonnet: r1's stack read as scaffolding, posts in front of thin slabs): each slab 0.9 m thick and jutting 0.5 m
 # past the seats, a deep dark gallery 2.5 m behind the balcony rows, thin round pale columns set back at the glass
 _ceil=NBk;LEj=BK(LE,-0.5)
-for sb_,st_,ss_,dp_,rw_,gt_ in SUITES:
-    gtf=c(gt_) if gt_ is not None else (lambda i:ZU0V[i]-0.9)
-    flat(_ceil,c(sb_-0.3),LEj,c(sb_-0.3),MX,up=False,sel=nN)
-    wall(LEj,c(sb_-0.3),c(st_),MPS,1e6,1e6,outward=False,ctr=oc,sel=nN)
-    flat(LEj,c(st_),LE,c(st_),MPS,sel=nN)
-    Gk=BK(LE,dp_);rake(LE,st_,Gk,ss_,rw_,sel=nN)
-    Gd=BK(LE,dp_+2.5)
-    flat(Gk,c(ss_),Gd,c(ss_),MRC,sel=nN)
-    wall(Gd,c(ss_),gtf,MRC,1e6,1e6,outward=False,ctr=oc,sel=nN)
-    Gp=BK(LE,dp_-0.1)
-    for i in range(0,N,K):
-        if INN[i]:cyl(Gp[i].x,Gp[i].y,ss_,gtf(i),0.12,MPS,n=8)
+# Round 4 (photo 04, x 620-760): the stack's west end. The club level stops at survey ~153.6 (04 x 730), the two suite
+# levels at ~157.1 (x 680); between them and the end stand a glazed block: at the club level a dark glass panel over a
+# grey beam with two warm lamps at its foot, above it a lit two-storey glass box (x 640-680)
+WCL,WSU=142.6,146.1
+nNc=lambda i:INN[i] and WA[i]<WCL;nNs=lambda i:INN[i] and WA[i]<WSU
+# Round 4 (photo 04 at night, x 950-1250): the rooms behind the suite glass lit warm (round 5: station by station, POCK),
+# the club level's back lit green-yellow (screens on a lit wall); all after dark only (NIGHT_GLOW)
+_mcl=bpy.data.materials['optus_recess'].copy();_mcl.name='optus_clubback';me.materials.append(_mcl);MCB=len(me.materials)-1
+_msl=bpy.data.materials['optus_recess'].copy();_msl.name='optus_suitelamp';me.materials.append(_msl);MSLp=len(me.materials)-1
+# Round 5 (photo 04, x 680-1300 = survey ~111-157, where its camera holds): each station's room is lit warm when >= 15% of
+# its room pixels between the slab bands are warm-lit (L > 0.07, B < 0.62 G, R > G); runs of such stations, by bearing.
+# Middle level: photo lit 0.130 (3,703 px) v dark 0.073 (12,151 px); top: 0.068 (946 px) v 0.048 (8,697 px). East of
+# bearing 100 the 04 camera misses by 13-23 px (round 3), so no pockets are copied there.
+POCK={1:[(100.8,101.7),(103.2,103.7),(105.7,107.2),(108.1,108.6),(117.9,118.9),(122.8,123.3),(124.3,126.2),(131.9,132.8),
+         (133.3,134.2),(137.8,138.2),(143.1,143.5),(144.8,146.1)],
+      2:[]}   # top: none. Through the room's own pixels (b17: its glow pure green v not, 2,558 px) the photo's "lit"
+              # stations read no brighter than its dark ones (0.041 v 0.051, steady over a 3-5 px mask shift)
+for k_,(sb_,st_,ss_,dp_,rw_,gt_) in enumerate(SUITES):
+    sl_=nNc if k_==0 else nNs
+    gtf=c(gt_) if gt_ is not None else (lambda i:ZUF[i]-0.3)   # the top suites' ceiling 0.3 m under the deck (2 m over the back row: the shared seat rule)
+    FR,FJ=(LBX,LBX) if k_==0 else (LE,LEj)   # the club level: no jut (it would roof the lower tier's back row)
+    if k_!=1:flat(_ceil,c(sb_-0.3),FJ,c(sb_-0.3),MX,up=False,sel=sl_)
+    wall(FJ,c(ZLX) if k_==0 else c(sb_-0.3),c(st_),MPS,1e6,1e6,outward=False,ctr=oc,sel=sl_)
+    if k_:flat(LEj,c(st_),LE,c(st_),MPS,sel=sl_)
+    Gk=BK(FR,dp_);rake(FR,st_,Gk,ss_,rw_,sel=sl_)
+    # round 3: the club level runs back under the suites (2a: its columns stand in line under theirs, its dark back behind)
+    Gd=BK(LE,SUITES[1][3]+2.5) if k_==0 else BK(LE,dp_+2.5)
+    flat(Gk,c(ss_),Gd,c(ss_),MRC,sel=sl_)
+    if k_==0:flat(LEj,c(gt_),Gd,c(gt_),MX,up=False,sel=sl_)   # the club's ceiling back to its dark wall
+    if k_==0:wall(Gd,c(ss_),gtf,MCB,1e6,1e6,outward=False,ctr=oc,sel=sl_)
+    else:   # round 5: no ceiling-light band (no photo twin); the back wall lit warm only where 04 shows a lit room
+        pk_=lambda i,k=k_:any(lo-0.05<=WA[i]<hi-0.05 for lo,hi in POCK[k])
+        wall(Gd,c(ss_),gtf,MSU,1e6,1e6,outward=False,ctr=oc,sel=lambda i:sl_(i) and not pk_(i))
+        wall(Gd,c(ss_),gtf,MSLp,1e6,1e6,outward=False,ctr=oc,sel=lambda i:sl_(i) and pk_(i))
+    # Round 3 (photo 2a: the columns ~0.75 m round, pale, floor to ceiling just behind the balcony rows, whose seats hide
+    # their feet; r2's were 0.24 m posts)
+    Gp=BK(LE,SUITES[1][3]+0.4) if k_==0 else BK(FR,dp_+0.4)
+    # Build 6 (photo 2a, x 207/375/530/675 on every level = stations 159/144/128/113 through its camera; the 16-station
+    # pitch put two of them at 160 and 112, 12 and 7 px off): those two moved a station; and the two end columns 2a shows
+    # that the pitch missed at the middle level's glazed end (x 745, station 105). 2a's ten columns on the end block's top
+    # level (x 813-1983) are built with that block (below, after the middle tier's rake)
+    for i in [{160:159,112:113}.get(i,i) for i in range(0,N,K)]+{1:[105]}.get(k_,[]):
+        if sl_(i):cyl(Gp[i].x,Gp[i].y,ss_,gtf(i),0.375*(0.9 if k_==1 else 1.0),MPS,n=12,smooth=True)   # (b) round 2: middle -10% (2a edges at 6x: photo mean 9.2 px v ours 10.1)
+    if k_==0:   # (b) round 2 (photo 2a at 6x, club band y 994-1008): thin pale columns between the main ones, x 121, 296,
+        # 457 (3-4 px v the main ones' 6-8 px: 0.19 m round); each where 2a's sight ray (cam2a_pc, model eye -114.50,
+        # -48.13) to its pixel's hit in b23 crosses the columns' line
+        _E=Vector((-114.504,-48.132))
+        # x 121's diameter from the photo's 3 px at its distance (0.0914 m/px: 0.27 m; 43fdc94f 15:13, it read 7 v 3)
+        for _h,_rr in ((Vector((4.07,91.97)),0.137),(Vector((16.95,89.11)),0.19),(Vector((29.5,84.96)),0.19)):
+            _d=(_h-_E).normalized();_best=None
+            for i in range(N):
+                j=(i+1)%N
+                if not(sl_(i) and sl_(j)):continue
+                a_,b_=Gp[i].xy,Gp[j].xy;e_=a_-b_;r_=a_-_E;dt_=_d.x*e_.y-_d.y*e_.x   # E + t d = a + w (b - a)
+                if abs(dt_)<1e-9:continue
+                t_=(r_.x*e_.y-r_.y*e_.x)/dt_;w_=(_d.x*r_.y-_d.y*r_.x)/dt_
+                if 0<=w_<=1 and t_>0 and (_best is None or t_<_best[0]):_best=(t_,a_.lerp(b_,w_),i)
+            if _best:cyl(_best[1].x,_best[1].y,ss_,gtf(_best[2]),_rr,MPS,n=10,smooth=True);print('club thin column at station %.2f'%(_best[2]+0.0))
+    for i in range(N):   # the balcony's rail (2a: a thin rail over clear glass at each slab edge)
+        if sl_(i):j=(i+1)%N;tube(Vector((FJ[i].x,FJ[i].y,st_+1.0)),Vector((FJ[j].x,FJ[j].y,st_+1.0)),0.04,MST)
     _ceil=Gd
-flat(_ceil,lambda i:ZU0V[i]-0.9,LE,lambda i:ZU0V[i]-0.9,MX,up=False,sel=nN)
+    _iend=max(i for i in range(N) if sl_(i))+1   # the level's open west end, closed by a dark side wall
+    _zb,_zt=(ZLX,gt_) if k_==0 else (sb_-0.3,gtf(_iend))
+    face([P(FJ[_iend],_zb),P(Gd[_iend],_zb),P(Gd[_iend],_zt),P(FJ[_iend],_zt)],MRC,None,-(LA[_iend+1]-LA[_iend]).normalized())
+flat(_ceil,lambda i:ZUF[i]-0.3,LE,lambda i:ZUF[i]-0.3,MX,up=False,sel=nNs)
+_mgb=bpy.data.materials['optus_recess'].copy();_mgb.name='optus_glassbox';me.materials.append(_mgb);MGBx=len(me.materials)-1
+_mbl=bpy.data.materials['optus_lamp'].copy();_mbl.name='optus_blocklamp';me.materials.append(_mbl);MBL=len(me.materials)-1
+sbk=lambda i:INN[i] and WA[i]>=WCL;sbx=lambda i:INN[i] and WA[i]>=WSU
+wall(LBX,c(ZLX),c(ZLX+1.8),MX,1e6,1e6,outward=False,ctr=oc,sel=sbk)       # the lamps' dark band (04: y 540-555, ~1.9 m)
+wall(LBX,c(ZLX+1.8),c(11.6),MPS,1e6,1e6,outward=False,ctr=oc,sel=sbk)     # the grey beam (y 530-540, ~1.2 m)
+_mgz=bpy.data.materials['optus_recess'].copy();_mgz.name='optus_glazed';me.materials.append(_mgz);MGZ=len(me.materials)-1
+wall(LBX,c(11.6),c(14.5),MGZ,1e6,1e6,outward=False,ctr=oc,sel=sbk)        # the dark glass panel (y 500-530)
+flat(LBX,c(14.5),LE,c(14.5),MX,sel=sbk)   # round 5: dark (04 there: 0.13 grey; the slab paint read 0.77 face-up)
+wall(LE,c(14.5),lambda i:ZUF[i]-0.9,MGBx,1e6,1e6,outward=False,ctr=oc,sel=sbx)   # the lit glass box (x 640-680, y 460-500)
+flat(NBk,c(SUITES[0][0]-0.3),LBX,c(SUITES[0][0]-0.3),MX,up=False,sel=sbk)   # its underside over the concourse, as the club's
+for wa_ in (148.2,144.3):   # its two warm lamps (04 x 650 and 707), at the dark band's foot; round 5: 0.9 x 0.8 m (04 core ~7 x 5 px)
+    i=min(range(N),key=lambda k:abs(WA[k]-wa_)) ;j=i+1;tg=(LBX[j]-LBX[i]);tg.z=0;tg.normalize();nm_=Vector((-tg.y,tg.x,0))
+    if nm_.dot(oc-LBX[i])<0:nm_=-nm_
+    q=LBX[i]+nm_*0.05
+    face([P(q-tg*0.45,ZLX+0.05),P(q+tg*0.45,ZLX+0.05),P(q+tg*0.45,ZLX+0.85),P(q-tg*0.45,ZLX+0.85)],MBL,None,nm_)
+print('glazed block: club from WA %.1f, suites from %.1f; ZLX %.2f'%(WCL,WSU,ZLX))
 # white end walls where the middle tier changes: it stops at the north (bearing 31 and 149), it steps down to the south's
 # shorter tier (photo 2a: a white sloping end wall at the south-east corner)
 for b in range(N):
     a_=(b-1)%N
-    if INE[a_]!=INE[b] and (INN[a_] or INN[b]):
-        face([P(LC[b],ZL1),P(LD[b],ZL1),P(LD[b],ZM1+1.2),P(LC[b],ZM0+1.2)],MW,[(0,0),(1,0),(1,1),(0,1)])
+    if INE[a_]!=INE[b] and (INN[a_] or INN[b]):   # round 2: dark at the west end (04: a dark glazed block at ~157)
+        face([P(LC[b],ZL1),P(LD[b],ZL1),P(LD[b],ZM1+1.2),P(LC[b],ZM0+1.2)],MRC if WA[b]>90 else MW,[(0,0),(1,0),(1,1),(0,1)])
+        face([P(LB[b],ZL1),P(LBX[b],ZL1),P(LBX[b],ZLX)],MRC if WA[b]>90 else MW,[(0,0),(1,0),(1,1)])   # the new rows' cheek
     if INE[a_]!=INE[b] and (INS[a_] or INS[b]):
         face([P(LDs[b],ZMS),P(LD[b],ZMS),P(LD[b],ZM1+1.2),P(LDs[b],ZMS+1.2)],MW,[(0,0),(1,0),(1,1),(0,1)])
-wall(LE,lambda i:ZU0V[i]-0.9,lambda i:ZU0V[i],MPS,1e6,1e6,outward=False,ctr=oc)   # the upper tier's fascia, pale grey
+wall(LE,lambda i:ZUF[i]-0.9,lambda i:ZUF[i],MPS,1e6,1e6,outward=False,ctr=oc)   # the upper tier's fascia, pale grey
+_LEc=[LE[i].lerp(LF[i],_kt(i)/24) for i in range(N)];_kz=[ZU0V[i]+(ZU1-ZU0V[i])*_kt(i)/24 for i in range(N)]
+flat(LE,lambda i:ZUF[i],_LEc,lambda i:ZUF[i],MC,sel=lambda i:_kt(i)>0)   # the deck over the trimmed front rows
+wall(_LEc,lambda i:ZUF[i],lambda i:_kz[i],MC,1e6,1e6,outward=False,ctr=oc,sel=lambda i:_kt(i)>0)   # its step up to the first kept row
 # the upper tier: 24 rows (2a: a row every 4.5 px over 19.5-33.5 m); the stand texture is laid one painted row (91 px of
 # seats.png) per built row, so its rows no longer beat against the built ones (render: twice as many rows as 2a)
 UROWS=24;_vup=lambda z:1.0-(ZU1-z)/(ZU1-ZU0)*UROWS*91/4096
@@ -1210,10 +1499,10 @@ def _dd(b):
         if b0<=b<=b1:return d0+(d1-d0)*(b-b0)/(b1-b0)
     return 2.0
 TG=[(UROWS-_dd(_bo(i)))/UROWS for i in range(N)]   # the glazed band's foot, as a fraction of the tier's depth
-def _upskip(i,r):return _inwalk(i,r) or _inwing(i,r) or r>math.floor(UROWS*TG[i]+1e-6)   # no seat behind the band
+def _upskip(i,r):return r<=_kt(i) or _inwalk(i,r) or _inwing(i,r) or r>math.floor(UROWS*TG[i]+1e-6)   # no seat behind the band
 def _ingi(i):return any(i in gi for C2_,n_,t_,rb,gi,k_,wi in SCRS)
 # r2b render 1: the treads behind the band rose above it as a tan wall; 2a shows sky over the band, so they go
-def _rkskip(i,r):return _inwalk(i,r) or (not _ingi(i) and r>=math.floor(UROWS*TG[i]+1e-6)+2)
+def _rkskip(i,r):return r<=_kt(i) or _inwalk(i,r) or (not _ingi(i) and r>=math.floor(UROWS*TG[i]+1e-6)+2)
 rake(LE,ZU0V,LF,ZU1,UROWS,uvza=ZU0,vf=_vup,mi=MTR,skip=_rkskip)
 _ur=lambda i,t:LE[i].lerp(LF[i],t/UROWS);_uz=lambda i,t:ZU0V[i]+(ZU1-ZU0V[i])*t/UROWS
 for C2_,n_,t_,rb,gi,k_,wi in SCRS:
@@ -1386,7 +1675,7 @@ for op in J.get('openings',[]):
         if L<1e-3:continue
         face([P(pp,z0),P(qq,z0),P(qq,h),P(pp,h)],mi,[(s0/4,z0/4),((s0+L)/4,z0/4),((s0+L)/4,h/4),(s0/4,h/4)],wp+wq);s0+=L
 # --- o2 rails and lamps: balustrade on the podium edge, lamp posts on the terrace, dark railing at the stair foot
-MRL=mat('rail',0.45,0.6);MLP=mat('lamp',0.45,0.6)
+MRL=mat('rail',0.45,0.6);MLM=mat('lamp',0.45,0.6)   # MLM: MLP is optus_lamp's
 mm=bpy.data.materials.new('mesh');mm.use_nodes=True;nt=mm.node_tree;bs=nt.nodes['Principled BSDF'];tx_=nt.nodes.new('ShaderNodeTexImage')
 tx_.image=bpy.data.images.load(os.path.join(TX,'mesh.png'));nt.links.new(tx_.outputs['Color'],bs.inputs['Base Color']);nt.links.new(tx_.outputs['Alpha'],bs.inputs['Alpha'])
 bs.inputs['Metallic'].default_value=0.5;bs.inputs['Roughness'].default_value=0.5;mm.use_backface_culling=False
@@ -1445,10 +1734,10 @@ for run in mruns:
         face([lo[k],lo[k+1],hi[k+1],hi[k]],MMS,[(sP[k],0),(sP[k+1],0),(sP[k+1],1.0),(sP[k],1.0)],-inw(run[k]))
     for k in range(len(pts)-1):
         q0=Vector((pts[k].x,pts[k].y,0));q1=Vector((pts[k+1].x,pts[k+1].y,0))
-        sweep([q0,q1],zr[k]+1.05,zr[k]+1.1,0.07,MLP);sweep([q0,q1],zr[k],zr[k]+0.08,0.07,MLP)   # top and foot rails
+        sweep([q0,q1],zr[k]+1.05,zr[k]+1.1,0.07,MLM);sweep([q0,q1],zr[k],zr[k]+0.08,0.07,MLM)   # top and foot rails
     nxt=0.0
     for k,p in enumerate(pts):                                             # posts every ~1.8 m and at both ends
-        if sP[k]>=nxt or k==len(pts)-1:boxp(p,0.035,zr[k],zr[k]+1.1,MLP);nxt=sP[k]+1.8
+        if sP[k]>=nxt or k==len(pts)-1:boxp(p,0.035,zr[k],zr[k]+1.1,MLM);nxt=sP[k]+1.8
 # lamp posts: o2 measures 3.5-3.75 m poles every ~7.2 m, standing just inside the balustrade (first one at seg 29)
 LH=3.7;LS=7.2;s0=0.0;sp=[0.0]
 order=ARC(PODA,PODB);NOLAMP=set(ARC(282.7,210.6))
@@ -1458,18 +1747,18 @@ while t<sp[-1]-1.0:
     k=max(q for q in range(len(sp)) if sp[q]<=t);i=order[k];j=order[min(k+1,len(order)-1)]
     f=(t-sp[k])/max(sp[min(k+1,len(sp)-1)]-sp[k],1e-6);e=POD[i].lerp(POD[j],f);c_=e+inw(i)*0.6
     if i not in DECK_I and j not in DECK_I and (c_-Vector((lx,ly,0))).length>4.0 and i not in NOLAMP:   # o2: no lamps by the west pavilion
-        cyl(c_.x,c_.y,ZD[i],ZD[i]+LH,0.07,MLP,8)
-        boxp(c_,0.16,ZD[i]+LH,ZD[i]+LH+0.14,MLP)                                # lamp head
+        cyl(c_.x,c_.y,ZD[i],ZD[i]+LH,0.07,MLM,8)
+        boxp(c_,0.16,ZD[i]+LH,ZD[i]+LH+0.14,MLM)                                # lamp head
     t+=LS
 for c_ in HEADL:                                                           # o2: lamps along the stair head
-    cyl(c_.x,c_.y,ZT,ZT+LH,0.07,MLP,8);boxp(c_,0.16,ZT+LH,ZT+LH+0.14,MLP)
+    cyl(c_.x,c_.y,ZT,ZT+LH,0.07,MLM,8);boxp(c_,0.16,ZT+LH,ZT+LH+0.14,MLM)
 # o2: handrail down the curved-building edge of the flight, posts every ~2 m
 hr=[SP(1-ws*0.5,k/10) for k in range(11)]
 for k in range(10):
     a_,b_=hr[k],hr[k+1];za=ZT*(1-k/10)+1.0;zb=ZT*(1-(k+1)/10)+1.0
-    tube(Vector((a_.x,a_.y,za)),Vector((b_.x,b_.y,zb)),0.03,MLP)
+    tube(Vector((a_.x,a_.y,za)),Vector((b_.x,b_.y,zb)),0.03,MLM)
 for k in range(11):
-    zt=ZT*(1-k/10);boxp(hr[k],0.03,zt,zt+1.0,MLP)
+    zt=ZT*(1-k/10);boxp(hr[k],0.03,zt,zt+1.0,MLM)
 # dark steel railing on the plaza at the stair foot: posts every ~2.2 m, 1.9 m tall, top/mid/bottom rails (o2 back-projected)
 R0=OB;R1=Vector((-178.2,78.9,0));RL=(R1-R0).length;nr=max(1,round(RL/2.2))   # o2 back-projected on the plaza
 rp=[R0.lerp(R1,k/nr) for k in range(nr+1)]
@@ -1586,14 +1875,19 @@ def _seats(Ra,za,Rb,zb,rowsn,tier_of,aoff,vom,sel=lambda i:True,aw=0.6,skip=None
                 if tn=='up':SMAT.append(('up',_upnoise(float(np.interp(s,cs,bayv)),r)))
                 elif tn=='lo':SMAT.append('seat_lo_grey')   # one grey-blue class (seat_classes.py)
                 else:SMAT.append('seat_%s_%s'%(tn,'blue' if _R.random()<0.5 else 'tan'))
-_seats(LA,ZL0,LB,ZL1,15,lambda r:'lo',0.0,False,skip=_intun)
+_seats(LA,ZL0,LB,ZL1,15,lambda r:'lo',0.0,False,skip=_instr)
+_seats(LB,ZL1,LBX,ZLX,NXR,lambda r:'lo',0.0,False,nN)   # round 2 (D): the north's 7 more lower rows
 # r2b (Baggins 2): the middle tier's aisles as narrow as the upper's (2a: narrow grey stairs that hardly read)
 _seats(LC,ZM0,LD,ZM1,MROWS,lambda r:'mid',0.0,True,nE,aw=0.45)
 _seats(LC,ZM0,LDs,ZBX,SROWS,lambda r:'mid',0.0,False,nS,aw=0.45,loge=True)   # no portals in the south middle tier (photo 2a)
 _seats(LDs,ZMS,SBb,ZMS+0.3,1,lambda r:'mid',0.0,False,nS)
 _seats(LDs,ZSA,SAg,ZSA+0.9,2,lambda r:'mid',0.0,False,nS)
-for sb_,st_,ss_,dp_,rw_,gt_ in SUITES:_seats(LE,st_,BK(LE,dp_),ss_,rw_,lambda r:'mid',0.0,False,nN)
+# Round 3: the club and suite balcony seats are grey (photo 2a), the lower tier's one grey-blue class; r2 gave them the
+# middle tier's blue/tan coin
+for k_,(sb_,st_,ss_,dp_,rw_,gt_) in enumerate(SUITES):FR=LBX if k_==0 else LE;_seats(FR,st_,BK(FR,dp_),ss_,rw_,lambda r:'lo',0.0,False,nNc if k_==0 else nNs)
 _seats(LE,ZU0V,LF,ZU1,UROWS,lambda r:'up',3.7,False,aw=0.45,skip=_upskip)   # r2: 2a's upper aisles are narrow
+_seats(LD,ZM1,LD2,ZM2,2,lambda r:'mid',0.0,False,_bb2,aw=0.45)   # the end block's rows under the slab (last, so every other seat's deal is unchanged)
+_seats(LD2,ZM2,LDX,ZMX,1,lambda r:'mid',0.0,False,_r32,aw=0.45)
 print('seats',len(SEAT),'tread depth min/max %.2f %.2f'%(min(_depth),max(_depth)))
 # drop any seat whose spot is taken by other structure (roof columns, walls): ray down from 1.2 m over the pan's
 # back, middle and front must land on the seat's own tread. 8 cm slack: where the upper tier's front changes height
@@ -1609,10 +1903,16 @@ for x,y,z,fx,fy in SEAT:
             if h[0] is None or abs(h[0].z-z)>0.08:ok=False
     _keep.append(ok)
 print('seats dropped (spot taken)',_keep.count(False),'by tier lo/mid/up',[sum(1 for (x,y,z,a_,b_),k in zip(SEAT,_keep) if not k and lo_<=z<hi_) for lo_,hi_ in ((0,ZL1+0.1),(ZM0-0.1,ZM1+0.1),(ZU0-0.1,99))])
+_drop=[s for s,k in zip(SEAT,_keep) if not k]
 SEAT=[s for s,k in zip(SEAT,_keep) if k];SMAT=[s for s,k in zip(SMAT,_keep) if k]
 _uv=[m[1] for m in SMAT if isinstance(m,tuple)];_uq=float(np.quantile(_uv,UPDARK)) if _uv else 0.0
 SMAT=['seat_up_'+('dark' if m[1]<_uq else 'pale') if isinstance(m,tuple) else m for m in SMAT]
 SE=np.array(SEAT,float)
+# the seats themselves ship as instanced .bin files, not in the GLB: seat_export.py writes them from this file
+# (with each station's line and whether the suite build changed its seats, so seat_export.py can keep the shipped
+# lower/middle seats outside the suite zones)
+np.savez(os.path.splitext(os.path.abspath(dst))[0]+'_seats.npz',seat=SE,cls=np.array(SMAT),drop=np.array(_drop,float).reshape(-1,5),
+         ld=np.array([(v.x,v.y) for v in LD]),en=np.array([(e[0],e[1]) for e in EN]),zone=np.array(INN))
 # six plastics: the lower and middle tiers' colour pushed grey-blue or tan, the upper tier's pale and dark (the game
 # sets each one's colour by name, GroundModels.gd; these are only the .blend's preview)
 _TL=[];_TLc=[]
@@ -1663,7 +1963,10 @@ ame=bpy.data.meshes.new('aisle_steps');ame.from_pydata(AV,[],AF);ame.update()
 # upper stairs measure 101/99/97 (aisles' low-chroma pixels); r1's steps rendered ~2x their paint (linear), so ~76.
 # r2b: the middle tier's in their own grey (2a behind the goals, low-chroma aisle pixels 236/225/217 against its seats'
 # 230/204/183, where r2's 204/192/176 clipped to white): a mid grey, measured against the render after.
-for nm,col in (('aisle_step',(204,192,176)),('aisle_step_up',(76,75,74)),('aisle_step_mid',(131,124,140))):   # r2b2: (160,153,150) rendered (249,237,213) vs 2a's (220,205,200), 8 px wide in both; r2b3 (140,130,138) rendered (234,214,197)
+# Round 4 (wedges): the lower tier's steps by ratio to their seats (photo 2a, day: aisle line / seats beside 1.09 linear,
+# ours 1.67; the photo's treads are the seats' grey with thin pale nosings): x0.45 linear, (204,192,176) -> (142,133,121).
+# Refit after the light (fec7e660).
+for nm,col in (('aisle_step',(142,133,121)),('aisle_step_up',(76,75,74)),('aisle_step_mid',(131,124,140))):   # r2b2: (160,153,150) rendered (249,237,213) vs 2a's (220,205,200), 8 px wide in both; r2b3 (140,130,138) rendered (234,214,197)
     am=bpy.data.materials.new(nm);am.use_nodes=True;ab=am.node_tree.nodes['Principled BSDF']
     ab.inputs['Base Color'].default_value=(*[(c/255)**2.2 for c in col],1);ab.inputs['Roughness'].default_value=0.85;ame.materials.append(am)
 for k,p in enumerate(ame.polygons):p.material_index=AM[k]

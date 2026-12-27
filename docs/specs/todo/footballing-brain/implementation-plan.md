@@ -18,8 +18,7 @@ the director's own rulings, quoted word for word in `data/brain/sources.json`.
 
 Every Godot command runs from the worktree root in Git Bash with its own user folder, for example
 `APPDATA="D:/Temp/claude/s/<session>/scratchpad/appdata-n1" GODOT=<Godot 4.7.2 console exe> SUITE_TIMEOUT=900
-tools/run_tests.sh --quick brain_rules`. A Godot run over 5 minutes or in the background needs `GO="<the director's
-exact words>"` (CLAUDE.md).
+tools/run_tests.sh --quick brain_rules`.
 
 ---
 

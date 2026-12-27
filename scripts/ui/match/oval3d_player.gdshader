@@ -35,13 +35,35 @@ uniform float kit_design[1];
 // from the main camera a number is about a dozen pixels tall, and a digit read off one sheet with no
 // mipmaps came out as scattered texels that changed every frame (a 35 read as 56).
 uniform sampler2DArray digits_arr : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D kit_atlas : source_color, filter_linear_mipmap, repeat_disable;   // kits_today has mipmaps (seen from 15 m up)
+uniform sampler2D kit_atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform ivec2 kit_grid = ivec2(1, 1);
+// A current guernsey's picture (tools/kits/guernsey3d/edges.py): each channel is how far a dot lies
+// inside one of the club's colours, 0.5 on that colour's edge, so an edge is drawn sharp at any size.
+// kit_colours: those colours (data/kits_today.csv), alpha 0 where the club has fewer than four.
+uniform sampler2D kit_edges : filter_linear_mipmap, repeat_disable;
+uniform vec4 kit_colours[4] : source_color;
+const float EDGE_REACH = 20.0;   // dots from the edge to a channel's 0 or 1 (edges.py's REACH)
+const float MARK_REACH = 8.0;    // in a club mark a channel is the colour's share of the dot, times this (edges.py)
+// How far either side of the seam (Oval3D._kit_edges) the front and back pictures are split by the seam itself (m).
+const float SEAM_M = 0.015;
 // A current guernsey's collar and armhole bindings (data/kits_today.csv), kit_trim metres wide
 // (x the collar, y the armholes), measured from the guernsey's own edges (kit_edge). Alpha 0: none.
 uniform vec4 kit_collar : source_color = vec4(0.0);
 uniform vec4 kit_arms : source_color = vec4(0.0);
 uniform vec2 kit_trim = vec2(0.02, 0.02);
+// A collar that stops short of the front's middle: how far down the picture (0-1) it ends at the neck's edge (x) and at its
+// own outer edge (y), and the bend between them (z, 1 straight). x 0: it runs all the way round.
+uniform vec3 kit_collar_end = vec3(0.0);
+// A second colour along the collar's inside, kit_lip_m metres wide. Alpha 0: none.
+uniform vec4 kit_lip : source_color = vec4(0.0);
+uniform float kit_lip_m = 0.0;
+// The guernsey's folds, off a loose one draped on this body (tools/kits/guernsey3d/folds_drape.py, folds_bake.py): across, the way round
+// him from the front's middle; down, from FOLDS_TOP to FOLDS_LOW metres up. Red the slope round, green the slope up.
+uniform sampler2D kit_folds : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float kit_fold_depth = 0.0;
+const float FOLDS_TOP = 1.44;
+const float FOLDS_LOW = 0.86;
+const float FOLDS_SLOPE = 0.8;
 // A current guernsey's number: its fill and its edge, as on the club's 2026 match backs
 // (data/kits_today.csv). Alpha 0: the fill picked by the colour under it, the edge that colour.
 uniform vec4 kit_number : source_color = vec4(0.0);
@@ -300,26 +322,62 @@ vec3 design(int d, vec3 g) {
 	return vec3(0.0);
 }
 
-// A picture kit's colour at guernsey coordinate g (see kit_atlas). A triangle over the side or
+// A picture kit's colour at guernsey coordinate g (see kit_atlas, kit_edges). A triangle over the side or
 // shoulder seam runs from front (g.z 1) to back (0), so g.z can't say which side a pixel is on
 // (behind the neck it picked the front's collar lining, in dots): there the side it sits on does.
 vec3 kit_image(int cell, vec3 g, float fore, vec2 uw) {
+	bool edges = kit_colours[0].a > 0.0;
 	vec2 cells = vec2(float(kit_grid.x) * 2.0, float(kit_grid.y));
+	vec2 dots = edges ? vec2(textureSize(kit_edges, 0)) : vec2(textureSize(kit_atlas, 0));
+	vec2 at, dx, dy;
 	if (uw.x > 0.5) {
 		// The club's flat pattern (tools/kits/guernsey3d/unwrap.py): the cell holds every bit of the
 		// cloth at its own pixels (x 0-2 across the cell's two squares, y 0-1), so nothing side-on stretches.
 		vec2 p = uw - vec2(1.0);
-		vec2 o = vec2(float(cell % kit_grid.x) * 2.0, float(cell / kit_grid.x));
-		return textureGrad(kit_atlas, (o + p) / cells, dFdx(p) / cells, dFdy(p) / cells).rgb;
+		at = (vec2(float(cell % kit_grid.x) * 2.0, float(cell / kit_grid.x)) + p) / cells;
+		dx = dFdx(p) / cells;
+		dy = dFdy(p) / cells;
+	} else {
+		// Beside the seam the distance from it decides, not the triangles' corners: the seam runs clean.
+		bool front = abs(fore) < SEAM_M ? fore > 0.0 : (g.z > 0.98 || (g.z > 0.02 && fore > 0.0));
+		vec2 q = vec2(front ? g.x : 1.0 - g.x, 1.0 - g.y);
+		vec2 inset = vec2(0.5) / (dots / cells);
+		q = clamp(q, inset, vec2(1.0) - inset);
+		at = (vec2(float(cell % kit_grid.x) * 2.0 + (front ? 0.0 : 1.0), float(cell / kit_grid.x)) + q) / cells;
+		// The mip level comes from g itself: where a pixel block straddles the seam, the atlas
+		// position jumps a whole cell, which would pick the smallest mip and leave a dot of mixed colour.
+		dx = dFdx(g.xy) / cells;
+		dy = dFdy(g.xy) / cells;
 	}
-	bool front = g.z > 0.98 || (g.z > 0.02 && fore > 0.0);
-	vec2 at = vec2(front ? g.x : 1.0 - g.x, 1.0 - g.y);
-	vec2 inset = vec2(0.5) / (vec2(textureSize(kit_atlas, 0)) / vec2(float(kit_grid.x) * 2.0, float(kit_grid.y)));
-	at = clamp(at, inset, vec2(1.0) - inset);
-	vec2 c = vec2(float(cell % kit_grid.x) * 2.0 + (front ? 0.0 : 1.0), float(cell / kit_grid.x));
-	// The mip level comes from g itself: where a pixel block straddles the seam, the atlas
-	// position jumps a whole cell, which would pick the smallest mip and leave a dot of mixed colour.
-	return textureGrad(kit_atlas, (c + at) / cells, dFdx(g.xy) / cells, dFdy(g.xy) / cells).rgb;
+	if (!edges) {
+		return textureGrad(kit_atlas, at, dx, dy).rgb;
+	}
+	// Each colour covers the pixel by how far inside its edge the pixel's middle is, in pixels
+	// (slope: dots a pixel, straight across the edge; never more than the pixel's own size in dots).
+	vec4 pic = textureGrad(kit_edges, at, dx, dy);
+	vec4 d = (pic - vec4(0.5)) * 2.0 * EDGE_REACH;
+	float size = max(length(dx * dots), length(dy * dots));
+	vec4 ddx = dFdx(d), ddy = dFdy(d);
+	vec4 slope = clamp(sqrt(ddx * ddx + ddy * ddy), vec4(0.02), vec4(max(size, 0.02)));
+	// In a club mark (the spare fourth channel) the channels already hold each colour's share.
+	slope = mix(slope, vec4(MARK_REACH), kit_colours[3].a > 0.0 ? 0.0 : step(0.5, pic.a));
+	vec4 share = clamp(d / slope + vec4(0.5), vec4(0.0), vec4(1.0));
+	vec3 sum = vec3(0.0);
+	vec3 deepest = kit_colours[0].rgb;
+	float shares = 0.0, best = -1e6;
+	for (int k = 0; k < 4; k++) {
+		if (kit_colours[k].a > 0.0) {
+			sum += kit_colours[k].rgb * share[k];
+			shares += share[k];
+			if (d[k] > best) {
+				best = d[k];
+				deepest = kit_colours[k].rgb;
+			}
+		}
+	}
+	// Where three colours meet, or a line is thinner than a pixel, the shares fall short of one: the
+	// colour whose edge is nearest makes up the rest.
+	return shares > 1.0 ? sum / shares : sum + deepest * (1.0 - shares);
 }
 
 // The number printed on the back: x = 1 where it's drawn (alpha), rgb its colour. gx, gy: how g.xy
@@ -370,7 +428,22 @@ vec4 number_on_back(int n, vec3 g, vec3 base, bool mirrored, bool pic, vec2 gx, 
 	return vec4(mix(edge, ink, fill), d.y * (1.0 - smoothstep(0.35, 0.6, g.z)));
 }
 
+// Skin round the armholes (kit_edge.w 0.3 to 0.39, Oval3D.TUCK) keeps its place on screen but gives way to cloth up to
+// this many metres in front of it or behind it, so the shoulder moving under the guernsey never shows through.
+const float TUCK_M = 0.05;
+// The guernsey's inside and the armholes' rim (kit_edge.w 1.2, Oval3D.LINED) give way a little further still, so they
+// stay behind that skin.
+const float LINED_M = 0.06;
+
 void vertex() {
+	float tuck = CUSTOM1.w < 0.4 ? clamp((CUSTOM1.w - 0.3) / 0.09, 0.0, 1.0) : 0.0;
+	vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	// The shorts over the hem line lie under the guernsey: a driving thigh pushed a corner of them through it.
+	float under = abs(CUSTOM1.w - 0.5) < 0.05 ? smoothstep(0.0, 0.03, CUSTOM1.z) : 0.0;
+	float give = CUSTOM1.w > 1.1 ? LINED_M : TUCK_M * max(tuck, under);
+	vec4 back = PROJECTION_MATRIX * vec4(seen.xy, seen.z - give, 1.0);
+	POSITION = PROJECTION_MATRIX * seen;
+	POSITION.z = back.z / back.w * POSITION.w;
 	leg_h = VERTEX.y;
 	skin_uv = CUSTOM0.xy;
 	kit_edge = CUSTOM1;
@@ -391,7 +464,7 @@ void fragment() {
 	int dn = int(round(kit_design[0]));
 	vec3 jumper;
 	if (dn >= 100) {
-		jumper = kit_image(dn - 100, g, kit_fore, kit_uw);
+		jumper = kit_image(dn - 100, g, on_skin ? kit_fore : kit_g.y, kit_uw);
 	} else {
 		vec3 p = design(dn, g);
 		jumper = base + (pat - base) * p.x + (pat2 - base) * p.y + (pat3 - base) * p.z;
@@ -419,7 +492,7 @@ void fragment() {
 		if (back) {
 			jumper = mix(jumper, vec3(0.92, 0.92, 0.9), smoothstep(-aa, aa, min(e.x, e.y)));
 		}
-	} else if (number >= 0) {
+	} else if (number >= 0 && kit_edge.w < 1.1) {  // not on the cloth's inside (Oval3D.LINED)
 		vec3 under = dn >= 100 ? jumper : base;
 		vec4 num = number_on_back(number, g, under, false, dn >= 100, g_dx, g_dy);
 		jumper = mix(jumper, num.rgb, num.a);
@@ -427,7 +500,14 @@ void fragment() {
 	// The bindings, a set width in from the neck and the armholes.
 	bool edged = kit_edge.w > 0.25;
 	if (edged) {
-		jumper = mix(jumper, kit_collar.rgb, kit_collar.a * (1.0 - over(kit_edge.x, kit_trim.x)));
+		vec3 collar = mix(kit_collar.rgb, kit_lip.rgb, kit_lip.a * (1.0 - over(kit_edge.x, kit_lip_m)));
+		float worn = kit_collar.a * (1.0 - over(kit_edge.x, kit_trim.x));
+		if (kit_collar_end.x > 0.0) {
+			float from_neck = clamp(kit_edge.x / kit_trim.x, 0.0, 1.0);
+			float ends = mix(kit_collar_end.x, kit_collar_end.y, pow(from_neck, kit_collar_end.z));
+			worn *= (on_skin ? kit_fore : kit_g.y) > 0.0 ? 1.0 - over(1.0 - g.y, ends) : 1.0;
+		}
+		jumper = mix(jumper, collar, worn);
 		jumper = mix(jumper, kit_arms.rgb, kit_arms.a * (1.0 - over(kit_edge.y, kit_trim.y)));
 	}
 	// The sock: base colour, the band in the pattern colour (the sprites' maskA).
@@ -475,7 +555,8 @@ void fragment() {
 			// the mesh edge alone draws a pixel staircase (no multisampling in the match view).
 			// kit_g.x is 0 on the cut edge's own corners and 1 on every other corner.
 			float dd = kit_g.x;
-			top = smoothstep(0.0, max(fwidth(dd), 1e-5), dd);
+			// The rim ends under the skin: faded, it drew a pale hairline wherever the cloth stood off the shoulder.
+			top = kit_edge.w > 1.1 ? 1.0 : smoothstep(0.0, max(fwidth(dd), 1e-5), dd);
 			bottom = step(1.0, top);
 		} else if (on_skin) {
 			top = over(min(kit_edge.x, kit_edge.y), 0.0);
@@ -507,6 +588,20 @@ void fragment() {
 	NORMAL_MAP = vec3(s_nrm.r, 1.0 - s_nrm.g, 1.0);
 	NORMAL_MAP_DEPTH = bare;
 	ROUGHNESS = mix(mix(0.82, WET_CLOTH_ROUGH, oval_wet), s_rough * mix(1.0, WET_SKIN_ROUGH, oval_wet), bare);
+	if (kit_edge.w > 0.75 && kit_fold_depth > 0.0) {
+		// The way up the cloth and the way round it, off how the pattern's height runs over the surface here.
+		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
+		vec3 up = cross(py, NORMAL) * dFdx(g.y) + cross(NORMAL, px) * dFdy(g.y);
+		up *= sign(dot(px, cross(py, NORMAL)));
+		float len = length(up);
+		if (len > 1e-9) {
+			up /= len;
+			vec2 at = vec2(atan((g.x - 0.5) / 1.15, kit_fore) / TAU, clamp((FOLDS_TOP - (0.9547 + g.y) / 1.1459) / (FOLDS_TOP - FOLDS_LOW), 0.01, 0.99));
+			vec2 w = vec2(fwidth(g.x) * 0.9, fwidth(g.y) * 1.5);
+			vec2 slope = (textureGrad(kit_folds, at, vec2(w.x, 0.0), vec2(0.0, w.y)).rg - 0.5) * 2.0 * FOLDS_SLOPE * kit_fold_depth;
+			NORMAL = normalize(NORMAL - (cross(up, NORMAL) * slope.x + up * slope.y) * top);
+		}
+	}
 	// Skin lets light through and stays warm in its own shade; without it a pale face's creases
 	// (eyes, nostrils, jaw) took the cool fill light and read olive green. A little of his skin's
 	// own colour, warmed, fills them.

@@ -188,10 +188,6 @@ static func development_focus(t: SceneTree, under: Node = null, hidden := false)
 	return S.find(t, "DevelopmentFocus", under, hidden)
 
 
-static func trait_hint(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "TraitHint", under, hidden)
-
-
 static func stat_focus(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "StatFocus", under, hidden)
 

@@ -415,3 +415,60 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2647: 3D 1.0 plan: centre ball-up legal at the MCG and Marvel.
 - 232: Merged #2648: The players' brain, centre ball-up step B: the world, the view, the log and the picture from above.
 - 202: Merged #2649: 3D 1.0 plan: centre ball-up step B merged.
+- 200: Merged #2650: Ruck reads each ruck's own hit-out numbers (Gawn 93); every listed player at his club's published height.
+- 202: Merged #2652: MCG: the MCC rebuilt from photo 01 (approved 11 Dec); seat rule takes legs too; ground look tool runs with no match.
+- 233: Merged #2653: Capture tools: draw grounds with no match; match-only tools stop cleanly (row 233).
+- 202: Merged #2654: Capture tools: an exposure knob for ground stills, 1 by default (Part of row 202).
+- 202: Merged #2657: 3D 1.0 plan: MCC stand approved and merged, Optus up for look.
+- 233: Merged #2656: Nightly: skip the long suites switched off with the dice.
+- 232: Merged #2662: Brain: the rucks' contest for the umpire's throw (centre ball-up, step C1).
+- 202: Merged #2665: 3D 1.0 plan: centre ball-up step C1, the rucks' contest.
+- 191: Merged #2672: Coach board and watchlist (row 191, step 1).
+- 191: Merged #2675: Sign a free coach and approach a rival's from the coach board (row 191, steps 2 and 3).
+- 200: Merged #2677: Ratings builder: a rebuild gives the game's 2026 ratings file exactly (part of row 200).
+- 191: Merged #2678: Coach market step 4: go after a coach for a filled job.
+- 191: Merged #2681: Coach market step 5: rival clubs work the market by your rules.
+- 191: Merged #2684: Director Bible: coach market revamp rule (4.64a).
+- 200: Merged #2679: Ratings: three-season blend for every player, and a Wing position.
+- 195: Merged #2696: AFL help: an extra pick after three seasons under five wins, and money questions from the press.
+- 200: Merged #2693: Utilities: 27 hand-picked players get +2 and play each of their lines.
+- 202: Merged #2702: 3D 1.0 plan: web night black screen fixed.
+- 200: Merged #2701: Utilities: the director's hand-set lines (20 in all).
+- 235: Merged #2708: Trades, lists and drafts: star prices, talk-rounds, super drafts and bodies that decide retirement.
+- 200: Merged #2712: Ratings: skills come from the stats, and the overall follows.
+- 202: Merged #2671: MCG Warne roof: underside, lamp gantry and front edge to photo R2 (part of row 202).
+- 202: Merged #2663: MCG stands: Ponsford and Olympic seats, Warne front navy, seats under the roof (part of row 202).
+- 202: Merged #2715: Big screen clock line as the real MCG screen.
+- 233: Merged #2717: Match visual tests load again: drop the dice check left behind on 10 Dec (part of row 233).
+- 202: Merged #2725: 3D 1.0 plan: MCG Warne roof, Ponsford and Olympic seats, big screen clock.
+- 202: Merged #2719: MCG model m6c: the MCC rebuilt to the director's description, plus the roofs, stands, fly-around fixes and the light builder's code (part of row 202).
+- 202: Merged #2744: 3D 1.0 plan: MCG model with the rebuilt MCC merged.
+- 202: Merged #2765: 3D 1.0 plan: short drop punt and standing handball from mocap merged.
+- 202: Merged #2770: 3D 1.0 plan: guernsey faults finished and merged.
+- 202: Merged #2776: 3D 1.0 plan: guernseys in at the waist, drop punt on the run merged.
+- 202: Merged #2778: 3D 1.0 plan: kick after a mark starts on time.
+- 202: Merged #2780: 3D 1.0 plan: set shot snap from the pocket merged.
+- 198: Merged #2772: 3D match: players run with the ball in both hands, like the real thing.
+- 198: Merged #2783: Seven approved clips: lead mark, don't argue, speccy, jogging handball, chase-down, ruck contest, mark and drop punt.
+- 198: Merged #2785: Walk and run loops from the pack, the mark-turn-handball, and the second chase-down.
+- 202: Merged #2787: 3D 1.0 plan: seven approved clips, walk and run loops, guernseys with arms up.
+- 202: Merged #2789: 3D 1.0 plan: ball in both hands, own movement, Heeney speccy.
+- 202: Merged #2794: 3D 1.0 plan: sling tackle.
+- 202: Merged #2796: 3D 1.0 plan: swing and drag tackles.
+- 232: Merged #2798: Brain: the centre ball-up, every man choosing for himself by his DNA.
+- 232: Merged #2802: Brain: a tap finds the mid by the ruck's skill.
+- 202: Merged #2803: 3D 1.0 plan: brain centre ball-up by DNA.
+- 202: Merged #2804: MCG: the fly-through pass and the director's five spots: today's stands, gates and surroundings (part of row 202).
+- 232: Merged #2805: Brain: the ball bounces off the end that lands, and never gains by it.
+- 202: Merged #2808: 3D 1.0 plan: MCG fly-through fixes, tap-on, tap finds the mid.
+- 202: Merged #2809: 3D 1.0 plan: kicks on the run, ball bounce.
+- 233: Merged #2807: 3D match: the ball flies, bounces and rolls like a real one.
+- 202: Merged #2812: 3D 1.0 plan: ball flies, bounces and rolls like a real one.
+- 233: Merged #2815: 3D match: a kick nobody marks bounces off to a side.
+- 202: Merged #2817: 3D 1.0 plan: side bounce, Jeremy Howe speccy.
+- 202: Merged #2819: 3D 1.0 plan: four pick-ups.
+- 202: Merged #2822: 3D 1.0 plan: smother, Eddie's goal and two more clips.
+- 202: Merged #2824: 3D 1.0 plan: older clips play as filmed.
+- 202: Merged #2828: 3D 1.0 plan: ruck contest at a ball-up.
+- 202: Merged #2830: 3D 1.0 plan: Farmer's pack mark.
+- 202: Merged #2833: The 36 grounds, polished against their real photos (part of row 202).

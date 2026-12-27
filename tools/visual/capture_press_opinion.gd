@@ -154,6 +154,12 @@ func _run() -> void:
 	var season = state.season
 	season.round_index = season.fixture.size()
 	state.ensure_finals()
+	# The season below is played week by week: none is until the players' brain plays matches
+	# (the dice are gone, row 233), so this loop would never end. Stop here, plainly.
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_press_opinion: needs played matches; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	while not season.is_season_over():
 		state.advance()
 	state.relations.erase(key)

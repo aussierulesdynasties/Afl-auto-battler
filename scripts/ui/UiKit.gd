@@ -2107,19 +2107,68 @@ static func trait_label(key: String) -> String:
 	return (WEAKNESS_MARK if Traits.is_bad(key) else "") + Traits.label(key)
 
 
-## A Football DNA as a player's lists show it, with its tier: "Lockdown, Gold"
-## (a weakness keeps its mark and has no tier).
-static func dna_label(p: Dictionary, key: String) -> String:
-	return trait_label(key) if Traits.is_bad(key) else Traits.label_with_tier(p, key)
+## A trait that is not DNA (PlayerDNA.other_traits) as a player's lists show it:
+## its name alone, a weakness with its mark. Only his DNA show a tier (director
+## 18 Dec 2026: "Basketball background, Bronze" read like a DNA tier, "Fix the
+## Basketball line"). `p` is kept for the callers.
+static func dna_label(_p: Dictionary, key: String) -> String:
+	return trait_label(key)
 
 
-## The ink for a player's DNA line: BAD for a weakness, LEGEND_INK for a
-## Legend, else `plain`.
+## The ink for a player's trait line: BAD for a weakness, LEGEND_INK for a
+## Legend Basketball background, else `plain`.
 static func dna_ink(p: Dictionary, key: String, plain: Color) -> Color:
-	return BAD if Traits.is_bad(key) else (LEGEND_INK if Traits.tier(p, key) >= FootballDNA.LEGEND else plain)
+	var legend := key == "basketball" and Traits.basketball_tier(p) >= Traits.BASKETBALL_TIERS.size() - 1
+	return BAD if Traits.is_bad(key) else (LEGEND_INK if legend else plain)
 
 
-## A player's Football DNA as quiet words ("Ball magnet  Big-game player"), Hothead
+## Each tier's ink, so every tier reads apart (director 18 Dec 2026, "fix": Hall of
+## Fame read the same as Bronze). Legend keeps LEGEND_INK. Each is 5.5:1 or more on
+## the page, a panel and a club-red sheet. A dormant DNA is MUTED.
+const DNA_TIER_INK := {"Bronze": Color("eea258"), "Silver": Color("a8bfe0"), "Gold": Color("e8c766"),
+		"Hall of Fame": Color("6fd3d6"), "Legend": LEGEND_INK}
+
+
+## The ink for DNA `d`'s tier: its tier's, or MUTED when dormant.
+static func dna_tier_ink(d: Dictionary) -> Color:
+	return MUTED if PlayerDNA.dormant(d) else DNA_TIER_INK.get(str(d.get("tier", "")), TEXT)
+
+
+## His DNA (PlayerDNA) as the profile shows it, laid out like the profile's Top
+## attributes: a quiet "Football DNA" head, then one row each, the name on the left
+## and its tier on the right in its tier's ink (dna_tier_ink); a dormant one all in
+## MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
+## director's words (TraitLink, PlayerDNA.WORDS). Empty (no children) for a man with none.
+## `wake` adds, under each dormant row, what wakes it (PlayerDNA.wake_line): the profile's.
+static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false) -> VBoxContainer:
+	var v := vbox(GAP)
+	v.name = "DNA"
+	var list := PlayerDNA.of(p)
+	if list.is_empty():
+		return v
+	# "Football DNA is correct, DNA is just shorthand" (director 18 Dec 2026).
+	v.add_child(lbl("Football DNA", note_fs, MUTED))
+	for d in list:
+		var off := PlayerDNA.dormant(d)
+		var row := hbox(GAP)
+		row.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
+		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(n)
+		row.add_child(line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d)))
+		TraitLink.tappable(row, PlayerDNA.key(d))
+		v.add_child(row)
+		var w := PlayerDNA.wake_line(p, d) if wake else ""
+		if w != "":
+			var wl := lbl(w, note_fs, MUTED)
+			wl.name = "DNAWake_" + PlayerDNA.name_of(d).replace(" ", "")
+			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(wl)
+	return v
+
+
+## A player's DNA as quiet words ("Contested Bull, Legend  Engine, dormant"), then
+## his traits that are not DNA (PlayerDNA.other_traits), Hothead
 ## in BAD with its mark, wrapping onto a second line when he carries many.
 ## Empty when he has none. Hover or tap says what each one does
 ## (TraitLink).
@@ -2128,7 +2177,13 @@ static func trait_chips(p: Dictionary) -> HFlowContainer:
 	h.add_theme_constant_override("h_separation", Space.ROOM)
 	h.add_theme_constant_override("v_separation", Space.SLIM)
 	h.name = "Traits"
-	for t in Traits.of(p):
+	# His DNA first (director 18 Dec 2026: the DNA replace the old Football DNA).
+	for d in PlayerDNA.of(p):
+		var dl := line(PlayerDNA.label(d), SMALL, dna_tier_ink(d))
+		dl.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
+		TraitLink.tappable(dl, PlayerDNA.key(d))
+		h.add_child(dl)
+	for t in PlayerDNA.other_traits(p):
 		var l := line(dna_label(p, str(t)), SMALL, dna_ink(p, str(t), MUTED))
 		TraitLink.tappable(l, str(t))
 		h.add_child(l)

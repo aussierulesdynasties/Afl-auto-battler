@@ -30,7 +30,7 @@ awaiting next session (usage limit). Chandler neck fix in progress; director: "K
 ### Task
 - Row 202 2d: Tripo heads onto the MetaHuman body by the MetaHuman method; one script for hundreds of players.
 - Director's newest: "you need to make this a Skill ... it will tell them every step" -> DONE:
-  .claude/skills/afl-head-pipeline/SKILL.md, commit a3f456f8b pushed. READ IT: it holds every step, log lines,
+  docs/archive/skills/afl-head-pipeline/SKILL.md (archived 12 Dec 2026, heads parked), commit a3f456f8b pushed. READ IT: it holds every step, log lines,
   self-checks, film command, known faults. Keep it current when the chain changes.
 - Director then: Dees batch (27 Melbourne players, S/refs/todo.txt, not May/delisted). Done: van Rooyen raw head,
   Salem raw head. Paused for the pipeline proof.

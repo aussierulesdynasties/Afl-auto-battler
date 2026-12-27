@@ -89,7 +89,9 @@ func _oval(path: String) -> void:
 	var gdb = root.get_node("GameDB")
 	var h := "FIT"
 	var w := "BRL"
-	var res: Dictionary = Sim.new(Squad_.new(h, gdb.club_list(h), true, h), Squad_.new(w, gdb.club_list(w), false, w), 31).run()
+	# No match is played (the dice are gone, row 233): the two teams are named and stand in
+	# their places on an empty log; nothing is rolled.
+	var res: Dictionary = Sim.new(Squad_.new(h, gdb.club_list(h), true, h), Squad_.new(w, gdb.club_list(w), false, w), 31).result()
 	res["home"] = h
 	res["away"] = w
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED

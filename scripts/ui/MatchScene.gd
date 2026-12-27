@@ -1954,9 +1954,6 @@ func _show_coach_box() -> void:
 	# The rest of the calls, all in view (director, 2026-10-09: no "More
 	# calls" button).
 	var more: VBoxContainer = col_c
-	var syn_label: Control = _synergy_block()
-	if syn_label != null:
-		more.add_child(syn_label)
 	more.add_child(def_block)
 
 	# Wide: the pep talk sits under the tag, so every column fits a 720-unit
@@ -1995,12 +1992,6 @@ func _show_coach_box() -> void:
 		tail.add_child(def_block)
 	var legs := _legs_view()
 	(rep if rep != v else tail).add_child(legs)
-	# The synergies line is about the two sides' strengths, like the legs line:
-	# on a PC sheet it sits right under it, never alone at the top of a column
-	# without a heading (BOSS QC, 2026-10-11).
-	if wide and syn_label != null and syn_label.get_parent() != null:
-		syn_label.get_parent().remove_child(syn_label)
-		(rep if rep != v else tail).add_child(syn_label)
 	# Who is playing well, on the break (director, 2026-10-11): on a PC in the
 	# report column; on a phone below the choices, so nothing the next quarter
 	# depends on is pushed under the pinned Start button.
@@ -2038,7 +2029,7 @@ func _show_coach_box() -> void:
 	skip.pressed.connect(_on_skip)
 	_mount_one_line({"box": box, "store": store, "calls": calls, "wide": wide, "start": start, "skip": skip,
 			"stats_pc": stats_pc, "tagger": tagger, "my_mids": my_mids, "who_wb": who_wb, "who_hook": who_hook,
-			"opp_spare": opp_spare, "sim": sim, "syn": syn_label})
+			"opp_spare": opp_spare, "sim": sim})
 	if q == 1 and GameState.match_day_setup_open():
 		# The side is its own row above the calls (director, 2026-11-12): what it
 		# is, quietly, and what a tap does in bold, as every call's row reads.
@@ -2227,7 +2218,7 @@ func _mount_one_line(c: Dictionary) -> void:
 		fact = UiKit.lbl(fact_text, UiKit.BODY, UiKit.TEXT)
 		fact.name = "TagFact"
 		fact.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.call("plan", [take.call("PlanPicker", true), take.call("PlanNote"), _calls_record("gameplan"), c["syn"]])
+	body.call("plan", [take.call("PlanPicker", true), take.call("PlanNote"), _calls_record("gameplan")])
 	body.call("pep", [take.call("PepPicker", true), take.call("PepNote"), _calls_record("pep")])
 	body.call("tag", [fact, take.call("TagPicker", true), who_line, take.call("TagNote")])
 	var through: Array = []
@@ -3051,7 +3042,7 @@ func _plan_row(mark: String, text: String, node_name: String, traits := false, s
 	mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	mk.autowrap_mode = TextServer.AUTOWRAP_OFF
 	item.add_child(mk)
-	# Synergies named here explain themselves on a tap (TraitLink).
+	# Trait names here explain themselves on a tap (TraitLink).
 	var l: Control = TraitLink.line(text, size, UiKit.TEXT) if traits else _say(text, size, UiKit.TEXT)
 	l.name = "Text"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3127,25 +3118,6 @@ func _calls_record(kind: String) -> Control:
 ## A side's squad code in the pending match.
 func sim_squad_code(side: int) -> String:
 	return str((GameState.pending_sim.squads[side] as Squad).code)
-
-
-## A side's synergies with their effects, or "none".
-func _synergy_names(keys: Array) -> String:
-	var out: PackedStringArray = []
-	for k in keys:
-		out.append(Traits.with_effect(str(k)))
-	return ", ".join(out) if not out.is_empty() else "none"
-
-
-## The two sides' synergies, a block of their own under a heading: yours, then theirs.
-func _synergy_block() -> Control:
-	var syn: Array = GameState.pending_sim.synergies
-	var v := UiKit.vbox(UiKit.Space.THIN)
-	v.name = "SynergyBlock"
-	v.add_child(UiKit.subhead("Synergies"))
-	v.add_child(_plan_row("Ours:", _synergy_names(syn[_my_side]), "SynYours", true))
-	v.add_child(_plan_row("Theirs:", _synergy_names(syn[1 - _my_side]), "SynTheirs", true))
-	return v
 
 
 ## The opposition's plan in the quarter just played ("" before the bounce).
@@ -4405,9 +4377,6 @@ func _goal_row(ev: Dictionary, stamp: String) -> Control:
 	v.add_child(hl)
 	var g: Array = ev.get("goals", [0, 0])
 	var b: Array = ev.get("behinds", [0, 0])
-	# A Crumber's goal off the deck is his trait at work: say so.
-	if str(ev.get("trait", "")) == "crumber":
-		stamp = "Crumbing goal  ·  " + stamp
 	v.add_child(UiKit.lbl("%s  ·  %s %s  %s %s" % [stamp,
 			GameDB.club_short(str(_res["home"])), UiKit.scoreline(int(g[0]), int(b[0])),
 			GameDB.club_short(str(_res["away"])), UiKit.scoreline(int(g[1]), int(b[1]))],
@@ -4518,9 +4487,10 @@ func _paint_clock() -> void:
 		_bug.show_score(_shown_goals[0] * 6 + _shown_behinds[0], _shown_goals[1] * 6 + _shown_behinds[1],
 				_clock_text(_shown_q, _shown_min) if words.is_empty() else str(words[words.size() - 1]))
 	if _pitch != null:
+		# the big screen's quarter box takes the break's shortest name ("3/4 time"), as the score bug does
 		var words3d: Array = CLOCK_WORDS.get(_clock_word, [])
 		_pitch.show_score_3d(_shown_goals, _shown_behinds,
-				_clock_text(_shown_q, _shown_min) if words3d.is_empty() else str(words3d[0]))
+				_clock_text(_shown_q, _shown_min) if words3d.is_empty() else str(words3d[words3d.size() - 1]))
 	if _clock == null or not is_instance_valid(_clock):
 		return
 	var base := int(_clock.get_meta("fs", 17))
@@ -5269,10 +5239,6 @@ func _ft_summary(v: VBoxContainer) -> void:
 		_glance_people(v, "Needs a lift", "ReportLift", g["lift"])
 		_glance_section(v, "Coaching notes", "ReportNotes",
 				CoachReport.notes_not_told(g["notes"], said_now).slice(0, 2))
-
-	if mine:
-		# Your synergies: the stat each one shows up in, from this match.
-		_glance_section(v, "Our synergies", "FullTimeSynergies", MatchNotes.synergy_lines(_res, me).slice(0, 3), true)
 
 	# Your calls, quarter by quarter: what each was about and how that went.
 	if mine and (_interactive or _review):

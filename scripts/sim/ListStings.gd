@@ -13,8 +13,11 @@ const HAGGLE_STING := 10
 ## Released with seasons still to run: this share of what is left on his
 ## contract stays on the club's cap for the coming season.
 const RELEASE_DEAD_SHARE := 0.5
-## Asked to go around again, a retiree fit to play on says yes this often...
-const ASK_AGAIN_YES := 0.4
+## Asked to go around again, a retiree fit to play on says yes this often at
+## durability 50, and in proportion to his durability (yes_chance)...
+const ASK_AGAIN_YES := 0.6
+const ASK_AGAIN_LEAST := 0.05
+const ASK_AGAIN_MOST := 0.95
 ## ...and his legs are this much down all season: he tires this much faster.
 const OLD_LEGS := 1.15
 
@@ -58,3 +61,12 @@ static func season_over(list: Array, finished: int) -> void:
 				p.erase(k)
 				if k == "haggle_sting":
 					p.erase("haggle_points")
+
+
+## How often he says yes when his club, yours or a rival, asks him to go around
+## again (director 2026-12-13: "Mostly yes, by durability"): fit and happy, he
+## mostly does, and the sounder his body, the likelier.
+## Example: durability 25 says yes 30 times in 100, 50 says yes 60, 75 says yes 90.
+static func yes_chance(p: Dictionary) -> float:
+	var dur := float((p.get("attr", {}) as Dictionary).get("durability", 50))
+	return clampf(ASK_AGAIN_YES * dur / 50.0, ASK_AGAIN_LEAST, ASK_AGAIN_MOST)

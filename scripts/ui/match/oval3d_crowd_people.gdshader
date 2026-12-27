@@ -12,6 +12,7 @@ shader_type spatial;
 render_mode cull_back;
 
 #include "res://scripts/ui/match/oval3d_crowd_dress.gdshaderinc"
+#include "res://scripts/ui/match/oval3d_crowd_light.gdshaderinc"
 
 uniform sampler2D pos_tex : filter_nearest;
 uniform sampler2D nrm_tex : filter_nearest;
@@ -56,6 +57,7 @@ varying flat vec3 c_gb;
 varying flat vec3 c_gp;
 varying flat int g_design;
 varying flat vec4 flags;  // long trousers, scarf, beanie, hair on the scalp
+varying flat vec4 c_pl;   // his seat's light and turn (oval3d_crowd_light: crowd_pass)
 
 vec3 pose(ivec2 clip, float t, bool loop, out vec3 nrm, int vid) {
 	float f = t * fps;
@@ -80,7 +82,8 @@ void vertex() {
 	rest = texelFetch(pos_tex, ivec2(vid, idle0.x), 0).xyz;
 	vec3 n1;
 	vec3 p;
-	vec4 ic = INSTANCE_CUSTOM;
+	vec4 ic = crowd_ic(INSTANCE_CUSTOM);
+	c_pl = crowd_pass(INSTANCE_CUSTOM);
 	float s = ic.z * 97.0;
 	if (mode != 0) {
 		p = texelFetch(pos_tex, ivec2(vid, atlas_row), 0).xyz;
@@ -136,6 +139,15 @@ void vertex() {
 	}
 	VERTEX = p;
 	NORMAL = n1;
+	// A supporter the camera's near cut would slice (Oval3DBroadcast.NEAR, rule 2.101: nobody nearer the lens is drawn) is
+	// not drawn at all, never a headless torso or loose legs: when a 1 m ball round his middle (0.7 m above his seat's
+	// origin) reaches in front of the near plane, every vertex of him folds to one point (fec7e660 15 Dec, 43fdc94f 23:58).
+	// abs(clip z) > clip w: in front of the near plane under either depth convention.
+	vec4 mid_v = MODELVIEW_MATRIX * vec4(0.0, 0.7, 0.0, 1.0);
+	vec4 mid_c = PROJECTION_MATRIX * vec4(mid_v.xy, mid_v.z + 1.0, 1.0);
+	if (abs(mid_c.z) > mid_c.w) {
+		VERTEX = vec3(0.0);
+	}
 	Outfit o = crowd_outfit(ic, child);
 	top_kind = o.top_kind;
 	c_top = o.top;
@@ -195,8 +207,16 @@ void fragment() {
 		} else {
 			c = flags.z > 0.5 && rest.y > crown ? c_club_a : c_hair;
 		}
+		c = crowd_paint(c);
 		ALBEDO = c;
 		ROUGHNESS = 0.9;
 		SPECULAR = 0.1;
+		if (use_crowd_light) {
+			vec3 v = normalize(-VERTEX);
+			vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+			vec3 wr = normalize((INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).xyz);
+			AO = 0.0;
+			EMISSION = crowd_light(c, wn, wr, dot(NORMAL, v), 0.9, 0.1, c_pl);
+		}
 	}
 }

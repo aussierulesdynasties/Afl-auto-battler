@@ -11,7 +11,6 @@ const HAGGLE_STING := ListStings.HAGGLE_STING
 ## The share of a released contract left on the cap (ListStings).
 const RELEASE_DEAD_SHARE := ListStings.RELEASE_DEAD_SHARE
 ## The chance a veteran agrees to one more season (ListStings).
-const ASK_AGAIN_YES := ListStings.ASK_AGAIN_YES
 ## A veteran's fatigue multiplier for the extra season (ListStings).
 const OLD_LEGS := ListStings.OLD_LEGS
 
@@ -81,7 +80,7 @@ static func seasons_left(p: Dictionary) -> int:
 
 ## What stays on the cap if he is released now.
 static func dead_money(p: Dictionary) -> int:
-	return int(round(float(p.get("salary", 0)) * seasons_left(p) * RELEASE_DEAD_SHARE))
+	return int(round(float(CapRules.still_owed(p)) * RELEASE_DEAD_SHARE))
 
 
 ## The release gate's [upside, downside] lines.
@@ -93,12 +92,13 @@ static func release_lines(p: Dictionary) -> Array:
 	return [g, GateOdds.cost(RELEASE_COST % [Contracts.money(dead), _pct(RELEASE_DEAD_SHARE)])]
 
 
-## `no_reason`: why he would say no whatever you say ("" when he might say yes).
-static func ask_lines(no_reason: String) -> Array:
+## `no_reason`: why he would say no whatever you say ("" when he might say yes);
+## `yes`: how often he then says yes (ListStings.yes_chance).
+static func ask_lines(no_reason: String, yes := ListStings.ASK_AGAIN_YES) -> Array:
 	if no_reason != "":
 		var why := no_reason.trim_suffix(".")
 		return [GateOdds.gain(ASK_GAIN_NONE % (why.left(1).to_lower() + why.substr(1))), GateOdds.cost(ASK_COST_NONE)]
-	return [GateOdds.gain(ASK_GAIN % _pct(ASK_AGAIN_YES)),
+	return [GateOdds.gain(ASK_GAIN % _pct(yes)),
 			GateOdds.cost(ASK_COST % [_pct(OLD_LEGS - 1.0), _pct(OLD_LEGS - 1.0)])]
 
 

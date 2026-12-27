@@ -23,6 +23,14 @@ const CLUB := "MEL"
 const SAVE := "user://test_predraft_card.save"
 const SETTINGS := "user://test_predraft_card_settings.cfg"
 
+## Known broken: the 2030 start plays from a shipped history, and the one real
+## rating scale (CAREER_VERSION 3, 12 Dec 2026) made the shipped histories
+## stale. None can be remade while no match is played (MatchSim.ENGINE_ON,
+## docs/TODO.md row 233). Director, 2026-12-12: mark the 2028 and 2030 starts
+## known broken until the brain plays matches and the histories are remade;
+## then call these two in _run again and empty this list.
+const HISTORY_STARTS_OFF := ["_test_new_club_card_first_time", "_test_club_tap_without_interview"]
+
 ## The club taken: Melbourne, or Canberra on their own 2030 start (a club
 ## yet to play has no hub, so its draft is where Continue goes back to).
 var _club := CLUB
@@ -44,13 +52,13 @@ func _run() -> void:
 	_state.settings_path = SETTINGS
 	root.size = Vector2i(390, 844)
 	await _t("_test_real_lists_no_draft_no_card")
-	await _t("_test_new_club_card_first_time")
-	await _t("_test_club_tap_without_interview")
+	# The 2030 start's two tests are known broken for now (HISTORY_STARTS_OFF).
 	await _t("_test_redraft_never_shows_it")
 	_state.autosave_enabled = false
 	_state.delete_saved_career()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
-	print(Ran.line("Predraft card", self))
+	print("Predraft card: known broken, not run until matches return: " + ", ".join(PackedStringArray(HISTORY_STARTS_OFF)))
+	print(Ran.line("Predraft card", self, [], HISTORY_STARTS_OFF))
 	quit(0 if _failures.is_empty() else 1)
 
 

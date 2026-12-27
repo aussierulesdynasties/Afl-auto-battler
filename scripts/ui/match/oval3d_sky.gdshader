@@ -26,6 +26,7 @@ uniform float sun_halo = 0.0;
 uniform float stars = 0.0;
 uniform vec4 rim : source_color = vec4(0.0, 0.0, 0.0, 1.0);  // light thrown up over the rim
 uniform float rim_energy = 0.0;
+uniform float cloud_rim_reach = 0.5;   // how high (sin of elevation) the rim's light still lights the cloud's underside
 uniform float view = 1.0;
 uniform vec4 seen_zenith : source_color = vec4(0.0);   // the seen sky's own colours, when
 uniform vec4 seen_horizon : source_color = vec4(0.0);  // set (alpha 1); else the light's
@@ -82,7 +83,7 @@ void sky() {
 			float thick = smoothstep(lo + 0.05, lo + 0.45, n);
 			vec3 cc = mix(cloud_lit.rgb, cloud_dark.rgb, thick);
 			cc *= 1.0 + cloud_sun * (pow(sd, 6.0) + 0.5 * pow(sd, 2.0));
-			cc += rim.rgb * rim_energy * 0.8 * (1.0 - smoothstep(0.05, 0.5, h));
+			cc += rim.rgb * rim_energy * 0.8 * (1.0 - smoothstep(0.05, cloud_rim_reach, h));
 			c = mix(c, cc, amt * 0.85);
 		}
 		if (LIGHT0_ENABLED) {

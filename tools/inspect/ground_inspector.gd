@@ -108,7 +108,12 @@ func _views(pick: int, path: String) -> void:
 	var dir := SHOTS + "/views"
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _load(pick)
+	# As _screenshot() does, plus the centred note: the shots are compared with the director's own screenshots, which
+	# carry no on-screen text (the fly-around re-shoot, 16 Dec).
 	help.visible = false
+	hud.visible = false
+	note.visible = false
+	list_panel.visible = false
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		print("views: cannot read ", path)

@@ -1,8 +1,12 @@
 """Draws every club's current home guernsey (2026) for the 3D match player, from
-tools/kits/kits_today.txt, into assets/oval3d/kits_today.png, and writes data/kits_today.csv
+tools/kits/kits_today.txt, into tools/kits/pictures/kits_today.png (guernsey3d/edges.py makes the
+game's own pictures from it), and writes data/kits_today.csv
 (each club's cell, its collar and armhole bindings and its shorts).
 
     python -P tools/kits/kits_today.py [repo root] [scratch folder for the outputs]
+
+Every club has since been redrawn from its photos (guernsey3d/README.md), and the csv edited by hand: give a
+scratch folder, or this writes the first drafts over both.
 
 kits_today.txt, one guernsey per line (blank lines and # comments skipped):
 
@@ -110,7 +114,7 @@ def main():
         x, y = (i % PER_ROW) * SIDE * 2, (i // PER_ROW) * SIDE
         atlas.paste(draw(k["front"], k["cols"], marks), (x, y))
         atlas.paste(draw(k["back"], k["cols"], marks), (x + SIDE, y))
-    atlas.save(os.path.join(out or os.path.join(root, "assets", "oval3d"), "kits_today.png"), optimize=True)
+    atlas.save(os.path.join(out or os.path.join(root, "tools", "kits", "pictures"), "kits_today.png"), optimize=True)
     with open(os.path.join(out or os.path.join(root, "data"), "kits_today.csv"), "w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(["code", "cell", "collar", "collar_cm", "armholes", "armholes_cm", "shorts", "picture",

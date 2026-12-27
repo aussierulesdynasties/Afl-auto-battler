@@ -68,6 +68,12 @@ func _run() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 	var season = state.season
+	# The season below is played week by week: none is until the players' brain plays matches
+	# (the dice are gone, row 233), so this loop would never end. Stop here, plainly.
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_ai_why: needs played matches; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	while not season.is_regular_done():
 		state.advance()
 	state.open_offseason()

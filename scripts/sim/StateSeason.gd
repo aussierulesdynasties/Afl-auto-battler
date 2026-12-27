@@ -243,12 +243,12 @@ func decide(home_code: String, away_code: String, edge: float, match_seed: int) 
 ## neither), the total from the two sides' average strength (the spread was dice,
 ## removed 2026-12-10); points become goals and behinds at the measured accuracy.
 func quick_result(home_code: String, away_code: String, edge: float, _match_seed: int) -> Dictionary:
-	var hs := float(strengths.get(home_code, quick.get("total_centre", 58.0)))
-	var aw := float(strengths.get(away_code, quick.get("total_centre", 58.0)))
+	var hs := float(strengths.get(home_code, quick.get("total_centre", 69.36)))
+	var aw := float(strengths.get(away_code, quick.get("total_centre", 69.36)))
 	var margin := float(quick.get("slope", 0.0)) * (hs - aw) \
 			+ float(quick.get("home", 0.0)) * edge
 	var total := float(quick.get("total_base", 130.0)) \
-			+ float(quick.get("total_slope", 0.0)) * ((hs + aw) / 2.0 - float(quick.get("total_centre", 58.0)))
+			+ float(quick.get("total_slope", 0.0)) * ((hs + aw) / 2.0 - float(quick.get("total_centre", 69.36)))
 	total = maxf(total, absf(margin) + 2.0)
 	var hp := maxi(1, roundi((total + margin) / 2.0))
 	var ap := maxi(1, roundi((total - margin) / 2.0))

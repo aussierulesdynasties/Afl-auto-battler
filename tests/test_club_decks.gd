@@ -236,21 +236,21 @@ func _test_shared_kid_cards() -> void:
 	for t in StoryDeck.club_decks():
 		_check(not (str(t["id"]) in gone), "%s is now a shared card, not a club one" % t["id"])
 	# The man in his spot: the best selected player in his position rated above him.
-	var kid := {"id": "k", "pos": "MID", "overall": 60, "selected": false, "fit": true}
+	var kid := {"id": "k", "pos": "MID", "overall": 71, "selected": false, "fit": true}
 	var players := [kid,
-		{"id": "a", "pos": "MID", "overall": 70, "selected": true, "fit": true},
-		{"id": "b", "pos": "MID", "overall": 75, "selected": true, "fit": true},
-		{"id": "c", "pos": "FWD", "overall": 90, "selected": true, "fit": true},
-		{"id": "d", "pos": "MID", "overall": 80, "selected": false, "fit": true}]
+		{"id": "a", "pos": "MID", "overall": 78, "selected": true, "fit": true},
+		{"id": "b", "pos": "MID", "overall": 82, "selected": true, "fit": true},
+		{"id": "c", "pos": "FWD", "overall": 92, "selected": true, "fit": true},
+		{"id": "d", "pos": "MID", "overall": 85, "selected": false, "fit": true}]
 	var story := StoryEngine.new_state()
 	_check(StoryEngine.spot_holder(kid, players, {}, story) == "b",
 			"The man in his spot is the best selected midfielder rated above him")
 	var star := kid.duplicate()
-	star["overall"] = 85
+	star["overall"] = 89
 	_check(StoryEngine.spot_holder(star, players, {}, story) == "",
 			"Nobody holds the spot of a man rated above every selected player in his position")
 	var reserves := StoryDeck.by_id(StoryDeck.all(), "selection_reserves_form")
-	var no_rival := {"id": "k", "name": "Kid Jones", "first": "Kid", "pos": "RUC", "overall": 60, "selected": false, "fit": true}
+	var no_rival := {"id": "k", "name": "Kid Jones", "first": "Kid", "pos": "RUC", "overall": 71, "selected": false, "fit": true}
 	_check(StoryEngine.actor_b_facts(reserves, no_rival, players, "", story).is_empty(),
 			"With no man in his spot, the reserves card doesn't come")
 	# Each club's words over the shared card, by what is true of him.

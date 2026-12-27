@@ -151,7 +151,12 @@ Core keys in full:
 | `interview_due` | bool | written only when true | state | The new coach's interview is still to come |
 | `salary_cap` | int (dollars a year) | none on load; two old-save fixes in `_restore_career` | money | Set from `scripts/sim/Contracts.gd::salary_cap_for_year` at career start and rollover |
 | `dead_cap` | Dictionary code -> `{year, amount}` | none | money | Released contracts still counting against a club's cap (ListCosts) |
+| `cap_book` | Dictionary code -> `{year, bank, fine, over}` (dollars; `bank` is season -> room) | `{}`: nothing banked, no penalty | money | Each club's unspent cap room by the season it came from (good for four), breach penalty and chosen overspend for `year` (`CapRules`). A loaded deal is on the player: `wages`, one a season from the one `salary` is for |
+| `afl_help` | Dictionary `{year, bad, given}` (`bad` is code -> seasons running, `given` code -> season) | `{}`: the count starts again from the season being played | state | Each club's run of seasons under five wins up to `year`, and the season the AFL last helped it after (`AflHelp`) |
+| `board_pitch` | Dictionary `{boards, asked}` (`boards` is rival -> `{conf, losing, warned, poor, coach}`, `asked` club -> `{year, yes, chance, least}`) | `{}`: every rival board starts at 80, nobody has asked | state | How far each rival's board backs its senior coach, and each club's last pitch for football money (`BoardPitch`) |
+| `club_money` | Dictionary code -> `{revenue, was, finish, over}` (2027 dollars; `over` the years it was taxed), plus `settled`, `locked`, `kept` (years) | `{}`: every club opens on its real revenue | money | Each club's revenue and where it came from, and the years it passed the soft cap (`ClubMoney`). A coach's wage is on him: `wage`, what he asked when he signed plus anything over it |
 | `department_budget`, `department_budget_year` | Dictionary; int | defaults from `ClubBudget.defaults()`, then `_ensure_department_budget` | money | A yearly allocation, not cash carried over (comment) |
+| `rival_budgets` | Dictionary code -> `{recruiting, development, high_performance}` levels | `{}`: Standard at every rival until the next off-season or new season | money | Every club's own department split (`ClubBudget.ai_allocation`), set at career start and each off-season |
 | `compensation` | Array of `{club, player, name, to, salary, years, value, after}` | none | money | Free-agency compensation picks for the next National Draft |
 | `pick_owner` | Dictionary `"year:round:origin club"` -> club code | none | money | Traded picks; a pick not listed belongs to its own club |
 | `pick_got` | Dictionary, same keys | none | | What was given for each traded pick |
@@ -252,7 +257,7 @@ Every other key, grouped by the script that writes it. Found with `grep -rnoE '\
 | Availability | `Injuries.gd`, `Workload.gd`, `ClubStories.gd`, `GameState.gd` | `games_missed_injured`, `cond_injury`, `workload`, `workload_week`, `sore`, `rested`, `last_game` | 7 |
 | Retirement | `Retirement.gd`, `CareerEnd.gd`, `LegacyRollover.gd` | `retire_talk`, `end_talk`, `play_on`, `talked_round`, `old_legs` | 5 |
 | People and stories | `Ambitions.gd`, `Backing.gd`, `MediaConference.gd`, `FamilyTies.gd`, `TeamFamiliarity.gd`, `ClubStories.gd`, `GameState.gd` | `ambition`, `backed`, `back_asked`, `press_lift`, `press_wait`, `family`, `family_real_last`, `team_fam`, `team_fam_first`, `team_fam_kind`, `expects_game`, `chasers`, `seen` | 13 |
-| Records and Football DNA | `CareerHighs.gd`, `Firsts.gd`, `Almanac.gd`, `FootballDNA.gd`, `Roles.gd`, `GameState.gd`; DNA in [Football DNA](../systems/FOOTBALL_DNA.md) | `highs`, `firsts`, `honours`, `dna_curated`, `dna_finals_seen`, `dna_marks`, `dna_stats`, `line`, `brownlow_ineligible`, `brownlow_ineligible_cases` | 10 |
+| Records and DNA | `CareerHighs.gd`, `Firsts.gd`, `Almanac.gd`, `PlayerDNA.gd`, `Traits.gd`, `Roles.gd`, `GameState.gd`; DNA in [DNA.md](../DNA.md) (the old Football DNA keys `dna_curated`, `dna_finals_seen`, `dna_marks`, `dna_stats` retired 21 Dec 2026; an old save's are ignored) | `highs`, `firsts`, `honours`, `dna`, `basketball`, `line`, `brownlow_ineligible`, `brownlow_ineligible_cases` | 8 |
 | Scouting | `ScoutingList.gd` | `watch` | 1 |
 
 The rating model behind `attr`, OVR and the old keys in `SKIP_PLAYER_KEYS` is in [docs/RATING_REBUILD.md](../RATING_REBUILD.md).
@@ -375,7 +380,6 @@ The shipped data is read-only. `Datasets._TABLE` names, per dataset id (`1990`, 
 | `ladder_2026.csv` | `scripts/core/GameDB.gd::_read_ladder` | `pos`, `club` | The data season's ladder | none |
 | `coaches_2026.csv`, `leadership_2026.csv` | `Coaches.gd`, `Leadership.gd` | `club`, role | Coach, captains | DESIGN.md section 1 |
 | `clubs.csv` | `scripts/core/GameDB.gd::_load_club_rows` | `code` | Club | HISTORICAL_STARTS.md |
-| `football_dna_2026.csv`, `football_dna_curated.csv` | `FootballDNA.gd` | player | Player `dna_*` | [FOOTBALL_DNA.md](../systems/FOOTBALL_DNA.md) |
 | `player_relations.csv`, `relations/*.json`, `stories/` | `PlayerRelations.gd`, `Bonds.gd`, `StoryDeck.gd` and others | player names; card ids | Bonds, council, stories | [RELATIONSHIPS.md](../systems/RELATIONSHIPS.md) |
 | `club_premierships.csv` | `ClubHistory.gd` | club | Club honours | [STATS_AND_AWARDS.md](../systems/STATS_AND_AWARDS.md) |
 | `legacy/` (era rules, ladders, fixtures, finals, kits, clubs by year), `histories/` | `EraRules.gd`, `GameDB.gd`, `RealFixture.gd`, `RealFinals.gd`, `LegacyRollover.gd`, `PremadeHistory.gd` | year, club | Legacy starts | [HISTORICAL_STARTS.md](../systems/HISTORICAL_STARTS.md) |

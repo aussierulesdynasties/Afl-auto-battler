@@ -1633,11 +1633,6 @@ func _test_pc_break_worst_case(club := "COL") -> void:
 	if page_now != null:
 		print("PC PAGE %s quarter and legs column %.0f high, %.0f wide" % [club, page_now.get_combined_minimum_size().y, page_now.size.x])
 	_check(heights.size() == 1, "Choosing another call never changes the sheet's height (%s: %s)" % [club, str(heights.keys())])
-	# The synergies line is a fact for the game plan: it sits in that call.
-	var syn: Node = Match.synergy_block(self, box, true) if box != null else null
-	var plan_body: Node = Match.call_body(self, "plan", box, true) if box != null else null
-	_check(syn == null or (plan_body != null and plan_body.is_ancestor_of(syn)),
-			"The synergies line sits with the game plan it informs (%s)" % club)
 	# The legs line stays beside the quarter it describes; Best so far is one
 	# real tap from the quarter's heading, and opens over the oval like the break.
 	var legs: Control = Match.legs_view(self, box, true) if box != null else null
@@ -3030,8 +3025,8 @@ func _first_pick(box: Node, prefix: String) -> String:
 func _test_appearance() -> void:
 	var db = root.get_node("GameDB")
 	# Generated players: from the id alone - stable, and the same whatever the ratings say.
-	var fake := Ovr.to({"id": "GEN_1", "generated": true,  "role": "MID"}, 50)
-	var again := Ovr.to({"id": "GEN_1", "generated": true,  "role": "RUCK", "potential": 99}, 95)
+	var fake := Ovr.to({"id": "GEN_1", "generated": true,  "role": "MID"}, 64)
+	var again := Ovr.to({"id": "GEN_1", "generated": true,  "role": "RUCK", "potential": 99}, 96)
 	var counts := [0, 0, 0, 0, 0, 0]
 	for i in range(3000):
 		counts[int(db.player_looks({"id": "gen_%d" % i, "generated": true})["skin"])] += 1
@@ -3534,9 +3529,8 @@ func _test_match_preview() -> void:
 	_check(pv != null and MatchPreview.week_page(self, pv, true) != null
 			and MatchPreview.week_heading(self, pv, true) != null
 			and MatchPreview.week_clubs(self, pv, true) != null and MatchPreview.key_matchups(self, pv, true) == null
-			and Match.head_to_head(self, pv, true) != null
-			and MatchPreview.synergy_line(self, pv, true) != null,
-			"The preview holds the week: the round, you and them, line against line, synergies")
+			and Match.head_to_head(self, pv, true) != null,
+			"The preview holds the week: the round, you and them, line against line")
 	_check(cont != null and cont.size.y >= 56.0 and cont.size.x >= 300.0
 			and view.encloses(cont.get_global_rect()),
 			"Continue is thumb-sized, across the page and on screen (%s)" % (str(cont.get_global_rect()) if cont else "-"))

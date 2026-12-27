@@ -1,8 +1,8 @@
 extends RefCounted
 ## Potential inflation (director's PC playtest, 2026-10-07, P0): how common
-## are 90+ ceilings in the pool a career starts from? Counts, by age band and
-## position: true POT >= 90, your League Draft read's midpoint >= 90, and its
-## upper bound >= 90; which source set each POT (age headroom, recent peak,
+## are 92+ ceilings in the pool a career starts from? Counts, by age band and
+## position: true POT >= 92, your League Draft read's midpoint >= 92, and its
+## upper bound >= 92; which source set each POT (age headroom, recent peak,
 ## draft pedigree, override); and the director's named examples.
 const Ovr := preload("res://tests/ovr.gd")
 
@@ -41,16 +41,16 @@ func run() -> void:
 			rows[key] = [0, 0, 0, 0]
 		var r: Array = rows[key]
 		r[0] += 1
-		if pot >= 90:
+		if pot >= 92:
 			r[1] += 1
 			tp90 += 1
-		if int(v["potential_mid"]) >= 90:
+		if int(v["potential_mid"]) >= 92:
 			r[2] += 1
 			mid90 += 1
-		if int((v["potential"] as Array)[1]) >= 90:
+		if int((v["potential"] as Array)[1]) >= 92:
 			r[3] += 1
 			up90 += 1
-		if pot >= 90:
+		if pot >= 92:
 			src[_source(p)] += 1
 		var how := "override" if overridden.has(str(p["id"])) else _source(p)
 		for cut in [["all", "all"], ["age", _band(bands, age)], ["role", role], ["club", str(p.get("club", "-"))], ["src", how]]:
@@ -58,15 +58,15 @@ func run() -> void:
 			if not cuts.has(c_key):
 				cuts[c_key] = [0, 0, 0, 0]
 			cuts[c_key][0] += 1
-			cuts[c_key][1] += 1 if pot >= 90 else 0
-			cuts[c_key][2] += 1 if int(v["potential_mid"]) >= 90 else 0
-			cuts[c_key][3] += 1 if int((v["potential"] as Array)[1]) >= 90 else 0
+			cuts[c_key][1] += 1 if pot >= 92 else 0
+			cuts[c_key][2] += 1 if int(v["potential_mid"]) >= 92 else 0
+			cuts[c_key][3] += 1 if int((v["potential"] as Array)[1]) >= 92 else 0
 	pots.sort()
 	var cut_keys := cuts.keys()
 	cut_keys.sort()
 	for c_key in cut_keys:
 		print("POTROW %s %d %d %d %d" % [c_key, cuts[c_key][0], cuts[c_key][1], cuts[c_key][2], cuts[c_key][3]])
-	print("potdist: %d players. True POT >= 90: %d (%.0f%%); your read's midpoint >= 90: %d (%.0f%%); its upper bound >= 90: %d (%.0f%%)"
+	print("potdist: %d players. True POT >= 92: %d (%.0f%%); your read's midpoint >= 92: %d (%.0f%%); its upper bound >= 92: %d (%.0f%%)"
 			% [n, tp90, 100.0 * tp90 / n, mid90, 100.0 * mid90 / n, up90, 100.0 * up90 / n])
 	print("potdist: POT percentiles p10 %d, p25 %d, p50 %d, p75 %d, p90 %d, p99 %d" % [pots[n / 10], pots[n / 4], pots[n / 2],
 			pots[n * 3 / 4], pots[n * 9 / 10], pots[n * 99 / 100]])
@@ -102,6 +102,6 @@ func _source(p: Dictionary) -> String:
 	if peak > 0.0 and absf(roundf(peak) - pot) <= 0.5:
 		return "peak"
 	var head := float(Ovr.of(p, 0)) + Potential._headroom(float(p.get("age", 26.0)))
-	if pot <= head + 3.5:
+	if pot <= head + 2.52:
 		return "headroom"
 	return "pedigree"

@@ -22,6 +22,11 @@ var _VG: GDScript
 
 
 func _initialize() -> void:
+	# No match is played until the players' brain plays matches (the dice are gone, row 233).
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_set_shot: needs a played match; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	# A script error stops _run without quitting: give up rather than hold the GPU.
 	create_timer(300.0).timeout.connect(func() -> void:
 		print("TIMED OUT")

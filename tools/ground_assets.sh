@@ -4,6 +4,8 @@
 #
 #   tools/ground_assets.sh fetch               # copy the pinned files into place (skips files already right)
 #   tools/ground_assets.sh check               # exit 1 unless every pinned file is in place and matches
+#   tools/ground_assets.sh strays              # warn about files in a ground's folder the pin does not name
+#                                              # (fetch does it too; never deletes)
 #   tools/ground_assets.sh publish "msg" [PATH...]
 #                                              # commit the working copies of the pinned files (and any new
 #                                              # PATHs) to the private repo, push, and update the pin
@@ -16,5 +18,5 @@ here="$(cd "$(dirname "$0")" && pwd)"
 ASSETS_LOCK="$here/ground_assets.lock" \
 ASSETS_CACHE="${GROUND_ASSETS_CACHE:-$HOME/.cache/ard-ground-assets}" \
 ASSETS_WHAT="ground models" ASSETS_DOC="docs/GROUND_ASSETS.md" ASSETS_TAG="ground assets" \
-ASSETS_SCRIPT="$here/ground_assets.sh" \
+ASSETS_SCRIPT="$here/ground_assets.sh" ASSETS_STRAY_NOTE="the game draws every seats_*.bin here" \
 	exec bash "$here/epic_assets.sh" "$@"

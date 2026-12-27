@@ -15,6 +15,11 @@ const MOST := 40.0 / DT        # frames filmed at most per routine
 
 
 func _initialize() -> void:
+	# No match is played until the players' brain plays matches (the dice are gone, row 233).
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		push_error("capture_goal_flags3d: needs a played match; none until the players' brain plays matches (row 233)")
+		quit(1)
+		return
 	_run.call_deferred()
 	create_timer(3000.0).timeout.connect(func(): print("TIMEOUT"); quit(1))
 

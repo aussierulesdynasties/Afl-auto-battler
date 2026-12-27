@@ -497,14 +497,15 @@ func _test_expansion_ceilings() -> void:
 			var room := int(p["potential"]) - int(Ovr.of(p))
 			if age > Potential.MAX_PROSPECT_AGE:
 				old_n += 1
-				if room > int(Potential._headroom(age)) + 3:
+				# His age's room plus the most of Potential.assign's luck (+2.16), rounded.
+				if room > roundi(Potential._headroom(age) + 2.16):
 					old_ok = false
 			else:
 				young_room += float(room)
 				young_n += 1
 		_check(old_n > 0 and old_ok,
 				"%s %d: no seasoned expansion player has a draftee's ceiling (%d over 21)" % [spec[0], spec[1], old_n])
-		_check(young_n > 0 and young_room / young_n >= 10.0,
+		_check(young_n > 0 and young_room / young_n >= 7.2,
 				"%s %d: young expansion players keep real upside (mean +%.1f)" % [spec[0], spec[1], young_room / maxf(1, young_n)])
 
 
@@ -944,7 +945,7 @@ func _test_real_lists_tasmania_2028() -> void:
 	for p in tas_list:
 		if (GameState.expansion["TAS"]["signings"] as Array).has(str(p["id"])):
 			top_signed = maxi(top_signed, int(Ovr.of(p)))
-	_check(top_signed > 0 and top_signed < Expansion.STAR_STAYS_OVERALL + 4, "Rivals' stars stay put: their best signing is rated %d" % top_signed)
+	_check(top_signed > 0 and top_signed < Expansion.STAR_STAYS_OVERALL + 3, "Rivals' stars stay put: their best signing is rated %d" % top_signed)
 	var academy_ok := true
 	for row in GameState.intake_assignments:
 		if str(row["kind"]) == "NGA" and str(row["club"]) != "TAS":

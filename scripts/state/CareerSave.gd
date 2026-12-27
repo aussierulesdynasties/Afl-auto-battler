@@ -389,7 +389,7 @@ static func slim_results(v, with_box := false):
 ## and just the scoring and break events (the feed and the "run of goals"
 ## line read those; the ~1,100 others only drive a replay). The full-time
 ## review also reads the injuries (who was lost, and not "Needs a lift" for
-## a man hurt early), the synergies, the key match-ups' contests and
+## a man hurt early), the key match-ups' contests and
 ## changes, and for the coach's report each side's plans by quarter and the
 ## weather (qa, 2026-10-11: they vanished after a reload). The impact ledger
 ## and the game-plan traits tell full time what each call was worth (row 144).
@@ -398,9 +398,8 @@ static func slim_results(v, with_box := false):
 ## and its flags take the default end. "weather_start" and "weather_turned_after":
 ## a day that turned at a break (row 160), for the report's weather line.
 const REVIEW_KEYS := ["players", "roster", "team", "quarter_teams",
-		"injuries", "synergies", "duels", "duel_changes", "tactics_history", "weather",
-		"impact", "impact_by", "plan_traits", "breeze_side", "weather_start", "weather_turned_after",
-		"synergy_share", "q4_legs"]
+		"injuries", "duels", "duel_changes", "tactics_history", "weather",
+		"impact", "impact_by", "plan_traits", "breeze_side", "weather_start", "weather_turned_after"]
 ## The event kinds a reviewed match keeps (review_result).
 const REVIEW_EVENT_KINDS := ["goal", "behind", "quarter", "final"]
 
@@ -902,7 +901,8 @@ const STATE_TYPES := {
 	"last_side": TYPE_ARRAY, "last_training_report": TYPE_DICTIONARY, "league_links": TYPE_ARRAY,
 	"league_lists": TYPE_DICTIONARY, "losing_streak": NUMBER, "media_conference": TYPE_DICTIONARY,
 	"media_memory": TYPE_DICTIONARY, "merger_cut_due": NUMBER, "midseason": TYPE_DICTIONARY,
-	"my_first_season": NUMBER, "my_list": TYPE_ARRAY, "names_real": NUMBER, "news": TYPE_ARRAY,
+	"my_first_season": NUMBER, "my_list": TYPE_ARRAY, "names_real": NUMBER, "news": TYPE_ARRAY, "rival_budgets": TYPE_DICTIONARY, "club_labels": TYPE_DICTIONARY,
+	"cap_book": TYPE_DICTIONARY, "afl_help": TYPE_DICTIONARY, "board_pitch": TYPE_DICTIONARY, "club_money": TYPE_DICTIONARY,
 	"offseason_log": TYPE_ARRAY, "offseason_staff": TYPE_DICTIONARY, "offseason_year": NUMBER,
 	"opening_draft": NUMBER, "pick_got": TYPE_DICTIONARY, "pick_owner": TYPE_DICTIONARY,
 	"postseason_intro_seen": NUMBER, "preseason": TYPE_DICTIONARY, "preseason_run_debt": NUMBER,

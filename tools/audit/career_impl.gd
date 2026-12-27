@@ -47,7 +47,7 @@ func _strength_after(out_ids: Dictionary, in_players: Array) -> float:
 func _next_strength(list: Array) -> float:
 	var ovr := []
 	for p in list:
-		ovr.append(float(Ovr.of(p)) - 1.5 * maxf(0.0, float(p.get("age", 25.0)) + 1.0 - 29.0))
+		ovr.append(float(Ovr.of(p)) - 1.08 * maxf(0.0, float(p.get("age", 25.0)) + 1.0 - 29.0))
 	ovr.sort()
 	ovr.reverse()
 	var t := 0.0

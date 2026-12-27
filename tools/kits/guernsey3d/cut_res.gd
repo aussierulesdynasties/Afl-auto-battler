@@ -281,7 +281,7 @@ func _surface(am: ArrayMesh, name: String) -> int:
 	return -1
 
 
-## A point's identity: place and uv to 0.01 mm, and its bones and weights.
+## A point's identity: place and uv to 0.01 mm, its bones and weights, and its place on the skin maps.
 func _key(a: Array, i: int) -> String:
 	var v: Vector3 = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[i]
 	var uv: Vector2 = (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)[i]
@@ -293,6 +293,12 @@ func _key(a: Array, i: int) -> String:
 		var n := bones.size() / (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		for j in range(n):
 			k += ";%d:%d" % [bones[i * n + j], roundi(w[i * n + j] * 1000)]
+	# Its place on the skin maps: the two sides of the maps' own seams stand on one spot, and without it the
+	# seam's points were taken for one another (a strip of the wrong skin down the back of every arm).
+	if a[Mesh.ARRAY_CUSTOM0] != null:
+		var at: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+		var m := at.size() / (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		k += "@%d,%d" % [roundi(at[i * m] * 1e4), roundi(at[i * m + 1] * 1e4)]
 	return k
 
 

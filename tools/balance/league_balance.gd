@@ -36,7 +36,7 @@ const Ovr := preload("res://tests/ovr.gd")
 const FOUNDING_YEAR := 2026
 const FINALISTS := Season.FINALISTS
 const GAP_BUCKETS := [0.0, 1.0, 2.0, 3.0, 4.0, 6.0, 1000.0]
-const OVR_GAP_BUCKETS := [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 1000.0]
+const OVR_GAP_BUCKETS := [0.0, 0.36, 0.72, 1.08, 1.44, 2.16, 1000.0]
 
 
 # ---------------------------------------------------------------------------
@@ -263,8 +263,8 @@ func shifted_list(list: Array, k: int) -> Array:
 		var q: Dictionary = p.duplicate(true)
 		if k != 0:
 			# Sensitivity shifts the whole rating scale by k, so POT moves by
-			# the same amount and preserves the player's projected headroom.
-			var to_scale := func(v: float) -> float: return v + float(k)
+			# what k was on the 1 Dec scale (0.72 x k, 12 Dec rescale) and keeps his headroom.
+			var to_scale := func(v: float) -> float: return v + 0.72 * float(k)
 			_shift_player(q, k, to_scale)
 		out.append(q)
 	return out

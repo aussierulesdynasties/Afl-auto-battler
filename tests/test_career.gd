@@ -26,7 +26,7 @@ func run() -> void:
 	_t("_test_three_seasons_and_club_change")
 	_t("_test_reload_never_double_counts")
 	_t("_test_draftee_metadata")
-	_t("_test_superdraft_midseason_news")
+	_t("_test_super_draft_news")
 	_t("_test_old_saves")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
@@ -381,24 +381,26 @@ func _test_reload_never_double_counts() -> void:
 	_check(same, "Totals survive a reload across the rollover")
 
 
-func _test_superdraft_midseason_news() -> void:
+## A super draft is called before Round 1, once, and sits in the hub's jobs
+## until Round 2 (director 2026-12-13).
+func _test_super_draft_news() -> void:
 	_new_season()
 	GameState.news = []
 	GameState.class_tiers[str(GameState.season_year)] = "super"
-	var halfway := ceili(float(Season.REGULAR_ROUNDS) / 2.0)
-	GameState.season.round_index = halfway - 1
+	var job := func() -> bool: return WeekChecklist.items(GameState).any(func(it): return str(it["key"]) == "superdraft")
 	GameState._draft_class_news()
-	_check(GameState.news.is_empty(), "A superdraft is not revealed before mid-season")
-	GameState.season.round_index = halfway
-	GameState._draft_class_news()
-	_check(GameState.news.size() == 1 and str(GameState.news[0].get("kind", "")) == "superdraft",
-			"A superdraft is flagged to the manager around halfway through the season")
+	_check(GameState.season.round_index == 0 and GameState.news.size() == 1
+			and str(GameState.news[0].get("kind", "")) == "superdraft", "A super draft is called before Round 1")
+	_check(bool(job.call()), "It is one of the hub's jobs")
+	GameState.season.round_index = 2
+	_check(not bool(job.call()), "The job is gone by Round 3")
+	GameState.season.round_index = 0
 	GameState._draft_class_news()
 	_check(GameState.news.size() == 1, "The superdraft warning is only raised once")
 	GameState.news = []
 	GameState.class_tiers[str(GameState.season_year)] = "strong"
 	GameState._draft_class_news()
-	_check(GameState.news.is_empty(), "A merely strong class is not falsely called a superdraft")
+	_check(GameState.news.is_empty() and not bool(job.call()), "A merely strong class is not called a super draft")
 
 
 func _test_draftee_metadata() -> void:

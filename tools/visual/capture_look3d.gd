@@ -28,6 +28,13 @@ const MAX_T := 300.0
 
 
 func _initialize() -> void:
+	# No match is played until the players' brain plays matches (the dice are gone, row 233).
+	if not load("res://scripts/sim/MatchSim.gd").ENGINE_ON:
+		# capture_crowd3d and capture_closeup3d extend this script: name whichever ran.
+		push_error("%s: needs a played match; none until the players' brain plays matches (row 233)"
+				% get_script().resource_path.get_file().get_basename())
+		quit(1)
+		return
 	_run.call_deferred()
 	create_timer(900.0).timeout.connect(func(): print("TIMEOUT"); quit(1))
 

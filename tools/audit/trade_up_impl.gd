@@ -1,7 +1,7 @@
 extends RefCounted
 ## Row 67 (4.Q11): can a coach who wants an upgrade and has spare assets get
 ## one? Seeded League Draft careers on autopilot; at each off-season, for every
-## rival, the players who would walk into your side next season (3 points or
+## rival, the players who would walk into your side next season (2.16 points or
 ## more over your 22nd best, 30 or under) and whether a package of your spare
 ## assets alone (picks, players outside your best 26 who are not kids still
 ## growing; up to three pieces) gets a yes. Measurement only.
@@ -71,7 +71,7 @@ func _probe(gs, seed: int, user: String) -> void:
 		rivals += 1
 		var ups := []
 		for q in gs.season.lists.get(club, []):
-			if dyn.expected_overall(q, 1) >= line22 + 3.0 and float(q.get("age", 30.0)) <= 30.0:
+			if dyn.expected_overall(q, 1) >= line22 + 2.16 and float(q.get("age", 30.0)) <= 30.0:
 				ups.append(q)
 		if ups.is_empty():
 			continue
@@ -116,7 +116,7 @@ func _ask(gs, seed: int, user: String) -> void:
 		var line22: float = dyn.nth_value(gs.my_list, 21)
 		var line26: float = dyn.nth_value(gs.my_list, 25)
 		var ups := (gs.season.lists.get(club, []) as Array).filter(func(q):
-			return dyn.expected_overall(q, 1) >= line22 + 3.0 and float(q.get("age", 30.0)) <= 30.0)
+			return dyn.expected_overall(q, 1) >= line22 + 2.16 and float(q.get("age", 30.0)) <= 30.0)
 		ups.sort_custom(func(a, b): return dyn.expected_overall(a, 1) > dyn.expected_overall(b, 1))
 		for q in ups:
 			asked += 1

@@ -286,54 +286,6 @@
 				}
 			}
 		},
-		"traits": {
-			"tagger": {
-				"line": {
-					"text": "A tagger follows one star.",
-					"src": [
-						"TAG26",
-						"REPO-TRAITS"
-					],
-					"job": "tag"
-				},
-				"effect": {
-					"value": null,
-					"gap": "S-trait-effects",
-					"text": "What the trait changes."
-				}
-			},
-			"interceptor": {
-				"line": {
-					"text": "An interceptor drifts across to the drop zone when the opposition goes long down the line.",
-					"src": [
-						"ABC15",
-						"SPEN19",
-						"REPO-TRAITS"
-					],
-					"job": "intercept"
-				},
-				"effect": {
-					"value": null,
-					"gap": "S-trait-effects",
-					"text": "What the trait changes."
-				}
-			},
-			"crumber": {
-				"line": {
-					"text": "A crumber works the spill from a tall contest: most general-play goals start from a spill or a ground ball.",
-					"src": [
-						"GF21",
-						"REPO-TRAITS"
-					],
-					"job": "crumb"
-				},
-				"effect": {
-					"value": null,
-					"gap": "S-trait-effects",
-					"text": "What the trait changes."
-				}
-			}
-		},
 		"rating_effects": {
 			"value": null,
 			"gap": "S-rating-weights",

@@ -2223,13 +2223,30 @@ func _approach_cards() -> Control:
 				CoachMarket._job_word(str(a["from_job"])), CoachMarket._job_word(str(a["job"]))], UiKit.BODY, UiKit.MUTED)
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.add_child(why)
+		# What they pay him, and what paying over his ask does to his weighing.
+		var ask := ClubMoney.coach_ask(c, str(a["job"]))
+		var over := float(a.get("over", 0.0))
+		var year := GameState.season_year + 1
+		var pay := UiKit.lbl("They offer %s a season." % ClubMoney.text(ClubMoney.offer(ask, over), year) if over <= 0.0
+				else "They offer %s a season, %d%% over his ask. That takes %d points off staying." % [
+				ClubMoney.text(ClubMoney.offer(ask, over), year), int(round(over * 100.0)),
+				ClubMoney.over_ask_points(over)], UiKit.BODY, UiKit.MUTED)
+		pay.name = "Approach_%d_wage" % i
+		pay.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card.add_child(pay)
 		# Each answer: what it gives, what it costs, and how he weighs it
 		# (he stays at 50 or more; no roll). Neither is marked the better one.
 		var job_word := CoachMarket._job_word(str(a["from_job"]))
 		var by := GameState.season_year + CoachMarket.PROMISE_SEASONS
 		if GameState.approach_promote_block(i) == "":
 			card.add_child(_approach_option(i, "promote", "Senior assistant now",
-					"The job is his next season. His %s job opens for you to fill." % job_word))
+					"The job is his next season on %s a season. He's on %s now. His %s job opens for you to fill." % [
+						ClubMoney.text(ClubMoney.coach_ask(c, "SA"), year), ClubMoney.text(int(c.get("wage", 0)), year), job_word]))
+		elif not Coaches.staff(GameState.coaches, GameState.my_club).has("SA") and str(a["from_job"]) != "SA":
+			var cannot := UiKit.lbl(GameState.approach_promote_block(i), UiKit.BODY, UiKit.EMPH, true)
+			cannot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cannot.name = "Approach_%d_short" % i
+			card.add_child(cannot)
 		if GameState.approach_promise_block(i) == "":
 			card.add_child(_approach_option(i, "promise", "Promise the job",
 					"Senior assistant by %d. Give the job to anyone else or miss the date, and every later offer to him weighs %d less." % [

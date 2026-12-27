@@ -27,7 +27,7 @@ func _run() -> void:
 	var pool: Array = db.plays_like_pool
 	var names := {}
 	var n := 0
-	var gaps := [0, 0, 0, 0, 0, 0]   # within 0..5 points of POT
+	var gaps := [0, 0, 0, 0, 0, 0]   # within 0, 0.72 .. 3.6 points of POT (0..5 on the 1 Dec scale)
 	var far := 0
 	var near_cm := 0
 	var gap_sum := 0.0
@@ -53,9 +53,9 @@ func _run() -> void:
 			gap_sum += gap
 			gap_max = maxf(gap_max, gap)
 			for k in range(6):
-				if gap <= float(k):
+				if gap <= 0.72 * float(k):
 					gaps[k] += 1
-			if gap > 5.0:
+			if gap > 3.6:
 				far += 1
 			var cm := absf(float(e["height"]) - float(p["height_cm"]))
 			cm_max = maxf(cm_max, cm)
@@ -77,7 +77,7 @@ func _run() -> void:
 			if str(p["role"]) == "RUCK":
 				rucks += 1
 				ruck_names[str(e["real_name"])] = int(ruck_names.get(str(e["real_name"]), 0)) + 1
-			if str(p["role"]) == "FWD" and float(p["height_cm"]) <= 180.0 and int(p["potential"]) >= 86:
+			if str(p["role"]) == "FWD" and float(p["height_cm"]) <= 180.0 and int(p["potential"]) >= 90:
 				small_stars.append("%d cm POT %d -> %s (%d cm, peak %d)" % [int(p["height_cm"]), int(p["potential"]),
 						str(e["real_name"]), int(e["height"]), int(e["peak"])])
 			if y == first and lines.size() < 40:
@@ -88,7 +88,7 @@ func _run() -> void:
 	var top := names.keys()
 	top.sort_custom(func(a, b): return int(names[a]) > int(names[b]))
 	print("PLAYS LIKE: %d prospects, %d real players in the pool, %d different names" % [n, pool.size(), names.size()])
-	print("  peak within 0/1/2/3/4/5 of POT: %s; further: %d; mean gap %.2f; widest %d" % [str(gaps), far, gap_sum / maxf(1.0, n), int(gap_max)])
+	print("  peak within 0/0.72/1.44/2.16/2.88/3.6 of POT: %s; further: %d; mean gap %.2f; widest %d" % [str(gaps), far, gap_sum / maxf(1.0, n), int(gap_max)])
 	print("  height within 4 cm: %d of %d; widest %d cm" % [near_cm, n, int(cm_max)])
 	print("  rating gap (weighted rms, points): mean %.1f, widest %.1f, over 12: %d" % [rating_sum / maxf(1.0, n), rating_max, wide])
 	print("  named player 15+ points under the prospect's best attribute: %d of %d" % [lacks, n])
@@ -96,7 +96,7 @@ func _run() -> void:
 	for k in ruck_names:
 		ruck_top = maxi(ruck_top, int(ruck_names[k]))
 	print("  rucks: %d prospects name %d real rucks, the most named %d times" % [rucks, ruck_names.size(), ruck_top])
-	print("  forwards 180 cm or under with POT 86+: " + "; ".join(small_stars))
+	print("  forwards 180 cm or under with POT 90+: " + "; ".join(small_stars))
 	var most: PackedStringArray = []
 	for i in range(mini(8, top.size())):
 		most.append("%s x%d" % [top[i], int(names[top[i]])])

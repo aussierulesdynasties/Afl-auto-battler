@@ -34,6 +34,9 @@ A move the sim never produces is not made. A sim event with no animation is a ga
 
 ## The inventory
 
+The moves the players' brain already makes that still have no clip, with their sizes and the footage found, are in
+[ANIMATION_NEEDS.md](ANIMATION_NEEDS.md).
+
 "Have" names what exists today. Order: **A** the proof passage (rows 197 and 198), **B** everything a normal match
 needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan with.
 
@@ -55,8 +58,8 @@ needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan
 | Item | Have | Source | Order |
 |---|---|---|---|
 | Stand idle loop and 6-12 idle breaks, two moods | neutral and relaxed sets (36 clips, GASP) | Rokoko | A |
-| Walk, jog, run, sprint loops, without and with the ball | mocap jog, run, carry loops (#1689, approved) | his Rokoko | A |
-| Backpedal and side-step loops | none | Rokoko | A |
+| Walk, jog, run, sprint loops, without and with the ball | mocap jog, run, carry loops (#1689, approved); with the ball, a real carrier's arms on the bought jog and sprint (23 Dec 2026); sprint_flat_out and its loop, without the ball, off footage, on the players, nothing plays them yet (27 Dec 2026) | his Rokoko | A |
+| Backpedal and side-step loops | `backpedal`, `backstep` (`mobility_clips.glb`, bought); no side step (the old ones are out, director 23 Dec) | Rokoko | A |
 | Starts, stops, plant-and-turn 90 and 180 at walk, jog and run | stand turns 45-180 (16 clips) | Rokoko for the running turns | A |
 | Sidestep a man at pace | 12 avoid clips (GASP) | Rokoko | B |
 | Bounce on the run | run_bounce_01 | re-made on the MetaHuman body | B |
@@ -67,15 +70,15 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 
 | Sim event | Success clips | Failure clips | Have | Order |
 |---|---|---|---|---|
-| kick (pass, inside 50, rebound) | drop punt from a run and from a stand, long and short | shank, kicked off the side | kick_on_run 01-04, drop_punt_02, drop_punt_ablett_side, mark_and_kick_jog_01 | A |
+| kick (pass, inside 50, rebound) | drop punt from a run and from a stand, long and short | shank, kicked off the side | kick_on_run 01-04, drop_punt_02, drop_punt_ablett_side, mark_and_kick_jog_01, drop_punt_short_01, drop_punt_run_01 (and its left-foot mirror) | A |
 | set shot (goal, behind) | walk back, run-up, drop punt | miss wide | none | B |
-| snap, banana, torpedo, grubber, soccer off the ground | one each | | snap_ablett_01, banana_ablett_01-02, dribble_ablett_01 | B |
-| handball | from a stand, on the run, receiving one | fumbled | handball_on_run_01 | A |
-| ground ball, gather | standing, running, turning 90 | knock-on, fumble | ground_ball_01, _04, _run_01, _run_grimes_01 | A |
+| snap, banana, torpedo, grubber, soccer off the ground | one each | | snap_ablett_01, banana_ablett_01-02, dribble_ablett_01; loose_ball_snap_01 (a loose ball picked up, turned with and snapped off the left; off footage, 2026-12-25), on the players, nothing plays it yet | B |
+| handball | from a stand, on the run, receiving one | fumbled | handball_on_run_01, handball_stand_01, handball_jog_01 (not played yet) | A |
+| ground ball, gather | standing, running, turning 90 | knock-on, fumble | ground_ball_01, _04, _run_01, _run_grimes_01; loose_ball_swoop_01 (let it bounce, two hands, turn and run) and loose_ball_leap_tap_01 (two men in the air, one taps it on; both off footage, 2026-12-24), loose_ball_scoop_01 (one hand, on the run), loose_ball_run_on_01 (over the shoulder, in stride), loose_ball_fumble_01 (fumbled, chased, taken in two hands) and loose_ball_tap_on_01 (jumps and taps it on over his head; off footage, 2026-12-25), on the players, nothing plays them yet | A |
 | mark | chest, overhead, on the lead, intercept | dropped chest, dropped overhead | chest_mark_02, overhead_mark_01, dive_finals_01 | A |
-| pack (contested mark) | pack of 3-4 going up together, one marks | spilled to the ground | none | A |
-| speccy | a ride on a back, front and side | spilled speccy | one test pair, not in the game (2026-12-06; see 3D_INVENTORY.md, Animation) | C |
-| smother | arms over a kick | | none | B |
+| pack (contested mark) | pack of 3-4 going up together, one marks | spilled to the ground | loose_ball_pack_mark_01 (Jeff Farmer's, four men, marked over the pack; off footage, 2026-12-26), on the players, nothing plays it yet; no spill | A |
+| speccy | a ride on a back, front and side | spilled speccy | speccy_back (Kysaiah Pickett's, off footage, 2026-12-23), speccy_over (Isaac Heeney's, over the shoulder, off footage, 2026-12-24) and speccy_shoulder (Jeremy Howe's, knee on the shoulder, the ball spilling as he lands, up again with it, off footage, 2026-12-25): on the players, nothing plays them yet | C |
+| smother | arms over a kick | | loose_ball_smother_01 (two men, a diving smother; off footage, 2026-12-25), on the players, nothing plays it yet | B |
 | spoil | punched from behind | | spoil_rance_01 | B |
 | kick-in | from the square, play on and short | | none | B |
 
@@ -83,11 +86,11 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 
 | Sim event | Pairs and branches | Have | Order |
 |---|---|---|---|
-| tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP) | A |
+| tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP); fended off: fend_off_01 (off footage, 2026-12-23), on the players, nothing plays it yet and the defender has no landing; tackle_sling_01, tackle_swing_01 and tackle_drag_01 (off footage, 2026-12-24), on the players, nothing plays them yet | A |
 | pressure | chase, arms out, a corralling run | none | B |
 | bump, shepherd | bump, shepherd for a teammate | bump_contest_01, bump_finals_01 | B |
-| ruck (centre bounce, ball-up, throw-in) | run-up and leap, tap forward, to either side, grab, jostle before the bounce | ruck_jump_01 | A |
-| stoppage set-up | mids jostling at the drop, wrestles, blocks | none | A |
+| ruck (centre bounce, ball-up, throw-in) | run-up and leap, tap forward, to either side, grab, jostle before the bounce | ruck_jump_01; loose_ball_ruck_fingertips_01 (two men at a ball-up, won off the fingertips, the ball drops at their feet), loose_ball_ruck_front_01 (two men, tapped away in front), loose_ball_ruck_left_01 (two men, arms locked and pushing before the leap, tapped away to his left) and loose_ball_ruck_throw_in_01 (two men running to a boundary throw-in, tapped away); off footage, 2026-12-26, on the players, nothing plays them yet | A |
+| stoppage set-up | mids jostling at the drop, wrestles, blocks | loose_ball_wait_01 (one man waiting at a contest) and loose_ball_watch_01 (one man watching a high ball in); off footage, 2026-12-25; loose_ball_hold_kick_01 (two mids holding each other at a centre bounce, then one breaks to the ball and kicks it off the ground, the other on him; off footage, 2026-12-27); on the players, nothing plays them yet; that one hold is all: no other jostle, wrestle or block | A |
 | get up | from a tackle, roll left and right | getup_roll_l, _r (GASP) | A |
 
 ### Umpires and stoppages
@@ -97,7 +100,9 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 | Field umpire: run, bounce, ball-up, every signal (holding the ball, free, 50, play on, advantage, ball-up call) | umpire_bounce_01, played at every centre bounce (the ball from his hands to the turf on the director's bounce); its lift of the ball stands in for the ball-up throw | A bounce, B the rest |
 | Boundary umpire: run the line, throw-in over the head, out on the full signal | none (he goes to the line and holds the ball, his back to the play; the bounce clip's lift stands in for the throw) | B |
 | Goal umpire: goal (two fingers, two flags), behind (one), touched, flag waving | none | B |
-| Man on the mark (arms up, standing still), walk back, protected zone | none | B |
+| Man on the mark (arms up, standing still), walk back, protected zone | the spot, the turn to the kicker and standing still (free kicks and the set shot snap), in the ordinary stand with his arms down | B |
+
+**Man on the mark, to capture (23 Dec 2026).** One man, about 6 s: jogs the last few metres to the mark, squares up to the kicker about 2 m off, both arms straight up (or spread wide), stands dead still 3 to 10 s, then as the ball is kicked drops his arms and turns head and body after it. Best seen from the front or a three-quarter front, boots to raised hands in the picture. Nearest clips we have: the stand and the turn on the spot. Footage found: the AFL's [standing the mark explainer](https://www.afl.com.au/video/555300/explainer-how-the-new-standing-the-mark-rule-works) (2021, steady ground camera), 1:43 to 1:47: front-on, whole body, arms spread, then straight up, then he turns away; a passer blocks him for under a second at 1:45 and he is small in the picture. Second: 1:37 to 1:39, from behind, arm up. Still missing: the jog in, a long still hold, a sharp side-on view; filming someone ourselves would cover all three.
 
 ### Breaks, the bench and reactions
 

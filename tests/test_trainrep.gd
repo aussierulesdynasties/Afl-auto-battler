@@ -75,8 +75,8 @@ func _report_landed() -> void:
 func _boost_potential(n: int) -> void:
 	var made := 0
 	for p in GameState.my_list:
-		if made < n and int(p.get("potential", 0)) < 95:
-			p["potential"] = 95
+		if made < n and int(p.get("potential", 0)) < 96:
+			p["potential"] = 96
 			# A banked head start: one game earns well under one stat point
 			# (director 2026-11-17, Growth), and these screens need risers.
 			p["xp_match"] = float(p.get("xp_match", 0.0)) + 6.0 * Growth.xp_per_point(p)

@@ -19,7 +19,7 @@ codes = sys.argv[2:] or sorted(SPEC)
 if not os.path.exists(out):
     Image.new('RGB', (8192, 5120), (0, 0, 0)).save(out)
 env = dict(os.environ, COLFILL='1')
-HOME = os.path.join(ROOT, 'assets', 'oval3d', 'kits_today.png')
+HOME = os.path.join(ROOT, 'tools', 'kits', 'pictures', 'kits_today.png')
 
 
 def from_home(code, cell, spec):

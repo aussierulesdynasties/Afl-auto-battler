@@ -25,6 +25,8 @@ const DEFAULT := "2026"
 ##   attributes, 1-99 on that season's league scale (tools/wheelo/attributes.py;
 ##   the rating rebuild, docs/RATING_REBUILD.md)
 ## departures, club_moves: who left or changed club before the first season
+## list_signings: who joined a list after the National Draft (the Rookie Draft,
+##   other signings, delisted men taken back), for the after-the-draft start
 ## ladder: the data season's final ladder (no "year" column needed)
 ## potential_overrides: the director's hand-set POTs
 ## coaches: the season's coaching staff (Coaches.seed reads either format:
@@ -50,7 +52,11 @@ const SECOND_TIER_KEY := "second_tier"
 ## Every shipped dataset by id. A row holds data_season, start_year and
 ## start_date, then a path for each file key it has (FILE_KEYS) and the
 ## STATE_LEAGUES_KEY or SECOND_TIER_KEY folder. The 2026 row also names
-## "indigenous", "national_draft" and "bests", which FILE_KEYS does not list.
+## "indigenous", "national_draft", "bests", "player_dna" (his DNA
+## for each player, GameDB.mark_player_dna; the older starts carry it too,
+## ranked on each man's three seasons before the start), "draftee_dna" (the draft
+## class's) and "listed_dna" (listed men with no 2026 game), which FILE_KEYS
+## does not list.
 const _TABLE := {
 	# The 2020 start: lists rated on 2019, built by
 	# tools/legacy_1990s/build_start_2020.py (TODO row 142). 2020 plays its
@@ -65,6 +71,7 @@ const _TABLE := {
 		"list_additions": "res://data/legacy/2020/list_additions_2020.csv",
 		"list_addition_stats": "res://data/legacy/2020/list_addition_stats_2020.csv",
 		"attributes": "res://data/legacy/2020/attributes_2020.csv",
+		"player_dna": "res://data/legacy/2020/player_dna_2020.csv",
 		"list_types": "res://data/legacy/2020/list_types_2020.csv",
 		"second_tier": "res://data/legacy/second_tier",
 	},
@@ -80,9 +87,13 @@ const _TABLE := {
 		"list_additions": "res://data/list_additions_2026.csv",
 		"list_addition_stats": "res://data/list_additions_stats.csv",
 		"attributes": "res://data/attributes_2026.csv",
+		"player_dna": "res://data/player_dna_2026.csv",
+		"draftee_dna": "res://data/draftee_dna_2026.csv",
+		"listed_dna": "res://data/listed_dna_2026.csv",
 		"list_types": "res://data/list_types_2026.csv",
 		"departures": "res://data/departures_2026.csv",
 		"club_moves": "res://data/club_moves_2026.csv",
+		"list_signings": "res://data/list_signings_2026.csv",
 		"national_draft": "res://data/national_draft_2026.csv",
 		"ladder": "res://data/ladder_2026.csv",
 		"potential_overrides": "res://data/potential_overrides.csv",
@@ -101,6 +112,7 @@ const _TABLE := {
 		"list_additions": "res://data/legacy/2000/list_additions_2000.csv",
 		"list_addition_stats": "res://data/legacy/2000/list_addition_stats_2000.csv",
 		"attributes": "res://data/legacy/2000/attributes_2000.csv",
+		"player_dna": "res://data/legacy/2000/player_dna_2000.csv",
 		"second_tier": "res://data/legacy/second_tier",
 	},
 	# The 1990 start: lists rated on 1989, the season just played, built by
@@ -116,6 +128,7 @@ const _TABLE := {
 		"list_additions": "res://data/legacy/1990/list_additions_1990.csv",
 		"list_addition_stats": "res://data/legacy/1990/list_addition_stats_1990.csv",
 		"attributes": "res://data/legacy/1990/attributes_1990.csv",
+		"player_dna": "res://data/legacy/1990/player_dna_1990.csv",
 		"second_tier": "res://data/legacy/second_tier",
 	},
 	# The 2010 start: lists rated on 2009, coaches rated from their records
@@ -131,6 +144,7 @@ const _TABLE := {
 		"list_additions": "res://data/legacy/2010/list_additions_2010.csv",
 		"list_addition_stats": "res://data/legacy/2010/list_addition_stats_2010.csv",
 		"attributes": "res://data/legacy/2010/attributes_2010.csv",
+		"player_dna": "res://data/legacy/2010/player_dna_2010.csv",
 		"second_tier": "res://data/legacy/second_tier",
 	},
 }

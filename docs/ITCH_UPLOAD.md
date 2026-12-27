@@ -12,7 +12,7 @@ Three channels, one version for all. The page is free.
 
 ```bash
 python3 -I tools/bump_version.py      # its own PR, merged first
-GO="<the director's exact words>" tools/export_builds.sh windows android web   # the rule_guard hook refuses it without his go
+tools/export_builds.sh windows android web
 V="$(cat builds/version.txt)"   # <version>-<sha7>, written by the export
 B=~/tools/butler/butler.exe
 $B push builds/web     aussierulesdynasties/aussie-rules-dynasties:html5   --userversion "$V"

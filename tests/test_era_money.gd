@@ -96,7 +96,12 @@ func _test_era_caps() -> void:
 ## Outside the era record every money rule is the identity: nothing moves.
 func _test_today_is_untouched() -> void:
 	var saved := Contracts.money_year
-	for y in [0, 2026, 2027, 2030]:
+	# After 2027 wages follow the cap (economy plan, director 2026-12-12).
+	Contracts.money_year = 2030
+	var grown := float(Contracts.salary_cap_for_year(2030)) / float(Contracts.CAP_2027)
+	_check(Contracts.era_scale(2030) == 1.0 and grown > 1.0
+			and absf(float(Contracts.pay(1000000)) / 1000000.0 - grown) < 0.001, "2030: wages grow with the cap")
+	for y in [0, 2026, 2027]:
 		Contracts.money_year = y
 		_check(Contracts.era_scale(y) == 1.0, "%d scales by exactly 1" % y)
 		_check(Contracts.dollars(1234567) == 1234567 and Contracts.senior_min() == Contracts.SENIOR_MIN_2027
@@ -105,7 +110,7 @@ func _test_today_is_untouched() -> void:
 		_check(Contracts.salary_score(525000) == clampf(1.0 + 9.0 * (525000.0 - 155000.0) / (1250000.0 - 155000.0), 1.0, 12.0)
 				and Contracts.points_money(1.0) == int(round(Contracts.POINT_DOLLARS / 10000.0)) * 10000,
 				"%d: offer weights unchanged" % y)
-		_check(ClubBudget.money_m(10.5) == "$10.5m", "%d: the club budget reads $10.5m" % y)
+		_check(ClubBudget.money_m(8.775) == "$8.78m", "%d: the soft cap reads $8.78m" % y)
 	Contracts.money_year = saved
 
 
@@ -160,16 +165,20 @@ func _test_1990_contracts() -> void:
 ## Offers weigh the same in any era, and the club budget shows in 1990 dollars.
 func _test_1990_talks_and_budget() -> void:
 	_career(1990)
-	var p := Ovr.to({"age": 26.0}, 75)
+	# An 82 before the 12 Dec rescale reads 87 on the one real scale (the same
+	# player, the same price): a lower one's 1990 price rounds to the nearest
+	# offer step by more than the check allows.
+	var p := Ovr.to({"age": 26.0}, 87)
 	var ask := Contracts.asking_salary(p)
 	var score_1990 := Contracts.salary_score(ask)
 	Contracts.money_year = 2027
-	var score_2027 := Contracts.salary_score(Contracts.asking_salary(p))
+	# Legacy seasons keep the old price curve, so its twin is read off that one.
+	var score_2027 := Contracts.salary_score(Ratings.salary_value(clampi(int(round(Contracts.worth(p))), 1, 99)))
 	Contracts.money_year = 1990
 	_check(absf(score_1990 - score_2027) < 0.05,
 			"A 1990 offer weighs as its 2027 twin (%.3f vs %.3f)" % [score_1990, score_2027])
-	_check(ClubBudget.money_m(10.5) == Contracts.money(Contracts.dollars(10500000)) and ClubBudget.money_m(10.5) != "$10.5m",
-			"The club budget shows in 1990 dollars: %s" % ClubBudget.money_m(10.5))
+	_check(ClubBudget.money_m(8.775) == Contracts.money(Contracts.dollars(8775000)) and ClubBudget.money_m(8.775) != "$8.78m",
+			"The club budget shows in 1990 dollars: %s" % ClubBudget.money_m(8.775))
 	var lowest := Contracts.lowest(p, 3)
 	_check(lowest >= Contracts.senior_min() and lowest <= ask,
 			"His lowest (%s) sits between the minimum and his ask (%s)" % [Contracts.money(lowest), Contracts.money(ask)])
@@ -183,7 +192,7 @@ func _test_2027_career_unchanged() -> void:
 	var bad := []
 	for code in GameState.season.lists:
 		for p in GameState.season.lists[code]:
-			if Contracts.asking_salary(p) < Ratings.salary_value(clampi(roundi(Contracts.worth(p)), 1, 99)):
+			if Contracts.asking_salary(p) < Ratings.market_value(clampi(roundi(Contracts.worth(p)), 1, 99)):
 				bad.append(str(p["id"]))
 	_check(bad.is_empty(), "Every 2027 asking price is today's model: %s" % str(bad.slice(0, 5)))
 

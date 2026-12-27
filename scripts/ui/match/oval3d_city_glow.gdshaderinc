@@ -8,10 +8,11 @@ global uniform float oval_city;
 
 vec3 city_glow(vec3 dir) {
 	// Clear: a dim warm band low over the skyline under a near-black blue-grey sky; rain cloud: the whole sky a dull lit
-	// grey-brown, brightest low. Near neutral as drawn: the night's white balance (Oval3DTurf.BALANCE) warms it.
+	// neutral grey (a hair cool), brightest low, the towers' white light in the cloud (a grey-brown here read as a brown
+	// sky over a rain game, 11 Dec 2026). Near neutral as drawn: the night's white balance (Oval3DTurf.BALANCE) warms it.
 	float h = max(dir.y, 0.0);
 	float spread = mix(0.14, 0.35, oval_wet);
-	vec3 low = mix(vec3(0.03, 0.03, 0.026), vec3(0.045, 0.04, 0.029), oval_wet);
-	vec3 high = mix(vec3(0.003, 0.004, 0.007), vec3(0.016, 0.014, 0.0095), oval_wet);
+	vec3 low = mix(vec3(0.03, 0.03, 0.026), vec3(0.039, 0.0435, 0.0395), oval_wet);
+	vec3 high = mix(vec3(0.003, 0.004, 0.007), vec3(0.0137, 0.0153, 0.0139), oval_wet);
 	return mix(high, low, exp(-h / spread)) * oval_night * oval_city;
 }

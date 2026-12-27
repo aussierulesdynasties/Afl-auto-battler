@@ -199,19 +199,20 @@ func _test_projection_model() -> void:
 	_check(ranges_ok and lines.size() == 4 and int(lines.get("RUCK", 0)) == 2,
 			"Twelve types, each with all %d ranges, across the four lines (%s)" % [Prospects.ATTR_KEYS.size(), str(lines)])
 	# His pick's level (director 2026-11-26): pick 1 at 61, the first round
-	# 57 down to 53, later picks 51 down to 45, never rising with the pick.
-	_check(is_equal_approx(Prospects.pick_level(1), 61.0) and is_equal_approx(Prospects.pick_level(10), 55.0)
-			and is_equal_approx(Prospects.pick_level(19), 51.0) and is_equal_approx(Prospects.pick_level(60), 45.0),
-			"Pick levels: 1 = 61, 10 = 55, 19 = 51, 60 = 45 (%.1f, %.1f, %.1f, %.1f)" % [
+	# 57 down to 53, later picks 51 down to 45, never rising with the pick;
+	# on the 12 Dec scale 71.52, 68.64 down to 65.76, 64.32 down to 60.
+	_check(is_equal_approx(Prospects.pick_level(1), 71.52) and is_equal_approx(Prospects.pick_level(10), 67.2)
+			and is_equal_approx(Prospects.pick_level(19), 64.32) and is_equal_approx(Prospects.pick_level(60), 60.0),
+			"Pick levels: 1 = 71.52, 10 = 67.2, 19 = 64.32, 60 = 60 (%.2f, %.2f, %.2f, %.2f)" % [
 				Prospects.pick_level(1), Prospects.pick_level(10), Prospects.pick_level(19), Prospects.pick_level(60)])
 	var falling := true
 	for r in range(2, 90):
 		if Prospects.pick_level(r) > Prospects.pick_level(r - 1):
 			falling = false
-	_check(falling and is_equal_approx(Prospects.pick_level(0), 45.0) and is_equal_approx(Prospects.pick_level(90), 45.0),
+	_check(falling and is_equal_approx(Prospects.pick_level(0), 60.0) and is_equal_approx(Prospects.pick_level(90), 60.0),
 			"A later pick never sits higher; no rank and a rank past 60 read as a late pick")
 	# A Wing at pick 10: every attribute around his baseline at that level,
-	# each drawn on its own, and his OVR read from them lands near 55.
+	# each drawn on its own, and his OVR read from them lands near 67.2.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
 	var wing := Prospects.type_named("Wing")
@@ -240,7 +241,7 @@ func _test_projection_model() -> void:
 	_check(inside, "200 Wings at pick 10 sit around their baseline at that level")
 	_check(kick_up_hand_down > 20 and kick_up_hand_down < kick_up,
 			"Each attribute is drawn on its own: a Wing's Kicking above its middle leaves his Handball either side (%d of %d)" % [kick_up_hand_down, kick_up])
-	_check(absf(raws / 200.0 - 55.0) <= 1.0, "A Wing at pick 10 reads %.1f on average, his pick's 55" % (raws / 200.0))
+	_check(absf(raws / 200.0 - 67.2) <= 0.72, "A Wing at pick 10 reads %.1f on average, his pick's 67.2" % (raws / 200.0))
 	_check(Prospects.days_between("2000-01-01", "2001-01-01") == 366,
 			"Date maths honours the leap year")
 	_check(Prospects.days_between("2008-02-28", "2008-03-01") == 2,
@@ -397,6 +398,7 @@ func _test_spots_sheet_before_offseason_opens() -> void:
 		n += 1
 	for p in GameState.my_list:
 		p["contract_years"] = 3   # nobody out of contract: the list is settled
+		p["age"] = minf(float(p["age"]), 26.0)   # and nobody old enough to retire
 	_check(not GameState.offseason_open(), "The off-season has not opened (an older save)")
 	_check(DraftSpotsSheet.needed(), "The sheet shows for a full list before the off-season opens")
 	_check(not (GameState.draft_list_spots()["passing"] as Array).is_empty(),
@@ -447,9 +449,26 @@ func _test_draft_room_gate() -> void:
 	var other := str(GameDB.CLUB_ORDER[1]) if str(GameDB.CLUB_ORDER[1]) != me else str(GameDB.CLUB_ORDER[0])
 	for pk in mine.slice(1):
 		GameState.pick_owner["%d:%d:%s" % [int(pk["year"]), int(pk["round"]), str(pk.get("origin", me))]] = other
+	# A fourth-round pick can't be traded, so a class deep enough to run one leaves it.
+	var deep: Array = GameState.draft_list_spots()["picks"]
+	_check(deep.size() == 2, "The fourth-round pick can't be traded away and still counts (%s)" % str(deep))
+	_three_round_class()
 	var left: Array = GameState.draft_list_spots()["picks"]
 	_check(left.size() == 1, "Trading away all but one pick leaves one (%s)" % str(left))
 	_check(GameState.draft_room_short() == 0, "One pick and three open spots: the rule is met")
+
+
+## Cuts this year's class to 50, so its draft runs three rounds: every pick can be traded.
+func _three_round_class() -> void:
+	var kept := 0
+	var pool := []
+	for p in GameState.draftee_pool:
+		if int(p.get("draft_year", 0)) == GameState.season_year:
+			kept += 1
+			if kept > 50:
+				continue
+		pool.append(p)
+	GameState.draftee_pool = pool
 
 
 ## Row 221 (director's playtest 2026-12-04, Forge club "the Sharks"): a list
@@ -470,6 +489,7 @@ func _test_draft_room_counts_ties() -> void:
 				and not GameState.drafted_draftees.has(str(p["id"])):
 			p["tied_club"] = me
 			ties += 1
+	_three_round_class()
 	# The Sharks' list had no rookies. One list: the season holds the same array.
 	GameState.my_list = GameState.my_list.filter(func(q): return not RookieList.is_rookie(q) and not GameState.retiring_now(q))
 	GameState.season.lists[me] = GameState.my_list
@@ -519,6 +539,10 @@ func _test_career_spots_match_draft() -> void:
 		n += 1
 	for p in GameState.my_list:
 		p["contract_years"] = 3
+		p.erase("retiring")   # retirements were announced as the off-season opened
+	# He has worked his list, so the club makes no trades of its own before the draft.
+	GameState.my_list[0]["resigned"] = true
+	_check(not GameState.coach_left_list_alone(), "The list is the coach's own work")
 	var s := GameState.draft_list_spots()
 	var picks: Array = s["picks"]
 	_check(picks.size() >= 3, "The coach holds at least three picks (%s)" % str(picks))
@@ -608,9 +632,9 @@ func _test_draft_rules() -> void:
 	_check(h.is_user_turn(), "After one pick it is your turn again in round two")
 	# Rucks: AI stops at two, a third late or as a project, never a fourth.
 	var r := _blank(["A", "B"], {"A": 40, "B": 40}, 6, {"A": {"RUCK": 2, "MID": 10, "DEF": 14, "FWD": 14}, "B": {"RUCK": 3, "MID": 10, "DEF": 14, "FWD": 13}})
-	var raw := Ovr.to({"potential": 70}, 60)
+	var raw := Ovr.to({"potential": 78}, 71)
 	_check(is_equal_approx(r._intake_ruck_need("A", raw), Draft.INTAKE_RUCK_THIRD), "A third ruck early is marked down")
-	_check(is_equal_approx(r._intake_ruck_need("A", Ovr.to({"potential": 85}, 60)), Draft.INTAKE_COVERED), "A third ruck who is a clear project is not")
+	_check(is_equal_approx(r._intake_ruck_need("A", Ovr.to({"potential": 89}, 71)), Draft.INTAKE_COVERED), "A third ruck who is a clear project is not")
 	_check(r._intake_ruck_need("B", raw) == 0.0, "A fourth ruck is never wanted")
 	# One ruck on every list, at the National Draft too (director, 2026-11-26):
 	# a club with no ruck and one place left must take a ruck, yours included,
@@ -656,7 +680,7 @@ func _test_draft_rules() -> void:
 	var heeney: Dictionary = GameDB.player_by_id("SYD_5")
 	if not gawn.is_empty():
 		var dd := Draft.new([gawn, heeney], ["A", "B"], 1)
-		_check(dd.horizon_worth(gawn, "now") > float(Ovr.of(gawn)) - 4.0,
+		_check(dd.horizon_worth(gawn, "now") > float(Ovr.of(gawn)) - 2.88,
 				"A win-now club values a 35-year-old star near his rating (%.1f, OVR %d)" % [dd.horizon_worth(gawn, "now"), int(Ovr.of(gawn))])
 		# Gawn carries Fine Wine (the director's list), so the discount is
 		# measured on the same rating without it; the trait must lift it.
@@ -664,7 +688,7 @@ func _test_draft_rules() -> void:
 		plain.erase("fine_wine")
 		plain["real_name"] = "Not On The List"
 		var dp := Draft.new([plain, heeney], ["A", "B"], 1)
-		_check(dp.horizon_worth(plain, "build") < float(Ovr.of(plain)) - 5.0,
+		_check(dp.horizon_worth(plain, "build") < float(Ovr.of(plain)) - 3.6,
 				"A building club still discounts a 35-year-old star without Fine Wine (%.1f, OVR %d)" % [dp.horizon_worth(plain, "build"), int(Ovr.of(plain))])
 		if Traits.fine_wine(gawn):
 			_check(dd.horizon_worth(gawn, "build") > dp.horizon_worth(plain, "build"), "Fine Wine lifts what a building club sees in him (%.1f against %.1f)" % [dd.horizon_worth(gawn, "build"), dp.horizon_worth(plain, "build")])
@@ -708,7 +732,7 @@ func _tiny_pool(n: int) -> Array:
 			"role2": "",
 			"value": 2,
 			"gl": i, "di": 100 - i, "gm": 0.0,
-		}, 70 - i))
+		}, 78 - i))
 	return out
 
 
@@ -853,6 +877,15 @@ func _test_career_rollover() -> void:
 		if GameState.season.lists.get(me) != GameState.my_list and GameState.season.lists.has(me):
 			(GameState.season.lists[me] as Array).erase(gone)
 	_check(GameState.begin_intake_draft(), "The intake draft opens after the home-and-away")
+	# A club scores the whole class at once on the night: the same as one by one.
+	var differ := 0
+	for code in ["BRL", "COL", "WCE"]:
+		var at_once: Dictionary = GameState.draft.class_scores(code)
+		differ += absi(at_once.size() - GameState.draft.pool.size())
+		for p in GameState.draft.pool:
+			if at_once.get(str(p["id"]), INF) != float(GameState.draft._ai_score(code, p)):
+				differ += 1
+	_check(GameState.draft.pool.size() > 40 and differ == 0, "A class scored at once reads as it does one by one (%d differ)" % differ)
 	var draft: Draft = GameState.draft
 	_check(draft != null and draft.intake_mode, "GameState built an intake draft")
 	# Every pick before my turn is logged, or belonged to a club whose senior
@@ -1086,8 +1119,24 @@ func _test_class_tiers() -> void:
 	_check(str(Prospects.class_shifts("normal", 1)) == str([0.0, 0.0]), "A normal class is unchanged")
 	var s1: Array = Prospects.class_shifts("super", 1)
 	var s40: Array = Prospects.class_shifts("super", 40)
-	_check(float(s1[0]) > float(s40[0]) and float(s40[0]) > 0.0 and float(s1[1]) > 0.0
-			and float(s40[1]) == 0.0, "A superdraft lifts the top most, the depth a little, the top ceilings")
+	var s41: Array = Prospects.class_shifts("super", 41)
+	_check(float(s1[0]) > float(s40[0]) and float(s40[0]) > float(s41[0]) and float(s41[0]) > 0.0
+			and float(s40[1]) > 0.0 and float(s41[1]) == 0.0, "A super draft lifts the top most, then its second round")
+	# Every career gets one every 8 to 10 years (director 2026-12-13).
+	var gaps := {}
+	for seed in range(1, 60):
+		var last := 0
+		for y in range(2027, 2127):
+			if Prospects.class_tier(seed, y) == "super":
+				if last > 0:
+					gaps[y - last] = int(gaps.get(y - last, 0)) + 1
+				else:
+					_check(y <= 2036, "Career %d has its first super draft by 2036 (%d)" % [seed, y])
+				last = y
+	_check(Prospects.REAL_TIERS.keys().filter(func(y): return Prospects.REAL_TIERS[y] == "super") == [2001, 2021],
+			"The real super drafts are 2001 and 2021")
+	_check(gaps.keys().all(func(g): return int(g) >= 8 and int(g) <= 10) and gaps.size() == 3,
+			"Super drafts come 8, 9 or 10 years apart (%s)" % str(gaps))
 	_check(float(Prospects.class_shifts("weak", 1)[0]) < 0.0, "A weak class sits lower")
 	# Same year, a super roll against a normal one: the same prospects,
 	# a better top end and more high ceilings.
@@ -1113,14 +1162,23 @@ func _test_class_tiers() -> void:
 		for p in cls.slice(0, 20):
 			t += float(Ovr.of(p)) if key == "overall" else float(p[key])
 		return t / 20.0
-	_check(float(top.call(sup, "overall")) > float(top.call(nor, "overall")) + 1.0
-			and float(top.call(sup, "potential")) > float(top.call(nor, "potential")) + 2.0,
+	_check(float(top.call(sup, "overall")) > float(top.call(nor, "overall")) + 0.72
+			and float(top.call(sup, "potential")) > float(top.call(nor, "potential")) + 1.44,
 			"A superdraft's top 20 rate higher now and higher later")
 	var tail_rookies := true
 	for p in sup.slice(sup.size() - 5):
-		if int(Ovr.of(p)) > 64:
+		if int(Ovr.of(p)) > 74:
 			tail_rookies = false
 	_check(tail_rookies, "A superdraft still has ordinary late picks")
+	_check(int(sup[0]["potential"]) >= 95, "Its first prospect is a generational talent (POT %d)" % int(sup[0]["potential"]))
+	var mean_pot := func(cls: Array, from: int, to: int) -> float:
+		var t := 0.0
+		for p in cls.slice(from, to):
+			t += float(p["potential"])
+		return t / float(to - from)
+	_check(float(mean_pot.call(sup, 18, 36)) >= float(mean_pot.call(nor, 5, 18)) - 1.0,
+			"Its second round is as deep as a normal first (%.1f, %.1f; a normal second %.1f)" % [
+			mean_pot.call(sup, 18, 36), mean_pot.call(nor, 5, 18), mean_pot.call(nor, 18, 36)])
 	var untouched := true
 	for p in GameDB.draftees:
 		if (p as Dictionary).has("class_shift"):
@@ -1167,8 +1225,13 @@ func _test_retirement_talk() -> void:
 		_tally(str(p["id"]), 18)
 	sore["injury_weeks"] = 4
 	sore["injury_kind"] = "hamstring"
-	Ovr.to(fringe, 40)
+	Ovr.to(fringe, 56)
 	sore["contract_years"] = 1
+	# He is under contract next year, so the rollover's free agency cannot take
+	# him: this test is about his talk, and the club's best player (who he is
+	# moves with the ratings) may otherwise be out of contract and test the market.
+	keen["contract_years"] = 3
+	keen.erase("real_end")
 	# A rival veteran out of contract and retiring: not for free agency. He is his
 	# club's best fit non-ruck (so in its best 23 and over his position's bar:
 	# healthy), 37 with no real last season and no Fine Wine (so the ageing rule
@@ -1199,12 +1262,12 @@ func _test_retirement_talk() -> void:
 		askable[str(r["p"]["id"])] = bool(r["can_ask"])
 	_check(askable.get(str(keen["id"]), false) and not askable.get(str(fringe["id"]), true),
 			"A healthy veteran can be asked; one outside the best 23 cannot")
-	# Asking is a roll (ListStings.ASK_AGAIN_YES): pick a career seed where his comes up yes.
+	# Asking is a roll (ListStings.yes_chance): pick a career seed where his comes up yes.
 	var base_seed := GameState.career_seed
 	for k in range(64):
 		var trial := RandomNumberGenerator.new()
 		trial.seed = hash("%d|ask_again|%s|%d" % [base_seed + k, str(keen["id"]), year])
-		if trial.randf() < ListStings.ASK_AGAIN_YES:
+		if trial.randf() < ListStings.yes_chance(keen):
 			GameState.career_seed = base_seed + k
 			break
 	var yes := GameState.talk_round(str(keen["id"]))
@@ -1273,14 +1336,64 @@ func _test_retirement_talk() -> void:
 	_check(not Retirement.can_ask(k2, GameState.my_list, GameState.season_year + 1),
 			"Talked round once already: he cannot be asked again")
 
+## Club Forge Football DNA (director, 21 Dec 2026: "He picks up to 4, dormant"; "He must pick one"; Tagger
+## pickable; "you know thats impossible, 22 games is required", so none starts above dormant). `spec` is a
+## forward who also plays midfield, 186 cm, holding Goalsneak and Playmaker.
+func _check_forge_dna(spec: Dictionary) -> void:
+	_check(PlayerDNA.forge_choices("MID", "", 184.0) == ["Tagger", "Contested Bull", "Playmaker", "Engine", "Two Way Runner"],
+			"A midfielder picks from the five mid DNA, Tagger among them")
+	_check(PlayerDNA.forge_choices("FWD", "MID", 186.0) == ["Sharpshooter", "Mosquito", "Goalsneak", "Tagger",
+			"Contested Bull", "Playmaker", "Engine", "Two Way Runner"], "A forward who plays mid: his line's first, then the mids'")
+	_check(PlayerDNA.forge_choices("FWD", "", 195.0) == ["Sharpshooter", "Gorilla", "Ruckcraft", "Aerial Threat"]
+			and PlayerDNA.forge_choices("DEF", "", 195.0) == ["Interceptor", "Backline General", "Brick Wall"],
+			"191 cm and up: a key forward's or a key defender's DNA (no Lockdown, no Goalsneak)")
+	_check(not PlayerDNA.forge_choices("MID", "DEF", 184.0).has("Two Way Runner")
+			and not PlayerDNA.forge_choices("DEF", "MID", 184.0).has("Two Way Runner"),
+			"No Two Way Runner for a man who also plays in defence")
+	_check(PlayerDNA.forge_choices("RUCK", "", 200.0) == ["Tap Ruck", "Mobile Ruck"], "A ruck picks Tap Ruck or Mobile Ruck")
+	var n := 0
+	for line in PlayerDNA.LINE_DNA:
+		for d in PlayerDNA.LINE_DNA[line]:
+			n += 1
+			_check(GameDB.DNA_NAMES.has(d) and PlayerDNA.BOOSTS.has(d) and PlayerDNA.WORDS.has(d),
+					"%s is one of his 19, with its boost and his words" % d)
+	_check(n == 20 and PlayerDNA.BOOSTS.size() == 19, "Every one of the 19 is some line's (Sharpshooter in two)")
+	_check(Prospects.forge_problem(spec) == "", "One to four DNA of his lines: the Forge accepts him")
+	var none := spec.duplicate(true)
+	none["dna"] = []
+	_check(Prospects.forge_problem(none) != "" and Prospects.custom_problem(none) == "",
+			"No DNA: the Forge asks for one, but a player saved before DNA still enters a career")
+	for bad in [["Goalsneak", "Playmaker", "Engine", "Tagger", "Mosquito"], ["Brick Wall"], ["Goalsneak", "Goalsneak"], "Goalsneak"]:
+		var b := spec.duplicate(true)
+		b["dna"] = bad
+		_check(Prospects.custom_problem(b) != "", "Turned away: DNA %s" % str(bad))
+	var four := spec.duplicate(true)
+	four["dna"] = ["Goalsneak", "Playmaker", "Engine", "Tagger"]
+	_check(Prospects.forge_problem(four) == "", "Four DNA is the most, and allowed")
+	var p := Prospects.make_custom(spec, 2027, 777)
+	var dormant := true
+	for d in p.get("dna", []):
+		dormant = dormant and bool(d["locked"]) and str(d["tier"]) == "Bronze"
+	_check((p.get("dna", []) as Array).size() == 2 and dormant
+			and PlayerDNA.of(p).map(func(d): return PlayerDNA.label(d)) == ["Goalsneak, dormant", "Playmaker, dormant"],
+			"He enters with the DNA picked, each dormant (%s)" % str(p.get("dna", [])))
+	var old := spec.duplicate(true)
+	old.erase("dna")
+	_check(Prospects.make_custom(old, 2027, 777).get("dna", null) == [], "A player saved before DNA enters with none")
+	GameDB.mark_player_dna([p])
+	_check((p["dna"] as Array).size() == 2, "The real-player DNA stamp leaves a made-up kid's DNA alone")
+
+
 ## Club Forge "Create a player" (ARD-M7-008): one custom prospect a career,
 ## made by the ordinary projection, into the first National Draft class. The
 ## coach shapes the footballer, never his club, pick, OVR or POT.
 func _test_custom_prospect() -> void:
 	var spec := {"first": "Gabe", "last": "Tester", "nickname": "Tess", "role": "FWD", "role2": "MID",
 			"height_cm": 186, "style": "leading_forward", "strengths": ["marking"], "weaknesses": ["pressure"],
+			"dna": ["Goalsneak", "Playmaker"],
 			"foot": "L", "number_pref": 23, "fav_club": "MEL", "look": {"hair_style": "mullet"}}
 	_check(Prospects.custom_problem(spec) == "", "A complete custom prospect is valid")
+	_check_forge_dna(spec)
 	for bad in [{"height_cm": 150}, {"role2": "FWD"}, {"strengths": ["pressure"], "weaknesses": ["pressure"]},
 			{"last": " "}, {"style": "tap_ruck"}, {"strengths": ["a", "b", "c"]}]:
 		var b := spec.duplicate(true)
@@ -1334,20 +1447,20 @@ func _test_custom_prospect() -> void:
 	for s in range(1, 401):
 		var c := Prospects.make_custom(spec, GameState.season_year, s * 7919)
 		ovr.append(int(Ovr.of(c)))
-		stars += 1 if int(c["potential"]) >= 85 else 0
-		gen += 1 if int(c["potential"]) >= 92 else 0
+		stars += 1 if int(c["potential"]) >= 89 else 0
+		gen += 1 if int(c["potential"]) >= 94 else 0
 	ovr.sort()
 	# Against the generated classes' own band across several careers (a class's
 	# tier moves its top and bottom a little).
 	var cls_ovr := []
 	for cs in [11, 22, 33, 44, 55]:
 		cls_ovr.append_array(Prospects.generate_class(GameState.season_year, cs).map(func(x): return int(Ovr.of(x))))
-	_check(int(ovr[0]) >= int(cls_ovr.min()) - 2 and int(ovr[-1]) <= int(cls_ovr.max()) + 2,
+	_check(int(ovr[0]) >= int(cls_ovr.min()) - 1 and int(ovr[-1]) <= int(cls_ovr.max()) + 1,
 			"Custom prospects stay inside a class's power band (%d-%d vs %d-%d)" % [ovr[0], ovr[-1], cls_ovr.min(), cls_ovr.max()])
 	# His attributes are his type's ranges at his talent (RATING_REBUILD §4).
-	_check(BalanceGate.held(int(ovr[40]) >= 36, "custom prospect 10th percentile OVR"), "Even a modest one is a usable role-player prospect (10th percentile OVR %d)" % ovr[40])
+	_check(BalanceGate.held(int(ovr[40]) >= 54, "custom prospect 10th percentile OVR"), "Even a modest one is a usable role-player prospect (10th percentile OVR %d)" % ovr[40])
 	_check(BalanceGate.held(stars > 8 and stars < 140 and gen < 20, "custom prospect star and generational rates"),
-			"A star is uncommon and a generational ceiling rare (%d of 400 at POT 85+, %d at 92+)" % [stars, gen])
+			"A star is uncommon and a generational ceiling rare (%d of 400 at POT 89+, %d at 94+)" % [stars, gen])
 
 	# Strengths reshape him, at the same overall.
 	var m := spec.duplicate(true)
@@ -1374,6 +1487,8 @@ func _test_custom_prospect() -> void:
 	_check(GameState.custom_prospect_id == before[0] and not back.is_empty()
 			and int(Ovr.of(back)) == before[1] and int(back["potential"]) == before[2],
 			"He and his roll survive a reload")
+	_check(not back.is_empty() and back.get("dna", []) == PlayerDNA.forge_dna(["Goalsneak", "Playmaker"]),
+			"His Forge DNA survive a reload, still dormant (%s)" % str(back.get("dna", [])))
 	_check(GameState.add_custom_prospect(spec) != "", "No second prospect once the career has started")
 	GameState.reset()
 
@@ -1503,7 +1618,8 @@ func _test_real_lists_start() -> void:
 	var real_size := 0
 	for code in active:
 		real_size += GameDB.club_list(code).size() + GameDB.club_additions(code).size()
-	_check(real_size == 808, "The real lists are complete: 808 registered players, the 806 of 2026 and two signed in the trade period (%d)" % real_size)
+	# 807 on DraftGuru's 2026 lists (Kobe McDonald, St Kilda's Category B rookie, included 17 Dec 2026).
+	_check(real_size == 809, "The real lists are complete: 809 registered players, the 807 of 2026 and two signed in the trade period (%d)" % real_size)
 	var untried: Array = GameDB.club_additions("GEE")
 	var all_ok := untried.size() == 12
 	for q in untried:
@@ -1578,6 +1694,7 @@ func _test_real_lists_start() -> void:
 	_check(GameState.save_career() and GameState.load_career() and GameState.opening_draft
 			and GameState.draft != null and GameState.draft.intake_mode and GameState.start_mode == "real",
 			"A real-lists career saves and resumes mid-draft")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	# A founding club whose real senior list is already full (38) takes no
 	# national draftee in the opening draft: it passes.
 	var full_before := PackedStringArray()
@@ -1684,6 +1801,50 @@ func _test_real_lists_after_draft() -> void:
 	_check(who.get("Knevitt", "") == "SYD" and who.get("Ugle-Hagan", "") == "GCS"
 			and who.get("Cochrane", "") == "PAD" and who.get("Burrows", "") == "MEL",
 			"Knevitt (delisted by Geelong) is a Swan, Ugle-Hagan back at Gold Coast, Cochrane at Port, Burrows at Melbourne (%s)" % str(who))
+	# Everyone who joined a list after the draft (data/list_signings_2026.csv,
+	# the clubs' lists as they stood on 17 Dec 2026): on the list that took
+	# him, once, and neither a free agent nor a passed-over prospect.
+	var signed: Array = GameDB.list_signings
+	var found := {}
+	var off := []
+	for code in GameState.league_lists:
+		for q in GameState.league_lists[code] as Array:
+			var k: String = GameDB._look_key(q)
+			for row in signed:
+				if str(row["key"]) == k and not bool(q.get("generated", false)):
+					found[k] = int(found.get(k, 0)) + 1
+					if str(code) != str(row["club"]) or str(q["club"]) != str(row["club"]):
+						off.append("%s %s at %s" % [row["first"], row["last"], code])
+	var loose := (GameState.free_agents + GameState.draftee_pool).filter(func(q):
+			return signed.any(func(row): return str(row["key"]) == GameDB._look_key(q)))
+	_check(signed.size() == 27 and found.size() == signed.size() and found.values().all(func(n): return n == 1)
+			and off.is_empty() and loose.is_empty(),
+			"All 27 who joined a list after the draft open on it, once (%d of %d placed, wrong: %s, still loose: %d)" % [
+				found.size(), signed.size(), str(off), loose.size()])
+	var at := {}
+	for code in GameState.league_lists:
+		for q in GameState.league_lists[code] as Array:
+			if str(q.get("real_name", "")) in ["Steely Green", "Bailey Banfield", "Cody Templeton", "Liam Jones",
+					"Kai Parker", "Kobe McDonald"] and not bool(q.get("generated", false)):
+				at[str(q["real_name"])] = q
+	var green: Dictionary = at.get("Steely Green", {})
+	var banfield: Dictionary = at.get("Bailey Banfield", {})
+	_check(str(green.get("club", "")) == "RIC" and str(green.get("list_type", "")) == "rookie"
+			and str(banfield.get("club", "")) == "ESS" and str(banfield.get("data_club", "")) == "FRE"
+			and str(banfield.get("list_type", "")) == "rookie" and not banfield.has("released_by"),
+			"Delisted and taken back: Steely Green on Richmond's rookie list, Bailey Banfield (Fremantle's) on Essendon's")
+	var templeton: Dictionary = at.get("Cody Templeton", {})
+	_check(str(templeton.get("club", "")) == "ADE" and str(templeton.get("list_type", "")) == "rookie"
+			and str(templeton.get("drafted_type", "")) == "rookie" and int(templeton.get("drafted_pick", 0)) == 10
+			and int(templeton.get("drafted_year", 0)) == 2026 and bool(templeton.get("draft_class", false)),
+			"Cody Templeton, of the 2026 class, is Adelaide's Rookie Draft pick 10 (%s)" % str(templeton.get("club", "-")))
+	var jones: Dictionary = at.get("Liam Jones", {})
+	var parker: Dictionary = at.get("Kai Parker", {})
+	_check(str(jones.get("club", "")) == "GCS" and str(jones.get("list_type", "")) == "cat_b"
+			and int(jones.get("stats_year", 0)) == 2024 and str(parker.get("club", "")) == "BRL"
+			and int(parker.get("drafted_pick", 0)) == 15 and not parker.has("stats_year")
+			and str(at.get("Kobe McDonald", {}).get("club", "")) == "STK",
+			"New to the game: Liam Jones on Gold Coast's list, rated on his 2024 season; Kai Parker, Brisbane's pick 15, as a prospect; Kobe McDonald a Saint")
 	var nums_ok := true
 	for code in GameState.league_lists:
 		var seen := {}
@@ -1693,6 +1854,19 @@ func _test_real_lists_after_draft() -> void:
 				nums_ok = false
 			seen[n] = true
 	_check(nums_ok, "Every list still has one guernsey number per player")
+	# "the idea was every player has at least a locked bronze" (director, 17 Dec
+	# 2026): every real man on a 2027 list holds a DNA.
+	var no_dna := []
+	var listed := 0
+	for code in GameState.league_lists:
+		for q in GameState.league_lists[code] as Array:
+			if bool(q.get("generated", false)):
+				continue
+			listed += 1
+			if (q.get("dna", []) as Array).is_empty():
+				no_dna.append("%s %s (%s)" % [q.get("first", ""), q.get("last", ""), code])
+	_check(listed > 700 and no_dna.is_empty(), "Every real man on a 2027 list holds at least one DNA (%d listed; none: %s)" % [
+			listed, str(no_dna.slice(0, 8))])
 	GameState.choose_real_club("MEL")
 	_check(GameState.my_club == "MEL" and GameState.draft.user_club == "MEL" and GameState.first_offseason == 0
 			and GameState.save_career() and GameState.load_career() and GameState.real_after_draft,
@@ -1756,10 +1930,8 @@ func _test_draftee_types() -> void:
 
 ## Row 104 (4.Q10): generated players carry the special traits at the
 ## real players' rates. Eight seeded classes (career seed 9000 + year), each grown five
-## seasons by the development rules; a trait's "matched" share weights the grown players
-## in each 4-point OVR band by the real 2026 players' mix (the in-career league is
-## re-anchored to the 2026 spread every rollover). tools/audit/gen_traits_impl runs the
-## full 13-trait table on 30 classes.
+## seasons by the development rules. Hothead is the one rolled trait left (the old
+## Football DNA, Contested bull among it, retired on 21 Dec 2026).
 func _test_gen_traits_rates() -> void:
 	# The 2026 lists as the game loads them: the hand-set OVR rows on (run_tests.sh plays
 	# the suites without them), and none of the earlier tests' career changes.
@@ -1777,14 +1949,9 @@ func _test_gen_traits_rates() -> void:
 	# Players with under 10 senior games are rated from their draft pick (projected), so
 	# about 70 fewer count here than before that rule (director 2026-11-17).
 	_check(real.size() > 590, "The real 2026 lists give the reference rates (%d players)" % real.size())
-	var bands := {}
 	var real_hot := 0
-	var real_bull := 0
 	for p in real:
-		var b := int(Ovr.of(p)) / 4
-		bands[b] = int(bands.get(b, 0)) + 1
 		real_hot += 1 if Traits.of(p).has("hothead") else 0
-		real_bull += 1 if Traits.of(p).has("bull") else 0
 	var drafted := []
 	var grown := []
 	for y in range(2027, 2035):
@@ -1798,15 +1965,11 @@ func _test_gen_traits_rates() -> void:
 	for i in range(drafted.size()):
 		hot += 1 if Traits.of(grown[i]).has("hothead") else 0
 	var on := {"n": drafted.size(), "hot": 100.0 * hot / grown.size(),
-			"bull": _matched_share(grown, "bull", bands),
 			"disc": [drafted[0]["attr"]["discipline"], drafted[1]["attr"]["discipline"]]}
 	var rh := 100.0 * real_hot / real.size()
-	var rb := 100.0 * real_bull / real.size()
 	_check(on["n"] > 300, "Eight classes are drawn (%d players)" % on["n"])
 	_check(BalanceGate.held(absf(on["hot"] - rh) <= 2.5, "generated hothead rate vs real"),
 			"Hotheads roll at the real rate: %.1f%% generated against %.1f%% real" % [on["hot"], rh])
-	_check(BalanceGate.held(absf(on["bull"] - rb) <= 1.5, "generated contested bull rate vs real"),
-			"Contested bulls at a real player's level match the real rate: %.1f%% against %.1f%%" % [on["bull"], rb])
 	# The same seeds give the same prospects: the temperament draw is seeded per player.
 	var again: Array = Prospects.generate_class(2027, 9000 + 2027)
 	# Only generated players take the real rates: real-list players projected from no
@@ -1827,25 +1990,6 @@ func _test_gen_traits_rates() -> void:
 			"A coach's Forge prospect is his own and comes out the same every time")
 	_check(again[0]["attr"]["discipline"] == on["disc"][0] and again[1]["attr"]["discipline"] == on["disc"][1],
 			"A seeded class rolls the same temperaments every time")
-
-## The share of grown players with trait t, each 4-point OVR band weighted by the real
-## players in it (bands with no grown player left out).
-func _matched_share(grown: Array, t: String, bands: Dictionary) -> float:
-	var have := {}
-	var tot := {}
-	for q in grown:
-		var b := int(Ovr.of(q)) / 4
-		tot[b] = int(tot.get(b, 0)) + 1
-		if Traits.of(q).has(t):
-			have[b] = int(have.get(b, 0)) + 1
-	var w := 0.0
-	var s := 0.0
-	for b in bands:
-		if int(tot.get(b, 0)) > 0:
-			w += float(bands[b])
-			s += float(bands[b]) * float(have.get(b, 0)) / float(tot[b])
-	return 100.0 * s / maxf(1.0, w)
-
 
 ## Row 114, Rebuild: the bottom club's three best walk out before the 2026
 ## National Draft, and once it is done they go to market among the rival clubs
@@ -2026,6 +2170,7 @@ func _test_real_opening_picks() -> void:
 	_check(str(d.pick_sequence[7]) == "RIC" and str(comp.get("name", "")) == "Butters",
 			"Pick 8 is the compensation pick for Butters, held by Richmond (%s)" % str(comp))
 	GameState.choose_real_club("MEL")
+	GameState.close_first_offseason()   # trades first, then the draft, as the draft screen's Start runs them
 	d = GameState.draft
 	var first: Dictionary = d.pick_history[0] if not d.pick_history.is_empty() else {}
 	_check(bool(first.get("matched", false)) and str(first.get("club", "")) == "PAD" and int(first.get("pick", 0)) == 1

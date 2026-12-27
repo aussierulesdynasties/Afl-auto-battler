@@ -129,7 +129,12 @@ static func dollars(amount: int, year := -1) -> int:
 ## 1990 club carried 52 under its $1.5m cap, so each man drew less of it
 ## (audit 2026-11-15: era starts opened over the cap). Players only: club
 ## departments stay at dollars().
+##
+## After 2027 pay grows with the cap (FUTURE_GROWTH): before 12 Dec 2026 it
+## stood still, and lists slid from 94% of the cap to 55% in ten seasons.
 static func pay_scale(year: int) -> float:
+	if year > 2027:
+		return float(salary_cap_for_year(year)) / float(CAP_2027)
 	var s := era_scale(year)
 	if s == 1.0:
 		return 1.0
@@ -137,7 +142,7 @@ static func pay_scale(year: int) -> float:
 
 
 ## `amount` 2027 model dollars of player pay in `year`'s dollars (default:
-## the season being played), to the nearest $1k. Unchanged outside the era.
+## the season being played), to the nearest $1k. Unchanged in 2026 and 2027.
 static func pay(amount: int, year := -1) -> int:
 	var s := pay_scale(money_year if year < 0 else year)
 	if s == 1.0:
@@ -210,7 +215,9 @@ static func old_points_to_salary(points: int) -> int:
 static func salary_score(salary: int) -> float:
 	# Read in 2027 dollars, so an era season's offers weigh the same.
 	var s := float(salary) / pay_scale(money_year)
-	return clampf(1.0 + 9.0 * (s - 155000.0) / (1250000.0 - 155000.0), 1.0, 12.0)
+	# The real spread of pay runs past the old curve's top (12, about $1.49m), so a dearer
+	# offer still counts as dearer. Legacy keeps the old top.
+	return clampf(1.0 + 9.0 * (s - 155000.0) / (1250000.0 - 155000.0), 1.0, 12.0 if EraRules.is_era(money_year) else 30.0)
 
 
 ## First contracts for a list: younger players on longer deals. Seeded by
@@ -356,7 +363,7 @@ static func asking_salary(p: Dictionary) -> int:
 ## (under FORM_MIN_GAMES games); POT moves once he would pass it.
 static func asking_after(p: Dictionary, lift: int) -> int:
 	var dur := durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75)))
-	var ov := float(Rating.ovr(p, 50))
+	var ov := float(Rating.ovr(p, 64))
 	var pot := maxf(ov, float(p.get("potential", ov)))
 	var up := 0.5 * float(lift)
 	if (p.get("worth_form", []) as Array).size() < FORM_MIN_GAMES:
@@ -365,11 +372,18 @@ static func asking_after(p: Dictionary, lift: int) -> int:
 	return asking_at(p, clampi(int(round(worth(p) + up * dur)), 1, 99))
 
 
+## The 2027 price of a new contract at `ovr`: the real spread of AFL pay
+## (Ratings.market_value). A Legacy season keeps the old curve until Legacy's
+## own money is worked out (row 194, "After: Legacy L3 era money").
+static func market_price(ovr: int) -> int:
+	return Ratings.salary_value(ovr) if EraRules.is_era(money_year) else Ratings.market_value(ovr)
+
+
 ## What he would ask at an OVR of `ovr` (ClubLife.wait_words: his rating at
 ## the off-season). OVR is read from the attributes, so a later rating is
 ## passed in, never written onto him.
 static func asking_at(p: Dictionary, ovr: int) -> int:
-	var price := pay(Ratings.salary_value(ovr))
+	var price := pay(market_price(ovr))
 	# An unhappy player wants paying to stay.
 	if ClubLife.morale(p) < 40:
 		price = ceili(price * 1.25)
@@ -446,7 +460,7 @@ static func wants(p: Dictionary) -> Dictionary:
 ## (one of the best in the game, or a young gun). Scales smoothly with his
 ## worth - rating, potential and age - so no single rating changes the rules.
 static func leverage(p: Dictionary) -> float:
-	return clampf((worth(p) - 55.0) / 30.0, 0.0, 1.0)
+	return clampf((worth(p) - 67.2) / 21.6, 0.0, 1.0)
 
 
 ## What a coach or manager would say about his position. Read off the same
@@ -647,7 +661,7 @@ static func best_offer(p: Dictionary, offers: Array) -> Dictionary:
 ## his ask, a bench player one, a depth signing only his lowest.
 ##
 ## A rebuilding club (`phase`) pays one step more for a player 23 or under
-## whose projected rating is 5 or more above his rating now: it is buying the
+## whose projected rating is 3.6 or more above his rating now: it is buying the
 ## player he will be (TradeValue.future_rating / now_rating).
 static func club_max(p: Dictionary, role: String, cap_room: int, phase := "") -> int:
 	var ask := asking_salary(p)
@@ -661,7 +675,7 @@ static func club_max(p: Dictionary, role: String, cap_room: int, phase := "") ->
 ## Whether a club in `phase` pays the growth step for him (club_max).
 static func growth_premium(p: Dictionary, phase: String) -> bool:
 	return phase == "rebuilding" and float(p.get("age", 25.0)) <= 23.0 \
-			and TradeValue.future_rating(p) - TradeValue.now_rating(p) >= 5.0
+			and TradeValue.future_rating(p) - TradeValue.now_rating(p) >= 3.6
 
 
 ## A club's opening offer: his lowest price for the term he wants (a depth
@@ -809,22 +823,78 @@ static func _ordinal(n: int) -> String:
 const COMP_TENURE := 2
 
 
-## Why a rival lets an expiring player go: "" (it keeps him), "delist" (not
-## wanted: worth less than the best replacement it can get at his position -
-## `replacement`, the top free agent there or what its next pick buys - and
-## outside its best 22) or "cap" (wanted, but no room for his price - he walks
-## to free agency and can earn a pick). A club never lets a player go that it
-## cannot replace with someone better, nor one it would pick (director
-## 2026-11-03: every club acts in its best interest). Room is measured against
-## what the club re-signs him for (ai_price), the price it then pays: measured
-## against his full ask, Geelong let Corey Enright and Matthew Scarlett go in
-## 2010 for want of room it had (bug bash 2026-11-23).
+## Why a rival lets an expiring player go: "" (it keeps him), "delist" or "cap"
+## (wanted, but no room for his price - he walks to free agency and can earn a
+## pick). It delists a player outside its best 22 who is no high-POT kid
+## (high_upside) when he is worth less than the best replacement it can get at
+## his position (`replacement`: the top free agent there or what its next pick
+## buys), or when he is a fringe man of 23 to 27 (moves_on) and anyone at all
+## can come in. Room is measured against what the club re-signs him for
+## (ai_price), the price it then pays: measured against his full ask, Geelong
+## let Corey Enright and Matthew Scarlett go in 2010 for want of room it had
+## (bug bash 2026-11-23).
 static func ai_release_reason(p: Dictionary, list: Array, cap: int, replacement: float = -INF) -> String:
-	if not needed(p, list) and worth(p) < replacement:
+	if (not needed(p, list) or rarely_fit(p, list)) and not high_upside(p, list) \
+			and (worth(p) < replacement or (replacement > -INF and moves_on(p))):
 		return "delist"
 	if ai_price(p, list) > cap - payroll(list) + int(p.get("salary", 0)):
 		return "cap"
 	return ""
+
+
+## The ages a club keeps a fringe player for what he may become, and then
+## moves on from him (director 2026-12-13, "tune to real"). The real lists of
+## 2012-2025 lose 13% of their 23-25s and 11% of their 26-27s a year: over a
+## third of those with durability under 30, a tenth up to 60, almost none above.
+const PATIENCE_TO := 22
+const UPSIDE_TO := 25
+const MOVE_ON_FROM := 23
+const MOVE_ON_TO := 27
+const RARELY_FIT := 30
+const MOVE_ON_DURABILITY := 60
+
+
+## A young player his club never delists by choice, however low his rating
+## (director 2026-12-13: "make sure they arent delisting high pot, low ovr
+## young players"): 25 or under, with a POT at least the average rating of its
+## best 22; to 22, at least the weakest of them. Example: at a club whose 22
+## average 80 and bottom out at 75, a 21-year-old 64 with POT 76 stays and so
+## does a 24-year-old 70 with POT 84; a 24-year-old 70 with POT 76 gets no
+## such cover.
+static func high_upside(p: Dictionary, list: Array) -> bool:
+	var age := int(float(p.get("age", 25.0)))
+	if age > UPSIDE_TO:
+		return false
+	var side := TradeValue.side_of(list)
+	var men: Array = (side["ground"] as Array) + (side["bench"] as Array)
+	if men.is_empty():
+		return false
+	var sum := 0.0
+	var least := INF
+	for q in men:
+		var r := TradeValue.rating(q)
+		sum += r
+		least = minf(least, r)
+	return float(p.get("potential", 0.0)) >= (least if age <= PATIENCE_TO else sum / men.size())
+
+
+## Out of contract, outside the best 22, past the age a club waits on him and
+## no sure thing to be on the park (durability MOVE_ON_DURABILITY or less): it
+## gives the spot to a new player even when that player is no better yet.
+static func moves_on(p: Dictionary) -> bool:
+	var age := int(float(p.get("age", 25.0)))
+	return age >= MOVE_ON_FROM and age <= MOVE_ON_TO \
+			and int((p.get("attr", {}) as Dictionary).get("durability", 75)) <= MOVE_ON_DURABILITY
+
+
+## Good enough for its bench, never its starting side, and hardly ever fit:
+## 23 to 27 with durability under RARELY_FIT. The real lists lose over a third
+## of them a year; rated on his good days alone, a club kept nearly all.
+## Example: a 26-year-old 76 with durability 22, behind two better wingers.
+static func rarely_fit(p: Dictionary, list: Array) -> bool:
+	if not moves_on(p) or int((p.get("attr", {}) as Dictionary).get("durability", 75)) >= RARELY_FIT:
+		return false
+	return not (TradeValue.side_of(list)["ground"] as Array).any(func(q): return str(q["id"]) == str(p["id"]))
 
 
 ## What a rival club re-signs him for: the least he takes for its term
@@ -845,8 +915,18 @@ static func needed(p: Dictionary, list: Array) -> bool:
 	return ovr >= int(bars.get("bench", 999))   # or on its bench
 
 
-## The term a rival club offers: longer for the young.
+## The term a rival club offers a man outside its best 22: two years to a kid
+## it is waiting on, then a year at a time, so it can move on from him
+## (moves_on). On the two and three years it used to give to 30, only a third
+## of them came out of contract each off-season.
 static func ai_years(p: Dictionary) -> int:
+	return 1 if float(p.get("age", 25.0)) >= MOVE_ON_FROM else 2
+
+
+## The term a club signing him from elsewhere is expected to offer, longer for
+## the young: what a new club offers (ExpansionBuild.terms) and what losing him
+## is projected to bring (GameState.projected_compensation).
+static func signing_years(p: Dictionary) -> int:
 	var age := float(p.get("age", 25.0))
 	return 3 if age <= 25.0 else (2 if age <= 30.0 else 1)
 
@@ -864,7 +944,7 @@ static func ai_term(p: Dictionary, list: Array) -> int:
 ## the same scale (so a rating point moves it smoothly, where salaries step); a
 ## longer deal and a younger player each count for more. Roughly 1 to 14.
 static func compensation_value(p: Dictionary, salary: int, years: int) -> float:
-	var rating := clampf((float(Rating.ovr(p, 50)) - 35.0) / 5.5, 1.0, 10.0)
+	var rating := clampf((float(Rating.ovr(p, 64)) - 52.8) / 3.96, 1.0, 10.0)
 	var base := 0.4 * salary_score(salary) + 0.6 * rating
 	var term := 0.85 + 0.1 * float(clampi(years, 1, MAX_YEARS))
 	var youth := clampf(1.0 + (27.0 - float(p.get("age", 27.0))) * 0.03, 0.85, 1.15)
@@ -921,14 +1001,15 @@ static func expiring(list: Array) -> Array:
 
 ## Worth to a club, for re-signing and trades (RATING_REBUILD.md, Economy):
 ## 0.50 x his OVR at his best position (the headline, Rating.ovr) + 0.20 x
-## Form + 0.30 x POT, less 1.5 a year past 29, times the durability factor
-## (director, 2026-11-28, decision 6).
+## Form + 0.30 x POT, less 1.08 a year past 29, times the durability factor
+## (director, 2026-11-28, decision 6) on the part above Rating.SCALE_ZERO, so
+## the 12 Dec rescale left every price as it was.
 static func worth(p: Dictionary) -> float:
-	var ov := float(Rating.ovr(p, 50))
+	var ov := float(Rating.ovr(p, 64))
 	var pot := maxf(ov, float(p.get("potential", ov)))
 	var w := ov * 0.50 + form(p) * 0.20 + pot * 0.30
-	w -= 1.5 * maxf(0.0, float(p.get("age", 25.0)) - 29.0)
-	return w * durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75)))
+	w -= 1.08 * maxf(0.0, float(p.get("age", 25.0)) - 29.0)
+	return (w - Rating.SCALE_ZERO) * durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75))) + Rating.SCALE_ZERO
 
 
 ## Games of Form kept on a player ("worth_form", newest last).
@@ -952,7 +1033,7 @@ static func note_form(p: Dictionary, v: float) -> void:
 static func form(p: Dictionary) -> float:
 	var f: Array = p.get("worth_form", [])
 	if f.size() < FORM_MIN_GAMES:
-		return float(Rating.ovr(p, 50))
+		return float(Rating.ovr(p, 64))
 	var t := 0.0
 	for v in f:
 		t += float(v)
@@ -1082,14 +1163,23 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 		# spot is worth in this year's draft (draft_spot_floor).
 		out_value += maxf(float(v["total"]) * (TradeRequests.KEEP if asked.has(str(p["id"])) else 1.0),
 				draft_spot_floor(p, int(ctx.get("year", 0)), prospects, phase))
-		if float(v["future"]) > best_future and TradeValue.future_rating(p) > TradeValue.now_rating(p) + 3.0:
+		if float(v["future"]) > best_future and TradeValue.future_rating(p) > TradeValue.now_rating(p) + 2.16:
 			best_future = float(v["future"])
 			cornerstone = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))
 	for pk in give_picks:
 		out_value += TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
 				int(pk["year"]) - int(ctx.get("year", pk["year"])))
 	var out := {}
-	if in_value < out_value * (1.0 + margin):
+	# What the club asks for a player it gives up, before what the trade is
+	# worth to it (TradePrice; director 2026-12-13).
+	var price := {}
+	if ctx.has("franchise"):
+		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked)
+	if not price.is_empty():
+		var who := str(price["player"])
+		out = _verdict(false, str(price["code"]), ctx, {"price": str(price["price"]),
+				"player": str((ctx.get("names", {}) as Dictionary).get(who, "he"))})
+	elif in_value < out_value * (1.0 + margin):
 		# The reason is the branch taken here (P-18): a rebuilder keeping its
 		# young cornerstone, a newcomer it wouldn't pick, or the value itself.
 		if phase == "rebuilding" and cornerstone != "":

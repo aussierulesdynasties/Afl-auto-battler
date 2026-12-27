@@ -43,8 +43,14 @@ Speed, Strength and Work Rate are the director's own rules of 2026-11-25:
              + 20% uncontested possessions, each a game, measured against
              what his position, height and weight usually produce.
 
+The 2026 start then takes its own steps (three seasons, the Wings, the
+director's own picks): finish_2026.py. With them the file rebuilds
+exactly as the game has it: Speed from the speed records in C:/kt/speed, or
+the file's own where they are not.
+
     python3 tools/wheelo/attributes.py            # writes the file
     python3 tools/wheelo/attributes.py --check    # prints the sanity sample
+    python3 tools/wheelo/attributes.py 2026 --diff  # writes nothing: how a rebuild differs from the file
 Stdlib only.
 """
 from __future__ import annotations
@@ -60,11 +66,13 @@ sys.path.insert(0, HERE)
 
 import wheelo as W  # noqa: E402
 import model as M  # noqa: E402
+import finish_2026  # noqa: E402
 XMAX = M.XMAX
 
 sys.path.insert(0, os.path.join(ROOT, "tools", "legacy_1990s"))
 import build_start as B  # noqa: E402
 
+_ME = sys.modules[__name__]   # finish_2026 works on this module's seasons
 DATA = os.path.join(ROOT, "data")
 # start -> (season rated, players file, list additions' stats, list additions'
 # bodies, output), under data/. The players file is its own body file.
@@ -147,6 +155,15 @@ SMALL_CM = 188.0
 SMALL_FORWARD_CRAFT = [("Goals_Avg", 70), ("MarksInside50", 20), ("MarksOnLead", 10)]
 # Second lines the director set by hand (2026-11-28): club, first, last -> line.
 SECOND_LINE_SET = {("MEL", "Koltyn", "Tholstrup"): "MID"}
+# Older starts: a man's lines in the director's own words (20 Dec 2026), Primary/Second; these beat the stats vote
+# and Wikipedia. (first, last, dob) -> (apos, line2, his words). Only the position changes, never the ratings.
+DIRECTOR_LINES = {
+    ("Chris", "Tarrant", "1980-09-18"): ("Key Defender", "FWD", "chris tarrant was key def/key fwd"),
+    ("Bryce", "Gibbs", "1989-03-15"): ("Gen. Defender", "MID", "bryce gibbs was def/mid"),
+    ("Shaun", "Higgins", "1988-03-04"): ("Midfielder", "FWD", "shaun higgins played mid/fwd"),
+    ("Dale", "Thomas", "1987-06-21"): ("Midfielder", "DEF", "dale thomas played mid/back"),
+    ("Adam", "Cooney", "1985-09-30"): ("Midfielder", "FWD", "adam cooney was a mid/fwd"),
+}
 
 # Pressure acts out (director 2026-11-29, master sign-off #2344): they count
 # once, in Pressure.
@@ -708,12 +725,57 @@ def build(start: str, ref: dict | None = None):
     """The start's rows, and info. ref: 2026's position averages (0..1), for an
     attribute none of the start's seasons recorded."""
     players, missed = listed_players(start)
-    return rate(players, missed, STARTS[start][0], ref)
+    if start != "2026":
+        return rate(players, missed, STARTS[start][0], ref)
+    rows, info = rate(players, missed, STARTS[start][0], ref)
+    finish_2026.finish(_ME, rows)
+    return rows, info
 
 
-def rate(players, missed, data_season: int, ref: dict | None = None):
+# Director, 19 Dec 2026: "cox should be a ruck" (the 2010 start's vote made Dean Cox a Key Forward), then, asked
+# whether Wikipedia's line or this stats vote decides a past start's position, "Wikipedia's line wins". So where
+# data/legacy/known_lines.csv names his line from Wikipedia (infobox or lead) and the vote is in another line, his line replaces the vote. Key or
+# general: Wikipedia's words where they say it (full-back, centre half-forward, key...), else the vote's own split.
+KEY_WORDS = ("full-back", "full back", "fullback", "centre half-back", "centre half back", "full-forward",
+             "full forward", "centre half-forward", "centre half forward", "key", "tall")
+VOTE_LINE = {"Ruck": "RUC", "Midfielder": "MID", "Mid-Forward": "MID", "Gen. Forward": "FWD", "Key Forward": "FWD",
+             "Gen. Defender": "DEF", "Key Defender": "DEF"}
+_KNOWN = None
+
+
+def known_line_pos(r: dict, vote: str, data_season: int) -> str:
+    """The start's position for list row r: the stats vote, unless his known line says another (older starts only;
+    the 2027 start's positions are the director's frozen ratings)."""
+    global _KNOWN
+    if data_season >= 2026:
+        return vote
+    said = DIRECTOR_LINES.get((r["first"], r["last"], r.get("dob", "")))
+    if said:
+        return said[0]
+    if _KNOWN is None:
+        _KNOWN = {}
+        path = os.path.join(B.LEG, "known_lines.csv")
+        with open(path, newline="", encoding="utf-8") as fh:
+            for k in csv.DictReader(fh):
+                if k["pos"] and k["source"] in ("wiki_infobox", "wiki_lead"):  # Wikipedia only, not "nearest"/"career"
+                    _KNOWN[(k["first"], k["last"], k["dob"])] = k
+    k = _KNOWN.get((r["first"], r["last"], r.get("dob", "")))
+    if not k:
+        return vote
+    lines = {k["pos"], k["pos2"]} - {""}
+    if VOTE_LINE.get(vote) in lines or (vote == "Mid-Forward" and "FWD" in lines):
+        return vote
+    words = (k["wiki_text"] or "").lower()
+    key = any(w in words for w in KEY_WORDS) or vote in ("Key Forward", "Key Defender")
+    return {"RUC": "Ruck", "MID": "Midfielder", "FWD": "Key Forward" if key else "Gen. Forward",
+            "DEF": "Key Defender" if key else "Gen. Defender"}[k["pos"]]
+
+
+def rate(players, missed, data_season: int, ref: dict | None = None, seasons=None):
     """Rows of the 18 attributes for [(list row, body row, season, found)],
-    and info; data_season is the last season a speed record may come from."""
+    and info; data_season is the last season a speed record may come from.
+    seasons(year, player id, metrics) gives the metrics he is rated on:
+    two_seasons unless another is given."""
     names = defaultdict(int)
     for r, _b, _y, _g in players:
         names[W.norm(r["first"] + r["last"])] += 1
@@ -723,8 +785,9 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
     for r, body, year, got in players:
         s = season(year)
         m, pos = got["m"], got["pos"] or nearest_position(year, r)
+        pos = known_line_pos(r, pos, data_season)
         h, kg = _f(body.get("height_cm")), _f(body.get("weight_kg"))
-        m = two_seasons(year, got.get("id"), m)
+        m = (seasons or two_seasons)(year, got.get("id"), m)
         a01 = {k: blend(s, m, pos, rec) for k, rec in s.RECIPES.items()}
         if year >= W.FIRST and h and h < SMALL_CM:
             fc = blend(s, m, pos, SMALL_FORWARD_CRAFT)
@@ -738,7 +801,8 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
         nm = W.norm(r["first"] + r["last"])
         rows.append({"r": r, "row": got.get("row"), "year": year, "pos": pos, "h": h, "kg": kg, "a01": a01,
                      "games": got["games"],
-                     "line2": SECOND_LINE_SET.get((r["club"], r["first"], r["last"]))
+                     "line2": (DIRECTOR_LINES.get((r["first"], r["last"], r.get("dob", ""))) or (None, None))[1]
+                     or SECOND_LINE_SET.get((r["club"], r["first"], r["last"]))
                      or (second_line(got["id"], pos, data_season) if year >= W.FIRST else ""),
                      "kmh": gps.get((nm, r["club"])) or gps.get(nm),
                      "sprint": sprint.get((nm, r["club"])) or sprint.get(nm)})
@@ -869,9 +933,28 @@ def rate(players, missed, data_season: int, ref: dict | None = None):
     return out, info
 
 
+COLS = ["club", "first", "last", "src", "apos", "line2", "speed_src"] + ATTRS
+
+
+def diff(start: str, rows) -> int:
+    """Print how these rows differ from the start's file; how many players do."""
+    was = {finish_2026.key(r): r for r in read(os.path.join(DATA, STARTS[start][4]))}
+    now = {finish_2026.key(r): r for r in rows}
+    n = 0
+    for k in list(now) + [k for k in was if k not in now]:
+        a, b = was.get(k), now.get(k)
+        d = ["not in the %s" % ("file" if a is None else "rebuild")] if a is None or b is None else [
+            "%s %s -> %s" % (c, a[c], b[c]) for c in COLS if a[c] != str(b[c])]
+        if d:
+            n += 1
+            print("  %s: %s" % (" ".join(k), ", ".join(d)))
+    print("start %s: %d of %d players differ from the file" % (start, n, len(now)))
+    return n
+
+
 def write(start: str, rows):
     path = os.path.join(DATA, STARTS[start][4])
-    cols = ["club", "first", "last", "src", "apos", "line2", "speed_src"] + ATTRS
+    cols = COLS
     with open(path, "w", newline="", encoding="utf-8") as fh:
         wr = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n", extrasaction="ignore")
         wr.writeheader()
@@ -915,7 +998,7 @@ def check(start, rows, info):
 
 def main():
     want = [a for a in sys.argv[1:] if a in STARTS or a == "entry"] or list(STARTS) + ["entry"]
-    ref = None
+    ref, differ = None, 0
     for start in ["2026"] + [s for s in STARTS if s != "2026"]:
         if start != "2026" and start not in want:
             continue
@@ -924,10 +1007,15 @@ def main():
             ref = info["means"]
             if "2026" not in want:
                 continue
+        if "--diff" in sys.argv:
+            differ += diff(start, rows)
+            continue
         if "--check" not in sys.argv:
             path = write(start, rows)
             print("wrote %s: %d players" % (os.path.relpath(path, ROOT), len(rows)))
         check(start, rows, info)
+    if "--diff" in sys.argv:
+        sys.exit(1 if differ else 0)
     if "entry" in want:
         rows, missed = build_entry(ref)
         if "--check" not in sys.argv:

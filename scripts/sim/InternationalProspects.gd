@@ -14,8 +14,9 @@ const PATH := "res://data/international_prospects.json"
 ## A raw prospect's rating today sits this far under his rank's, and his
 ## ceiling this far over (the Potential room), because he is new to the game.
 const RAW_SHIFT := -5.0
-## How far over his rank's ceiling a raw prospect's ceiling sits (a country may set its own).
-const RAW_CEILING := 5.0
+## How far over his rank's ceiling a raw prospect's ceiling sits, in POT
+## points (a country may set its own).
+const RAW_CEILING := 3.6
 ## How much wider recruiters' ranges on him are.
 const SCOUT_UNCERTAINTY := 1.5
 
@@ -97,7 +98,7 @@ static func apply(cls: Array, year: int) -> void:
 			break
 		used_countries[str(c["id"])] = true
 		var slot := rng.randi_range(min_rank - 1, cls.size() - 1)
-		while used_slots.has(slot) or bool(cls[slot].get("unicorn", false)):   # the class's Unicorn stays
+		while used_slots.has(slot):
 			slot = rng.randi_range(min_rank - 1, cls.size() - 1)
 		used_slots[slot] = true
 		var taken := {}   # surnames already in this class, bar the player he replaces
@@ -153,14 +154,17 @@ static func _make(p: Dictionary, c: Dictionary, year: int, rng: RandomNumberGene
 	var group := _pick_weighted(c["groups"], rng)
 	var first := str(group["first"][rng.randi_range(0, (group["first"] as Array).size() - 1)])
 	var last := str(group["last"][rng.randi_range(0, (group["last"] as Array).size() - 1)])
+	# A new name rolls its own dice: who else is in his class never changes his
+	# position or his height, only what he is called.
+	var names := Prospects._rng_for("intl-name-%d-%s" % [year, str(p["id"])])
 	for _t in range(30):   # no two players in a class share a surname
 		if not taken.has(last):
 			break
-		last = str(group["last"][rng.randi_range(0, (group["last"] as Array).size() - 1)])
+		last = str(group["last"][names.randi_range(0, (group["last"] as Array).size() - 1)])
 	for _t in range(30):   # nor does he share a full name with an earlier class's man
 		if not given.has("%s %s" % [first, last]):
 			break
-		first = str(group["first"][rng.randi_range(0, (group["first"] as Array).size() - 1)])
+		first = str(group["first"][names.randi_range(0, (group["first"] as Array).size() - 1)])
 	var role := _pick_role(c["roles"], rng)
 	var h := float(_span(c["height"], rng))
 	match role:

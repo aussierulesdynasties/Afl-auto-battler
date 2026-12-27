@@ -75,6 +75,12 @@ CANOPY_OUTLINE_PASSES = 4  # smoothing passes over the canopy's outline (8 m cel
 # real bush is dark (review, 2026-11-28). Marvel's is measured from the West Gate Bridge photo (March 2026, Westgate
 # Park's canopy, its median over 145,000 pixels).
 CANOPY_TARGET = {"marvel": (41, 60, 36)}
+# Grounds whose far low blocks are drawn house by house again: GroundModels' tower shader gives each 8 m of a joined row its
+# own roof and wall when the corner's alpha is ROW_ALPHA (the MCG, 24 Dec 2026: from the air its suburbs were long pale
+# boxes where photo 25 has mixed grey, slate and terracotta roofs).
+HOUSE_ROWS = {"mcg"}
+ROW_ALPHA = 0.125
+STREET_TREES = 13500   # street_trees(): at most this many far crowns, the biggest first (15 triangles each)
 JOIN_GAP = 2.0        # m: across a lane or a gap between neighbours narrower than twice this, they are one block
 LOW_SIMPLIFY = 6.0    # m: a low block's outline is kept to this (a pixel at 1.5 km in a phone's picture is ~2 m)
 TALL_SIMPLIFY = 2.0   # m: a tall building's or a measured tier's outline is kept to this
@@ -130,6 +136,10 @@ def fetch(slug):
     col, row = int((x + 18041000) // 1000000) + 1, int((9000000 - y) // 1000000) + 1
     z = work(slug, "ghsl.zip")
     urllib.request.urlretrieve(GHSL % (row, col), z)
+    if not zipfile.is_zipfile(z):   # the service answers with a notice page when it is down (24 Dec 2026 to 4 Jan 2027)
+        os.remove(z)
+        print("GHSL is down: unmapped heights come from the mapped buildings of the same kind and size alone")
+        return
     with zipfile.ZipFile(z) as f:
         name = next(n for n in f.namelist() if n.endswith(".tif"))
         open(work(slug, "ghsl.tif"), "wb").write(f.read(name))
@@ -925,6 +935,68 @@ def canopy(slug, frame, H, com):
             "idx": idx.ravel().astype(np.uint32), "material": "horizon_trees"}
 
 
+def street_trees(slug, frame, H, parts):
+    """The far suburbs' trees one by one, from Meta and WRI's canopy height map (canopy_height.npy, u8 metres, north up,
+    over canopy_height.json's half width in m round the model's middle; Creative Commons Attribution 4.0): the highest
+    point of each crown, drawn as a small five-sided dome from where the ground's own trees stop (`trees_from`) to the
+    map's edge. None for a ground without the map."""
+    if not os.path.exists(work(slug, "canopy_height.npy")):
+        return None
+    from scipy import ndimage
+    a = np.load(work(slug, "canopy_height.npy")).astype(np.float32)
+    meta = json.load(open(work(slug, "canopy_height.json")))
+    half, start = meta["half_m"], meta["trees_from"]
+    s = 2.0 * half / a.shape[0]
+    b = ndimage.gaussian_filter(a, 1.0)
+    top = (b == ndimage.maximum_filter(b, size=5)) & (a >= 4.0)
+    r, c = np.nonzero(top)
+    x, z, h = (c + 0.5) * s - half, (r + 0.5) * s - half, np.maximum(a[r, c], 5.0)
+    keep = np.hypot(x, z) > start
+    # the backdrop's own trees (to INNER) stay: none of these on top of them
+    side = int(2 * INNER // 8) + 2
+    cell = lambda v: ((np.asarray(v) + INNER) // 8).astype(int).clip(0, side - 1)
+    have = np.zeros((side, side), bool)
+    for p in parts:
+        G = reland.Glb(p)
+        for nm, pr, _ in G.prims:
+            if "tree" in nm:
+                v = G.read(pr)
+                have[cell(v[:, 2]), cell(v[:, 0])] = True
+    near = (np.abs(x) < INNER) & (np.abs(z) < INNER)
+    keep[near] &= ~have[cell(z[near]), cell(x[near])]
+    x, z, h = x[keep], z[keep], h[keep]
+    rng = np.random.default_rng(25)
+    order = np.argsort(-(h + rng.uniform(0, 4, len(h)) - np.hypot(x, z) / 900.0), kind="stable")[:STREET_TREES]
+    print("street trees: %d of the canopy map's %d crowns" % (len(order), len(h)))
+    x, z, h = x[order], z[order], h[order]
+    n = len(h)
+    rad = np.clip(0.3 * h + 1.6, 3.0, 7.5) * rng.uniform(0.85, 1.2, n)
+    e, no = frame.e_n_of(x, z)
+    y = H.at(e, no, 5.0) - drop(x, z) - 0.3
+    tone = lin_of(np.array([(40, 52, 32), (47, 61, 34), (57, 58, 41), (60, 54, 45), (36, 45, 33)]) / 255.0)[rng.integers(0, 5, n)]
+    tone = tone * rng.uniform(0.8, 1.25, (n, 1))
+    k = 5
+    ang = rng.uniform(0, 2 * np.pi, n)[:, None] + np.arange(k) * 2 * np.pi / k
+    pos, nrm, light = [], [], []
+    for at, wide, shade, up in ((0.12, 0.72, 0.5, -0.1), (0.58, 1.0, 0.95, 0.45)):
+        w = rad[:, None] * wide * rng.uniform(0.8, 1.15, (n, k))
+        o = np.stack([np.cos(ang), np.full_like(ang, up), np.sin(ang)], -1)
+        pos.append(np.stack([x[:, None] + np.cos(ang) * w, (y + h * at)[:, None] + 0 * w, z[:, None] + np.sin(ang) * w], -1))
+        nrm.append(o / np.linalg.norm(o, axis=-1, keepdims=True))
+        light += [shade] * k
+    pos = np.concatenate(pos + [np.stack([x, y + h, z], -1)[:, None]], 1)
+    nrm = np.concatenate(nrm + [np.tile([[[0.0, 1.0, 0.0]]], (n, 1, 1))], 1)
+    col = tone[:, None, :] * np.array(light + [1.15])[None, :, None]
+    f = []
+    for i in range(k):
+        j = (i + 1) % k
+        f += [[i, k + i, k + j], [i, k + j, j], [k + i, 2 * k, k + j]]
+    t = (np.array(f)[None] + (np.arange(n) * (2 * k + 1))[:, None, None]).reshape(-1, 3)
+    return {"name": "trees_far", "pos": pos.reshape(-1, 3).astype(np.float32), "nrm": nrm.reshape(-1, 3).astype(np.float32),
+            "col": np.c_[col.reshape(-1, 3), np.ones(n * (2 * k + 1))].astype(np.float32), "idx": t.ravel().astype(np.uint32),
+            "material": "horizon_trees"}
+
+
 def _smooth_outline(F, E, N, passes):
     """The border of a triangle mesh (F into E, N) smoothed in plan: each border corner where exactly two border edges
     meet moved half way to its two neighbours' middle, passes times. Returns the moved E, N and which corners are
@@ -994,8 +1066,9 @@ def city(slug, frame, H, gain, near, extra_com=()):
     import mapbox_earcut as earcut
     rows = json.load(open(work(slug, "overture_building.json")))
     parts = json.load(open(work(slug, "overture_building_part.json")))
-    ds = rasterio.open(work(slug, "ghsl.tif"))
-    gh = ds.read(1)
+    ghsl = work(slug, "ghsl.tif")
+    ds = rasterio.open(ghsl) if os.path.exists(ghsl) else None
+    gh = ds.read(1) if ds is not None else None
     to_moll = Transformer.from_crs(4326, "ESRI:54009", always_xy=True)
 
     def local(geom):
@@ -1009,6 +1082,8 @@ def city(slug, frame, H, gain, near, extra_com=()):
         return out
 
     def ghsl_at(lon, lat):
+        if ds is None:
+            return 0.0
         x, y = to_moll.transform(lon, lat)
         r, c = ds.index(x, y)
         return max(float(gh[r, c]), 0.0) if 0 <= r < gh.shape[0] and 0 <= c < gh.shape[1] else 0.0
@@ -1145,6 +1220,7 @@ def city(slug, frame, H, gain, near, extra_com=()):
         cxm, czm = float(x.mean()), float(zz.mean())
         y0c = y0 - float(drop(cxm, czm))
         ya, yb = y0c + z0, y0c + top
+        roof_a = 0.0
         if real is not None:
             # its own photographed walls and roof (photomesh_colours), plain: the photo already holds the glass's sheen
             wall = (real[0], 0.0)
@@ -1160,6 +1236,12 @@ def city(slug, frame, H, gain, near, extra_com=()):
             ee, nn = P[:, 0], P[:, 1]
             rl = near.sample(np.r_[ee, P[:, 0].mean()], np.r_[nn, P[:, 1].mean()]) / 10000.0 * gain
             roof = srgb(np.median(rl, 0))
+            if slug in HOUSE_ROWS:
+                # the row's own lightness round its neighbours', 0.5 linear meaning "as the shader's houses are"
+                k = float(np.clip(np.median(rl, 0).mean() / 0.13, 0.7, 1.35))
+                roof = np.full(3, float(srgb(np.array(0.5 * k))))
+                wall = (np.full(3, float(srgb(np.array(0.5)))), ROW_ALPHA)
+                roof_a = ROW_ALPHA
         run = 0.0
         k = len(P)
         for i in range(k):
@@ -1180,7 +1262,7 @@ def city(slug, frame, H, gain, near, extra_com=()):
         tri = earcut.triangulate_float64(P.astype(np.float64), np.array([len(P)], np.uint32))
         kind_tris[("measured part" if isinstance(look, tuple) else "tall" if tall else "low block")] += 3 * k - 2
         for i in range(k):
-            pos.append((float(x[i]), yb, float(zz[i]))); nrm.append((0.0, 1.0, 0.0)); col.append((*roof, 0.0)); uv.append((0.0, -1.0))
+            pos.append((float(x[i]), yb, float(zz[i]))); nrm.append((0.0, 1.0, 0.0)); col.append((*roof, roof_a)); uv.append((0.0, -1.0))
         t = np.asarray(tri).reshape(-1, 3)
         idx += (nv + t[:, [0, 2, 1]]).ravel().tolist()
         nv += k
@@ -1459,8 +1541,9 @@ def build(slug, backdrop=None):
         if not os.path.exists(work(slug, *need.split("/"))):
             raise SystemExit("%s: %s missing from %s (fetch it first: see com_parts() and photomesh.py); without it "
                              "the far city loses its measured heights and the trees" % (slug, need, work(slug)))
-    wp = next(p for p in G.prims if p[0].startswith(reland.WATER))
-    water_y = float(np.median(G.read(wp[1])[:, 1]))
+    wp = next((p for p in G.prims if p[0].startswith(reland.WATER)), None)
+    # a backdrop with no water sheet of its own (the MCG's paints the Yarra on its ground): the sea's level
+    water_y = float(np.median(G.read(wp[1])[:, 1])) if wp is not None else H.F.floor - H.datum + 0.2
     if not os.path.exists(work(slug, "overture_water.json")):
         fetch_water(slug)
     near, mid, far = S2(slug, "near", frame), S2(slug, "mid", frame), S2(slug, "far", frame)
@@ -1473,7 +1556,9 @@ def build(slug, backdrop=None):
     city_s, city_rep = city(slug, frame, H, gain, near, short)
     city_rep["backdrop_short_towers"] = short_named
     trees = canopy(slug, frame, H, com_parts(slug, frame, lambda g: [_local_poly(frame, gg) for gg in getattr(g, "geoms", [g])]))
-    sheet = near_water(G, water_y, slug)
+    if trees is None:
+        trees = street_trees(slug, frame, H, parts)
+    sheet = near_water(G, water_y, slug) if wp is not None else None
     surfaces = land + city_s + ([trees] if trees is not None else []) + ([sheet] if sheet is not None else [])
     images = {"near": texture_png(near, gain, water), "mid": texture_png(mid, gain, water)}
     out = os.path.join(ROOT, "assets", "grounds", slug, slug + "_horizon.glb")

@@ -69,7 +69,7 @@
 			"where": {
 				"fit": true,
 				"contract_years_max": 1,
-				"overall_min": 72
+				"overall_min": 79
 			},
 			"pick": "random"
 		},

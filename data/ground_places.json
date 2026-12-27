@@ -5,7 +5,7 @@
     "MCG": {"lat": -37.82, "lon": 144.983, "utc": 10.0, "dst": "au", "axis": 86.7},
     "Marvel Stadium": {"lat": -37.816, "lon": 144.947, "utc": 10.0, "dst": "au", "axis": 335.3},
     "Adelaide Oval": {"lat": -34.916, "lon": 138.596, "utc": 9.5, "dst": "au", "axis": 348.0},
-    "Optus Stadium": {"lat": -31.951, "lon": 115.889, "utc": 8.0, "dst": "none", "axis": 75.7},
+    "Optus Stadium": {"lat": -31.951, "lon": 115.889, "utc": 8.0, "dst": "none", "axis": 78.9},
     "The Gabba": {"lat": -27.486, "lon": 153.038, "utc": 10.0, "dst": "none", "axis": 265.0},
     "SCG": {"lat": -33.892, "lon": 151.225, "utc": 10.0, "dst": "au", "axis": 175.8},
     "GMHBA Stadium": {"lat": -38.158, "lon": 144.355, "utc": 10.0, "dst": "au", "axis": 20.2},

@@ -4,7 +4,7 @@ extends SceneTree
 ## copy the pass changed, so the same script gives the before (on the base) and the after:
 ##   godot --path . --script tools/visual/capture_copy_voice_training.gd -- --out <prefix> [--only a,b]
 ## Writes <prefix>_<state>.png for: intro, list_no_change, group, player, player_changed,
-## player_lifted, stat_focus, stat_locked, learning, reserves, two_traits, and (row 135's second
+## player_lifted, stat_focus, stat_locked, learning, reserves, and (row 135's second
 ## pass, 2026-11-15) learn_full, carry_on, potential.
 const Ovr := preload("res://tests/ovr.gd")
 
@@ -122,26 +122,6 @@ func _run() -> void:
 		await _scroll_to(ui5, "ReservesLine")
 		await _shot("reserves")
 
-	# A player with two traits already, and a focus that grows him toward a third.
-	if _want("two_traits"):
-		_fresh(intro_keys)
-		var found := ""
-		var stat := ""
-		for q in _state.my_list:
-			for key in _state.focus_options(q):
-				var ft: Dictionary = _state.focus_trait(q, str(key))
-				if found == "" and not ft.is_empty() and bool(ft.get("crowded", false)):
-					found = str(q["id"])
-					stat = str(key)
-		print("two traits: ", found, " ", stat)
-		if found != "":
-			var ui6: Node = await _open()
-			ui6.call("_open_player", found)
-			ui6.set("_focus_choice", stat)
-			ui6.call("_build")
-			await _scroll_to(ui6, "StatFocusTrait")
-			await _shot("two_traits")
-
 	# Two players already learning a position: a third who could learn one is told why he waits.
 	if _want("learn_full"):
 		_fresh(intro_keys)
@@ -182,7 +162,7 @@ func _run() -> void:
 	if _want("potential"):
 		_fresh(intro_keys)
 		var t: Dictionary = _best()
-		t["potential"] = int(Ovr.of(t)) - 3
+		t["potential"] = int(Ovr.of(t)) - 2
 		var ui9: Node = await _open()
 		ui9.call("_open_player", str(t["id"]))
 		ui9.set("_advanced", true)

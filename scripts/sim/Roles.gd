@@ -109,11 +109,14 @@ static func is_mid(p: Dictionary) -> bool:
 	return str(p.get("role", "")) == "MID" or Traits.plays(p, "MID")
 
 
-## A natural wing: a midfielder whose running game (against other 2026
-## midfielders) clearly outweighs his ball-winning.
+## A natural wing: a Wing by his AFL position (director, 12 Dec 2026), or a
+## midfielder whose running game (against other 2026 midfielders) clearly
+## outweighs his ball-winning.
 static func is_wing(p: Dictionary) -> bool:
 	if not is_mid(p) or str(p.get("role", "")) == "RUCK":
 		return false
+	if Rating.apos_of(p) == "Wing":
+		return true
 	if float(p.get("gm", 0.0)) >= WING_STAT_GAMES:
 		var gms := float(p["gm"])
 		if float(p.get("cl", 0.0)) / gms >= WING_NEVER_CLEARANCES 				or float(p.get("cp", 0.0)) / gms >= WING_NEVER_CONTESTED:
@@ -136,17 +139,18 @@ static func is_wing(p: Dictionary) -> bool:
 ## A tagger: a midfielder whose game is stopping others - elite pressure
 ## that clearly outweighs both his ball-winning and his running. A star
 ## ball-winner who can also tackle is an inside midfielder, not a tagger.
-##
-## A real or generated player carries his curated Football DNA (dna_curated):
-## then he is a Tagger only if he holds the Tagger DNA (director, #2344
-## sign-off Part 3, 2026-11-29), whatever his own position, as long as he is
-## playing on the ball. A player built without it (a test's) keeps the
-## pressure rule.
+## A man who holds the Tagger DNA is a tagger, dormant or not ("i think locked
+## bronze through to legend all do it the same amount", 17 Dec): the director's
+## Taggers are the ones who tag. The rest of this test is only for a man with no
+## DNA list at all.
 static func is_tagger(p: Dictionary) -> bool:
+	if p.has("dna"):
+		for d in p["dna"]:
+			if str((d as Dictionary).get("dna", "")) == "Tagger":
+				return true
+		return false
 	if str(p.get("role", "")) != "MID" or not p.has("attr"):
 		return false
-	if p.has("dna_curated") or p.has("traits_fixed"):
-		return Traits.tier(p, "tagger") > 0
 	var mid_view := p.duplicate()
 	mid_view["role"] = "MID"
 	var press := PlayerProfile.percentile(mid_view, "pressure", true)
@@ -162,8 +166,8 @@ static func tag_keep(p: Dictionary, legs: float) -> float:
 	return tag_fresh(p) + TAG_TIRED * (1.0 - clampf(legs / 100.0, 0.0, 1.0))
 
 
-## tag_keep on fresh legs: what his Pressure and his Tagger DNA give him before
-## his legs come into it. A match keeps it for each man (MatchSim._tag_keep).
+## tag_keep on fresh legs: what his Pressure gives him, and a tagger's hold,
+## before his legs come into it. A match keeps it for each man (MatchSim._tag_keep).
 static func tag_fresh(p: Dictionary) -> float:
 	var fresh := TAG_LOOSEST
 	if not p.is_empty() and p.has("attr"):
@@ -171,13 +175,9 @@ static func tag_fresh(p: Dictionary) -> float:
 		mid_view["role"] = "MID"
 		fresh = lerpf(TAG_LOOSEST, TAG_TIGHTEST_PLAIN, PlayerProfile.percentile(mid_view, "pressure", true))
 		if is_tagger(p):
-			# A Tagger's grip grows with his tier: a Hall of Famer holds his
-			# man to TAG_WITH_TAGGER as before, a Bronze a quarter of the way
-			# there from the tightest plain tagger (never looser than his
+			# A tagger holds his man to TAG_WITH_TAGGER (never looser than his
 			# own pressure gives him).
-			var t := Traits.tier(p, "tagger")
-			var sh := 1.0 if t <= 0 else FootballDNA.share(t)
-			fresh = minf(fresh, TAG_TIGHTEST_PLAIN - (TAG_TIGHTEST_PLAIN - TAG_WITH_TAGGER) * sh)
+			fresh = minf(fresh, TAG_WITH_TAGGER)
 	return fresh
 
 
@@ -226,6 +226,8 @@ static func label(p: Dictionary) -> String:
 		return ""
 	var role := str(p.get("role", ""))
 	if role == "MID":
+		if Rating.apos_of(p) == "Wing":
+			return "Wing"
 		if is_tagger(p):
 			return "Tagger"
 		if is_wing(p):
@@ -301,8 +303,9 @@ static func is_key_post(p: Dictionary, line: String) -> bool:
 
 
 ## Which of the midfielders on the ground play the wings: the named ones
-## first, then the best runners among the rest. Marks copy["line"] = "WING"
-## on the slot copies (never the list player). `ground` holds slot copies.
+## first, then the Wings by AFL position (the better runner first), then the
+## best runners among the rest. Marks copy["line"] = "WING" on the slot
+## copies (never the list player). `ground` holds slot copies.
 static func mark_wings(ground: Array, named: Array = []) -> void:
 	var mids := []
 	for p in ground:
@@ -313,6 +316,18 @@ static func mark_wings(ground: Array, named: Array = []) -> void:
 	for p in mids:
 		if named.has(str(p["id"])) and wings.size() < WING_SLOTS:
 			wings.append(p)
+	var natural := []
+	for p in mids:
+		if not wings.has(p) and Rating.apos_of(p) == "Wing":
+			natural.append(p)
+	natural.sort_custom(func(a, b):
+		if not is_equal_approx(wing_fit(a), wing_fit(b)):
+			return wing_fit(a) > wing_fit(b)
+		return str(a["id"]) < str(b["id"]))
+	for p in natural:
+		if wings.size() >= WING_SLOTS or mids.size() - wings.size() <= 1:
+			break
+		wings.append(p)
 	var rest := []
 	for p in mids:
 		if not wings.has(p):

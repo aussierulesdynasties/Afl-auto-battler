@@ -215,14 +215,18 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 	# What he is picked for.
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	top_attributes_block(v, p, false, UiKit.BODY, UiKit.SMALL)
-	for t in Traits.of(p):
+	# His DNA, each with its tier, dormant ones greyed (director 18 Dec 2026).
+	var dna := UiKit.dna_block(p, UiKit.BODY, UiKit.SMALL, true)
+	if dna.get_child_count() > 0:
+		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+		v.add_child(dna)
+	for t in PlayerDNA.other_traits(p):
 		var tl := UiKit.lbl("%s. %s" % [UiKit.dna_label(p, str(t)), Traits.scout(str(t))], UiKit.SMALL,
 				UiKit.dna_ink(p, str(t), UiKit.TEXT))
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.name = "Trait_" + str(t)
 		TraitLink.tappable(tl, str(t))
 		v.add_child(tl)
-	synergy_fit_block(v, p, UiKit.SMALL)
 
 	# What he has done.
 	var prod := PlayerProfile.production(p)
@@ -307,9 +311,12 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 	if has_ratings:
 		v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
 		v.add_child(UiKit.section("Ratings"))
-		var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)))
+		# His own rating with his DNA's boost beside it (director 17 Dec 2026,
+		# "Let it run past 99": the boost counts inside a match only).
+		var boosts := BrainRules.dna_rating_boosts(p)
+		var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)), {}, not boosts.is_empty())
 		lead.name = "ProfileLeadership"
-		var groups := attr_groups(host, p["attr"], str(p.get("speed_src", "")) == "est", [lead])
+		var groups := attr_groups(host, p["attr"], [lead], boosts)
 		groups.name = "ProfileAttributes"
 		v.add_child(groups)
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
@@ -317,15 +324,24 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 		lead_note.name = "ProfileLeadershipNote"
 		lead_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(lead_note)
+		if not boosts.is_empty():
+			var bn := UiKit.lbl("A + is what his DNA adds to that rating in a match, only when he is doing what that DNA does.",
+					UiKit.SMALL, UiKit.MUTED)
+			bn.name = "ProfileBoostNote"
+			bn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(bn)
 	return nickname_row
 
 
 ## His attributes in their four groups (Attributes.GROUPS), each under its own
-## small heading: one column on a phone, two from 520 px. `speed_est` marks a
-## Speed judged from his game (no GPS or combine time, RATING_REBUILD §2);
-## `extra` rows (Leadership) close the last group. The profile sheet and the
-## draft detail share it, so every card reads the same.
-static func attr_groups(host: Control, attr: Dictionary, speed_est := false, extra: Array = []) -> VBoxContainer:
+## small heading: one column on a phone, two from 520 px. A Speed judged from
+## his game reads as plain Speed (director 18 Dec 2026: "remove (est.) from the
+## speed lol, player facing info doesnt need to explain every fucking minutae");
+## `extra` rows (Leadership) close the last group. `boosts`
+## (BrainRules.dna_rating_boosts) puts his DNA's boost beside each rating it
+## lifts. The profile sheet and the draft detail share it, so every card reads
+## the same.
+static func attr_groups(host: Control, attr: Dictionary, extra: Array = [], boosts: Dictionary = {}) -> VBoxContainer:
 	var box := UiKit.vbox(UiKit.Space.THIN)
 	for gi in Attributes.GROUPS.size():
 		var g: Array = Attributes.GROUPS[gi]
@@ -341,10 +357,8 @@ static func attr_groups(host: Control, attr: Dictionary, speed_est := false, ext
 		grid.add_theme_constant_override("v_separation", UiKit.Space.THIN)
 		box.add_child(grid)
 		for key in g[1]:
-			var label := Attributes.label(str(key))
-			if key == "speed" and speed_est:
-				label = "Speed (est.)"
-			grid.add_child(attr_bar(str(key), label, float(attr.get(key, 0.0))))
+			grid.add_child(attr_bar(str(key), Attributes.label(str(key)), float(attr.get(key, 0.0)),
+					boosts.get(key, {}), not boosts.is_empty()))
 		if gi == Attributes.GROUPS.size() - 1:
 			for row in extra:
 				grid.add_child(row)
@@ -508,7 +522,10 @@ static func _only_club(p: Dictionary, code: String) -> bool:
 
 
 ## A rating's row: its label, a bar filled to value out of 99 in attr_colour, and the number.
-static func attr_bar(key: String, label: String, value: float) -> Control:
+## `boost` (one row of BrainRules.dna_rating_boosts) adds "+N" after the
+## rating; `reserve` keeps that column on a row without one, so every bar on a
+## card with any boost stays in line.
+static func attr_bar(key: String, label: String, value: float, boost: Dictionary = {}, reserve := false) -> Control:
 	var h := UiKit.hbox(UiKit.Space.TIGHT)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var l := UiKit.ellipsis(label, UiKit.SMALL, UiKit.MUTED)
@@ -536,6 +553,19 @@ static func attr_bar(key: String, label: String, value: float) -> Control:
 	n.custom_minimum_size = Vector2(26, 0)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(n)
+	# His DNA's boost on this rating, in that DNA's tier ink (his DNA list above
+	# says how each plays).
+	if not boost.is_empty():
+		var d: Dictionary = boost["dna"]
+		var bl := UiKit.lbl("+%d" % roundi(float(boost["boost"])), UiKit.SMALL, UiKit.dna_tier_ink(d))
+		bl.name = "Boost_" + key
+		bl.custom_minimum_size = Vector2(28, 0)
+		h.add_child(bl)
+	elif reserve:
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(28, 0)
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(gap)
 	return h
 
 
@@ -814,32 +844,11 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 	return later
 
 
-## Synergies within reach (row 103): for a player outside your list, which of
-## your synergies he would complete or bring closer, as facts in your club's
-## ink. Its own block ("SynergyFit") so a draft-fit mark can sit beside it.
-## Nothing when he does nothing for them.
-static func synergy_fit_block(v: Control, p: Dictionary, size: int) -> void:
-	var rows: Array = GameState.synergy_fit(p)
-	if rows.is_empty():
-		return
-	var box := UiKit.vbox(UiKit.Space.SLIM)
-	box.name = "SynergyFit"
-	v.add_child(box)
-	for r in rows:
-		var done := bool(r["completes"])
-		var l := UiKit.lbl(Traits.fit_text(r), size,
-				UiKit.club_ink(GameState.my_club) if done else UiKit.TEXT, done)
-		l.name = "SynergyFit_" + str(r["key"])
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		TraitLink.tappable(l, str(r["key"]))
-		box.add_child(l)
-
-
 ## Each line's word on screen.
 const LINE_WORDS := {"DEF": "Back", "MID": "Midfield", "FWD": "Forward", "RUCK": "Ruck"}
 
 
-## "Forward 65, Ruck 47.": his OVR in each line he plays, best first; "" when
+## "Forward 74, Ruck 61.": his OVR in each line he plays, best first; "" when
 ## he plays one line or rates the same in all of them.
 static func line_ratings_text(p: Dictionary) -> String:
 	var lines := Rating.line_ovrs(p)

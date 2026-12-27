@@ -10,7 +10,8 @@ extends RefCounted
 ## gracefully end it, ungracefully delist him or begrudgingly resign him".
 ## Players 27 and over keep the retirement talk they already get.
 ##
-## 1. Ask him to retire: he agrees 60% of the time, always when one of the
+## 1. Ask him to retire: he agrees 40% of the time at durability 50, more often
+##    the lower it is (ListStings.yes_chance), always when one of the
 ##    retirement reasons applies (Retirement.answer). Agrees: he retires at
 ##    season's end, nothing owed, the list's morale drops 2. Refuses: a second
 ##    card asks you to delist him or re-sign him.
@@ -74,7 +75,7 @@ static func _who(p: Dictionary) -> String:
 static func _delist_rule(p: Dictionary) -> String:
 	var left := _seasons_left(p)
 	var who := _who(p)
-	var pay := int(p.get("salary", 0))
+	var pay := roundi(float(CapRules.owed_after(p, left)) / maxi(1, left))
 	if left <= 0:
 		return "%s is gone at season's end. He is out of contract, so nothing is owed. The list's morale drops %d." % [who, -DELIST_MORALE]
 	return "%s is gone at season's end. Half of what's left on his deal stays on next season's cap: %d %s x %s left = %s. The list's morale drops %d." % [
@@ -88,10 +89,10 @@ static func _seasons_left(p: Dictionary) -> int:
 	return maxi(0, int(p.get("real_end_years", p.get("contract_years", 1))) - 1)
 
 
-## The dead money a delisting leaves: his salary times the seasons left after
-## this one times ListStings.RELEASE_DEAD_SHARE, rounded.
+## The dead money a delisting leaves: what his deal pays over the seasons left after
+## this one (a loaded deal's own wages) times ListStings.RELEASE_DEAD_SHARE, rounded.
 static func _dead(p: Dictionary) -> int:
-	return int(round(float(p.get("salary", 0)) * _seasons_left(p) * ListStings.RELEASE_DEAD_SHARE))
+	return int(round(float(CapRules.owed_after(p, _seasons_left(p))) * ListStings.RELEASE_DEAD_SHARE))
 
 
 ## The "Re-sign him for a year" option, with his asking price in its rule. No effects listed.
@@ -108,7 +109,7 @@ static func _delist_option(p: Dictionary) -> Dictionary:
 	return {"label": "Delist him", "effects": [], "rule": _delist_rule(p), "result": ""}
 
 
-## Why he would agree to retire whatever happens ("" when it is the 60% roll).
+## Why he would agree to retire whatever happens ("" when it is a roll).
 static func agree_reason(gs, p: Dictionary) -> String:
 	return Retirement.no_reason(p, int(gs.season_year), gs.season_games(str(p["id"])), gs.career_facts)
 
@@ -117,7 +118,7 @@ static func agree_reason(gs, p: Dictionary) -> String:
 static func card(gs, p: Dictionary) -> Dictionary:
 	var who := _who(p)
 	var why := agree_reason(gs, p)
-	var agree := 100 if why != "" else int(round((1.0 - ListStings.ASK_AGAIN_YES) * 100.0))
+	var agree := 100 if why != "" else int(round((1.0 - ListStings.yes_chance(p)) * 100.0))
 	var ask_rule := ""
 	if why != "":
 		ask_rule = "He always agrees: %s He retires at season's end, nothing owed. The list's morale drops %d." % [

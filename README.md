@@ -254,15 +254,15 @@ beside the rating on your list, in Training (with his draft pedigree and
 recent seasons) and on the draft board, which can also sort by
 **Highest potential**.
 
-- **Draftees** get more room the earlier they rank: about +22 above their
-  projection for the top pick, about +8 at the end of the class.
-- **AFL players** get the highest of: age headroom (+16 at 20, +8 at 24,
+- **Draftees** get more room the earlier they rank: about +16 above their
+  projection for the top pick, about +6 at the end of the class.
+- **AFL players** get the highest of: age headroom (+12 at 20, +6 at 24,
   nothing from 29); their **recent peak**, the best 2023-25 season (8+
   games) rated with the same model, eased a little past 29; and their
   **draft pedigree**, which pulls a young national-draft pick's ceiling
-  toward what that pick is expected to become (pick 1 about 90, pick 30
-  about 81), fading out by 25.
-- **Injured stars.** A player on fewer than 12 games in 2026 who rated 12+
+  toward what that pick is expected to become (pick 1 about 92, pick 30
+  about 86), fading out by 25.
+- **Injured stars.** A player on fewer than 12 games in 2026 who rated 9+
   higher in a recent season is rated on a small sample, not his real level.
   He gets a **rehab year**: at the next rollover he closes 90% of the gap to
   his POT, whatever his age. The shipped data finds Connor Rozee, Darcy Moore
@@ -271,7 +271,7 @@ recent seasons) and on the draft board, which can also sort by
 There is no growth toward POT in the off-season: a player's rating moves only
 by the XP he earns, two-thirds from matches and one-third from training, and
 each attribute also moves a little with his age (`Growth.gd`). A player who
-plays every ordinary game reaches his POT on a set pace (150 games at 85 and
+plays every ordinary game reaches his POT on a set pace (150 games at 89 and
 up). Training is priced by his current level, not by his POT.
 `data/potential_overrides.csv` (club, first, last, potential) sets a POT by
 hand for anyone the data gets wrong.
@@ -280,8 +280,8 @@ hand for anyone the data gets wrong.
 
 OVR is worked out from attributes, with each position's own weights
 (`scripts/sim/Rating.gd`, docs/RATING_REBUILD.md). `Rating.stretch` puts every
-position on one scale: OVR = 70 + K x FACTOR x (weighted sum - MU[position]),
-within 25-99, where MU is that position's 2026 average (key forwards climb at
+position on one scale: OVR = 78 + K x FACTOR x (weighted sum - MU[position]),
+within 46-99 (K 0.828; rescaled 12 Dec 2026), where MU is that position's 2026 average (key forwards climb at
 0.8 of the slope). The scale keeps the order within a position, so team
 selection and the match engine (which rolls attributes, not ratings) are unchanged.
 
@@ -329,45 +329,18 @@ Live matches are played, not just watched:
   There are about six a game. Skipping takes the default call.
 - **Legs.** Players tire on the ground and recover on the bench, faster with low durability and on high-tempo plans. Tired players play below their rating, and a tired midfield loses the stoppages. Coaches rotate automatically. The coach box sets the policy (rotate hard, normal, ride the stars) and says who is running on empty.
 - **Gameplans are trade-offs with counters.** Attack corridor beats Controlled tempo, Controlled tempo plays through the Defensive press, and the press squeezes Attack corridor. Measured over 1,200 games per pairing, every plan is within about 2.5 points of Balanced, and each counter wins by 3–7. The rival coach protects leads, chases deficits, tags your best player after half time, and counters a plan you run twice in a row.
-- **What your calls did.** Each quarter break says what happened - the stoppages, the ball going forward, who hurt you, how your tag and your calls came off - without telling you what to do next. At full time the readout shows the expected points your gameplan, pep talk, legs, calls and synergies added or cost, and theirs too. The numbers come from the probabilities each call changed, with no extra dice.
+- **What your calls did.** Each quarter break says what happened - the stoppages, the ball going forward, who hurt you, how your tag and your calls came off - without telling you what to do next. At full time the readout shows the expected points your gameplan, pep talk, legs and calls added or cost, and theirs too. The numbers come from the probabilities each call changed, with no extra dice.
 
-## Traits and synergies
+## DNA and traits
 
-A standout stat earns a trait. Each player carries up to five good traits; past five he keeps the five he clears by the most. Hothead (poor discipline), Unicorn, Wet-weather player and Fine Wine come on top. The names and effects are the game's own (`Traits.DEFS`):
+Each player's Football DNA is the director's own list of 19 (Tap Ruck, Contested Bull, Sharpshooter, Mosquito,
+Brick Wall...), each Bronze to Legend: how he plays, shown on his profile (`p["dna"]`, `PlayerDNA.gd`,
+[docs/DNA.md](docs/DNA.md)). Nothing in a match reads it yet: matches play on ratings alone until the brain. The old
+Football DNA, its six synergies and the 13 Dec player roles retired on 21 Dec 2026.
 
-| Trait | Effect |
-|---|---|
-| Accumulator | Wins more of the ball in general play. |
-| Line-breaker | Each carry gains more ground, and more chains reach inside 50. |
-| Rebounding defender | Takes it out of defence: rebounds gain more ground. |
-| Contested bull | Wins more clearances, and keeps the ball when tackled. |
-| Tap ruck | Wins more hit-outs, more of them to a team-mate's advantage. |
-| Mobile ruck | Wins more of the ball himself at stoppages and around the ground, and is a marking target forward. |
-| Aerial threat | Marks more often in marking contests all over the ground. |
-| Gorilla forward | Wins more of his one-on-one marking contests against key defenders. |
-| Leading forward | Wins more marks on the lead inside 50. |
-| Crumber | A small forward: more often the one at the fall of the ball, and more goals from shots that are not from a mark. |
-| Sharpshooter | Kicks more goals from the same shots. |
-| Playmaker | Shots from his inside-50 kicks are more likely to be goals. |
-| Interceptor | Takes more intercept marks and spoils more of the balls into defence. |
-| Backline enforcer | Wins more of his one-on-one contests against key forwards. |
-| Lockdown | His direct opponent kicks fewer goals. |
-| Defensive forward | Sent to their loose defender, keeps that player out of most contests. |
-| Engine | Tires more slowly. |
-| Time and space | Makes fewer clangers and turnovers under pressure. |
-| Hothead | Gives away 50% more clangers and free kicks, 65% more 50-metre penalties, and is 75% more likely to be reported, on heavier charges. |
-
-Tagger, Evasion, Stoppage Craft, Leadership, Big Game and Torpedo specialist are not earned from the stats: they come from the curated lists (`data/football_dna_curated.csv`). Basketball background is flavour on top.
-
-Traits follow the stats, so training can unlock one; the Training screen shows how close a player is. The right mix of traits across the selected 18 switches on a **synergy** (`Traits.SYNERGIES`):
-- Engine room: 4 contested bulls
-- Tall-small forward line: 2 aerial threats and 2 crumbers in the forward line
-- Intercept wall: 2 interceptors and a lockdown in defence
-- Lockdown unit: 3 lockdowns
-- Supply line: 3 accumulators and a playmaker
-- Running machine: 3 engines
-
-The Team screen lists active synergies and the nearest ones to finish. The draft rows show traits too. The engine still calibrates within 4% of real 2026 numbers with all of this switched on.
+Five traits sit beside the DNA (`Traits.gd`): Unicorn (plays forward, midfield and back), Fine Wine (plays on longer),
+Wet-weather player, Hothead (poor discipline: more free kicks against and reports) and Basketball background (a
+little more time and space with the ball; Scott Pendlebury and one made-up player a draft class).
 
 ## The board, morale and the week
 
@@ -516,4 +489,4 @@ advice or a substitute for licensing review. See `docs/DESIGN.md` §1.
 
 ### Itch builds (Windows, Android, Web)
 
-`GO="<the director's exact words>" tools/export_builds.sh [windows] [android] [web]` (the rule_guard hook refuses it without his go) exports into `builds/` with the build label stamped as the Web workflow does. The `Android` preset makes a release APK (arm64-v8a and armeabi-v7a, package `com.gabebartolo.aussierulesdynasties`) signed with the key named in docs/ITCH_BUILDS.md, read from outside the repo; it needs the Android SDK path set in Godot's editor settings. Uploading: docs/ITCH_UPLOAD.md. APK/AAB output and the `builds/` directory are ignored.
+`tools/export_builds.sh [windows] [android] [web]` exports into `builds/` with the build label stamped as the Web workflow does. The `Android` preset makes a release APK (arm64-v8a and armeabi-v7a, package `com.gabebartolo.aussierulesdynasties`) signed with the key named in docs/ITCH_BUILDS.md, read from outside the repo; it needs the Android SDK path set in Godot's editor settings. Uploading: docs/ITCH_UPLOAD.md. APK/AAB output and the `builds/` directory are ignored.

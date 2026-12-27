@@ -582,7 +582,7 @@ func _entered(code: String, year: int, offered: Dictionary) -> void:
 	_check(GameDB.active_clubs(year).has(code), "%s plays in %d" % [code, year])
 	_check(list.size() >= 30 and list.all(func(p): return str(p.get("club", code)) == code),
 			"%s enter %d on a full list (%d)" % [code, year, list.size()])
-	var rated := list.filter(func(p): return int(Ovr.of(p, 0)) > 30)
+	var rated := list.filter(func(p): return int(Ovr.of(p, 0)) > 49)
 	_check(rated.size() == list.size(), "Every %s player is rated" % code)
 	var everywhere := {}
 	for c in GameState.league_lists:

@@ -271,7 +271,7 @@ unveiling** as the finale:
 
 ## 9. Implementation plan
 
-Each phase is one PR. Phases that change a look wait for his look (CLAUDE.md rule 1, "Look gate stays"),
+Each phase is one PR. Phases that change a look wait for his look (CLAUDE.md "PRs and CI": a look change waits for his look approval),
 proven by 390 px captures of the real screens. Phases with no look change merge on green. Suites are run
 locally before every push (`tools/run_tests.sh <suite>`).
 

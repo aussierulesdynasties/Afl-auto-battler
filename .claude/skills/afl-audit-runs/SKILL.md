@@ -42,12 +42,10 @@ via `tools/balance/dynasty.gd`.
 ## 3. Run it on GitHub
 
 ```bash
-GO="<the director's exact words>" gh workflow run audit.yml --ref <branch> -f impl=<name>_impl -f env="KEY=VALUE" -f args="301,302,303 6"
+gh workflow run audit.yml --ref <branch> -f impl=<name>_impl -f env="KEY=VALUE" -f args="301,302,303 6"
 ```
 
-- An audit dispatch is a long run: ask the director first (what it measures, how long), then start the
-  command with `GO="<the director's exact words>"`; rule_guard refuses it otherwise
-  (docs/RULE_ENFORCEMENT_HOOKS.md). The same goes for the local smoke test if you run it in the background.
+- An audit dispatch is a long run: run it only for work he assigned, and say what it measures and how long it takes.
 
 - One dispatch per arm (or per seed batch); they run in parallel. The job
   timeout is 180 minutes, so size the seed batches to fit.

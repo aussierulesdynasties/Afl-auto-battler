@@ -3,7 +3,7 @@ extends SceneTree
 ## renderer:
 ##   godot --path . --script tools/visual/capture_selection.gd -- --out /tmp/sel [--size 1280x720] [--picked]
 ## --picked: one player tapped, waiting for the second tap. --opp: the oval
-## flipped to this week's opponent. --guide: the synergy guide with Complete.
+## flipped to this week's opponent.
 ## --report: the assistant's report. --rounds N: play N rounds first.
 ## --oval: (old) scrolled down to the oval. --drag: mid-drag, the centre's token
 ## pressed and moved by real mouse events (the name preview under the pointer).
@@ -139,8 +139,6 @@ func _run() -> void:
 		"opp":
 			ui.set("_view", "opp")
 			ui.call("_build")
-		"guide":
-			ui.get("_week").show_synergies()
 		"report":
 			ui.get("_week").show_report(str(state.my_next_opponent().get("code", "")))
 	for i in range(8):

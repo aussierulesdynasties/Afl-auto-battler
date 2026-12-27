@@ -444,8 +444,10 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 		await _settle()
 		var signed: int = taken + (0 if son.is_empty() else 1)
 		# Taking him is our last pick, as for a rival: we stay in the draft until
-		# a pass takes nobody.
-		_check(draft.count() == signed and draft.passed_clubs.has(draft.user_club) == son.is_empty()
+		# a pass takes nobody, or he fills the list and our later picks pass by themselves.
+		var out_now: bool = draft.passed_clubs.has(draft.user_club)
+		var filled: bool = draft._list_full(draft.user_club) and str(draft._pass_why.get(draft.user_club, "")) == "list_full"
+		_check(draft.count() == signed and (out_now if son.is_empty() else (not out_now or filled))
 				and (son.is_empty() or draft.drafted_by(str(son["id"])) == draft.user_club),
 				"A tap on Pass leaves the draft, or signs a son no club bid on (%s: %d signed, want %d)" % [tag, draft.count() - taken, signed - taken])
 		_check(bool(_state.get("_dirty")), "Passing is kept: the career is marked for saving (%s)" % tag)
@@ -463,8 +465,11 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 func _test_bid_sheet_by_taps(do_match: bool) -> void:
 	var tag := "Match" if do_match else "Let him go"
 	_offseason_open("FRE")
-	# Three men delisted, so the list has room to match a bid after our own pick.
-	for i in range(3):
+	# Six men delisted, so the list has room to match a bid after our own pick
+	# (three left none on the 12 Dec three-season ratings, where Fremantle
+	# keeps three more men through the off-season, and the draft ended with
+	# every list full at pick 53).
+	for i in range(6):
 		_state.my_list.pop_back()
 	if not _state.begin_intake_draft():
 		_check(false, "The draft opens for the bid sheet (%s)" % tag)
@@ -499,16 +504,15 @@ func _test_bid_sheet_by_taps(do_match: bool) -> void:
 	_check(str(plan["why"]) == "", "(setup) Our next picks can pay a bid at pick %d (%s: %s)" % [k, tag, str(plan)])
 	# The bid comes while the draft screen is open, so it waits for us.
 	draft_gd.ask_bids = true
-	# This rival keeps its pick: a sale to a club behind it (which may have no
-	# list room) would leave nobody to bid on the son planted on it.
-	var sells: bool = draft.rival_on_clock.is_connected(_state._rival_on_clock)
-	if sells:
-		draft.rival_on_clock.disconnect(_state._rival_on_clock)
-	draft._rival_step()
-	if sells:
-		draft.rival_on_clock.connect(_state._rival_on_clock)
+	# The rival calls our son itself, with its own pick (no sale, no second
+	# weighing of the pool): the screen's bid sheet is what this test is for.
+	# Left to its own step, the rival passed him over in a CI shard on the
+	# 12 Dec ratings while the same suite alone saw the bid (PR 2679).
+	var at: int = draft.pick_index
+	draft._ai_pick_made(bidder, son, {})
 	_check(draft.bid_waiting() and str(draft.pending_bid.get("bidder", "")) == bidder,
-			"%s's call on our son is a bid that waits for us (%s: son taken by %s)" % [bidder, tag, draft.drafted_by(id)])
+			"%s's call on our son is a bid that waits for us (%s: son taken by %s, pick %d then %d, %s on the clock)" % [
+				bidder, tag, draft.drafted_by(id), at + 1, draft.pick_index + 1, draft.current_club()])
 	root.size = Vector2i(390, 844)
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
@@ -781,10 +785,10 @@ func _test_full_list_before_and_during_draft() -> void:
 	# start. Once the coach has delisted enough, the draft starts.
 	var held: int = (spots["picks"] as Array).size()
 	var short: int = _state.draft_room_short()
-	_check(held >= 2 and short == mini(3, held) - int(spots["open"]),
+	_check(held >= 2 and short == mini(3, held) - int(spots["open"]) + int(spots["over"]),
 			"The list is short of the rule by %d (%s)" % [short, str(spots)])
-	var words := ["no", "one", "two", "three"]
-	var want_gate := "Clubs must take at least three players. Delist %s to make room, or trade the picks." % words[mini(short, 3)]
+	var words := ["no", "one", "two", "three", "four", "five", "six"]
+	var want_gate := "Clubs must take at least three players. Delist %s to make room, or trade the picks." % words[mini(short, 6)]
 	for round_trip in ["delist", "trade", "start"]:
 		if round_trip == "start":
 			# The coach delists the players the gate asked for.
@@ -869,6 +873,8 @@ func _test_full_list_before_and_during_draft() -> void:
 	var draft = _state.draft
 	if draft == null:
 		return
+	var live: int = (_state.draft_list_spots()["picks"] as Array).size()
+	_check(live == held, "The sheet counted every pick the draft runs, the fourth round's too (%d, %d)" % [held, live])
 	for i in range(400):
 		if draft.is_finished() or not draft.user_passed.is_empty():
 			break
@@ -1069,6 +1075,9 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var dn = load("res://scripts/ui/DraftNight.gd")
 	var feel = load("res://scripts/ui/Feel.gd")
 	_offseason_open("FRE")
+	# He has worked his list, so the club makes no trades of its own before the draft.
+	_state.my_list[0]["resigned"] = true
+	_check(not _state.coach_left_list_alone(), "The list is the coach's own work (%s)" % tag)
 	# Room on the list for every pick Fremantle holds, so the coach is on the
 	# clock again after Pick for me (Back below): delist the cheapest players
 	# staying on until the picks all have a spot.
@@ -1321,11 +1330,18 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		var want_clock: String = "Draft complete" if draft.is_finished() else dn.clock_line(draft.pick_index + 1, draft.current_club())
 		_check(not ui.call("replaying") and status != null and status.text == want_clock,
 				"Back on the screen, the board is whole, not half-replayed (%s: %s)" % [tag, status.text if status else "-"])
-	# A pass gets no stage.
+	# A pass gets no stage, unless it takes your father-son or academy prospect
+	# no rival bid on (Draft._skip_current_pick, the real AFL rule): then his
+	# name is read like any pick of yours.
 	if draft.is_user_turn() and draft.pass_block_reason() == "":
+		var tie: Dictionary = draft.call("_unclaimed_tie", str(draft.user_club))
 		await _press(DraftBoard.pass_button(self, ui, true), "Pass (%s)" % tag)
 		await _settle()
-		_check(DraftBoard.night_stage(self, ui, true) == null, "A pass goes on no stage (%s)" % tag)
+		if tie.is_empty():
+			_check(DraftBoard.night_stage(self, ui, true) == null, "A pass goes on no stage (%s)" % tag)
+		else:
+			_check(DraftBoard.night_stage(self, ui, true) != null,
+					"A pass that takes your unbid tied prospect reads his name on the stage (%s)" % tag)
 	ui.queue_free()
 	await _settle()
 	# No new save key: the career saves the same fields after the night.

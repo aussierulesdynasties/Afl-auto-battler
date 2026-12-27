@@ -2093,8 +2093,39 @@ func _test_menu_and_career() -> void:
 	_press("ForgeWeakness_pressure")
 	await _settle()
 	save_b = Forge.save_player_button(self, null, true)
-	_check(save_b != null and not save_b.disabled and Forge.need_weakness(self, null, true) == null,
-			"One weakness unblocks Save")
+	_check(save_b != null and save_b.disabled and Forge.need_weakness(self, null, true) == null
+			and Forge.need_dna(self, null, true) != null,
+			"With a weakness, Save still waits for a Football DNA, and says so")
+	# Football DNA (director, 21 Dec 2026: "He picks up to 4, dormant", "He must pick one", Tagger pickable):
+	# a midfielder's five, each with his words and its boost; one to four; a position change drops what no
+	# longer fits; 191 cm makes a key forward, whose DNA differ.
+	var mid_rows := []
+	for d in ["Tagger", "Contested Bull", "Playmaker", "Engine", "Two Way Runner"]:
+		var row: Control = Forge.dna_row(self, d, null, true)
+		if row != null and row.find_child("*_Does", true, false) != null and row.find_child("*_Boost", true, false) != null:
+			mid_rows.append(d)
+	_check(mid_rows.size() == 5 and Forge.dna(self, "Goalsneak", null, true) == null,
+			"A midfielder picks from the five mid DNA, each row with what he does and its boost (%s)" % str(mid_rows))
+	for d in ["Tagger", "Contested Bull", "Playmaker", "Engine"]:
+		_press("ForgeDNA_" + d.replace(" ", ""))
+		await _settle()
+	var fifth: Button = Forge.dna(self, "Two Way Runner", null, true)
+	_check(fifth != null and fifth.disabled and (current_scene.get("_spec")["dna"] as Array).size() == 4,
+			"Four Football DNA picked: a fifth waits until one comes off")
+	_press("ForgeDNA_Tagger")
+	_press("ForgeDNA_Playmaker")
+	_press("ForgeDNA_Engine")
+	await _settle()
+	save_b = Forge.save_player_button(self, null, true)
+	_check(save_b != null and not save_b.disabled and Forge.need_weakness(self, null, true) == null
+			and Forge.need_dna(self, null, true) == null and current_scene.get("_spec")["dna"] == ["Contested Bull"],
+			"One weakness and one Football DNA unblock Save (%s)" % str(current_scene.get("_spec")["dna"]))
+	_press("ForgeRole2_DEF")
+	await _settle()
+	_check(Forge.dna(self, "Two Way Runner", null, true) == null and Forge.dna(self, "Dasher", null, true) != null,
+			"A midfielder who also plays in defence can't pick Two Way Runner, and picks from the defenders'")
+	_press("ForgeRole2_")
+	await _settle()
 	_press("ForgeWeakness_kicking")
 	await _settle()
 	_press("ForgeWeakness_marking")
@@ -2125,6 +2156,10 @@ func _test_menu_and_career() -> void:
 			"Ruckwork is dropped when neither position is a ruck (%s)" % str(current_scene.get("_spec")["weaknesses"]))
 	_press("ForgeWeakness_kicking")
 	await _settle()
+	_check((current_scene.get("_spec")["dna"] as Array).is_empty(),
+			"Contested Bull went when he became a ruck: a ruck can't hold it (%s)" % str(current_scene.get("_spec")["dna"]))
+	_press("ForgeDNA_ContestedBull")
+	await _settle()
 	_press("ForgeSavePlayer")
 	await _settle()
 	var problem: Label = Forge.problem(self, null, true)
@@ -2133,6 +2168,21 @@ func _test_menu_and_career() -> void:
 	_type("ForgeFirst", "Gabe")
 	_type("ForgeLast", "Forge")
 	_press("ForgeRole_FWD")
+	await _settle()
+	# The ruck's height carried over (195 cm): a key forward. Down to 190 cm he is a general forward, whose DNA
+	# have Goalsneak and no Aerial Threat; an Aerial Threat pick goes with the key forward.
+	var tall := int(current_scene.get("_spec")["height_cm"])
+	_press("ForgeDNA_AerialThreat")
+	await _settle()
+	var key_dna := [tall >= 191, Forge.dna(self, "Goalsneak", null, true) == null,
+			current_scene.get("_spec")["dna"] == ["Aerial Threat"]]
+	for i in tall - 190:
+		_press("ForgeHeightDown")
+		await _settle()
+	_check(key_dna == [true, true, true] and Forge.dna(self, "Goalsneak", null, true) != null
+			and Forge.dna(self, "Aerial Threat", null, true) == null and (current_scene.get("_spec")["dna"] as Array).is_empty(),
+			"191 cm and up is a key forward; at 190 Aerial Threat goes and Goalsneak comes (%s)" % str(key_dna))
+	_press("ForgeDNA_Goalsneak")
 	await _settle()
 	_press("ForgeStyle_small_forward")
 	_press("ForgeStrength_goalkicking")
@@ -2144,9 +2194,11 @@ func _test_menu_and_career() -> void:
 	var fp: Dictionary = _state.forge_player()
 	_check(str(fp.get("last", "")) == "Forge" and str(fp.get("role", "")) == "FWD" and str(fp.get("style", "")) == "small_forward"
 			and (fp.get("strengths", []) as Array) == ["goalkicking"] and str(fp["look"]["hair_style"]) == "mullet"
-			and str(fp.get("foot", "")) == "L",
-			"The Forge saves the player as made")
+			and str(fp.get("foot", "")) == "L" and fp.get("dna", []) == ["Goalsneak"],
+			"The Forge saves the player as made (DNA %s)" % str(fp.get("dna", [])))
 	_check(Forge.player_name(self, null, true) != null, "The Forge shows your player")
+	var dna_l: Label = Forge.player_dna(self, null, true)
+	_check(dna_l != null and dna_l.text == "Goalsneak, dormant", "His card shows his Football DNA, dormant")
 	var small := []
 	for b in current_scene.find_children("*", "Button", true, false):
 		if b.is_visible_in_tree() and b.size.y < 44:

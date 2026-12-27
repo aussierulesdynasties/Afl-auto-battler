@@ -677,7 +677,7 @@ func _test_hero_count_trigger() -> void:
 	# A kid of 19 on the list who is not a backed high-potential pick.
 	var young: Dictionary = GameState.my_list[GameState.my_list.size() - 1]
 	young["age"] = 19.0
-	young["potential"] = 60
+	young["potential"] = 71
 	var ctx := ClubStories.context(GameState)
 	var kid := {}
 	for p in ctx["players"]:

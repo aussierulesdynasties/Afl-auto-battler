@@ -19,6 +19,7 @@ func _ready() -> void:
 	if GameState.my_club == "":
 		Router.replace("main")
 		return
+	WeekChecklist.mark(GameState, "superdraft")
 	add_child(ClubBackdrop.new().setup(GameState.my_club))
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -54,15 +54,16 @@ static func open(scene: Control, draft: Draft, on_change: Callable) -> Control:
 	return sheet._overlay
 
 
-## The club that last put an offer to you, else the club on the clock after
-## you, else the first rival.
+## The club that last put an offer to you, else the next club on the clock
+## after you with a pick to trade (a club still to join the league has none:
+## Tasmania's are its own until it plays), else the first rival.
 func _first_rival() -> String:
 	var open := GameState.open_trade_offers()
 	if not open.is_empty():
 		return str(GameState.trade_offers[int(open[-1])]["club"])
 	for i in range(int(_draft.pick_index), _draft.pick_sequence.size()):
 		var code := str(_draft.pick_sequence[i])
-		if code != GameState.my_club:
+		if code != GameState.my_club and not GameState.club_picks(code).is_empty():
 			return code
 	for code in GameDB.active_clubs(GameState.season_year):
 		if code != GameState.my_club:

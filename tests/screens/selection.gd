@@ -529,41 +529,6 @@ static func week_row(t: SceneTree, under: Node = null, hidden := false) -> Contr
 	return S.find(t, "WeekRow", under, hidden)
 
 
-## The Synergies button, its short line and the guide it opens.
-static func synergy_rules_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "SynergyRules", under, hidden)
-
-
-static func synergy_short(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "SynergyShort", under, hidden)
-
-
-static func synergy_guide(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "SynergyGuide", under, hidden)
-
-
-## One synergy's row in the guide, and its "requires" and carriers lines.
-static func synergy_row(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "Synergy_" + key, under, hidden)
-
-
-static func synergy_requires(t: SceneTree, row: Node, hidden := false) -> Control:
-	return S.find(t, "Requires", row, hidden)
-
-
-static func synergy_carriers(t: SceneTree, row: Node, hidden := false) -> Control:
-	return S.find(t, "Carriers", row, hidden)
-
-
-## A synergy's Complete button, and the line saying why it can't be completed.
-static func complete_button(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "Complete_" + key, under, hidden)
-
-
-static func complete_why(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "CompleteWhy_" + key, under, hidden)
-
-
 ## The team-changes line (ins and outs since last week).
 static func team_changes(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TeamChanges", under, hidden)

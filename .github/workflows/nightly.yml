@@ -28,20 +28,29 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       suites: ${{ steps.list.outputs.suites }}
+      legacy_2000: ${{ steps.list.outputs.legacy_2000 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          sparse-checkout: tools   # this job reads only tools/ci_long_suites.txt
+          # tools/ci_long_suites.txt, and tests/ to see which suites still have a runner
+          sparse-checkout: |
+            tools
+            tests
       - id: list
         run: |
           # legacy_2000_long and legacy_2000_long_2 are one career in two halves: they run one
           # after the other in the legacy_2000 jobs below, not side by side in the matrix.
-          suites=$( (grep -vE '^[[:space:]]*(#|$)' tools/ci_long_suites.txt; echo calibration) | grep -vxE 'legacy_2000_long(_2)?' | sort -u | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          # A suite runs only while its runner is in tests/. The suites that play a match sit in
+          # tests/engine_off/ until the brain plays every match (row 233; director 2026-12-10:
+          # "just skip the tests"), and come back here by themselves when moved back.
+          suites=$( (grep -vE '^[[:space:]]*(#|$)' tools/ci_long_suites.txt; echo calibration) | grep -vxE 'legacy_2000_long(_2)?' | sort -u | while read -r s; do if [ -f "tests/run_${s}_tests.gd" ]; then echo "$s"; else echo "skip $s: runner in tests/engine_off" >&2; fi; done | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
+          if [ -f tests/run_legacy_2000_long_tests.gd ]; then echo "legacy_2000=true" >> "$GITHUB_OUTPUT"; else echo "legacy_2000=false" >> "$GITHUB_OUTPUT"; fi
 
   long:
     name: long ${{ matrix.suite }}
     needs: plan
+    if: needs.plan.outputs.suites != '[]'
     runs-on: ubuntu-latest
     # legacy_rollover plays every match of 22 Legacy seasons, about 1.5 to 2 hours
     # (director 2026-11-18: "Play the matches", then 2 hours: "ok do it"). The
@@ -85,6 +94,7 @@ jobs:
   legacy_2000:
     name: long legacy_2000_long
     needs: plan
+    if: needs.plan.outputs.legacy_2000 == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 130
     steps:

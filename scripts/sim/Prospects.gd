@@ -17,6 +17,22 @@ const MAX_RETIRE_PER_CLUB := 8
 ## season for that season to count as his retirement (should_retire). Younger,
 ## he was delisted: his contract ends then (real_delisting_due).
 const REAL_RETIRE_AGE := 27.0
+## His body ends careers (director 2026-12-13: "His body decides: he retires"):
+## the chance he retires after a season, by how old he was in it and his
+## durability: under BODY_LOW, up to BODY_HIGH, above it. The real lists of
+## 2012-2025 lose 46/15/2% of them at 28-29, 61/31/8 at 30-31, 83/52/21 at
+## 32-33 and 81/57/39 from 34. The first two columns sit a little over that,
+## because some are talked into one more year (ListStings.yes_chance).
+## Example: 31 with durability 25 means to retire 65 times in 100; with 70, 8.
+##   [from age, low, middle, high]
+const BODY_CHANCE := [
+	[34.0, 0.84, 0.65, 0.39],
+	[32.0, 0.87, 0.62, 0.21],
+	[30.0, 0.65, 0.43, 0.08],
+	[28.0, 0.49, 0.18, 0.02],
+]
+const BODY_LOW := 30.0
+const BODY_HIGH := 60.0
 ## Generated forwards run from small (172 cm) to key (203 cm), about a third
 ## of each by MatchSim.fwd_size, as in a real draft class: from 184 cm there
 ## were no small forwards, and over a career the league's forward lines
@@ -35,14 +51,31 @@ const ATTR_KEYS := Attributes.KEYS
 ## The shifts move every attribute but Discipline evenly (so OVR by the
 ## same); the top-end shift is full at pick 1 and tapers to the depth shift by
 ## CLASS_TOP_RANKS; the ceiling shift (extra POT room) tapers to nothing by
-## the same rank. The real 2026 class is data, never tiered.
+## the same rank (POT points). The real 2026 class is data, never tiered.
 const CLASS_TIERS := [
-	["weak", 0.10, -3.0, -1.5, -3.0],
-	["below", 0.20, -1.5, -0.5, -1.5],
-	["normal", 0.50, 0.0, 0.0, 0.0],
-	["strong", 0.17, 2.0, 1.0, 3.0],
-	["super", 0.03, 4.5, 2.0, 9.0],
+	["weak", 0.09, -3.0, -1.5, -2.16],
+	["below", 0.185, -1.5, -0.5, -1.08],
+	["normal", 0.455, 0.0, 0.0, 0.0],
+	["strong", 0.16, 2.0, 1.0, 2.16],
+	["super", 0.11, 4.5, 2.0, 6.48],
 ]
+## A super draft comes round every 8 to 10 years (director 2026-12-13): one in
+## each run of SUPER_EVERY years, early or late by a year, where the runs start
+## set by the career (super_draft). It was a 3% roll a year, one in 33. Its
+## first pick is a generational talent (Potential.GENERATIONAL) and its second
+## round is deep: to SUPER_DEEP_TO they come in at a first-rounder's POT.
+const SUPER_EVERY := 9
+## The real classes out of the ordinary, for a Legacy career that drafts them
+## (director 2026-12-13): super, "most famously 2001", "2021 is considered a
+## super draft" (2026 "yet to be seen"); strong, "1999, 2007 and 2018 also very
+## strong drafts". 2001 gave 12 players who peaked at 90 or more, the most
+## of any class since 1995 (data/legacy/classes.csv; the rest to 2018 average 5).
+const REAL_TIERS := {1999: "strong", 2001: "super", 2007: "strong", 2018: "strong", 2021: "super"}
+const SUPER_DEEP_TO := 40
+## [overall shift, extra POT room] of that second round: a late first-rounder's
+## level, and the gap between the middles of the two rounds' POT ranges
+## (Potential.DRAFT_POT: 83.8 and 78.0).
+const SUPER_DEEP := [3.0, 5.76]
 ## The ranks a strong or weak class moves, fading to none at this rank.
 const CLASS_TOP_RANKS := 30
 
@@ -86,12 +119,13 @@ const JUNIOR_TEAMS := [
 const RANGES_CSV := "res://data/draftee_ranges.csv"
 ## A draftee's level by his pick (director 2026-11-26, question box): "derived
 ## starting OVRs land around ~58-64 for Pick 1, ~52-58 for First Rounders
-## (2-18), and ~44-52 for later picks". [pick, OVR] points, a straight line
+## (2-18), and ~44-52 for later picks" (on the 12 Dec scale ~69-74, ~65-69
+## and ~59-65). [pick, OVR] points, a straight line
 ## between each pair and flat past the last: his archetype's rookie baseline
 ## is moved to this level, then each attribute varies on its own, and his OVR
 ## is read from what that makes (never drawn first).
-## Example: pick 10 sits 57 - 4 x 8 / 16 = 55.
-const PICK_LEVEL := [[1, 61.0], [2, 57.0], [18, 53.0], [19, 51.0], [60, 45.0]]
+## Example: pick 10 sits 68.64 - 2.88 x 8 / 16 = 67.2.
+const PICK_LEVEL := [[1, 71.52], [2, 68.64], [18, 65.76], [19, 64.32], [60, 60.0]]
 ## How far each attribute varies around his baseline: this share of his
 ## type's p10-p90 range, uniform, each attribute drawn on its own.
 ## Example: a Wing's Kicking runs 17.2 to 60.4 (43.2 wide): ±8.6.
@@ -178,7 +212,7 @@ static func baseline(t: Dictionary) -> Dictionary:
 ## A type's attributes for the prospect ranked `rank` at `apos`: the baseline
 ## moved evenly, every attribute but Discipline, to his pick's level, then
 ## each attribute ± SPREAD of its own range, drawn on its own, within 1-99.
-## Example: pick 10's level 55 is a Midfielder weighted sum of 41.9 (Rating.unstretch);
+## Example: pick 10's level 67.2 is a Midfielder weighted sum of 41.9 (Rating.unstretch);
 ## a Wing whose baseline sums to 40.0 there, Discipline carrying 4 of the 100
 ## weight, moves every other attribute up 1.9 / 0.96 = 2.0; his Kicking then
 ## lands anywhere in ±8.6 of that.
@@ -279,7 +313,7 @@ static func age_league(lists: Dictionary, year: int, min_left := 0) -> Dictionar
 				dropped += 1
 				retired.append({"id": str(p["id"]), "name": str(p.get("generic_name", p.get("name", "Player"))),
 						"club": str(code), "age": float(p.get("age", 26.0)),
-						"overall": int(Rating.ovr(p, 40))})
+						"overall": int(Rating.ovr(p, 56))})
 				p["retired"] = true
 			else:
 				# Held back by the cap on retirements or the list size: he
@@ -292,10 +326,10 @@ static func age_league(lists: Dictionary, year: int, min_left := 0) -> Dictionar
 	return {"retired": retired, "developed": developed, "declined": declined, "breakouts": breakouts}
 
 
-## Whether he retires this off-season: a real Legacy player about when he really did, else on rating (never under 22) or age, with chances from 33.
+## Whether he retires this off-season: a real Legacy player about when he really did, else on rating (never under 22), or on age and durability, with chances from 28 (BODY_CHANCE).
 static func should_retire(p: Dictionary, year: int) -> bool:
 	var age := Potential.retire_age(p)   # Fine Wine: three years later
-	var ov := int(Rating.ovr(p, 50))
+	var ov := int(Rating.ovr(p, 64))
 	# Under 22 he is never retired for his rating (director 2026-11-26: "Exempt
 	# players under age 22 from auto-retirement so rookies and 1991 foundation
 	# players like Mark Bickley are never retired before Round 1").
@@ -313,15 +347,26 @@ static func should_retire(p: Dictionary, year: int) -> bool:
 	# the club that signed him (a new club's foundation man, real_first).
 	if last > 0 and float(p.get("age", 26.0)) - float(year - last) >= REAL_RETIRE_AGE:
 		return year > maxi(last + real_slack(p), int(p.get("real_first", 0)))
-	if ov <= 32 and not under_22:
+	if ov <= 51 and not under_22:
 		return true
 	if age >= 37.0:
 		return true
+	# One roll for his age and his body: the bigger chance counts, they never add.
+	var chance := body_chance(age - 1.0, float((p.get("attr", {}) as Dictionary).get("durability", 75)))
 	if age >= 35.0:
-		return _rng_for("%s|r%d" % [str(p["id"]), year]).randf() < 0.70
-	if age >= 33.0 and ov < 42:
-		return _rng_for("%s|r%d" % [str(p["id"]), year]).randf() < 0.30
-	return false
+		chance = maxf(chance, 0.70)
+	elif age >= 33.0 and ov < 58:
+		chance = maxf(chance, 0.30)
+	return chance > 0.0 and _rng_for("%s|r%d" % [str(p["id"]), year]).randf() < chance
+
+
+## The chance his body ends his career after a season he played at `age`
+## (BODY_CHANCE); 0 under 28.
+static func body_chance(age: float, durability: float) -> float:
+	for row in BODY_CHANCE:
+		if age >= float(row[0]):
+			return float(row[1 if durability < BODY_LOW else (2 if durability <= BODY_HIGH else 3)])
+	return 0.0
 
 
 ## A real player of a Legacy start whose real AFL career ended before he was
@@ -387,6 +432,14 @@ static func age_pool(pool: Array, year: int, drafted: Dictionary) -> Array:
 # ---------------------------------------------------------------------------
 # Future draft classes
 # ---------------------------------------------------------------------------
+## The fewest prospects in a generated class; up to ten more. The middle, 113,
+## is how many new players the real clubs list in a year (2013-2025: 68 in the
+## National Draft, 24 in the Rookie Draft, the rest mid-season and by other
+## signings; director 2026-12-13, "fix. tune to real afl"). At 46 to 56 the
+## draft ran out of players with spots still open and lists ran short.
+const CLASS_LEAST := 108
+
+
 ## Deterministic fictional intake for years after the shipped data ends.
 ## Same projection as the real class (project: type, talent, ranges), so a
 ## 2031 career keeps getting plausible rookies without inventing anyone real.
@@ -395,7 +448,7 @@ static func age_pool(pool: Array, year: int, drafted: Dictionary) -> Array:
 static func generate_class(year: int, career_seed := 0) -> Array:
 	var tier := class_tier(career_seed, year)
 	var rng := _rng_for("class-%d" % year)
-	var size := 46 + int(rng.randi_range(0, 10))
+	var size := CLASS_LEAST + int(rng.randi_range(0, 10))
 	# The real lists' mix (director, 2026-10-06: "Match real lists"): about
 	# DEF 34%, FWD 30%, MID 28%, RUCK 7%. Every twelfth pick is a ruck (8%);
 	# the rest come from this bag, so a class runs DEF 35, FWD 28, MID 28.
@@ -459,6 +512,8 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 		var shifts := class_shifts(tier, r)
 		p["class_shift"] = shifts[0]
 		p["class_ceiling"] = shifts[1]
+		if tier == "super" and r == 1:
+			p["generational"] = true
 		for key in Ratings.STATS_ZERO_KEYS:
 			p[key] = 0.0
 		p["weight_kg"] = 0.0
@@ -477,37 +532,16 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 				p.erase("type")
 				project(p)
 				rucks += 1
-	_maybe_unicorn(out, year, career_seed)
 	roll_fine_wine(out, "class-%d-%d" % [year, career_seed])
-	FootballDNA.roll_innate(out, "class-%d-%d" % [year, career_seed])
+	Traits.roll_basketball(out, "class-%d-%d" % [year, career_seed])
 	GameDB.assign_aliases(out)
 	InternationalProspects.apply(out, year)
+	# His DNA (docs/DNA.md): each made-up young man his best-suited one,
+	# dormant, and a couple of the mids Tagger instead (MadeUpDNA). A son adds
+	# his father's later (FamilyTies).
+	MadeUpDNA.young(out)
+	MadeUpDNA.taggers(out, _rng_for("taggers-%d-%d" % [year, career_seed]))
 	return out
-
-
-## About one class in UNICORN_CLASS_CHANCE has a Unicorn (director,
-## 2026-10-08): its tallest prospect who isn't a ruck, if he stands 194 cm or
-## more - a key-position body with a smaller player's game. Its own dice, so
-## the class itself rolls as it always did.
-const UNICORN_CLASS_CHANCE := 0.4
-## The shortest a Unicorn may be.
-const UNICORN_MIN_CM := 194.0
-
-
-## At UNICORN_CLASS_CHANCE, makes the class's tallest non-ruck at UNICORN_MIN_CM or more a Unicorn.
-static func _maybe_unicorn(cls: Array, year: int, career_seed: int) -> void:
-	var rng := _rng_for("unicorn-%d-%d" % [year, career_seed])
-	if rng.randf() >= UNICORN_CLASS_CHANCE:
-		return
-	var best: Dictionary = {}
-	for p in cls:
-		if str(p.get("role", "")) == "RUCK" or float(p.get("height_cm", 0.0)) < UNICORN_MIN_CM:
-			continue
-		if best.is_empty() or float(p["height_cm"]) > float(best["height_cm"]):
-			best = p
-	if not best.is_empty():
-		best["unicorn"] = true
-		best["note"] = "%d cm and moves like a much smaller player" % int(best["height_cm"])
 
 
 ## A real draftee born this year or earlier is not rolled for Fine Wine: his
@@ -600,6 +634,13 @@ static func custom_problem(spec: Dictionary) -> String:
 	for t in strengths:
 		if weaknesses.has(t):
 			return "A strength can't also be a weakness."
+	var dna: Variant = spec.get("dna", [])
+	if not dna is Array or (dna as Array).size() > PlayerDNA.MOST:
+		return "Up to %d Football DNA." % PlayerDNA.MOST
+	var can := PlayerDNA.forge_choices(role, role2, float(h))
+	for d in dna:
+		if not can.has(str(d)) or (dna as Array).count(d) > 1:
+			return "That Football DNA isn't one for his positions."
 	if str(spec.get("first", "")).strip_edges() == "" or str(spec.get("last", "")).strip_edges() == "":
 		return "He needs a first and last name."
 	return ""
@@ -614,6 +655,10 @@ static func forge_problem(spec: Dictionary) -> String:
 	var weaknesses: Array = spec.get("weaknesses", [])
 	if weaknesses.is_empty():
 		return "Pick one weakness. A second is optional."
+	# He picks one to four, each dormant (director, 21 Dec 2026: "He picks up to 4, dormant"; "He must pick one").
+	var dna: Variant = spec.get("dna", [])
+	if not dna is Array or (dna as Array).is_empty():
+		return "Pick at least one Football DNA."
 	return custom_problem(spec)
 
 ## The custom prospect for the class drafted in `year`, through the same
@@ -680,6 +725,14 @@ static func make_custom(spec: Dictionary, year: int, career_seed: int) -> Dictio
 	p["real_pos"] = Ratings.ROLE_SHORT_TO_POS.get(role, "MID")
 	project(p)
 	_shape_custom(p, spec)
+	# The Football DNA picked in the Forge, each dormant (PlayerDNA.forge_dna). A player saved before the Forge
+	# had DNA comes in with none, like any made-up kid today.
+	var picked: Array = []
+	var can := PlayerDNA.forge_choices(role, str(p["role2"]), float(p["height_cm"]))
+	for d in spec.get("dna", []):
+		if can.has(str(d)) and not picked.has(str(d)) and picked.size() < PlayerDNA.MOST:
+			picked.append(str(d))
+	p["dna"] = PlayerDNA.forge_dna(picked)
 	return p
 
 
@@ -721,14 +774,32 @@ static func _weighted_index(roll: float, weights: Array) -> int:
 ## per career and year, so a reload never re-rolls it and two careers need
 ## not share their superdrafts.
 static func class_tier(career_seed: int, year: int) -> String:
+	if super_draft(career_seed, year):
+		return "super"
 	var rng := _rng_for("class-tier|%d|%d" % [career_seed, year])
 	rng.randi()  # the first draw from near-identical keys runs together
-	var roll := rng.randf()
+	var rest := 0.0
 	for t in CLASS_TIERS:
+		rest += float(t[1]) if str(t[0]) != "super" else 0.0
+	var roll := rng.randf() * rest
+	for t in CLASS_TIERS:
+		if str(t[0]) == "super":
+			continue
 		roll -= float(t[1])
 		if roll < 0.0:
 			return str(t[0])
 	return "normal"
+
+
+## Is the class drafted in `year` this career's super draft? Example: a career
+## whose runs start in 2031 has one in 2031 or 2032, then in 2040 or 2041.
+static func super_draft(career_seed: int, year: int) -> bool:
+	var rng := _rng_for("super-draft|%d" % career_seed)
+	rng.randi()
+	var at := year - 2027 - rng.randi_range(0, SUPER_EVERY - 1)
+	var late := _rng_for("super-draft|%d|%d" % [career_seed, floori(float(at) / SUPER_EVERY)])
+	late.randi()
+	return posmod(at, SUPER_EVERY) == late.randi_range(0, 1)
 
 
 ## [overall shift, extra POT room] for the prospect ranked `rank` in a class
@@ -740,7 +811,10 @@ static func class_shifts(tier: String, rank: int) -> Array:
 		var fade := clampf(1.0 - float(rank - 1) / float(CLASS_TOP_RANKS - 1), 0.0, 1.0)
 		var top := float(t[2])
 		var depth := float(t[3])
-		return [depth + (top - depth) * fade, float(t[4]) * fade]
+		var out := [depth + (top - depth) * fade, float(t[4]) * fade]
+		if tier == "super" and rank >= Potential.GEM_FROM and rank <= SUPER_DEEP_TO:
+			out = [maxf(float(out[0]), float(SUPER_DEEP[0])), maxf(float(out[1]), float(SUPER_DEEP[1]))]
+		return out
 	return [0.0, 0.0]
 
 
@@ -838,6 +912,9 @@ static func generate_expansion_list(code: String, year: int, size := 36, salt :=
 	# so the AFL's labels run as they would without them.
 	if aliases:
 		GameDB.assign_aliases(out)
+	# Each his best-suited DNA, dormant (MadeUpDNA.young): state-league depth.
+	# An expansion club's list takes real tiers instead (MadeUpDNA.grown).
+	MadeUpDNA.young(out)
 	return out
 
 

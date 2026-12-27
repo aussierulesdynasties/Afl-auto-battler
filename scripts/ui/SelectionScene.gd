@@ -8,7 +8,7 @@ extends Control
 ## No scrolling (director, 2026-10-13: "team selection being scrollable doesnt
 ## feel good"): "The side" is the oval, the interchange and the players not
 ## picked. A PC puts the players not picked in a column beside the oval, with
-## the synergies and your own news under them (director, 2026-11-11); a phone
+## your own news under them (director, 2026-11-11); a phone
 ## stacks them under the interchange. The week (the match-up line against line
 ## and the assistant's report) has its own step between Play match and the
 ## setup on every screen (the match preview, director 2026-11-07). Player roles,
@@ -84,11 +84,7 @@ func _ready() -> void:
 	add_child(margin)
 	_root = UiKit.vbox(UiKit.GAP)
 	margin.add_child(_root)
-	_week = WeekPreview.new(self, func(note: String, undo: Dictionary):
-		_undo = undo
-		if note != "":
-			_notice = note
-		_build())
+	_week = WeekPreview.new(self)
 	get_viewport().size_changed.connect(func():
 		if is_inside_tree() and not UiKit.keyboard_resize(self):
 			_build())
@@ -146,8 +142,8 @@ func _build() -> void:
 		# The players not picked have the column beside the oval (director,
 		# 2026-11-11: "we need to be able to see more of the team selection
 		# below... its a problem on pc too"; "the assistant report doesnt need
-		# to live here. put the unselected players there"). The synergies and
-		# your own news, which move with the side, sit under them.
+		# to live here. put the unselected players there"). Your own
+		# news sits under them.
 		_week.with_report = false
 		_list_host = UiKit.vbox(UiKit.Space.CLOSE)
 		_list_host.name = "NotPickedColumn"
@@ -612,7 +608,7 @@ func _close_profile() -> void:
 	_sheet = null
 
 
-## Android Back closes a profile, then the report or the synergy guide, then
+## Android Back closes a profile, then the report, then
 ## goes from the players not picked back to the oval, then leaves.
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):

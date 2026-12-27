@@ -67,11 +67,12 @@ class Guard(unittest.TestCase):
     def bash(self, command):
         return run("pretool", {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": self.work})
 
-    def test_clean_main_merge_refused_override_allowed(self):
-        self.main_moves("1\nmain\n")
-        self.assertTrue(denied(self.bash("git merge origin/main")))
-        self.assertTrue(denied(self.bash("git fetch origin main && git merge --no-edit FETCH_HEAD")))
-        self.assertFalse(denied(self.bash("MERGE_MAIN_OK=1 git merge origin/main")))
+    def test_main_merge_and_pushes_never_refused(self):
+        # Removed 12 Dec 2026: no refusal of a clean merge of main or of a second push.
+        self.assertFalse(denied(self.bash("git merge origin/main")))
+        sh(self.work, "git", "push", "-q", "-u", "origin", "claude/x")
+        self.assertFalse(denied(self.bash("git push")))
+        self.assertFalse(denied(self.bash("git push")))
 
     def test_merge_tree_check_is_not_a_merge(self):
         # CLAUDE.md asks for `git merge-tree --write-tree origin/main HEAD` before a merge request.
@@ -88,15 +89,6 @@ class Guard(unittest.TestCase):
         sh(self.work, "git", "push", "-q", "origin", "claude/x")
         self.assertFalse(denied(self.bash("git fetch origin claude/x && git merge --no-edit FETCH_HEAD")))
         self.assertFalse(denied(self.bash("git pull")))
-
-    def test_second_push_soon_refused_unless_first_failed_to_land(self):
-        self.assertFalse(denied(self.bash("git push -u origin claude/x")))
-        # The first push never landed (no remote-tracking branch): pushing again is fine.
-        self.assertFalse(denied(self.bash("git push -u origin claude/x")))
-        sh(self.work, "git", "push", "-q", "-u", "origin", "claude/x")
-        commit(self.work, "c.txt", "more\n", "drip")
-        self.assertTrue(denied(self.bash("git push")))
-        self.assertFalse(denied(self.bash("PUSH_AGAIN_OK=1 git push")))
 
     def pr_head(self, number):
         sh(self.work, "git", "push", "-q", "origin", f"HEAD:refs/pull/{number}/head")
@@ -118,38 +110,6 @@ class Guard(unittest.TestCase):
         self.pr_head(8)
         self.main_moves("1\nmain\n")
         self.assertIsNone(self.mcp_merge(8, "mcp__github__merge_pull_request"))
-
-    def transcript(self, calls):
-        path = os.path.join(self.tmp.name, "t.jsonl")
-        with open(path, "w") as f:
-            for name, inp in calls:
-                f.write(json.dumps({"message": {"content": [
-                    {"type": "tool_use", "name": name, "input": inp}]}}) + "\n")
-        return path
-
-    def test_stop_after_push_without_watch_blocked_once(self):
-        t = self.transcript([("Bash", {"command": "git push -u origin claude/x"})])
-        self.assertEqual(run("stop", {"transcript_path": t})["decision"], "block")
-        self.assertIsNone(run("stop", {"transcript_path": t, "stop_hook_active": True}))
-
-    def test_stop_after_subscribe_allowed(self):
-        t = self.transcript([("Bash", {"command": "git push"}),
-                             ("mcp__claude-code-remote__subscribe_pr_activity", {"pullNumber": 1})])
-        self.assertIsNone(run("stop", {"transcript_path": t}))
-        t = self.transcript([("mcp__claude-code-remote__subscribe_pr_activity", {"pullNumber": 1}),
-                             ("Bash", {"command": "git push"})])
-        self.assertEqual(run("stop", {"transcript_path": t})["decision"], "block")
-
-    def test_stop_after_desktop_pr_monitor_allowed(self):
-        t = self.transcript([("Bash", {"command": "git push"}),
-                             ("mcp__ccd_pr__set_monitor", {"pr": 1})])
-        self.assertIsNone(run("stop", {"transcript_path": t}))
-        t = self.transcript([("Bash", {"command": "git push"})])
-        self.assertIn("mcp__ccd_pr__set_monitor", run("stop", {"transcript_path": t})["reason"])
-
-    def test_stop_without_push_allowed(self):
-        t = self.transcript([("Bash", {"command": "git status"})])
-        self.assertIsNone(run("stop", {"transcript_path": t}))
 
     def install_gh(self, folder, answers):
         """Put a fake gh on PATH: a Python script that prints the answer for the first pattern

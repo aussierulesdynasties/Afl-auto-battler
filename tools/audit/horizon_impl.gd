@@ -52,7 +52,7 @@ func run() -> void:
 					agg["top30_under23"] += 1
 			if i < 11 and str(p.get("role", "")) == "FWD" and float(p.get("height_cm", 0)) >= 192.0:
 				agg["first_kpf_11"] += 1
-			if i >= 60 and age <= 23.0 and int(p.get("potential", 0)) >= 88:
+			if i >= 60 and age <= 23.0 and int(p.get("potential", 0)) >= 91:
 				agg["young_ceiling_late"] += 1
 			var nm := "%s %s" % [str(p.get("first", "")), str(p.get("last", ""))]
 			if NAMES.has(nm):
@@ -73,7 +73,7 @@ func run() -> void:
 	print("horizon: first round mean age %.1f" % (float(agg["r1_age"]) / maxf(1.0, float(agg["r1_n"]))))
 	print("horizon: top 30 picks aged 31+ %.1f, aged 23 or under %.1f (per draft)" % [agg["top30_31plus"] / n, agg["top30_under23"] / n])
 	print("horizon: tall forwards (192 cm+) in the first 11 picks %.1f" % (agg["first_kpf_11"] / n))
-	print("horizon: 23-or-under with POT 88+ still there after pick 60: %.1f per draft" % (agg["young_ceiling_late"] / n))
+	print("horizon: 23-or-under with POT 91+ still there after pick 60: %.1f per draft" % (agg["young_ceiling_late"] / n))
 	print("horizon: first 60 picks, mean distance from six-season-worth order %.1f places" % (agg["value_rank_gap"] / n))
 	var names := where.keys()
 	names.sort()
