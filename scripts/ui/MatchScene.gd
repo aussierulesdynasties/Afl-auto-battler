@@ -3349,12 +3349,12 @@ func _show_bounce_moment(m: Dictionary) -> void:
 	hold.add_child(spacer)
 	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
 	panel.name = "BounceCall"
-	# A sheet from the foot of the scene, its top edge in the opponent's colour as every match-day sheet's.
-	var rim := panel.get_theme_stylebox("panel") as StyleBoxFlat
-	rim.set_corner_radius_all(0)
-	rim.set_border_width_all(0)
-	rim.border_width_top = UiKit.SHEET_EDGE
-	rim.border_color = UiKit.primary_fill(_wash_col())
+	# A sheet from the foot of the scene, the line along its top in the opponent's colour as every match-day sheet's.
+	var face := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	face.set_corner_radius_all(0)
+	UiKit.rim(face, UiKit.primary_fill(_wash_col()))
+	face.set_border_width_all(0)
+	face.border_width_top = UiKit.SHEET_EDGE
 	hold.add_child(panel)
 	var call := UiKit.vbox(UiKit.Space.CLOSE)
 	panel.add_child(call)
@@ -3706,11 +3706,6 @@ func _dress_tagger_card(b: Button, who: Dictionary, c: Dictionary, is_pick: bool
 	pad.add_child(row)
 	# Readable on the chosen card, the lightest of them, so it is on the others.
 	var ink := UiKit.readable_ink(UiKit.club_ink_pair(str(_res["home"]), str(_res["away"]))[_my_side], UiKit.SURFACE)
-	var rule := ColorRect.new()
-	rule.name = "ClubRule"
-	rule.color = ink
-	rule.custom_minimum_size = Vector2(4, 0)
-	row.add_child(rule)
 	var tall := MarginContainer.new()
 	tall.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tall.add_theme_constant_override("margin_top", UiKit.Space.CLOSE)
@@ -5282,7 +5277,6 @@ class TwoColumns extends Container:
 	func _draw() -> void:
 		for at in _rules:
 			draw_rect(Rect2(at + Vector2(0, 1), Vector2(_wide, 1)), UiKit.LINE)
-			draw_rect(Rect2(at, UiKit.SectionLabel.TAB), UiKit.label_ink())
 
 
 ## A new part of a full-time page under its painted heading; what it says is added to it.
@@ -5569,9 +5563,7 @@ func _star_row(who: Dictionary, line: String, node_name: String, line_name: Stri
 		if str(r["id"]) == id:
 			b.row.add_child(UiKit.plate(MatchNotes.rating_text(float(r["rating"])), "Rating"))
 	b.pressed.connect(func(): NameLink.open(self, id))
-	var wrap := UiKit.club_section_body(code, b, ink)
-	wrap.add_theme_constant_override("separation", 0)
-	return wrap
+	return b
 
 
 ## How it went: the few things that decided it, in football words, less what the story above already said
@@ -5833,9 +5825,7 @@ func _best_row(p: Dictionary, side: int, ink: Color, name_ink: Color, line: Labe
 		who.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		who.add_child(bar)
 	b.pressed.connect(func(): NameLink.open(self, id))
-	var wrap := UiKit.club_section_body(str(_res["home"] if side == 0 else _res["away"]), b, ink)
-	wrap.add_theme_constant_override("separation", 0)
-	return wrap
+	return b
 
 
 ## What the votes are, said once at the end of the heading over both clubs: who voted, how the list runs.

@@ -317,10 +317,7 @@ func _board(title: String, club: String, ids: Array, prefix: String, none: Strin
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.custom_minimum_size.x = 1.0
-	var sb := UiKit.style(UiKit.PANEL_ALT, UiKit.GAP, 4)
-	sb.set_border_width_all(0)
-	sb.border_width_top = UiKit.SHEET_EDGE
-	sb.border_color = UiKit.club_ink(club, UiKit.PANEL_ALT)
+	var sb := UiKit.card_box(UiKit.club_ink(club, UiKit.PANEL_ALT), UiKit.GAP)
 	p.add_theme_stylebox_override("panel", sb)
 	var v := UiKit.vbox(UiKit.Space.THIN if low else UiKit.Space.CLOSE)
 	p.add_child(v)

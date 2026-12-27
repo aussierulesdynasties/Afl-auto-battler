@@ -238,7 +238,16 @@ func _colours() -> Array:
 		if _is_gold(c) and _trim.a == 0.0:
 			_trim = Color(c, 1.0)
 	var own: Array = GameDB.club_colours(_club)
+	# A white or a silver has no dark shade, only grey: it runs between the stripes as a fine
+	# trim, the way a gold does, never as a stripe.
+	if _trim.a == 0.0:
+		for c in own:
+			if _is_pale(c):
+				_trim = Color(c, PALE_TRIM)
+				break
 	for i in own.size():
+		if _is_pale(own[i]):
+			continue
 		if _is_gold(own[i]) or (_trim.a > 0.0 and i > 1):
 			continue
 		var col := stripe_top(own[i])
@@ -256,6 +265,15 @@ func _colours() -> Array:
 	if out.is_empty():
 		out.append(UiKit.BG.lightened(0.06))
 	return out
+
+
+## How strongly a white or a silver shows as a trim: it is the brightest thing on the bar.
+const PALE_TRIM := 0.75
+
+
+## Whether `c` is a white or a silver.
+static func _is_pale(c: Color) -> bool:
+	return c.ok_hsl_s < 0.15 and c.ok_hsl_l > 0.7
 
 
 ## Called by the title bar each time it is laid out (UiKit.top_bar): the page's stripes

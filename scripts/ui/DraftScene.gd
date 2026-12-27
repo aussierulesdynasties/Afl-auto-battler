@@ -1787,16 +1787,13 @@ func _pc_player_row(p: Dictionary) -> Control:
 	return row
 
 
-## A PC pool row's style: a rule under it; the one whose page is open raised, with your
-## club's colour down its edge.
+## A PC pool row's style: a rule under it; the one whose page is open raised.
 func _pc_row_style(selected: bool) -> StyleBoxFlat:
 	if _pc_row_on == null:
 		_pc_row_off = UiKit.line_row(false)
 		_pc_row_on = UiKit.line_row(false)
 		_pc_row_on.bg_color = UiKit.SURFACE
 		_pc_row_on.border_width_bottom = 0
-		_pc_row_on.border_width_left = 4
-		_pc_row_on.border_color = UiKit.label_ink(UiKit.SURFACE)
 		for sb in [_pc_row_on, _pc_row_off]:
 			for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 				(sb as StyleBoxFlat).set_content_margin(side, 0.0)

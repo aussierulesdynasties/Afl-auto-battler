@@ -415,6 +415,8 @@ func handle_back() -> bool:
 class SheetFace extends StyleBox:
 	## The gap between two lengths.
 	const CUT := 4.0
+	## How deep its marks are.
+	const DEEP := 4
 	## The question being asked (0 first; -1 for none), how many there are, and the edge's colour.
 	var step := -1
 	var steps := 1
@@ -424,7 +426,7 @@ class SheetFace extends StyleBox:
 		step = at
 		steps = of if at >= 0 else 1
 		ink = edge
-		content_margin_top = UiKit.SHEET_EDGE
+		content_margin_top = DEEP
 		for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_BOTTOM]:
 			set_content_margin(side, 0)
 
@@ -432,5 +434,5 @@ class SheetFace extends StyleBox:
 		RenderingServer.canvas_item_add_rect(item, rect, UiKit.PANEL)
 		var long := (rect.size.x - CUT * float(steps - 1)) / float(steps)
 		for k in steps:
-			var at := Rect2(rect.position + Vector2(float(k) * (long + CUT), 0), Vector2(long, UiKit.SHEET_EDGE))
+			var at := Rect2(rect.position + Vector2(float(k) * (long + CUT), 0), Vector2(long, DEEP))
 			RenderingServer.canvas_item_add_rect(item, at, ink if k <= maxi(step, 0) else UiKit.LINE)

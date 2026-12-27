@@ -1697,7 +1697,6 @@ static func _outline_card(b: Button) -> void:
 		sb.bg_color = UiKit.SURFACE
 		sb.border_color = UiKit.TEXT
 		sb.set_border_width_all(2)
-		sb.border_width_left = 4
 		b.add_theme_stylebox_override(state, sb)
 
 

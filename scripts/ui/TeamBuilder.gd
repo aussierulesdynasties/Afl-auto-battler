@@ -1032,17 +1032,13 @@ func _row(id: String) -> UiParts.RowButton:
 	return b
 
 
-## A held player's row: lifted, outlined in the text colour, his number readable on the lighter face.
+## A held player's row: lifted, outlined in the text colour.
 static func _outline(b: Button) -> void:
-	var num := b.find_child("Guernsey", true, false) as Label
-	if num != null:
-		num.add_theme_color_override("font_color", UiKit.label_ink(UiKit.SURFACE))
 	for state in ["normal", "hover"]:
 		var sb := b.get_theme_stylebox(state).duplicate() as StyleBoxFlat
 		sb.bg_color = UiKit.SURFACE
 		sb.border_color = UiKit.TEXT
 		sb.set_border_width_all(2)
-		sb.border_width_left = 4
 		b.add_theme_stylebox_override(state, sb)
 
 

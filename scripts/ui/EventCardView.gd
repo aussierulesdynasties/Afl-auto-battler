@@ -193,14 +193,13 @@ static func _advice(index: int, pitch: Array, from: int, narrow: bool) -> Contro
 	return v
 
 
-## The card's own panel: while it waits for you, your club's colour along its top; once
+## The card's own panel: while it waits for you, a line of your club's colour round it; once
 ## answered, a quiet panel that says how it went.
 static func _panel(open: bool) -> PanelContainer:
 	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
 	if open:
 		var sb := p.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-		sb.border_width_top = UiKit.SHEET_EDGE
-		sb.border_color = UiKit.team_wash()
+		UiKit.rim(sb, UiKit.team_wash())
 		p.add_theme_stylebox_override("panel", sb)
 	return p
 

@@ -702,12 +702,9 @@ static func line_plate(figure: String, caption: String, lit := false) -> PanelCo
 ## Stands a title bar's title at its left, beside the back arrow, where the bar holds more
 ## than the title.
 static func title_left(bar: HBoxContainer) -> void:
-	var stack := bar.get_node_or_null("TopBarTitle")   # none before a club is ours: the title alone
-	var title := (bar.get_child(1) if stack == null else stack.get_child(0)) as Label
+	var title := bar.get_child(1) as Label
 	var place := func() -> void:
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if stack != null:
-			(stack.get_node("TopBarRule") as Control).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	bar.resized.connect(place)
 	place.call()
 
