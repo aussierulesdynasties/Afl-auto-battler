@@ -609,7 +609,7 @@ func _retiring_parts(r: Dictionary, v: VBoxContainer, h: int) -> void:
 		said.name = "RetireAnswer"
 		v.add_child(said)
 	elif bool(r["can_ask"]):
-		var ask := UiKit.btn("Ask him to go around again", UiKit.BODY)
+		var ask := UiKit.edged(UiKit.btn("Ask him to go around again", UiKit.BODY))
 		ask.name = "TalkRound"
 		ask.custom_minimum_size = Vector2(0, h)
 		ask.pressed.connect(func():
@@ -702,6 +702,8 @@ func _contract_parts(p: Dictionary, row: HBoxContainer, info: VBoxContainer, h: 
 		rel.pressed.connect(_confirm_release.bind(p))
 		row.add_child(rel)
 	var talk := UiKit.btn("Talk contract", fs, _wide())
+	if not _wide():
+		UiKit.edged(talk)
 	talk.name = "Negotiate"
 	talk.custom_minimum_size = Vector2(0, h)
 	talk.pressed.connect(_open_talks.bind(str(p["id"])))
@@ -1590,7 +1592,7 @@ func _agent_card(p: Dictionary) -> PanelContainer:
 		if talks.has("counter"):
 			v.add_child(UiKit.lbl("He'd sign for %s over %s." % [Contracts.money(int(talks["counter"])), _seasons(int(talks["years"]))],
 					UiKit.BODY, UiKit.TEXT, true))
-		var talk := UiKit.btn("Talk contract", UiKit.BODY)
+		var talk := UiKit.edged(UiKit.btn("Talk contract", UiKit.BODY))
 		talk.name = "FreeAgentTalks"
 		talk.custom_minimum_size = Vector2(0, 44)
 		talk.pressed.connect(_open_talks.bind(id, true))
@@ -1892,7 +1894,7 @@ func _trade_partner(says := true) -> PanelContainer:
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(name)
-	var change := UiKit.btn("Change club", UiKit.SECONDARY)
+	var change := UiKit.edged(UiKit.btn("Change club", UiKit.SECONDARY))
 	change.name = "TradeClub"
 	change.custom_minimum_size = Vector2(0, 44 if says else 36)
 	change.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2205,7 +2207,7 @@ func _say_under_deal(words: Control, foot: VBoxContainer) -> void:
 
 ## One of the foot's lesser buttons.
 func _foot_button(words: String, called: String, on_press: Callable) -> Button:
-	var b := UiKit.btn(words, UiKit.BODY)
+	var b := UiKit.edged(UiKit.btn(words, UiKit.BODY))
 	b.name = called
 	b.custom_minimum_size = Vector2(0, 40 if _wide() and _short_pc() else 44)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

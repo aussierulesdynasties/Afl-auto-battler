@@ -228,6 +228,7 @@ func _watch(c: Dictionary) -> Button:
 			UiKit.set_selected(w, true)
 		else:
 			UiKit.style_button(w, UiKit.SECONDARY, false)
+			UiKit.edged(w)
 			var tick := w.get_node_or_null("ChoiceTick") as Control
 			if tick != null:
 				tick.visible = false
@@ -342,7 +343,7 @@ func _ways(c: Dictionary) -> VBoxContainer:
 
 ## One of those buttons.
 func _way(node: String, words: String, go: Callable) -> Button:
-	var b := UiKit.btn(words, UiKit.SECONDARY)
+	var b := UiKit.edged(UiKit.btn(words, UiKit.SECONDARY))
 	b.name = node
 	b.custom_minimum_size = Vector2(0, 36 if _wide else 44)
 	# The table's column holds its width whatever a key says: larger text wraps there.

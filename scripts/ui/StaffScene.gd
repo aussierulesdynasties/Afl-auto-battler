@@ -818,14 +818,14 @@ func _term(job: String, c: Dictionary) -> Control:
 func _settle(job: String, c: Dictionary, ends: bool) -> Control:
 	var cid := str(c["cid"])
 	var h := UiKit.hbox(UiKit.GAP)
-	var rel := UiKit.btn("Release", UiKit.BODY)
+	var rel := UiKit.edged(UiKit.btn("Release", UiKit.BODY))
 	rel.name = "Release_" + job
 	rel.pressed.connect(func():
 		GameState.release_staff(cid)
 		_build())
 	h.add_child(rel)
 	if ends:
-		var keep := UiKit.btn("Re-sign", UiKit.BODY)
+		var keep := UiKit.edged(UiKit.btn("Re-sign", UiKit.BODY))
 		keep.name = "Resign_" + job
 		keep.disabled = GameState.coach_short(cid, job) > 0
 		keep.pressed.connect(func():
@@ -1026,7 +1026,7 @@ func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Co
 	var fs := _card_fs()
 	var who := Parts.name_button(c, _open_profile.bind(c), UiKit.H2 if fs == UiKit.BODY else UiKit.NAME)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var pick := UiKit.btn("Appoint", UiKit.BODY)
+	var pick := UiKit.edged(UiKit.btn("Appoint", UiKit.BODY))
 	pick.name = "Appoint_%s_%d" % [job, i]
 	pick.custom_minimum_size = Vector2(96, 36 if _low else 44)
 	pick.disabled = GameState.coach_short(cid, job) > 0

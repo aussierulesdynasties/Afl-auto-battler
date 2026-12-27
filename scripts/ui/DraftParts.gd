@@ -912,7 +912,7 @@ static func men_left(into: Container, pool: Array, word: String, prefix: String,
 	var shown: Array = pool.slice(0, MEN_SHOWN)
 	var under := _button_under(shown, inside - UiKit.SHEET_EDGE - 2.0 * UiKit.GAP, challenge)
 	for p in shown:
-		var b := UiKit.btn(word, UiKit.BODY)
+		var b := UiKit.edged(UiKit.btn(word, UiKit.BODY))
 		b.name = prefix + str(p["id"])
 		b.custom_minimum_size = Vector2(UiKit.px(MEN_KEY_W), MEN_LINE_H - UiKit.Space.CLOSE if lines else 44.0)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER

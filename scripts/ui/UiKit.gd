@@ -2370,6 +2370,17 @@ static func btn(text: String, fs := 16, primary := false) -> Button:
 	return b
 
 
+## A key that stands on a tinted card (btn's look), with a fine line round it: a card's tint can
+## come within a shade of the key's own fill. Gives `b` back.
+static func edged(b: Button) -> Button:
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var sb := b.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		sb.set_border_width_all(1)
+		sb.border_color = OUTLINE
+		b.add_theme_stylebox_override(state, sb)
+	return b
+
+
 ## A destructive or risky action: outline and text in BAD.
 static func danger_btn(text: String, fs := 16) -> Button:
 	var b := Button.new()
@@ -2395,6 +2406,7 @@ static func tab(text: String, active: bool) -> Button:
 ## The underline look: a 4 px rule in your club's ink under the current one, a 1 px
 ## LINE rule under the rest; no surface, no box.
 static func paint_tab(b: Button, active: bool) -> void:
+	b.set_meta("tab", true)
 	var sb := style(Color.TRANSPARENT, Space.CLOSE, 0, label_ink() if active else LINE)
 	sb.set_border_width_all(0)
 	sb.border_width_bottom = 4 if active else 1
@@ -3338,7 +3350,7 @@ class FinalsLine extends Control:
 	func _init(count: int) -> void:
 		name = "FinalsLine"
 		_word = "Top %d play finals" % count
-		custom_minimum_size = Vector2(0, UiKit.px(UiKit.FINE) + 6)
+		custom_minimum_size = Vector2(0, UiKit.px(UiKit.FINE) + 4)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:

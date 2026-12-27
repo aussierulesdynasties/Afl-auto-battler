@@ -718,14 +718,16 @@ class Worm extends Control:
 			draw_rect(Rect2(a.x, minf(a.y, mid), b.x - a.x, absf(a.y - mid)), UiKit.row_wash(c, 0.3))
 		draw_line(a, b, c, 2.0, true)
 
-	## Whose half is whose, written in the chart's two left corners in each club's ink.
+	## Whose half is whose, written in the chart's two left corners in each club's ink, on a dark edge
+	## that keeps the words clear of a line running behind them.
 	func _sides(top: float, bottom: float, col: Array) -> void:
 		var fs := UiKit.px(UiKit.FINE)
 		for side in [0, 1]:
 			var at := Vector2(PAD, top + UiKit.FONT.get_ascent(fs)) if side == 0 \
 					else Vector2(PAD, bottom - UiKit.FONT.get_descent(fs))
-			draw_string(UiKit.FONT, at, "%s ahead" % GameDB.club_short(_box._codes[side]), HORIZONTAL_ALIGNMENT_LEFT,
-					-1, fs, UiKit.club_name_colour(col[side]))
+			var said := "%s ahead" % GameDB.club_short(_box._codes[side])
+			draw_string_outline(UiKit.FONT, at, said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, UiKit.BG)
+			draw_string(UiKit.FONT, at, said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.club_name_colour(col[side]))
 
 	## A tap, taken once a frame: in a lane, picks that side's nearest score within 22 px; anywhere else, the
 	## quarter under it.

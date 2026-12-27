@@ -1489,7 +1489,7 @@ func _job_offers(v: VBoxContainer, jobs: Array, wide: bool) -> void:
 		var take := _nav_button("Take the job", func():
 			_move_clubs(code, func(): return ClubMoves.take_job(GameState, code)))
 		take.name = "TakeJob_%s" % code
-		col.add_child(take)
+		col.add_child(UiKit.edged(take))
 	v.add_child(_card_grid(cards, 3 if wide else 1))
 	var left := ClubMoves.reprieves(GameState) - 1
 	var line := "Take a job and it is your last chance: sacked again and your coaching career is over. A premiership earns you another." \
@@ -3149,7 +3149,7 @@ func _letter_answers(l: Dictionary) -> Array[Button]:
 	var take := _nav_button("Take the job", func():
 		_move_clubs(code, func(): return ClubMoves.accept_letter(GameState)))
 	take.name = "RivalLetterTake"
-	return [stay, take]
+	return [UiKit.edged(stay), UiKit.edged(take)]
 
 
 ## He takes a job (`sign` makes the move). Either way the off-season opens, so

@@ -311,7 +311,8 @@ func _mind(bar: Control) -> void:
 		var c := n as Control
 		if not (c is Label or c is Button) or not c.is_visible_in_tree():
 			continue
-		if c is Button and not (c as Button).flat:
+		# A tab is words on the bar, not a face: nothing stands between it and the trim.
+		if c is Button and not (c as Button).flat and not c.has_meta("tab"):
 			var from := c.global_position.x - global_position.x
 			faces.append(Vector2(from, from + c.size.x))
 			continue

@@ -551,6 +551,8 @@ func _letter_card() -> Control:
 		ScreenTransition.run(_offseason_line(), func():
 			StateJob.accept_letter(GameState)
 			_saved_then_next())))
+	for b: Button in row.get_children():
+		UiKit.edged(b)
 	v.add_child(row)
 	return card
 
@@ -577,7 +579,10 @@ func _job(v: VBoxContainer, o: Dictionary, goal: String) -> void:
 	if said != "" and rates == null:
 		v.add_child(_line("Their list: " + said, "JobList"))
 	if str(o.get("goal", "")) != "":
-		var row := UiKit.hbox(UiKit.Space.PAD)
+		# The goal stands beside the plate, or under it where the card is too narrow for its heading.
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+		row.add_theme_constant_override("v_separation", UiKit.Space.ROOM)
 		if figures.size() == 1:
 			var place := UiKit.plate(str(figures[0][0]), "of %d" % int(o["clubs"]))
 			place.name = "JobFinish"
@@ -585,6 +590,7 @@ func _job(v: VBoxContainer, o: Dictionary, goal: String) -> void:
 		var g := UiKit.vbox(0)
 		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		g.custom_minimum_size.x = ceilf(UiKit.BOLD.get_string_size(goal, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x) + 2.0
 		g.add_child(UiKit.lbl(goal, UiKit.SECONDARY, UiKit.HEAD, true))
 		var words := str(o["goal"])
 		var big := UiKit.lbl(words.left(1).to_upper() + words.substr(1), UiKit.NAME, UiKit.TEXT, true)
@@ -649,10 +655,11 @@ func _offer(o: Dictionary) -> Control:
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
-	col.add_child(_button("Take the job", "StateTakeOffer_" + code, func():
+	var take := _button("Take the job", "StateTakeOffer_" + code, func():
 		ScreenTransition.run(_offseason_line(), func():
 			StateJob.take_offer(GameState, code)
-			_saved_then_next())))
+			_saved_then_next()))
+	col.add_child(UiKit.edged(take))
 	return card
 
 
