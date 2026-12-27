@@ -1062,7 +1062,10 @@ func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Co
 				does.move_child(does.get_child(-1), 1)
 				what.append(Deal.hairline())
 			what.append_array([CoachOffer.ask(cid, job, fs), pick])
-		box = UiParts.answer_box(who, what)
+		# His name opens his profile and is no answer, so it keeps the card's own edge.
+		var head := UiKit.hbox(0)
+		head.add_child(who)
+		box = UiParts.answer_box(head, what)
 		if tight:
 			(box.get_child(0) as VBoxContainer).add_theme_constant_override("separation", UiKit.Space.TIGHT if _low else UiKit.Space.CLOSE)
 	else:

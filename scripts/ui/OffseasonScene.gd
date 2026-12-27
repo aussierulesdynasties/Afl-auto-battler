@@ -3015,7 +3015,8 @@ func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> UiParts.RowButton:
 # height so it neither scrolls nor ends half way down; a sheet on a phone.
 
 ## Our list on a PC: the list by salary in three columns, its rows spread to fill the room. A
-## wider window says what kind of player each is too, and a very wide one has four columns.
+## wider window says what kind of player each is too, and a very wide one has four columns; a
+## small one in the largest text has two.
 func _whole_list(body: VBoxContainer) -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sorted := _by_salary()
@@ -3024,9 +3025,13 @@ func _whole_list(body: VBoxContainer) -> void:
 	var between := float(UiKit.Space.APART if not short else UiKit.Space.WIDE if page > 900.0 else UiKit.Space.PAD)
 	var whole := _list_wide(_list_widths(short, UiKit.BODY) + _list_who(UiKit.BODY))
 	var cols := clampi(int((page + between) / (whole + between)), 3, 4)
+	# A surname is never cut: three columns too narrow for the longest are two, and the page scrolls.
+	var third := (page - between * 2.0) / 3.0
+	if cols == 3 and _list_wide(_list_widths(short, UiKit.SECONDARY) + [_widest_surname()]) > third:
+		cols = 2
 	var per := int(ceil(float(sorted.size()) / float(cols)))
 	var head_h := 24.0 * UiKit.text_scale
-	var row_h := clampf(floor((_room_now() - head_h - UiKit.Space.TIGHT) / float(maxi(1, per))), 20.0, 44.0)
+	var row_h := clampf(floor((_room_now() - head_h - UiKit.Space.TIGHT) / float(maxi(1, per))), 32.0 if cols == 2 else 20.0, 44.0)
 	var fs := UiKit.SECONDARY if short and row_h < 32.0 else UiKit.BODY
 	var widths := _list_widths(short, fs)
 	# A row wider than its words need keeps his figures by his name, what kind of player he is
@@ -3107,6 +3112,15 @@ func _list_who(fs: int) -> Array:
 	for p in GameState.my_list:
 		out[0] = maxf(out[0], ceilf(UiKit.BOLD.get_string_size(GameDB.player_display_name(p), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x))
 		out[1] = maxf(out[1], ceilf(UiKit.FONT.get_string_size(_kind_age(p), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x))
+	return out
+
+
+## How wide the longest surname on our list is in the smallest type a name there shrinks to.
+func _widest_surname() -> float:
+	var out := 0.0
+	for p in GameState.my_list:
+		out = maxf(out, ceilf(UiKit.BOLD.get_string_size(UiKit.name_forms(GameDB.player_display_name(p))[-1],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x))
 	return out
 
 
