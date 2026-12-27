@@ -65,6 +65,27 @@ static func best22_board(t: SceneTree, under: Node = null, hidden := false) -> C
 	return S.find(t, "Best22Board", under, hidden)
 
 
+## The players that board names: for each place on the oval and the interchange, the man whose plate
+## shows his surname as the game writes it on a card, every letter inside his plate, at the least type
+## size or larger.
+static func board_names(t: SceneTree, board: Control) -> Array:
+	var db := t.root.get_node("GameDB")
+	var state := t.root.get_node("GameState")
+	var least := int(load("res://scripts/ui/UiKit.gd").FINE)
+	var out := []
+	for b: Button in board.find_children("*", "Button", true, false):
+		var id := str(b.get_meta("id", ""))
+		var fit := b.find_child("NameFit", true, false)
+		if str(b.get_meta("place", "")) == "" or id == "" or fit == null or fit.get_child_count() == 0:
+			continue
+		var l := fit.get_child(0) as Label
+		if l != null and l.is_visible_in_tree() and l.text == db.card_surname(state.list_player(id)) \
+				and l.size.x + 0.5 >= l.get_minimum_size().x and l.get_theme_font_size("font_size") >= least \
+				and b.get_global_rect().grow(0.5).encloses(l.get_global_rect()):
+			out.append(id)
+	return out
+
+
 ## How we stack up: the facts block and the line standings.
 static func facts(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ListFacts", under, hidden)
@@ -133,6 +154,11 @@ static func head_words(head: Control) -> String:
 	for l in head.find_children("*", "Label", true, false):
 		said.append((l as Label).text)
 	return "  ".join(said)
+
+
+## What a link row on My list is called (pass the link as `under`).
+static func link_title(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Title", under, hidden)
 
 
 ## The Captaincy link (and its chevron: pass the link as `under`), and the Scouting

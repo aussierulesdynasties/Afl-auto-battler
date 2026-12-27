@@ -164,7 +164,7 @@ static func _plan_card(key: String, draft: String, open_now: bool, level: int, b
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_child(UiKit.lbl(str(Conditioning.PLAN_LABEL[key]), UiKit.NAME, UiKit.TEXT, true))
 	if on and not open_now:
-		var now := UiKit.line("In force", UiKit.SECONDARY, UiKit.label_ink(), true)
+		var now := UiKit.line("In force", UiKit.SECONDARY, UiKit.label_ink(UiKit.SURFACE), true)
 		now.name = "PlanInForce"
 		words.add_child(now)
 	if beside:

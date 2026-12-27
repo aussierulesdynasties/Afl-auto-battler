@@ -324,6 +324,22 @@ static func production_words(t: SceneTree, under: Node = null, hidden := false) 
 	return " · ".join(said)
 
 
+## All that his season says on the sheet, a line each: its heading and how it is counted ("a game
+## over 22 games"), the figures and their words, and his votes.
+static func season_words(t: SceneTree, under: Node = null, hidden := false) -> PackedStringArray:
+	var said: PackedStringArray = []
+	var part := S.find(t, "Season", under, hidden)
+	if part != null:
+		for l in S.find_all(t, "*", part, "Label", hidden):
+			said.append((l as Label).text)
+	return said
+
+
+## The votes he polled, under his season's figures.
+static func detail_votes(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "DetailVotes", under, hidden)
+
+
 static func detail_plays_like(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "DetailPlaysLike", under, hidden)
 
@@ -593,9 +609,18 @@ static func order(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "DraftOrder", under)
 
 
+## How the rounds run, over the order's rows ("Snake draft: the order flips every round.").
+static func order_rule(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OrderRule", under, hidden)
+
+
 ## The order's rows, a pick each, and what a tap on one shows: how the club got it.
 static func order_rows(t: SceneTree, under: Node = null, hidden := false) -> Array:
 	return _all(t, "OrderRow_*", under, hidden)
+
+
+static func order_row(t: SceneTree, no: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OrderRow_%d" % no, under, hidden)
 
 
 static func order_story(t: SceneTree, row: Node, hidden := false) -> Control:

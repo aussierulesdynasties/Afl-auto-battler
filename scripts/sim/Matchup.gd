@@ -330,8 +330,8 @@ static func head_to_head(mine: String, opp: String, lists: Dictionary, selection
 	var mr: int = rank.call(mine, "overall")
 	var tr: int = rank.call(opp, "overall")
 	var out := [{"key": "overall", "label": "Overall", "mine_rank": mr, "theirs_rank": tr, "n": n,
-			"text": "Overall: yours %s, theirs %s of %d." % [Almanac.ordinal(mr), Almanac.ordinal(tr), n]}]
-	# One reading for every line: "Midfield: yours good (5th), theirs average (11th).";
+			"text": "Overall: ours %s, theirs %s of %d." % [Almanac.ordinal(mr), Almanac.ordinal(tr), n]}]
+	# One reading for every line: "Midfield: ours good (5th), theirs average (11th).";
 	# when the words match, "Midfield: even, both average (5th, 11th)." (never the
 	# same words twice).
 	for row in [["midfield", "Midfield", "midfield", "midfield"], ["ruck", "Ruck", "ruck", "ruck"],
@@ -340,7 +340,7 @@ static func head_to_head(mine: String, opp: String, lists: Dictionary, selection
 		var t_rank: int = rank.call(opp, str(row[3]))
 		var m_word := rating_word(m_rank, n)
 		var t_word := rating_word(t_rank, n)
-		var text := "%s: yours %s (%s), theirs %s (%s)." % [row[1], m_word, Almanac.ordinal(m_rank), t_word, Almanac.ordinal(t_rank)]
+		var text := "%s: ours %s (%s), theirs %s (%s)." % [row[1], m_word, Almanac.ordinal(m_rank), t_word, Almanac.ordinal(t_rank)]
 		if m_word == t_word:
 			text = "%s: even, both %s (%s, %s)." % [row[1], m_word, Almanac.ordinal(m_rank), Almanac.ordinal(t_rank)]
 		out.append({"key": str(row[0]), "label": str(row[1]), "text": text, "n": n,

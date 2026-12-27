@@ -5,6 +5,8 @@ extends SceneTree
 ## hang, and his body never lurches going into the clip or out of it. The running drop punt also keeps
 ## the film's own ball (assets/oval3d/kick_ball.json): in his guiding hand, falling, on his boot. His run
 ## falls in with the kick's stride whichever foot he is on, and his head is the film's until the clip ends.
+## The jogging handball, which nothing plays yet, is on every man with its filmed ball: in his right hand until his
+## left fist goes through it.
 ## No match is played: this script runs one man at a steady pace and sends the ball off him.
 ## Seeded by design: the teams are made on a fixed seed and nothing random runs after that.
 
@@ -12,6 +14,7 @@ const DT := 1.0 / 60.0
 const KICK_AT := 1.6                    # s of run before the touch
 const FROM := Vector2(-14.0, 18.0)
 const WHO := 4
+const BALL_STEP := 0.2                  # m a frame: the most a dropped ball goes, on the run, before the boot
 ## Each touch: {how, foot, nth (his next in RUN_KICKS), pace (m/s, movement clock), aim, clip expected}, and
 ## for a kick straight after his mark, off: how far (m) the mark's clip left him from his spot.
 const TOUCHES := {
@@ -57,6 +60,7 @@ func _run() -> void:
 	_t("_test_running_punt_ball")
 	_t("_test_run_falls_in_with_the_kick")
 	_t("_test_running_punt_head")
+	_t("_test_jogging_handball_clip")
 	print(Ran.line("Ball clips", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -206,6 +210,7 @@ func _clip_from(rows: Array) -> int:
 
 
 func _test_running_punt_ball() -> void:
+	var film: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/oval3d/kick_ball.json"))
 	for n in ["run-in drop punt", "run-in drop punt, left foot"]:
 		var rows: Array = _logs[n]
 		var side := 0 if str(TOUCHES[n]["foot"]) == "L" else 1
@@ -221,6 +226,14 @@ func _test_running_punt_ball() -> void:
 		_check(held > 5 and far < 0.2, "%s: his guiding hand stays on the ball until he lets it go (%.2f m at most)" % [n, far])
 		var drop := (rows[g - 6]["ball"] as Vector3).y - (rows[g]["ball"] as Vector3).y
 		_check(drop > 0.2, "%s: the ball falls to his boot (%.2f m in the last 0.1 s)" % [n, drop])
+		# Every frame from the last in his hand to the boot meeting it: his run and the fall, never a jump on to the boot.
+		var leap := 0.0
+		var fell := 0
+		for k in range(1, g + 1):
+			if str(rows[k]["clip"]) != "" and float(rows[k]["t"]) >= float(film[TOUCHES[n]["clip"]]["release"]):
+				fell += 1
+				leap = maxf(leap, (rows[k]["ball"] as Vector3).distance_to(rows[k - 1]["ball"]))
+		_check(fell > 5 and leap < BALL_STEP, "%s: the ball never jumps on its way to his boot (%.3f m in a frame at most, %d frames)" % [n, leap, fell])
 
 
 ## The last frame of the ease into each kick on the run: the run still under it is at the place in its loop
@@ -252,6 +265,47 @@ func _test_running_punt_head() -> void:
 			was = r["eyes"]
 		_check(turned == 0.0, "%s: his head is the film's through the kick (turned %.2f to the ball)" % [n, turned])
 		_check(was == 1.0 and most < 0.1, "%s: then it turns to the ball bit by bit (at most %.2f in a frame)" % [n, most])
+
+
+## The clip as it sits on a man, played by hand: nothing in a match starts it yet.
+func _test_jogging_handball_clip() -> void:
+	var clip := "handball_jog_01"
+	var anim = _oval.anim
+	var p: Dictionary = _oval.players[WHO]
+	var ap: AnimationPlayer = p["anim"]
+	var m: Dictionary = anim._moments.get(clip, {})
+	var there := ap.has_animation(clip) and m.has("ball")
+	_check(there, "the jogging handball is on every man, with its contact time and its filmed ball")
+	if not there:
+		return
+	var a := ap.get_animation(clip)
+	_check(absf(a.length - 2.4) < 0.01, "it is the whole clip (%.2f s of 2.40)" % a.length)
+	# Godot's import thins an animation out unless its .import says not to: that put his boots up to 36 mm off the clip.
+	var fewest := 1000
+	for t in a.get_track_count():
+		fewest = mini(fewest, a.track_get_key_count(t))
+	_check(fewest >= 73, "the import kept every picture of it (%d of 73 on the barest bone)" % fewest)
+	var fps := float(m["ball"]["fps"])
+	var hit := roundi(float(m["contact"]) * fps)
+	var xf: Transform3D = (p["node"] as Node3D).transform
+	var fist: Array[Vector3] = []
+	var ball: Array[Vector3] = []
+	var far := 0.0
+	ap.play(clip)
+	for f in range(hit + 2):
+		ap.seek(f / fps, true)
+		var palms: Array = anim._palms(p)
+		fist.append(xf * (palms[0] as Vector3))
+		if f <= hit:
+			ball.append(anim._film_ball(WHO, {"t": f / fps}, p, m)[0])
+			far = maxf(far, ball[f].distance_to(xf * (palms[1] as Vector3)))
+	_check(far < 0.2, "the ball stays in his right hand until he hits it (%.2f m from his palm at most)" % far)
+	var back := fist[hit - 5].distance_to(ball[hit - 5])
+	var on := fist[hit].distance_to(ball[hit])
+	_check(back > 0.4 and on < 0.25, "his left fist swings through to the ball as it goes (%.2f m off it, then %.2f m)" % [back, on])
+	var way := (fist[hit + 1] - fist[hit - 1]) * Vector3(1, 0, 1)
+	var goes := (p["node"] as Node3D).transform.basis * Vector3(sin(float(m["ball"]["yaw"])), 0, cos(float(m["ball"]["yaw"])))
+	_check(rad_to_deg(way.angle_to(goes)) < 20.0, "and the ball goes the way the fist does (%.0f degrees apart)" % rad_to_deg(way.angle_to(goes)))
 
 
 func _check(condition: bool, message: String) -> void:

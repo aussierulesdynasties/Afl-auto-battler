@@ -489,13 +489,20 @@ static func trade_with(t: SceneTree, club: String, under: Node = null) -> String
 
 # --- Trade requests ------------------------------------------------------------
 
-## Brings the requests up: from their tile (a phone and a low PC window), or from their tab
-## beside the offers under the deal (a full PC).
-static func open_requests(t: SceneTree, under: Node = null) -> String:
+## The way to the requests: their tile (a phone and a low PC window), or their tab beside the
+## offers under the deal (a full PC).
+static func requests_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	for way in ["TradeRequests", "Waiting_requests"]:
-		if S.find(t, way, under) != null:
-			return await S.tap(t, way, under)
-	return ""
+		var b: Control = S.find(t, way, under, hidden)
+		if b != null:
+			return b
+	return null
+
+
+## Brings the requests up.
+static func open_requests(t: SceneTree, under: Node = null) -> String:
+	var b := requests_button(t, under)
+	return "" if b == null else await S.tap(t, str(b.name), under)
 
 
 static func request_rows(t: SceneTree, under: Node = null) -> Array:

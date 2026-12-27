@@ -9,10 +9,11 @@ extends RefCounted
 
 ## The ground `height` tall (a phone's own inset at the top comes on top of that), its goal posts
 ## padded in `ink`, a club's colour. `sign` is what the board says, the game's name when it is "";
-## `line` is painted on a hoarding on the fence, none when it is ""; `back`, when given, puts the
-## Back arrow at the top left and is what it calls.
-static func hang(height: float, ink: Color, sign := "", line := "", back := Callable()) -> Ground:
-	return Ground.new().setup(height, ink, sign, line, back)
+## `line` is painted on a hoarding on the fence, none when it is "" (`shorter` instead where it is too
+## long for the room between the posts); `back`, when given, puts the Back arrow at the top left and is
+## what it calls.
+static func hang(height: float, ink: Color, sign := "", line := "", back := Callable(), shorter := "") -> Ground:
+	return Ground.new().setup(height, ink, sign, line, back, shorter)
 
 
 ## The picture. It fits itself to the size it is given; a wide window sees more of the place: the
@@ -40,8 +41,12 @@ class Ground extends Control:
 	var _out := 0.0
 	## The Back arrow at the top left (null without one).
 	var _arrow: Control
+	## What the hoarding may say, the longest first.
+	var _lines := PackedStringArray()
+	## The most the board is wide where the picture stands inside a page (`inside`); INF across a page's top.
+	var _most := INF
 
-	func setup(height: float, ink: Color, sign: String, line: String, back: Callable) -> Ground:
+	func setup(height: float, ink: Color, sign: String, line: String, back: Callable, shorter := "") -> Ground:
 		name = "DuskGround"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -52,6 +57,7 @@ class Ground extends Control:
 		board.name = "Logo" if sign == "" else "Sign"
 		add_child(board)
 		if line != "":
+			_lines = PackedStringArray([line] if shorter == "" else [line, shorter])
 			hoarding = _paint_hoarding(line)
 			add_child(hoarding)
 		if back.is_valid():
@@ -63,6 +69,14 @@ class Ground extends Control:
 			_arrow.position = Vector2(UiKit.Space.COLUMN + ScreenLayout.safe_insets().x, _inset + UiKit.Space.PAD)
 			add_child(_arrow)
 		resized.connect(_fit)
+		return self
+
+	## Stands the picture inside a page instead of across its top: its board no wider than `most` and
+	## close over the fence, its sides and its top fading into the page.
+	func inside(most: float) -> Ground:
+		custom_minimum_size.y -= _inset
+		_inset = 0.0
+		_most = most
 		return self
 
 	## The hoarding with the page's line on it.
@@ -89,24 +103,32 @@ class Ground extends Control:
 		var hor := _fence()
 		var top := _inset + (UiKit.Space.PAD if _wide else UiKit.Space.ROOM)
 		var room := hor - top - (46.0 if hor - _inset > 170.0 else 34.0)
-		board.fit(size.x * 0.46 if _wide else size.x - 74.0, room, 4 if _wide else 3)
-		board.position = Vector2(roundf((size.x - board.size.x) / 2.0), roundf(top + maxf(0.0, room - board.size.y) * 0.45))
+		board.fit(minf(_most, size.x * 0.46 if _wide else size.x - (74.0 if _most == INF else 108.0)), room, 4 if _wide else 3)
+		board.position = Vector2(roundf((size.x - board.size.x) / 2.0),
+				roundf(top + maxf(0.0, room - board.size.y) * (0.45 if _most == INF else 0.85)))
+		# The posts never stand across the Back arrow.
+		var most := size.x / 2.0 - (_arrow.position.x + 45.0 if _arrow != null else 10.0)
 		if hoarding != null:
-			var need := hoarding.get_combined_minimum_size()
-			hoarding.size = Vector2(maxf(230.0 if _wide else 190.0, need.x + 32.0), need.y)
+			# Between the posts' padding: the longest line that fits there, with less paint round it where
+			# that is what it takes.
+			var between := 2.0 * (most - 10.0)
+			for words in _lines:
+				hoarding.text = words
+				if hoarding.get_minimum_size().x + 14.0 <= between:
+					break
+			var need := hoarding.get_minimum_size()
+			hoarding.size = Vector2(maxf(need.x + 14.0, minf(between, maxf(230.0 if _wide else 190.0, need.x + 32.0))), need.y)
 			hoarding.position = Vector2(roundf((size.x - hoarding.size.x) / 2.0), roundf(hor + 5.0 - hoarding.size.y))
-		# The posts stand clear of the board, and of a hoarding wider than it.
+		# They stand clear of the board, and of a hoarding wider than it.
 		_out = board.size.x / 2.0 + (24.0 if _wide else 14.0)
 		if hoarding != null:
 			_out = maxf(_out, hoarding.size.x / 2.0 + 14.0)
-		# Never across the Back arrow: a hoarding wider than that hangs on the posts.
-		if _arrow != null:
-			_out = minf(_out, size.x / 2.0 - _arrow.position.x - 45.0)
+		_out = minf(_out, most)
 		queue_redraw()
 
 	func _draw() -> void:
 		# The page may keep a lane at its right for the scroll bar: the picture runs under it.
-		var w := maxf(size.x, UiKit.view_width(self))
+		var w := maxf(size.x, UiKit.view_width(self)) if _most == INF else size.x
 		var hor := _fence()
 		var mid := size.x / 2.0
 		var low := UiKit.BG.lerp(UiKit.SURFACE, 0.72)
@@ -129,6 +151,12 @@ class Ground extends Control:
 			_post(mid + side * _out, -6.0, 6.4)
 			if _wide:
 				_post(mid + side * _out * 1.85, hor * 0.36, 5.4)
+		if _most < INF:
+			for x in [0.0, w]:
+				var into := absf(float(x) - minf(56.0, w * 0.08))
+				draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(into, 0), Vector2(into, hor + 3000.0), Vector2(x, hor + 3000.0)]),
+						PackedColorArray([UiKit.BG, Color(UiKit.BG, 0.0), Color(UiKit.BG, 0.0), UiKit.BG]))
+			_fade(0.0, minf(96.0, hor * 0.3), w, UiKit.BG, Color(UiKit.BG, 0.0))
 
 	## A band of sky from `y` to `to`, `top` fading to `foot`.
 	func _fade(y: float, to: float, w: float, top: Color, foot: Color) -> void:
@@ -164,7 +192,12 @@ class Ground extends Control:
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 1.4 * k, top), Vector2(x + 1.4 * k, top),
 				Vector2(x + 3.2 * k, foot), Vector2(x - 3.2 * k, foot)]), ink)
 		var glow := 184.0 * k
-		draw_texture_rect(GameLogo.light(), Rect2(x - glow / 2.0, top - glow / 2.0, glow, glow), false)
+		var box := Rect2(x - glow / 2.0, top - glow / 2.0, glow, glow)
+		# Inside a page the glow stops at the picture's own edge, where the sky fades into the page.
+		var seen := box.intersection(Rect2(Vector2.ZERO, size)) if _most < INF else box
+		var pic := GameLogo.light()
+		draw_texture_rect_region(pic, seen, Rect2((seen.position - box.position) / glow * pic.get_size(),
+				seen.size / glow * pic.get_size()))
 		draw_rect(Rect2(x - 17.0 * k, top - 8.5 * k, 34.0 * k, 17.0 * k), ink)
 		for r in 2:
 			for c in 4:

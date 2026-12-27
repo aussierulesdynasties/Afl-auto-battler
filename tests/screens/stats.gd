@@ -248,6 +248,16 @@ static func bar(t: SceneTree, row: Node, hidden := false) -> Control:
 	return S.find(t, "Bar", row, hidden)
 
 
+## The word beside an honour's figure ("votes").
+static func unit(t: SceneTree, row: Node, hidden := false) -> Control:
+	return S.find(t, "Unit", row, hidden)
+
+
+## A ladder row's club: its guernsey, then its name where there is room for one.
+static func club_cell(t: SceneTree, row: Node, hidden := false) -> Control:
+	return S.find(t, "ClubCell", row, hidden)
+
+
 # --- Players (StatsPlayers) --------------------------------------------------
 
 ## The PC's table / the phone's board of players.
@@ -394,6 +404,16 @@ static func rating_row(t: SceneTree, id: String, under: Node = null) -> Control:
 
 # --- Awards (StatsAwards) ----------------------------------------------------
 
+## The page's three views: "races" (the honours once they are presented), "rising" (the
+## Rising Star nominations) and "aa" (the All-Australian team).
+static func awards_view(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "AwardsView_" + key, under, hidden)
+
+
+static func open_awards_view(t: SceneTree, key: String, under: Node = null) -> String:
+	return await S.tap(t, "AwardsView_" + key, under)
+
+
 static func awards_provisional(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "AwardsProvisional", under, hidden)
 
@@ -533,6 +553,20 @@ static func bye_line(t: SceneTree, under: Node = null, hidden := false) -> Contr
 ## The round's matches (rows), in order.
 static func matches(t: SceneTree, under: Node = null, hidden := false) -> Array:
 	return _all(t, "Match_*", "Button", under, hidden)
+
+
+## A match row's parts (pass the row): a side's total (0 home, 1 away; none before it is
+## played), the goals and behinds under that club's name, and the ground.
+static func total(t: SceneTree, side: int, row: Node, hidden := false) -> Control:
+	return S.find(t, "Total_%d" % side, row, hidden)
+
+
+static func goals_behinds(t: SceneTree, side: int, row: Node, hidden := false) -> Control:
+	return S.find(t, "Under_%d" % side, row, hidden)
+
+
+static func ground(t: SceneTree, row: Node, hidden := false) -> Control:
+	return S.find(t, "Ground", row, hidden)
 
 
 ## The sheet over the fixture (a match, or the round picker), its close.
@@ -771,6 +805,14 @@ static func history_as(t: SceneTree, old_name: String, under: Node = null, hidde
 
 static func history_as_years(t: SceneTree, old_name: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "HistoryAsYears_" + old_name, under, hidden)
+
+
+## The years on a cord of pennants (history_years, history_as_years), in the order they hang.
+static func pennants(cord: Node) -> Array:
+	var out := []
+	for year in cord.get_children() if cord != null else []:
+		out.append(int((year as Label).text))
+	return out
 
 
 static func your_premierships(t: SceneTree, under: Node = null, hidden := false) -> Control:

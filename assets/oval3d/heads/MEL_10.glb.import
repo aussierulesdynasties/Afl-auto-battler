@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c7r8d7bvhix1o"
-path="res://.godot/imported/gait_clips.glb-d2c1872a4018c9ff7dd8f37c1b789abb.scn"
+uid="uid://bvxymuokk1811"
+path="res://.godot/imported/MEL_10.glb-1258069bf2533351e4b9b96ecbbd83ac.scn"
 
 [deps]
 
-source_file="res://assets/oval3d/gait_clips.glb"
-dest_files=["res://.godot/imported/gait_clips.glb-d2c1872a4018c9ff7dd8f37c1b789abb.scn"]
+source_file="res://assets/oval3d/heads/MEL_10.glb"
+dest_files=["res://.godot/imported/MEL_10.glb-1258069bf2533351e4b9b96ecbbd83ac.scn"]
 
 [params]
 

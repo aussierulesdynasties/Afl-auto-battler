@@ -1004,7 +1004,7 @@ func _test_loading_cover() -> void:
 	var watch_list := func():
 		if bool(wipe.call("line_visible")):
 			texts[line.text] = true
-			if line.text == "Loading your list..." and _router.current() == "list" 					and current_scene != null and current_scene.get_instance_id() == hub_id:
+			if line.text == "Loading our list..." and _router.current() == "list" 					and current_scene != null and current_scene.get_instance_id() == hub_id:
 				list_seen[0] = true
 	_state.set("_dirty", true)
 	process_frame.connect(watch_list)
@@ -1012,7 +1012,7 @@ func _test_loading_cover() -> void:
 	await _wait_cover(wipe)
 	process_frame.disconnect(watch_list)
 	_check(list_seen[0], "loading cover: My list says it is loading before the screen is built")
-	_check(texts.keys() == ["Loading your list..."],
+	_check(texts.keys() == ["Loading our list..."],
 			"loading cover: the named line is never swapped for a generic one (%s)" % [texts.keys()])
 	_check(current_scene != null and current_scene.scene_file_path.ends_with("ListScene.tscn"),
 			"loading cover: My list opens under the cover")

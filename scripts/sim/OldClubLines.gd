@@ -50,8 +50,8 @@ static func rows(mine: Array, theirs: Array, my_club: String, opp_club: String,
 
 
 ## "Jack Gunston faces his old club: 239 games for Hawthorn." Your club is
-## "you": "Jack Gunston faces his old club: 239 games for you."
+## "us": "Jack Gunston faces his old club: 239 games for us."
 ## `name` is his display name, `club` the old club's name.
 static func line(row: Dictionary, name: String, club: String) -> String:
-	var where := club if bool(row.get("mine", false)) else "you"
+	var where := club if bool(row.get("mine", false)) else "us"
 	return "%s faces his old club: %d games for %s." % [name, int(row.get("games", 0)), where]

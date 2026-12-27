@@ -1,9 +1,9 @@
-## Coaching (CoachingScene, route "coaching"): How we play (the plan tiles,
+## Coaching (CoachingScene, route "coaching"): How we play (the game plans,
 ## the list's profile), recent games and form, the sim's orders, the board,
 ## the list and cap and the staff line, by name, in one place. See
 ## tests/screens/screen.gd.
 ##
-## Suites often build the screen (or a plan tile grid) themselves, so every
+## Suites often build the screen (or the plans' column) themselves, so every
 ## getter takes `under`; without it, the current scene is searched.
 
 const S := preload("res://tests/screens/screen.gd")
@@ -38,13 +38,13 @@ static func how_we_play(t: SceneTree, under: Node = null, hidden := false) -> Co
 	return S.find(t, "HowWePlay", under, hidden)
 
 
-## A game plan's tile (ClubPlan_<key>: "contest", "attacking", "defensive",
+## A game plan's row (ClubPlan_<key>: "contest", "attacking", "defensive",
 ## "controlled"...).
 static func plan_tile(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ClubPlan_" + key, under, hidden)
 
 
-## A part of a plan tile, under `tile`: "Plan" (its name), "Strength", "Known".
+## A part of a plan's row, under `tile`: "Plan" (its name), "Strength", "Known".
 static func plan_tile_part(t: SceneTree, part: String, tile: Node, hidden := false) -> Control:
 	return S.find(t, part, tile, hidden)
 
@@ -62,7 +62,7 @@ static func plan_fit(t: SceneTree, under: Node = null) -> Control:
 
 
 ## The list's profile (ListProfile) and its rows (Profile_<dim>: "finishing",
-## "aerial"...). A row's detail line is its sibling "Detail".
+## "aerial"...). What a tap on one says is Detail_<dim>, under it in the list's profile.
 static func list_profile(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ListProfile", under, hidden)
 
@@ -76,9 +76,9 @@ static func profile_rows(t: SceneTree, under: Node = null, hidden := false) -> A
 
 
 static func profile_detail(t: SceneTree, row: Node) -> Control:
-	if row == null or row.get_parent() == null:
+	if row == null:
 		return null
-	return S.find(t, "Detail", row.get_parent())
+	return S.find(t, "Detail_" + str(row.name).trim_prefix("Profile_"), list_profile(t, null, true))
 
 
 # --- the club: form, the sim, the board, the list, the staff -------------------------
@@ -152,7 +152,7 @@ static func sim_order(t: SceneTree, q: String, key: String, under: Node = null, 
 
 # --- what the coach does ------------------------------------------------------------------
 
-## Choose a game plan by its tile.
+## Choose a game plan by its row.
 static func choose_plan(t: SceneTree, key: String, under: Node = null) -> String:
 	return await S.tap(t, "ClubPlan_" + key, under)
 
@@ -168,7 +168,15 @@ static func open_sim_orders(t: SceneTree, under: Node = null) -> String:
 
 
 static func set_sim_order(t: SceneTree, q: String, key: String, under: Node = null) -> String:
-	return await S.tap(t, "SimOrder_%s_%s" % [q, key], under)
+	var why := await show_sim_question(t, q, under)
+	return why if why != "" else await S.tap(t, "SimOrder_%s_%s" % [q, key], under)
+
+
+## Turn the sheet to question `q` (SimOrdersTab_<q>); a full PC has all three on show and no tabs.
+static func show_sim_question(t: SceneTree, q: String, under: Node = null) -> String:
+	if S.find(t, "SimOrdersTab_" + q, under) == null and S.find(t, "SimOrderOptions_" + q, under) != null:
+		return ""
+	return await S.tap(t, "SimOrdersTab_" + q, under)
 
 
 static func close_sim_orders(t: SceneTree, under: Node = null) -> String:

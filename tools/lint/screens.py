@@ -37,6 +37,7 @@ def check_font_size_one_place(root):
 ## cue that says the same thing, how many lines it is on]. The count pins each part to its
 ## lines, so a new line that happens to contain one still has to be read and counted.
 COLOUR_CUES = {
+    "ChemistryMeter.gd": [["UiKit.BAD if points > 0 else UiKit.TEXT", "the words beside the figure say it is worse", 1]],
     "DealParts.gd": [["return UiKit.GOOD if yes else UiKit.BAD", "the mark beside their answer, which says it in words", 1]],
     "DepartmentMoney.gd": [
         ["return UiKit.BAD", "the tax's block and dot sit beside its row, which says Tax and the amount", 1],
@@ -53,10 +54,15 @@ COLOUR_CUES = {
     "MergerCutScene.gd": [
         ["UiKit.BAD if marked", "a line is drawn through his name and his button says Keep", 1],
     ],
+    "CoachParts.gd": [
+        ["return UiKit.BAD", "the word beside it: Ready to walk", 1],
+        ["UiKit.GOOD if v >= Council.LOYAL_LINE", "the word beside it: Loyal to you", 1]],
     "CoachingScene.gd": [
-        ["part[1] == \"hot\"", "the heading: In good form / In poor form", 1],
-        ["state in [\"Very secure\", \"Secure\"]", "the job security word", 1],
-        ["UiKit.TEXT if state == \"Stable\"", "the job security word", 1]],
+        ["\"WinLine\", \"up\", UiKit.GOOD", "the headings: How we win / How we get beaten", 1],
+        ["\"hot\", \"up\", UiKit.GOOD", "the headings: In good form / In poor form", 1],
+        ["UiKit.TEXT if room >= 0 else UiKit.BAD", "under the cap / over the cap", 1],
+        ["UiKit.GOOD if at >= 3", "the job security word itself", 1]],
+    "StaffScene.gd": [["\"Broken_\", UiKit.BAD]", "the line says You broke a promise to him", 1]],
     "DraftScene.gd": [
         ["Traits.is_bad(str(t))", "the weakness mark", 1],
         ["\"On our list\"", "On our list, pick N", 1],
@@ -76,6 +82,7 @@ COLOUR_CUES = {
         ["UiKit.BAD if passes", "will pass / has a spot, under the figure", 1]],
     "DraftTradeSheet.gd": [["UiKit.GOOD if yes and not empty", "the club's answer in words, over the gauge's Says yes", 1]],
     "HubScene.gd": [
+        ["UiKit.BAD if v.get_child_count() == 0", "the line says where the board stands and what it wants", 1],
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
         ["\"You have retired\" if retired", "You have retired / You have been sacked", 1],
         ["UiKit.BAD if hurt", "the note names the injury", 2],
@@ -116,6 +123,7 @@ COLOUR_CUES = {
         ["ink = UiKit.BAD", "the ambition's status says It has gone sour in words", 1]],
     "PressScene.gd": [
         ["chance if well else 100 - chance", "a tick or a cross stands before each figure", 1],
+        ["return [\"development\" if more", "more or less in the words, beside a line going up or down", 1],
         ["return [what, UiKit.GOOD if up", "+ or - in the words, beside a thumb up or down", 1],
         ["UiKit.GOOD if k == 0", "each part of the bar has its marked figure under it", 1],
         ["ink = UiKit.GOOD if up", "a thumb up or down, and what it moved from and to", 2]],
@@ -129,8 +137,7 @@ COLOUR_CUES = {
         ["ink = UiKit.TEXT if by == 0", "the word itself: Won, Lost or Drew", 1]],
     "TeamBuilder.gd": [
         ["start_note != \"\"", "the note in words", 1],
-        ["Workload.NEEDS_BREAK", "the workload word", 1],
-        ["Ratings.available(p)", "why he is out, in words", 1],
+        ["UiKit.GOOD if fresh", "the word Fresh after the 0", 1],
         ["fill.color = UiKit.BAD", "his Form figure beside the bar, well below his season's (director, 2026-11-25)", 1]],
     "Main.gd": [["UiKit.BAD if why != \"\"", "the card's words say why that save can't be opened", 1]],
     "TrainingReportSheet.gd": [["UiKit.GOOD if now > was else UiKit.BAD", "the signed change, +2 or -1", 1]],

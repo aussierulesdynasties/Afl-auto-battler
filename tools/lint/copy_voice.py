@@ -174,8 +174,8 @@ TEAM_PASS = {
     ], ["atch committee", "Dual ruck on: Auto-pick", "One ruck: Auto-pick", "Side confirmed for", "\"Your team\"", "(projected:",
         "Picked for you", "Back to your side before the auto-pick", "Leave a fit player out"]],
     "scripts/ui/CoachingScene.gd": [[
-        "Each plan buys an edge and gives something up. The note below says which.",
-        "Each plan runs on one of our list's strengths. That is our side as picked, against every list in the league.",
+        "Each plan buys an edge and gives something up.",
+        "Each plan runs on one of our side's strengths, as picked, against the rest of the league.",
         "\"Also on our list\"", "After three games, how we win and get beaten shows here.",
         "No part of our game is costing us regularly.", "No one part of our game stands above the league.",
         "%s of the %s salary cap",
@@ -245,7 +245,7 @@ MATCH_NEW = [
     "can run away with it. The further ahead, the more of the ball it wins. The run lasts longer and takes more goals to turn.",
     "Momentum swings with each goal and fades with time. The side on top wins a little more of the ball. %s it for more.",
     "\"What our calls did\"", "\"Our calls\"", "\"Our side\"", "\"Assistant's pick\"",
-    "An even quarter. None of our calls shifted the margin by a point.", "Our tag on %s: %d disposal%s, %d goal%s.",
+    "An even quarter.", "None of our calls shifted the margin by a point.", "Our tag on %s: %d disposal%s, %d goal%s.",
     "\"Back to our calls\"", "\"Our plan: \"", "\"Our best: %s\"", "\"Why we won\"", "\"Why we lost\"",
     "\"Our calls by quarter\"", "Finish the match first. Skip to full time jumps ahead.",
 ]

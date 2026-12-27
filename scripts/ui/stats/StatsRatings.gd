@@ -45,9 +45,8 @@ static func build(host: Control) -> Control:
 	intro_box.add_child(rule)
 	var list := rows()
 	if list.is_empty():
-		var none := UiKit.lbl("No one has played a game yet.", UiKit.NAME, UiKit.TEXT, true)
-		none.name = "RatingsEmpty"
-		intro_box.add_child(none)
+		StatsSide.waiting(v, "No games yet", "Every player's rating stands here after %s."
+				% GameState.season.round_name(0), "RatingsEmpty")
 		return v
 	var body := UiKit.vbox(0)
 	body.name = "RatingsList"

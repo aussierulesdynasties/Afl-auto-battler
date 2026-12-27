@@ -606,7 +606,7 @@ static func department_words(hp_level: int) -> String:
 
 
 ## The plan sheet's department line: whose level the sizes and odds above are for.
-const PLAN_DEPARTMENT := "Sizes and odds are for your %s high-performance department: a planned peak reaches %s of its full height."
+const PLAN_DEPARTMENT := "Sizes and odds are for our %s high-performance department: a planned peak reaches %s of its full height."
 
 
 ## The plan sheet's department line for a level: its name and the share of full peak height it reaches.

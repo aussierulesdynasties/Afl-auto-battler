@@ -88,9 +88,9 @@ func wide() -> bool:
 func content_height() -> float:
 	var margin := _root.get_parent() as MarginContainer
 	var h := UiKit.view_height(self) - margin.get_theme_constant("margin_top") - margin.get_theme_constant("margin_bottom")
-	for c in _root.get_children():
-		if not c is ScrollContainer and (c as Control).visible:
-			h -= (c as Control).get_combined_minimum_size().y + UiKit.GAP
+	for c: Control in _root.get_children():
+		if c.name != &"StatsScroll" and c.visible:
+			h -= c.get_combined_minimum_size().y + UiKit.GAP
 	return h
 
 
@@ -100,7 +100,8 @@ func content_height() -> float:
 ## the height.
 func _build() -> void:
 	UiKit.clear(_root)
-	_root.add_child(UiKit.top_bar("Season stats", true))
+	if not low():
+		_root.add_child(UiKit.top_bar("Season stats", true))
 	# One row of six short tabs (visual audit, Phase 1.2): at 390 px they
 	# share the width and nothing is cut (StatsSide.tighten). Only if they still
 	# cannot fit does the row scroll sideways.
@@ -127,6 +128,8 @@ func _build() -> void:
 		var head := StatsSide.page_head(hero(), tabs, content_width(), BAR_GUTTER)
 		head.name = "StatsHead"
 		_root.add_child(head)
+	elif low():
+		_root.add_child(_low_head(tabs))
 	elif StatsSide.tighten(tabs, _full_width()):
 		_root.add_child(tabs)
 	else:
@@ -140,6 +143,7 @@ func _build() -> void:
 	_body = UiKit.vbox(UiKit.Space.ROOM)
 	_body.name = "SectionBody"
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sc := UiKit.scroll(_body)
 	sc.name = "StatsScroll"
 	StatsSide.quiet_bar(sc)
@@ -149,6 +153,52 @@ func _build() -> void:
 		section.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		section.custom_minimum_size.x = content_width()
 	_body.add_child(section)
+
+
+## A small PC window or a phone on its side: too wide for a phone's page and too low for it.
+func low() -> bool:
+	return not wide() and _full_width() >= StatsLadder.LEVEL_W and UiKit.view_height(self) < LOW_H
+
+
+## Under this height the page's title, where you stand and the sections share one line.
+const LOW_H := 600.0
+
+
+## The one line over a low window's page: back, your ladder spot and record, and the sections.
+func _low_head(tabs: BoxContainer) -> Control:
+	var h := UiKit.hbox(UiKit.Space.ROOM)
+	h.name = "StatsHeadLow"
+	var back := UiKit.btn("‹", UiKit.TITLE)
+	back.name = "TopBarBack"
+	back.flat = true
+	back.custom_minimum_size = Vector2(44, 44)
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		back.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	back.pressed.connect(func() -> void: Router.back())
+	h.add_child(back)
+	var pos := UiKit.figure(GameState.ordinal(GameState.my_position()), UiKit.H1, UiKit.club_ink(GameState.my_club))
+	pos.name = "StatsHeroPosition"
+	pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(pos)
+	var stand := UiKit.line("%s  ·  %d pts" % [GameState.my_record(), int(GameState.my_ladder_row().get("pts", 0))],
+			UiKit.BODY, UiKit.TEXT, true)
+	stand.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(stand)
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(tabs)
+	var fit := func() -> void:
+		var room := _full_width() - 44.0 - pos.get_combined_minimum_size().x - 3.0 * UiKit.Space.ROOM
+		var said := stand.get_combined_minimum_size().x + UiKit.Space.ROOM
+		stand.visible = StatsSide.tighten(tabs, room - said)
+		if not stand.visible:
+			StatsSide.tighten(tabs, room)
+	StatsSide.measured(h, fit)
+	# A dark band under it: the quiet tabs' words have to read over the club's stripes.
+	var band := PanelContainer.new()
+	band.name = "LowBand"
+	band.add_theme_stylebox_override("panel", UiKit.style(Color(UiKit.BG, 0.8), 0, 0, Color.TRANSPARENT))
+	band.add_child(h)
+	return band
 
 
 ## Where your season stands, as the hub says it: your guernsey, your ladder spot big
@@ -247,7 +297,9 @@ func _show_intro() -> void:
 		"Our season in one place. The ladder, every player's numbers, the award races and every match.",
 		"Pick a stat to rank the players or the clubs by it. Tap a player, a club or a match to open it.",
 	]:
-		v.add_child(UiParts.point(UiKit.lbl(line, UiKit.BODY)))
+		var l := UiKit.lbl(line, UiKit.BODY)
+		v.add_child(UiParts.point(l))
+		StatsSide.company(l, minf(520.0, UiKit.view_width(self) - 24.0) - 2.0 * UiKit.Space.COLUMN - UiKit.Space.PAD, UiKit.BODY)
 	GameState.set_setting("seen_season_stats_intro", true)
 	var ok := UiKit.btn("Got it", UiKit.NAME, true)
 	ok.name = "SeasonStatsIntroOk"

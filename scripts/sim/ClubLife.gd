@@ -129,19 +129,19 @@ static func raised(goal: Dictionary, clubs: int, finalists: int, least := "") ->
 	return out
 
 
-## Why the board set `goal`, in the board's words, with where the list ranked
+## Why the board set `goal`, with where the list ranked
 ## on paper going into the season (the rank is the pre-season snapshot, so it
 ## is said in the past tense: it stays true all season) (`rank` of `clubs`; either 0 leaves the rank out, for a board with
 ## no rank on record).
 static func goal_reason(goal: Dictionary, rank: int, clubs: int) -> String:
 	if rank <= 0 or clubs <= 0:
 		return _no_rank_reason(goal, rank)
-	var paper := "Going into the season your list ranked %s of %d on paper" % [PreSeason.ordinal(rank), clubs]
+	var paper := "Going into the season our list ranked %s of %d on paper" % [PreSeason.ordinal(rank), clubs]
 	if bool(goal.get("raised", false)):
 		return paper + ": the board gave the club extra money and asks more for it."
 	match str(goal.get("key", "")):
 		"top4":
-			return paper + ", and you finished top four last year: the board expects it again."
+			return paper + ", and we finished top four last year: the board expects it again."
 		"finals":
 			if rank <= TOP4_LIST_RANK:
 				return paper + ": the board rates it among the best few in the competition."

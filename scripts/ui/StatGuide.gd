@@ -91,7 +91,7 @@ static func tiles() -> Array:
 
 ## From this width the topics stand beside the page they open; under it the page takes their place.
 const WIDE := 860.0
-## The topics' column on a wide screen, and the names' column on the page beside it.
+## The topics' column on a wide screen, and the most the names' column takes of the page beside it.
 const LIST_W := 270.0
 const NAME_W := 170.0
 ## A page's type, [names, words]: the usual, and a wide screen's while the page then stands no
@@ -113,8 +113,8 @@ static func show(parent: Control) -> Control:
 	overlay.set_meta("foot", box["footer"])
 	# On a short screen the rows close up, so the list never scrolls.
 	overlay.set_meta("row", clampf((UiKit.view_height(parent) - 200.0) / tiles().size() - UiKit.Space.TIGHT, 32.0, 46.0))
-	overlay.set_meta("page_w", minf(1000.0, UiKit.view_width(parent) - 24.0) - 2.0 * UiKit.Space.COLUMN
-			- LIST_W * UiKit.text_scale - UiKit.Space.SPREAD)
+	overlay.set_meta("page_w", minf(1000.0 if wide else 560.0, UiKit.view_width(parent) - 24.0) - 2.0 * UiKit.Space.COLUMN
+			- (LIST_W * UiKit.text_scale + UiKit.Space.SPREAD if wide else 0.0))
 	if wide:
 		open_page(overlay, str(tiles()[0][0]))
 	else:
@@ -153,16 +153,20 @@ static func open_page(overlay: Control, id: String) -> void:
 	else:
 		v.add_child(page)
 	var type := _type(overlay, id) if wide else TYPE[0] as Array
+	var w := float(overlay.get_meta("page_w"))
 	if id.begins_with("group"):
 		var g: Array = GROUPS[int(id.trim_prefix("group"))]
 		page.add_child(UiKit.sheet_title(str(g[0])))
+		var names := _name_w(type, g[1]) if wide else 0.0
 		for key in g[1]:
-			page.add_child(_stat(str(key), wide, type))
+			page.add_child(_stat(str(key), names, type, w))
 	else:
 		var t: Array = TOPICS[int(id.trim_prefix("topic"))]
 		page.add_child(UiKit.sheet_title(str(t[0])))
 		for said in _sentences(t):
-			page.add_child(UiParts.point(UiKit.lbl(said, type[1]), _mark()))
+			var l := UiKit.lbl(said, type[1])
+			page.add_child(UiParts.point(l, _mark()))
+			StatsSide.company(l, w - UiKit.Space.PAD, type[1])
 	_foot(overlay)
 
 
@@ -181,7 +185,7 @@ static func _type(overlay: Control, id: String) -> Array:
 	var w := float(overlay.get_meta("page_w"))
 	var tall := 0.0
 	if id.begins_with("group"):
-		var name_w := _name_w(big)
+		var name_w := _name_w(big, GROUPS[int(id.trim_prefix("group"))][1])
 		for key in GROUPS[int(id.trim_prefix("group"))][1]:
 			tall += UiKit.Space.PAD + maxf(StatsSide.wrapped_tall(_label_for(str(key)), name_w, big[0], true),
 					StatsSide.wrapped_tall(short(str(key)), w - name_w - UiKit.Space.PAD, big[1]))
@@ -192,22 +196,29 @@ static func _type(overlay: Control, id: String) -> Array:
 	return big if tall <= topics else TYPE[0]
 
 
-## How wide the names' column is in a page's type.
-static func _name_w(type: Array) -> float:
-	return NAME_W * UiKit.text_scale * int(type[0]) / UiKit.NAME
+## How wide the names' column is in a page's type: the longest of its stats (`keys`), so what each
+## does starts close after its name.
+static func _name_w(type: Array, keys: Array) -> float:
+	var w := 0.0
+	for key in keys:
+		w = maxf(w, ceilf(StatsSide.wide(_label_for(str(key)), type[0])) + 2.0)
+	return minf(w, NAME_W * UiKit.text_scale * int(type[0]) / UiKit.NAME)
 
 
-## A stat and what it does: side by side on a wide screen, one over the other on a phone.
-static func _stat(key: String, wide: bool, type: Array) -> Control:
+## A stat and what it does in a page `w` px wide: side by side on a wide screen, the name in a column
+## `names` px wide, one over the other on a phone (0).
+static func _stat(key: String, names: float, type: Array, w: float) -> Control:
+	var wide := names > 0.0
 	var item: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if wide else UiKit.vbox(UiKit.Space.HAIR)
 	item.name = "Guide_" + key
 	var what := UiKit.lbl(_label_for(key), type[0], _ink(), true)
 	if wide:
-		what.custom_minimum_size.x = _name_w(type)
+		what.custom_minimum_size.x = names
 		what.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	item.add_child(what)
 	var does := UiKit.lbl(short(key), type[1])
 	does.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	StatsSide.company(does, w - (names + UiKit.Space.PAD if wide else 0.0), type[1])
 	item.add_child(does)
 	return item
 
@@ -237,6 +248,9 @@ static func _tile(overlay: Control, id: String, title: String, teaser: String) -
 	var wide := bool(overlay.get_meta("wide"))
 	var b := UiParts.link_row(title, "" if wide else teaser, "", _mark())
 	b.name = "Tile_" + id
+	var behind := b.find_child("Detail", true, false) as Label
+	if behind != null:
+		StatsSide.keep_company(behind, UiKit.SECONDARY)
 	if wide:
 		var open := id == str(overlay.get_meta("page", ""))
 		b.dress(_mark() if open else Color.TRANSPARENT, UiKit.SURFACE if open else UiKit.PANEL_ALT)

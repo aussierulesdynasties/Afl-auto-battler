@@ -50,14 +50,17 @@ static func _into_view(c: Control) -> void:
 
 
 ## On a phone the form's steps take turns: this opens the one that holds `c`, as its tab does. What
-## a step holds is in the tree whether the step shows or not.
+## a step holds is in the tree whether the step shows or not. On a wide window's two pages several steps share a tab.
 static func turn_to(t: SceneTree, c: Node) -> void:
 	var step := c
 	while step != null and not str(step.name).begins_with("Step_"):
 		step = step.get_parent()
 	if step == null or (step as Control).visible:
 		return
-	var tab := S.find(t, "StepTab_" + str(step.name).trim_prefix("Step_")) as Button
+	var id := str(step.name).trim_prefix("Step_")
+	var tab := S.find(t, "StepTab_" + id) as Button
+	if tab == null:
+		tab = S.find(t, "StepTab_" + ("challenge" if id == "difficulty" else "league")) as Button
 	if tab != null:
 		tab.pressed.emit()
 

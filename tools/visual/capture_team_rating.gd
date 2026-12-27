@@ -69,6 +69,8 @@ func _run() -> void:
 	await _frames(6)
 	_shot(out + "_hub.png")
 	var opp: Control = hub.find_child("OppTeamOutlook", true, false)
+	if opp == null:
+		opp = hub.find_child("PosterBoard", true, false)   # a PC sets the two clubs side by side
 	if opp != null:
 		var sc: ScrollContainer = _scroll_of(opp)
 		if sc != null:

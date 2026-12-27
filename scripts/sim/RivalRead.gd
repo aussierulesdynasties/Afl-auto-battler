@@ -106,7 +106,7 @@ static func box_line(read: float, tagger: bool) -> String:
 ## much worse, COUNTER_GIVE; the scoreboard, whose mood ai_tactics reads
 ## first). A plan nothing beats (no COUNTER entry) gets no answer.
 static func counter_line() -> String:
-	return ("From %s he answers your last quarter's plan with the one that beats it,"
+	return ("From %s he answers our last quarter's plan with the one that beats it,"
 			+ " if his side can play it nearly as well, unless the scoreboard forces his hand.") % \
 			str(BREAKS.get(MatchSim.COUNTER_Q, "quarter time"))
 
@@ -179,7 +179,7 @@ static func legs_clause(plan: String) -> String:
 ## Their specialist tagger (MatchSim.tagger_for, Roles.is_tagger) and his job
 ## (ai_tactics: the most influential of your midfielders on the ground).
 static func tagger_line(name: String) -> String:
-	return "%s is a tagger: he goes to whichever of your midfielders is doing the most damage." % name
+	return "%s is a tagger: he goes to whichever of our midfielders is doing the most damage." % name
 
 
 ## Their loose man (MatchSim.loose_pick) and when he is put back on a man
@@ -195,7 +195,7 @@ static func loose_line(name: String, style: String) -> String:
 ## send today (Matchups.minder_candidates); the pick is made during the match,
 ## so it is said as a read.
 static func minder_line(name: String) -> String:
-	return "If your loose man keeps cutting off their entries, %s is the forward they'd likely send to stand him." % name
+	return "If our loose man keeps cutting off their entries, %s is the forward they'd likely send to stand him." % name
 
 
 # ---------------------------------------------------------------------------
@@ -206,7 +206,7 @@ static func minder_line(name: String) -> String:
 static func played_line(plan: String, answered := "", answered_q := 0) -> String:
 	var s := "They played %s" % phrase(plan)
 	if answered != "":
-		s += ", their answer to your %s %s" % [phrase(answered), in_quarter(answered_q)]
+		s += ", their answer to our %s %s" % [phrase(answered), in_quarter(answered_q)]
 	return s + "."
 
 
@@ -418,7 +418,7 @@ static func season_line(rows: Array, usual: String) -> String:
 	return "This season they've gone to %s." % " and ".join(bits)
 
 
-## Their last match against you this season, as a story: "Against you in
+## Their last match against you this season, as a story: "Against us in
 ## Round 6, they started with ...". "" when they have not met you.
 static func vs_line(rows: Array, me: String) -> String:
 	for i in range(rows.size() - 1, -1, -1):
@@ -428,7 +428,7 @@ static func vs_line(rows: Array, me: String) -> String:
 		var story := plan_story("they", r.get("p", []))
 		if story == "":
 			story = "they played it straight all game."
-		return "Against you %s, %s" % [where(str(r.get("l", ""))), story]
+		return "Against us %s, %s" % [where(str(r.get("l", ""))), story]
 	return ""
 
 

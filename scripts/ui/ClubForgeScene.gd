@@ -16,6 +16,7 @@ extends Control
 
 const Dusk := preload("res://scripts/ui/DuskGround.gd")
 const Parts := preload("res://scripts/ui/ForgeParts.gd")
+const Lay := preload("res://scripts/ui/LayOut.gd")
 
 ## The positions a forged player can take, with their names.
 const ROLES := [["FWD", "Forward"], ["MID", "Midfield"], ["DEF", "Defence"], ["RUCK", "Ruck"]]
@@ -83,12 +84,38 @@ const TALL := 640.0
 ## Each subject's box, by name.
 const BOX := {"who": "ForgeWho", "where": "ForgeWhere", "style": "ForgePlay", "traits": "ForgeTraits", "dna": "ForgeDNA",
 		"look": "ForgeLook", "home": "ForgeHome", "names": "ForgeNames", "kit": "ForgeKit", "paint": "ForgeColours"}
-## The least and the most a phone's wall stands. A page that leaves it less gets the name on its board
-## and no more, except on these pages: they change what hangs there.
-const WALL_H := [150.0, 430.0]
+## The pages that change what hangs on the wall.
 const SHOWN := ["look", "guernsey", "colours"]
-## The widest a PC's page is set.
+## The least and the most a phone's wall stands beside those, and the least it stands beside any other page: with
+## less than that left what hangs there is too small to see, so his name is there alone and the page has the
+## rest, and where that is too much the page has it all.
+const WALL_H := [146.0, 480.0]
+const WALL_LEAST := 196.0
+## How a page is dressed: how big its words, its cards' names and its keys are, how far apart its lines
+## stand, and how many cards a PC sets in a row. A page wears the first of these that fits its window
+## (_dress_page): big where there is room, close where there is not.
+const DRESS := [
+	{"words": UiKit.BODY, "name": UiKit.NAME, "key": 52.0, "gap": UiKit.Space.LOOSE, "cards": 1},
+	{"words": UiKit.BODY, "name": UiKit.NAME, "key": 44.0, "gap": UiKit.GAP, "cards": 2},
+	{"words": UiKit.CHOICE, "name": UiKit.BODY, "key": 44.0, "gap": UiKit.GAP, "cards": 2},
+]
+## What a phone's wall keeps of the window beside a page in each of them; nothing of the second's beside a page
+## that changes nothing there (_keeps).
+const WALL_FOR := [380.0, 228.0, 0.0]
+## A phone lower than this at the standard text, and any whose words are larger by as much, has the ground at
+## the top of the front page at its lowest: the picture gives way before the page has to scroll.
+const LOW_PHONE := 820.0
+## What stands beside the DNA page's heading until he has one.
+const NEED_DNA := "Pick one Football DNA to save him."
+## The most a key, and a swatch of paint or a place, stands on a page with room left; the most a place stands in a
+## state with fewer of them; and the most air a DNA's card gets.
+const KEY_MOST := 60.0
+const SWATCH_MOST := 64.0
+const PLACE_MOST := 92.0
+const DNA_AIR := 28.0
+## The widest a PC's page is set, and its two lockers on the front page.
 const PAGE_W := 860.0
+const LOCKERS_W := 1232.0
 ## Names no real club has: what is still wrong with a club that wears them is not its name.
 const SOUND_NAMES := {"name": "Qz Forge", "short": "Forge", "code": "QZXJ"}
 
@@ -110,7 +137,17 @@ var _page := ""
 var _steps := {}
 var _tabs := {}
 var _boxes := {}
-## The wall, the bar over it on a phone, the page's scroll and the foot under it.
+## The dress each page wears (its place in DRESS), by id; the subject being filled in now and its page's
+## dress; and the pages filled since they were last fitted to the window.
+var _dress := {}
+var _filling := ""
+var _wear: Dictionary = DRESS[0]
+var _loose := {}
+## How tall each page needs to stand with nothing on it grown, by id: the most it has needed in its dress.
+var _most := {}
+## What stands taller on a page with room left, by its node's name (_grow).
+var _growers := {}
+## The wall, the tabs' bar (over the wall on a phone), the page's scroll and the foot under it.
 var _bay: Parts.Bay
 var _rail: Control
 var _scroll: ScrollContainer
@@ -135,14 +172,25 @@ var _heads := {}
 var _keys := {}
 var _dna_cards := {}
 var _dna_for := ""
+## Each position's DNA list, by position: how tall it is and how many rows it has. The taller of the two is the
+## room both have.
+var _dna_lists := {}
 ## How many DNA he has, beside their heading.
 var _count: Label
 ## The swatches of the look ("skin", "hair") and of the palette (by hex), the design cards.
 var _look_swatches := {}
 var _palette := {}
 var _designs := {}
-## The places on show, by id, and the place's ground.
+## The places on show, by id, and their grid; how tall that stands with nothing grown and how wide its widest
+## word is.
 var _places := {}
+var _place_grid: GridContainer
+var _places_tall := 0.0
+var _place_word := 0.0
+## The room the places have in every state: how tall the tallest state's list stands, and the most rows any has.
+var _places_most := 0.0
+var _place_rows := 0
+## The place's ground.
 var _ground: VBoxContainer
 ## The name and abbreviation fields a place fills in.
 var _name_field: LineEdit
@@ -221,6 +269,20 @@ func _pad(child: Control, left: float, top: float, right: float, bottom: float) 
 	return m
 
 
+## A page's scroll. Its bar has a lane of its own in the page's right margin (_lane), there or not: the
+## page is one width, and no line wraps because the bar came or went.
+func _page_scroll(body: Control) -> ScrollContainer:
+	var sc := UiKit.scroll(body)
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	UiKit.style_scrollbar(sc.get_v_scroll_bar(), _lane(), UiKit.Space.TIGHT if _wide else 0)
+	return sc
+
+
+## How much of a page's right margin its scroll bar's lane takes.
+func _lane() -> int:
+	return UiKit.Space.COLUMN if _wide else UiKit.Space.ROOM
+
+
 # ---------------------------------------------------------------------------
 # The front page: your player's locker and your club's
 # ---------------------------------------------------------------------------
@@ -229,74 +291,89 @@ func _pad(child: Control, left: float, top: float, right: float, bottom: float) 
 func _front() -> void:
 	_steps = {}
 	var inset := ScreenLayout.safe_insets()
-	var tall := 150.0 if not _wide else (176.0 if _tall else 130.0)
+	var tall := 176.0 if _tall else 130.0
+	if not _wide and UiKit.view_height(self) >= LOW_PHONE * UiKit.text_scale:
+		tall = 150.0
 	var page := UiKit.vbox(0)
 	page.add_child(Dusk.hang(tall, UiKit.team_button(), "Club Forge", "Make a player. Make a club.", handle_back))
 	var both: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if _wide else UiKit.vbox(UiKit.Space.PAD)
 	both.name = "ForgeHomeColumns"
-	var wall := 126.0 if not _wide else (210.0 if _tall else 170.0)
-	both.add_child(_player_locker(wall))
-	both.add_child(_club_locker(wall))
-	var body: Control = both
-	if _wide:
-		both.custom_minimum_size.y = clampf(UiKit.view_height(self) - tall - 2.0 * UiKit.Space.WIDE - inset.w, 280.0, 420.0)
-		body = UiKit.reading_column(both, 1120.0)
-	else:
-		for locker in both.get_children():
-			(locker as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll = UiKit.scroll(body)
-	if not _wide:
-		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var side := UiKit.Space.GUTTER if _wide else UiKit.Space.COLUMN
-	var frame := _pad(_scroll, side + inset.x, UiKit.Space.WIDE if _wide else UiKit.Space.COLUMN,
-			side + inset.z, UiKit.Space.COLUMN + inset.w)
+	var side := _edge()
+	var across := UiKit.view_width(self) - 2.0 * side - inset.x - inset.z
+	# At a larger type the words need the wall's room: 126 of it, 84 at the largest.
+	var wall := 126.0 - 140.0 * (UiKit.text_scale - 1.0) if not _wide else (280.0 if _tall else 164.0)
+	var room := ((minf(across, LOCKERS_W) - UiKit.Space.GUTTER) / 2.0 if _wide else across) - wall - 2.0 * UiKit.Space.PAD
+	for locker: Parts.Locker in [_player_locker(wall, room), _club_locker(wall, room)]:
+		locker.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if _tall:
+			locker.words.add_theme_constant_override("separation", UiKit.Space.PAD)
+		both.add_child(locker)
+	var body: Control = UiKit.reading_column(both, LOCKERS_W) if _wide else both
+	_scroll = _page_scroll(body)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var over := UiKit.Space.COLUMN if _tall or not _wide else UiKit.Space.PAD
+	var frame := _pad(_scroll, side + inset.x, over, side - _lane() + inset.z, over + inset.w)
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(frame)
 	_root.add_child(page)
+	if _wide:
+		return
+	if Lay.needs(both, across) > UiKit.view_height(self) - tall - 2.0 * over - inset.w:
+		for locker: Parts.Locker in both.get_children():
+			locker.close_up()
 
 
-## Your player's locker: what making one means, or the one you made, with Edit and Remove.
-func _player_locker(wall: float) -> Control:
+## The front page's margin at each side.
+func _edge() -> int:
+	return UiKit.Space.GUTTER if _wide else UiKit.Space.COLUMN
+
+
+## Your player's locker, its words `room` wide: what making one means, or the one you made, with Edit
+## and Remove.
+func _player_locker(wall: float, room: float) -> Control:
 	var saved := GameState.forge_player()
-	var box := Parts.Locker.new(_player_crest(saved), wall)
+	var box := Parts.Locker.new(_player_crest(saved), wall, _edge())
 	box.words.add_child(UiKit.section("Your player"))
 	if saved.is_empty():
 		_points(box.words, ["Create a prospect and bring him into a new career.",
 				"He enters the first National Draft like any other kid.",
-				"Where he goes, and what he becomes, is up to the clubs and to him."])
+				"Where he goes, and what he becomes, is up to the clubs and to him."], UiKit.NAME if _tall else UiKit.BODY)
 		var make := _key("ForgeCreatePlayer", "Create a player", func(): _start("player", _default_spec()))
 		box.buttons.add_child(make)
 		return box
 	box.words.add_child(_painted("ForgePlayerName", "%s %s" % [saved["first"], saved["last"]],
 			"%s. %s" % [str(saved["first"]).left(1), saved["last"]]))
-	var line := UiKit.lbl(" · ".join(PackedStringArray([
-			STYLE_LABELS.get(str(saved.get("style", "")), _role_label(str(saved["role"]))),
-			"%d\u00a0cm" % int(saved["height_cm"]), "%s\u00a0foot" % ("Left" if str(saved.get("foot", "R")) == "L" else "Right")])))
-	line.name = "ForgePlayerLine"
-	box.words.add_child(line)
-	var dna := _dna_words(saved.get("dna", []))
-	if dna != "":
-		var held := UiKit.lbl(dna)
-		held.name = "ForgePlayerDNA"
-		box.words.add_child(held)
-	box.words.add_child(UiKit.lbl("Bring him into a career from New career.", UiKit.SECONDARY, UiKit.MUTED))
+	var plays := str(STYLE_LABELS.get(str(saved.get("style", "")), _role_label(str(saved["role"]))))
+	if str(saved.get("role2", "")) != "":
+		plays += ", " + _role_label(str(saved["role2"])).to_lower()
+	var facts := [["ForgeKeptPosition", "Position", plays], ["ForgeKeptHeight", "Height", "%d\u00a0cm" % int(saved["height_cm"])],
+			["ForgeKeptFoot", "Foot", "Left" if str(saved.get("foot", "R")) == "L" else "Right"]]
+	for side in [["strengths", "Strength", "Strengths"], ["weaknesses", "Weakness", "Weaknesses"]]:
+		var has: Array = (saved.get(side[0], []) as Array).map(func(k): return str(TRAIT_LABELS.get(str(k), k)))
+		if not has.is_empty():
+			facts.append(["ForgeKept" + str(side[1]), side[1] if has.size() == 1 else side[2], ", ".join(PackedStringArray(has))])
+	var dna := _dna_lines(saved.get("dna", []))
+	if not dna.is_empty():
+		facts.append(["ForgePlayerDNA", "DNA", dna])
+	box.words.add_child(Parts.facts(facts, room, _tall))
+	_bring(box, "Bring him into a career from New career.", "Bring him in from New career.")
 	_keep_or_drop(box, "Player", "Edit", func(): _start("player", saved.duplicate(true)),
 			func(): GameState.set_forge_player({}))
 	return box
 
 
 ## Your club's locker, the same way.
-func _club_locker(wall: float) -> Control:
+func _club_locker(wall: float, room: float) -> Control:
 	var saved := GameState.forge_club()
 	var worn := _default_club() if saved.is_empty() else saved
 	var cols := _club_colours(worn)
 	var box := Parts.Locker.new(GuernseyCrest.make(cols[0], cols[1], cols[2], str(worn.get("design", "plain")),
-			str(worn.get("code", "")), 200.0), wall)
+			str(worn.get("code", "")), 200.0), wall, _edge())
 	box.words.add_child(UiKit.section("Your club"))
 	if saved.is_empty():
 		_points(box.words, ["Make a club from a real football place: its name, its ground, its colours and its guernsey.",
 				"It joins a new career as an extra club.",
-				"It drafts its list in the League Draft like everyone else."])
+				"It drafts its list in the League Draft like everyone else."], UiKit.NAME if _tall else UiKit.BODY)
 		box.buttons.add_child(_key("ForgeCreateClub", "Create a club", func():
 			_club_state = "VIC"
 			_kit_touched = false
@@ -306,15 +383,29 @@ func _club_locker(wall: float) -> Control:
 	box.words.add_child(_painted("ForgeClubTitle", name, name))
 	var loc := ClubForge.location(str(saved.get("location", "")))
 	var ground := str(saved.get("ground", "")) if str(saved.get("ground", "")) != "" else str(loc.get("ground", ""))
-	var line := UiKit.lbl(" · ".join(PackedStringArray([str(saved.get("short", "")), str(saved.get("code", "")), ground])))
-	line.name = "ForgeClubLine"
-	box.words.add_child(line)
-	box.words.add_child(UiKit.lbl("Bring it into a career from New career.", UiKit.SECONDARY, UiKit.MUTED))
+	var from := str(loc.get("place", ""))
+	for state in STATES:
+		if from != "" and str(state[0]) == str(loc.get("state", "")):
+			from += ", " + str(state[1])
+	var facts := [["ForgeKeptPlace", "From", from], ["ForgeKeptNickname", "Nickname", str(saved.get("short", ""))],
+			["ForgeKeptCode", "Abbreviation", str(saved.get("code", ""))], ["ForgeKeptGround", "Home ground", ground]]
+	box.words.add_child(Parts.facts(facts.filter(func(r): return r[2] != ""), room, _tall))
+	_bring(box, "Bring it into a career from New career.", "Bring it in from New career.")
 	_keep_or_drop(box, "Club", "Edit club", func():
 		_club_state = str(loc.get("state", "VIC"))
 		_kit_touched = true
 		_start("club", saved.duplicate(true)), func(): GameState.set_forge_club({}))
 	return box
+
+
+## Where a saved one is brought into a career, at the foot of its locker's words; `shorter` where the
+## whole of it doesn't fit on a line.
+func _bring(box: Parts.Locker, words: String, shorter: String) -> void:
+	var air := Control.new()
+	air.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	air.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.words.add_child(air)
+	box.words.add_child(UiKit.fit_line(PackedStringArray([words, shorter]), UiKit.BODY if _tall else UiKit.SECONDARY))
 
 
 ## A saved one's two buttons: `edit` opens its form, Remove forgets it (`drop`).
@@ -407,6 +498,10 @@ func _build_form(subject: String) -> void:
 	_steps = {}
 	_tabs = {}
 	_boxes = {}
+	_dress = {}
+	_loose = {}
+	_most = {}
+	_growers = {}
 	_seen = 0
 	_worn = ""
 	var inset := ScreenLayout.safe_insets()
@@ -426,7 +521,7 @@ func _build_form(subject: String) -> void:
 			box.name = BOX[name]
 			step.add_child(box)
 			_boxes[name] = box
-	_scroll = UiKit.scroll(body)
+	_scroll = _page_scroll(body)
 	var strip := _tab_strip()
 	var foot := _build_foot()
 	if _wide:
@@ -435,13 +530,15 @@ func _build_form(subject: String) -> void:
 		(back.get_child(1) as Control).hide()
 		back.position = Vector2(UiKit.GAP + inset.x, UiKit.GAP + inset.y)
 		_bay.add_child(back)
-		_scroll.size_flags_horizontal = Control.SIZE_FILL
+		var held := _pad(_scroll, 0, 0, -_lane(), 0)
+		held.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var column := UiKit.vbox(UiKit.Space.LOOSE)
 		if _room() == PAGE_W:
 			column.custom_minimum_size.x = PAGE_W
 			column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		for part in [strip, _scroll, foot]:
+		for part in [strip, held, foot]:
 			column.add_child(part)
+		_rail = strip
 		_low = foot
 		var frame := _pad(column, UiKit.Space.SPREAD, UiKit.Space.LOOSE + inset.y, 0, UiKit.Space.COLUMN + inset.w)
 		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -456,7 +553,7 @@ func _build_form(subject: String) -> void:
 		for side in [["left", UiKit.Space.TIGHT + inset.x], ["right", UiKit.GAP + inset.z], ["top", inset.y]]:
 			_rail.add_theme_constant_override("margin_" + str(side[0]), int(side[1]))
 		_rail.add_child(bar)
-		var middle := _pad(_scroll, UiKit.Space.COLUMN + inset.x, UiKit.Space.PAD, UiKit.Space.COLUMN + inset.z, 0)
+		var middle := _pad(_scroll, UiKit.Space.COLUMN + inset.x, UiKit.Space.PAD, UiKit.Space.COLUMN - _lane() + inset.z, 0)
 		middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_low = _pad(foot, UiKit.Space.COLUMN + inset.x, UiKit.GAP, UiKit.Space.COLUMN + inset.z, UiKit.Space.PAD + inset.w)
 		var page := UiKit.vbox(0)
@@ -520,13 +617,18 @@ func _place() -> int:
 	return maxi(0, _steps.keys().find(_page))
 
 
-## Turns to the page that has `subject`, the first when there is none.
-func _open(subject: String) -> void:
+## The page a subject is on, "" when it is on none.
+func _page_of(subject: String) -> String:
 	for page in _pages():
 		if (page[2] as Array).has(subject):
-			_turn(str(page[0]))
-			return
-	_turn(str(_pages()[0][0]))
+			return str(page[0])
+	return ""
+
+
+## Turns to the page that has `subject`, the first when there is none.
+func _open(subject: String) -> void:
+	var id := _page_of(subject)
+	_turn(id if id != "" else str(_pages()[0][0]))
 
 
 ## Turns to a page: it and its tab, the wall as that page needs it, and what the foot offers there.
@@ -551,25 +653,129 @@ func _turn(id: String) -> void:
 	if _bay.hero is PlayerPreview:
 		(_bay.hero as PlayerPreview).close = on.has("look")
 	_refresh_foot()
+	_refit()
+
+
+## Fits the open page to the window again: in the dress that suits it when it is newly filled, else in
+## the one it has.
+func _refit() -> void:
+	if not _steps.has(_page):
+		return
+	if _loose.has(_page):
+		_dress_page(_page)
+	else:
+		_most[_page] = maxf(_most.get(_page, 0.0), _height(_page))
+	_fit_bay()
+	_spend(_page)
 	_settle()
 
 
-## Fits the wall once the page has been laid out, its height only known then; and once more, as a page
-## whose scroll bar showed was narrower while it was measured.
+## Dresses a page for its window: the first dress it doesn't scroll in, the closest where it scrolls in
+## all of them. What changes on it with a pick has the same room whatever is picked (_stand_places,
+## _stand_dna, _choices), so its keys keep their size and their place.
+func _dress_page(id: String) -> void:
+	for i in DRESS.size():
+		if int(_dress.get(id, 0)) != i:
+			_dress[id] = i
+			for subject in _subjects(id):
+				_fill(subject)
+			_seen = 0
+			_refresh()
+		_most[id] = _height(id)
+		if _most[id] <= _page_h(_keeps(i, id)):
+			break
+	_loose.erase(id)
+
+
+## What a phone's wall keeps of the window beside a page in DRESS' `i`: the picture gives way before the
+## words do, except where the page is about the picture.
+func _keeps(i: int, id: String) -> float:
+	return 0.0 if i == 1 and not SHOWN.has(id) else WALL_FOR[i]
+
+
+## The subjects on a page.
+func _subjects(id: String) -> Array:
+	return _pages()[_steps.keys().find(id)][2]
+
+
+## The dress of the page `subject` is on.
+func _dress_of(subject: String) -> Dictionary:
+	return DRESS[int(_dress.get(_page_of(subject), 0))]
+
+
+## How tall a page may stand before it scrolls, a phone's wall standing `wall`.
+func _page_h(wall: float) -> float:
+	var inset := ScreenLayout.safe_insets()
+	var beside := UiKit.Space.PAD + wall
+	if _wide:
+		beside = 3.0 * UiKit.Space.LOOSE + UiKit.Space.COLUMN + inset.y + inset.w
+	return UiKit.view_height(self) - beside - _rail.get_combined_minimum_size().y - _low.get_combined_minimum_size().y
+
+
+## How tall the page needs to stand with what is on it now, nothing on it grown.
+func _height(id: String) -> float:
+	var step: VBoxContainer = _steps[id]
+	step.add_theme_constant_override("separation", UiKit.Space.LOOSE)
+	for g in _growing(id):
+		(g["give"] as Callable).call(0.0)
+	# Its place on the page is the page's to give back.
+	(step.get_parent() as Container).queue_sort()
+	return Lay.needs(step, _room())
+
+
+## Has the control called `node_name`, of the subject being filled in, stand taller where its page has
+## room left: it has `rows` rows, each gains `most` at the most, and `give` is told how much each gets.
+## What takes the same `turn` grows by the same: pictures and paint first (0), then keys (1), then air (2).
+func _grow(node_name: String, turn: int, rows: int, most: float, give: Callable) -> void:
+	_growers[node_name] = {"on": _filling, "turn": turn, "rows": maxi(1, rows), "most": most, "give": give}
+	give.call(0.0)
+
+
+## What may grow on a page.
+func _growing(id: String) -> Array:
+	return _growers.values().filter(func(g): return _subjects(id).has(g["on"]))
+
+
+## Gives what a page has left to what is the better for it (_grow); the rest goes between its subjects. On
+## a phone that is what the wall hasn't taken.
+func _spend(id: String) -> void:
+	var left: float = _page_h(0.0 if _wide or not _bay.visible else _bay.custom_minimum_size.y) - _most[id]
+	for turn in 3:
+		var all := _growing(id).filter(func(g): return g["turn"] == turn)
+		var rows := 0
+		var most := INF
+		for g in all:
+			rows += int(g["rows"])
+			most = minf(most, g["most"])
+		if left <= 0.0 or rows == 0:
+			continue
+		var more := floorf(minf(most, left / rows))
+		for g in all:
+			(g["give"] as Callable).call(more)
+		left -= more * rows
+	var gaps := _subjects(id).size() - 1
+	if gaps > 0 and left > 0.0:
+		(_steps[id] as Control).add_theme_constant_override("separation",
+				UiKit.Space.LOOSE + int(minf(UiKit.Space.LOOSE, left / gaps)))
+
+
+## Fits the wall once more when the page has been laid out by the engine too, its height only sure then.
 func _settle() -> void:
 	for i in 2:
 		await get_tree().process_frame
 		_fit_bay()
 
 
-## A phone's wall takes what its page leaves it, and is his name alone where that is too little.
+## A phone's wall takes what its page leaves it at its tallest, so nothing on the page moves whatever is
+## picked there; where that is too little for him (WALL_LEAST) it is his name alone, or nothing.
 func _fit_bay() -> void:
 	if not _steps.has(_page):
 		return
 	if not _wide:
-		var room := UiKit.view_height(self) - _rail.get_combined_minimum_size().y - _low.get_combined_minimum_size().y \
-				- UiKit.Space.PAD - (_steps[_page] as Control).get_combined_minimum_size().y
-		_bay.slim = room < WALL_H[0] and not SHOWN.has(_page)
+		var takes := maxf(_most.get(_page, 0.0), (_steps[_page] as Control).get_combined_minimum_size().y)
+		var room := _page_h(0.0) - takes
+		_bay.slim = room < WALL_LEAST * minf(UiKit.text_scale, 1.2) and not SHOWN.has(_page)
+		_bay.visible = not _bay.slim or room >= _bay.slim_height()
 		_bay.custom_minimum_size.y = _bay.slim_height() if _bay.slim else clampf(room, WALL_H[0], WALL_H[1])
 	_bay.lay()
 
@@ -581,7 +787,8 @@ func _tell(why: String) -> void:
 		return
 	_problem.visible = why != ""
 	_say.visible = _wide or why != ""
-	_settle()
+	# The foot is another height now.
+	_refit.call_deferred()
 
 
 ## Keeps the wall and the foot in step with what is being made, however it changed.
@@ -662,9 +869,20 @@ func _on_save() -> void:
 	_build()
 
 
+## Starts filling in what is on a subject's box, in the dress its page wears.
+func _wear_for(subject: String) -> void:
+	_filling = subject
+	_wear = _dress_of(subject)
+
+
 ## Fills a subject's box.
 func _fill(subject: String) -> void:
 	var box: VBoxContainer = _boxes[subject]
+	_wear_for(subject)
+	_loose[_page_of(subject)] = true
+	for node_name in _growers.keys():
+		if _growers[node_name]["on"] == subject:
+			_growers.erase(node_name)
 	UiKit.clear(box)
 	match subject:
 		"who": _fill_who(box)
@@ -679,22 +897,55 @@ func _fill(subject: String) -> void:
 		"paint": _fill_paint(box)
 
 
-## The most columns, up to `most`, that `words` go in with none of them broken, `beside` taken in each.
-func _columns(words: Array, most: int, beside := 2 * UiKit.GAP, face: Font = UiKit.BOLD) -> int:
-	var widest := 0.0
+## How wide the widest of `words` is at `fs`.
+static func _widest(words: Array, fs: int, face: Font) -> float:
+	var out := 0.0
 	for w in words:
-		for part in str(w).replace("-", "- ").split(" "):
-			widest = maxf(widest, face.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.CHOICE)).x)
-	# At a larger type the page may scroll, and its bar takes its lane.
-	var room := _room() - (0.0 if UiKit.text_scale <= 1.0 else 20.0)
-	while most > 1 and (room - (most - 1) * UiKit.Space.CLOSE) / most < widest + beside + 1.0:
+		out = maxf(out, face.get_string_size(str(w), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
+	return out
+
+
+## The most columns, up to `most`, that `words` go in at `fs` (the dress's own when 0) with none of them
+## broken, `beside` taken in each.
+func _columns(words: Array, most: int, beside := 2.0 * UiKit.GAP, face: Font = UiKit.BOLD, fs := 0) -> int:
+	var parts := []
+	for w in words:
+		parts.append_array(str(w).replace("-", "- ").split(" "))
+	var widest := _widest(parts, fs if fs > 0 else int(_wear["words"]), face)
+	while most > 1 and (_room() - (most - 1) * UiKit.Space.CLOSE) / most < widest + beside + 1.0:
 		most -= 1
-	return most
+	# No more than fill the rows: four that don't stand in one row stand two by two, not three and one.
+	return ceili(words.size() / float(ceili(words.size() / float(most)))) if words.size() > most else most
 
 
-## Options to pick one of, in as many columns as their words allow.
-func _choices(node_name: String, options: Array, current: String, most: int, on_pick: Callable) -> GridContainer:
-	return UiKit.choice_grid(node_name, options, current, _columns(options.map(func(o): return o[1]), most), on_pick)
+## Options to pick one of, in as many columns as their words allow. `ever` holds the words of each set that
+## can stand here, where another pick changes them: whichever does, they have the room of the one that needs most.
+func _choices(node_name: String, options: Array, current: String, most: int, on_pick: Callable, ever := []) -> GridContainer:
+	var grid := UiKit.choice_grid(node_name, options, current, _columns(options.map(func(o): return o[1]), most), on_pick)
+	for b in grid.get_children():
+		UiKit.set_font_size(b, _wear["words"])
+	var rows := ceili(options.size() / float(grid.columns))
+	var key: float = _wear["key"]
+	for words: Array in ever:
+		var across := _columns(words, most)
+		rows = maxi(rows, ceili(words.size() / float(across)))
+		for w in words:
+			key = maxf(key, Lay.words_h(grid.get_child(0), str(w), floorf((_room() - (across - 1) * UiKit.Space.CLOSE) / across)))
+	_grow(node_name, 1, rows, maxf(0.0, KEY_MOST - key), func(more: float):
+		_stand(more, grid.get_children(), key)
+		grid.custom_minimum_size.y = rows * (key + more) + (rows - 1) * UiKit.Space.CLOSE)
+	return grid
+
+
+## Has `keys`, in `rows` rows, stand up to KEY_MOST where the page has room.
+func _grow_keys(node_name: String, rows: int, keys: Array) -> void:
+	_grow(node_name, 1, rows, KEY_MOST - _wear["key"], _stand.bind(keys, _wear["key"]))
+
+
+## Makes each of `these` stand `least` tall and `more`.
+func _stand(more: float, these: Array, least: float) -> void:
+	for c in these:
+		(c as Control).custom_minimum_size.y = least + more
 
 
 ## A field with its name over it.
@@ -702,8 +953,10 @@ func _labelled(words: String, field: Control) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.THIN)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.custom_minimum_size.x = 1.0
-	v.add_child(UiKit.lbl(words, UiKit.SECONDARY))
+	v.add_child(UiKit.lbl(words, _wear["words"]))
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if field is LineEdit or field is OptionButton:
+		field.custom_minimum_size.y = _wear["key"]
 	v.add_child(field)
 	return v
 
@@ -716,24 +969,37 @@ func _line(words: String, control: Control, note := "") -> HBoxContainer:
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.add_child(UiKit.lbl(words, UiKit.BODY, UiKit.TEXT, true))
 	if note != "":
-		v.add_child(UiKit.lbl(note, UiKit.SECONDARY, UiKit.MUTED))
+		v.add_child(UiKit.lbl(note, _wear["words"]))
 	h.add_child(v)
 	control.size_flags_horizontal = Control.SIZE_SHRINK_END
 	h.add_child(control)
 	return h
 
 
-## A subject's heading, with room at its right for what is still to do (_need): the row is as tall with
-## it as without, so nothing moves under the thumb when it goes.
+## A subject's heading, with room beside it for what is still to do (_need): the row is as tall with it as
+## without, so nothing moves under the thumb when it goes.
 func _head_row(subject: String, words: String) -> HBoxContainer:
-	var h := UiKit.hbox(UiKit.GAP)
+	var h := UiKit.hbox(UiKit.Space.COLUMN if _wide else UiKit.Space.ROOM)
 	h.custom_minimum_size.y = 36.0 * UiKit.text_scale
 	var head := UiKit.section(words)
-	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(head)
 	_heads[subject] = h
+	_fit_head(subject)
 	return h
+
+
+## How wide a heading's words are.
+func _head_w(subject: String) -> float:
+	return ceilf(_widest([((_heads[subject] as Node).get_child(0) as Label).text], UiKit.SECTION_HEAD, UiKit.DISPLAY)) + 1.0
+
+
+## A heading is as wide as its words, so that what is still to do stands right beside it, `beside` wide; it
+## goes on over a second line where the row can't hold both.
+func _fit_head(subject: String, beside := 0.0) -> void:
+	var row: HBoxContainer = _heads[subject]
+	var left := floorf(_room() - (beside + row.get_theme_constant("separation") if beside > 0.0 else 0.0))
+	(row.get_child(0) as Control).custom_minimum_size.x = minf(_head_w(subject), left)
 
 
 ## Puts what is still to do beside a subject's heading (a node called `node_name`), or takes it away.
@@ -744,13 +1010,29 @@ func _need(subject: String, node_name: String, words: String, missing: bool) -> 
 		return
 	if old != null:
 		UiKit.drop(old)
+		_fit_head(subject)
 		return
-	var l := UiKit.lbl(words, UiKit.SECONDARY, UiKit.TEXT, true)
+	var fs: int = _dress_of(subject)["words"] if _wide else UiKit.SECONDARY
+	var l := UiKit.lbl(words, fs, UiKit.TEXT, true)
 	l.name = node_name
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.custom_minimum_size.x = (230.0 if _wide else 122.0) * UiKit.text_scale
+	# On one line where the row has the room, else on two.
+	var whole := ceilf(_widest([words], fs, UiKit.BOLD)) + 1.0
+	if not _wide and whole > _room() - _head_w(subject) - UiKit.Space.ROOM:
+		whole = ceilf(122.0 * UiKit.text_scale)
+	l.custom_minimum_size.x = whole
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l)
+	row.move_child(l, 1)
+	_fit_head(subject, whole)
+	# The row stays this tall when the note goes, so nothing under it moves.
+	var head := row.get_child(0) as Label
+	row.custom_minimum_size.y = maxf(row.custom_minimum_size.y, maxf(_wrapped_h(head), _wrapped_h(l)))
+
+
+## How tall `l`'s words stand, wrapped at the least width it is given.
+static func _wrapped_h(l: Label) -> float:
+	return ceilf(l.get_theme_font("font").get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT,
+			l.custom_minimum_size.x, l.get_theme_font_size("font_size")).y)
 
 
 ## A position's name.
@@ -815,17 +1097,28 @@ func _show_player() -> void:
 
 ## His name, his nickname, the club he followed and the number he would like.
 func _fill_who(box: VBoxContainer) -> void:
+	box.add_theme_constant_override("separation", _wear["gap"])
 	if _tall:
 		box.add_child(UiKit.section("Name"))
+	var fields := [_spec_field("ForgeFirst", "first"), _spec_field("ForgeLast", "last"), _spec_field("ForgeNickname", "nickname"), _fav_club()]
 	var names := UiKit.hbox(UiKit.Space.PAD)
-	names.add_child(_labelled("First name", _spec_field("ForgeFirst", "first")))
-	names.add_child(_labelled("Last name", _spec_field("ForgeLast", "last")))
+	names.add_child(_labelled("First name", fields[0]))
+	names.add_child(_labelled("Last name", fields[1]))
 	box.add_child(names)
 	var more: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if _wide else UiKit.vbox(UiKit.GAP)
-	more.add_child(_labelled("Nickname (optional)", _spec_field("ForgeNickname", "nickname")))
-	more.add_child(_labelled("Favourite club growing up", _fav_club()))
+	more.add_child(_labelled("Nickname (optional)", fields[2]))
+	more.add_child(_labelled("Favourite club growing up", fields[3]))
 	box.add_child(more)
+	_grow_keys("ForgeWho", 2, fields)
 	box.add_child(_line("Preferred number", _stepper("ForgeNumber", "number_pref", "%d", [0, 99], "Any"), "If it's free"))
+	_grow_air("ForgeWhoAir", box)
+
+
+## Has what is in `box` stand up to ROOM further apart where the page has room.
+func _grow_air(node_name: String, box: VBoxContainer) -> void:
+	var gap: int = _wear["gap"]
+	_grow(node_name, 2, box.get_child_count() - 1, UiKit.Space.ROOM, func(more: float):
+		box.add_theme_constant_override("separation", gap + int(more)))
 
 
 ## A text field for one of his names.
@@ -841,7 +1134,7 @@ func _spec_field(node_name: String, key: String) -> LineEdit:
 func _fav_club() -> OptionButton:
 	var fav := UiKit.option()
 	fav.name = "ForgeFavClub"
-	fav.custom_minimum_size.y = 44
+	UiKit.set_font_size(fav, _wear["words"])
 	var codes := [""]
 	fav.add_item("Not recorded")
 	var named := []
@@ -874,7 +1167,7 @@ func _fill_where(box: VBoxContainer) -> void:
 		_fill_rest()
 		for subject in ["style", "traits", "dna"]:
 			_fill(subject)
-		_settle()))
+		_refit()))
 	_rest = UiKit.vbox(UiKit.GAP)
 	box.add_child(_rest)
 	_fill_rest()
@@ -882,6 +1175,7 @@ func _fill_where(box: VBoxContainer) -> void:
 
 ## A second position, his height in his position's band, and his foot.
 func _fill_rest() -> void:
+	_wear_for("where")
 	UiKit.clear(_rest)
 	var second := [["", "None"]]
 	for r in ROLES:
@@ -925,7 +1219,7 @@ func _stepper(node_name: String, key: String, fmt: String, band: Array, zero_lab
 	for d in [-1, 1]:
 		var b := UiKit.btn("−" if d < 0 else "+", UiKit.HEADING)
 		b.name = node_name + ("Down" if d < 0 else "Up")
-		b.custom_minimum_size = Vector2(48, 44)
+		b.custom_minimum_size = Vector2(maxf(48.0, _wear["key"]), _wear["key"])
 		b.pressed.connect(func():
 			var before := int(_spec[key])
 			_spec[key] = clampi(before + d, int(band[0]), int(band[1]))
@@ -936,6 +1230,7 @@ func _stepper(node_name: String, key: String, fmt: String, band: Array, zero_lab
 		h.add_child(b)
 		if d < 0:
 			h.add_child(value)
+	_grow_keys(node_name, 1, ends.values())
 	show.call()
 	return h
 
@@ -946,8 +1241,11 @@ func _fill_style(box: VBoxContainer) -> void:
 	var styles := [["", "None"]]
 	for k in Prospects.CUSTOM_STYLES[str(_spec["role"])]:
 		styles.append([k, STYLE_LABELS[k]])
-	box.add_child(_choices("ForgeStyle", styles, str(_spec["style"]), styles.size() if _wide else 3,
-			func(k): _spec["style"] = k))
+	var ever := []
+	for role in Prospects.CUSTOM_STYLES:
+		ever.append(["None"] + (Prospects.CUSTOM_STYLES[role] as Dictionary).keys().map(func(k): return STYLE_LABELS[k]))
+	box.add_child(_choices("ForgeStyle", styles, str(_spec["style"]), 5 if _wide else 3,
+			func(k): _spec["style"] = k, ever))
 
 
 ## Each trait on a line of its own, with a key to make it a strength and one to make it a weakness.
@@ -955,29 +1253,45 @@ func _fill_style(box: VBoxContainer) -> void:
 func _fill_traits(box: VBoxContainer) -> void:
 	_keys = {}
 	box.add_child(_head_row("traits", "Strengths and weaknesses"))
-	box.add_child(UiKit.lbl("Up to two strengths. One weakness, and a second if you like.", UiKit.SECONDARY))
+	box.add_child(UiKit.lbl("Up to two strengths. One weakness, and a second if you like.", _wear["words"]))
 	var list := GridContainer.new()
 	list.columns = 2 if _wide else 1
-	list.add_theme_constant_override("h_separation", UiKit.Space.GUTTER)
-	list.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	var gap := UiKit.Space.GUTTER if _tall else UiKit.Space.COLUMN
+	list.add_theme_constant_override("h_separation", gap)
 	box.add_child(list)
+	# The biggest type that keeps the longest name beside its two keys.
+	var across := (_room() - (list.columns - 1) * gap) / list.columns - 2.0 * UiKit.Space.CLOSE
+	var called := UiKit.NAME
+	var said := UiKit.BODY
+	var wide := 0.0
+	for t in [[UiKit.NAME, UiKit.BODY], [UiKit.BODY, UiKit.BODY], [UiKit.BODY, UiKit.CHOICE]]:
+		called = t[0]
+		said = t[1]
+		var least := _widest(["Strength", "Weakness"], said, UiKit.BOLD) + 2.0 * UiKit.GAP
+		wide = clampf(floorf((across - _widest(TRAIT_LABELS.values(), called, UiKit.FONT) - 1.0) / 2.0), least, 96.0 * UiKit.text_scale)
+		if wide > least:
+			break
 	for k in Prospects.CUSTOM_TRAITS:
 		if k == "ruckwork" and str(_spec["role"]) != "RUCK" and str(_spec["role2"]) != "RUCK":
 			continue
 		var h := UiKit.hbox(UiKit.Space.CLOSE)
 		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var what := UiKit.lbl(TRAIT_LABELS[k])
+		var what := UiKit.lbl(TRAIT_LABELS[k], called)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		what.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(what)
 		for side in [["strengths", "Strength"], ["weaknesses", "Weakness"]]:
-			var b := UiKit.btn(str(side[1]), UiKit.CHOICE)
+			var b := UiKit.btn(str(side[1]), said)
 			b.name = "Forge%s_%s" % [side[1], k]
-			b.custom_minimum_size = Vector2(76.0 if _wide else 92.0, 44)
+			b.custom_minimum_size = Vector2(wide, _wear["key"])
 			b.pressed.connect(_pick_trait.bind(str(side[0]), str(k)))
 			h.add_child(b)
 			_keys["%s|%s" % [side[0], k]] = b
 		list.add_child(h)
+	var rows := ceili(list.get_child_count() / float(list.columns))
+	_grow_keys("ForgeTraitKeys", rows, _keys.values())
+	_grow("ForgeTraitAir", 2, rows, UiKit.GAP, func(more: float):
+		list.add_theme_constant_override("v_separation", UiKit.Space.CLOSE + int(more)))
 	_paint_traits()
 
 
@@ -1028,60 +1342,113 @@ func _drop_dna() -> void:
 ## card per DNA his positions can hold. Each says what the DNA makes him do (the director's own words,
 ## PlayerDNA.WORDS) and the rating its tier would boost (PlayerDNA.BOOSTS); the points above them say what every
 ## pick costs, how it starts and what it grows to (his ladder +2 Bronze to +10 Legend). Never which is better.
-## With two positions the cards show for one of them at a time.
+## With two positions the cards show for one of them at a time. Where a row takes two cards, the last of an
+## odd number has it to itself.
 func _fill_dna(box: VBoxContainer) -> void:
 	_dna_cards = {}
 	var head := _head_row("dna", "Football DNA")
-	_count = UiKit.line("", UiKit.SECONDARY, UiKit.TEXT, true)
+	_count = UiKit.line("", _wear["words"], UiKit.TEXT, true)
 	_count.name = "ForgeDNACount"
 	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_count)
 	box.add_child(head)
-	_points(box, ["Pick one to four. He tries each one more often. Each pick fills one of his four DNA places."] if _wide
+	_points(box, ["Pick one to four. Each fills one of his four DNA places, and he tries it more often."] if _wide
 			else ["Pick one to four. He tries each one more often.", "Each pick fills one of his four DNA places."])
 	_points(box, ["Every pick starts dormant: no boost yet. Once active: +2\u00a0Bronze to +10\u00a0Legend."])
 	var tall := float(_spec["height_cm"])
 	var first := PlayerDNA.forge_choices(str(_spec["role"]), "", tall)
 	var second := str(_spec["role2"])
 	if second != "":
-		box.add_child(UiKit.segmented("ForgeDNAFor", [[_spec["role"], _role_label(str(_spec["role"]))], [second, _role_label(second)]],
-				_dna_for, func(k):
-					_dna_for = k
-					_paint_dna()
-					_settle()))
-	var list := GridContainer.new()
+		_dna_tabs(box, head, second)
+	var list := UiKit.vbox(UiKit.Space.CLOSE)
 	list.name = "ForgeDNAList"
-	list.columns = 2 if _wide else 1
-	list.add_theme_constant_override("h_separation", UiKit.GAP)
-	list.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	box.add_child(list)
+	var pair: HBoxContainer = null
 	for d in PlayerDNA.forge_choices(str(_spec["role"]), second, tall):
+		var role := str(_spec["role"]) if first.has(d) else second
+		if pair == null or pair.get_child_count() == (_wear["cards"] if _wide else 1) or pair.get_meta("role") != role:
+			pair = UiKit.hbox(UiKit.GAP)
+			pair.set_meta("role", role)
+			list.add_child(pair)
 		var row := UiKit.vbox(0)
 		row.name = "ForgeDNARow_" + str(d).replace(" ", "")
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.custom_minimum_size.x = 1.0
-		row.set_meta("role", _spec["role"] if first.has(d) else second)
+		row.set_meta("role", role)
 		var card := Parts.Card.new()
 		card.name = "ForgeDNA_" + str(d).replace(" ", "")
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		card.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.Space.CLOSE)
+		card.inset(UiKit.Space.PAD, UiKit.Space.PAD, UiKit.Space.CLOSE)
 		card.pressed.connect(_pick_dna.bind(str(d)))
-		var called := UiKit.lbl(str(d), UiKit.BODY, UiKit.TEXT, true)
+		var called := UiKit.lbl(str(d), _wear["name"], UiKit.TEXT, true)
 		called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.hold(called)
-		var does := UiKit.lbl(str((PlayerDNA.WORDS[d] as Array)[0]), UiKit.BODY if _tall else UiKit.SECONDARY)
+		var does := UiKit.lbl(str((PlayerDNA.WORDS[d] as Array)[0]), UiKit.BODY if _tall else int(_wear["words"]))
 		does.name = row.name + "_Does"
 		card.hold(does, true)
-		var boost := UiKit.lbl("Boosts %s" % _and_list(PlayerDNA.BOOSTS[d]), UiKit.SECONDARY, UiKit.GOOD, true)
+		var boost := UiKit.lbl("Boosts %s" % _and_list(PlayerDNA.BOOSTS[d]), _wear["words"], UiKit.GOOD, true)
 		if d == "Tagger":
 			# The one DNA that works on an opponent (docs/DNA.md, "The Tagger": "Your ladder, flipped").
 			boost.text += ". Takes as much off his man's skills"
 		boost.name = row.name + "_Boost"
 		card.hold(boost, true)
 		row.add_child(card)
-		list.add_child(row)
+		pair.add_child(row)
 		_dna_cards[d] = card
+	_measure_dna(list)
 	_paint_dna()
+
+
+## How tall each position's DNA list is. The taller says what room both have.
+func _measure_dna(list: VBoxContainer) -> void:
+	var shown := _dna_for
+	var most := 0.0
+	var rows := 1
+	_dna_lists = {}
+	for role in [str(_spec["role"]), str(_spec["role2"])]:
+		if role == "":
+			continue
+		_dna_for = role
+		_paint_dna()
+		var tall := Lay.needs(list, _room())
+		var has := list.get_children().filter(func(pair): return pair.visible).size()
+		_dna_lists[role] = [tall, maxi(1, has)]
+		if _dna_lists[role][0] > most:
+			most = _dna_lists[role][0]
+			rows = _dna_lists[role][1]
+	_dna_for = shown
+	_grow("ForgeDNAList", 0, rows, DNA_AIR, _stand_dna.bind(most, rows))
+
+
+## Has the DNA list stand `more` a row over `most`, the taller of the two positions' lists with its `rows`: the
+## cards on show share what that is over their own height, so the shorter list's keep the tabs where they are.
+func _stand_dna(more: float, most: float, rows: int) -> void:
+	var tall := most + more * rows
+	((_boxes["dna"] as Node).get_node("ForgeDNAList") as Control).custom_minimum_size.y = tall
+	var on: Array = _dna_lists[_dna_for] if _dna_lists.has(_dna_for) else [most, rows]
+	var each := clampf(floorf((tall - on[0]) / on[1]), 0.0, DNA_AIR)
+	for card in _dna_cards.values():
+		(card as Parts.Card).inset(UiKit.Space.PAD, UiKit.Space.PAD, UiKit.Space.CLOSE + int(each / 2.0))
+
+
+## The two positions whose DNA can show: at the right of the page's heading where a PC's row has the room for
+## them and for what is still to do, else on a row of their own.
+func _dna_tabs(box: VBoxContainer, head: HBoxContainer, second: String) -> void:
+	var ways := [_role_label(str(_spec["role"])), _role_label(second)]
+	var tabs := UiKit.segmented("ForgeDNAFor", [[_spec["role"], ways[0]], [second, ways[1]]], _dna_for, func(k):
+		_dna_for = k
+		_paint_dna()
+		_refit())
+	var called := head.get_child(0) as Label
+	# Not yet on the page the tabs can't say how wide they are: their words and the air beside each.
+	var both := _widest([ways[0]], UiKit.BODY, UiKit.BOLD) + _widest([ways[1]], UiKit.BODY, UiKit.BOLD) + 4.0 * UiKit.Space.ROOM
+	var across := _widest([called.text], UiKit.SECTION_HEAD, UiKit.DISPLAY) + both \
+			+ _widest([NEED_DNA], _wear["words"], UiKit.BOLD) + 2.0 * UiKit.Space.COLUMN + UiKit.GAP
+	if not _wide or across > _room():
+		box.add_child(tabs)
+		return
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	head.add_child(tabs)
 
 
 ## Picks a DNA, or lets it go: four at most.
@@ -1099,7 +1466,7 @@ func _pick_dna(d: String) -> void:
 ## rest wait until one comes off.
 func _paint_dna() -> void:
 	var mine: Array = _spec["dna"]
-	_need("dna", "ForgeNeedDNA", "Pick one Football DNA to save him.", mine.is_empty())
+	_need("dna", "ForgeNeedDNA", NEED_DNA, mine.is_empty())
 	_count.text = "%d of %d picked" % [mine.size(), PlayerDNA.MOST]
 	_count.visible = not mine.is_empty()
 	for d in _dna_cards:
@@ -1107,6 +1474,7 @@ func _paint_dna() -> void:
 		card.paint(mine.has(d), mine.has(d) or mine.size() < PlayerDNA.MOST)
 		var row := card.get_parent() as Control
 		row.visible = str(_spec["role2"]) == "" or str(row.get_meta("role")) == _dna_for
+		(row.get_parent() as Control).visible = row.visible
 
 
 ## "Kicking, Handballing and Vision".
@@ -1116,14 +1484,9 @@ static func _and_list(words: Array) -> String:
 	return "%s and %s" % [", ".join(words.slice(0, words.size() - 1)), words[-1]]
 
 
-## His picked Football DNA as his locker shows it: "Contested Bull, dormant · Engine, dormant"; "" for none.
-static func _dna_words(names: Variant) -> String:
-	if not names is Array:
-		return ""
-	var bits := PackedStringArray()
-	for d in PlayerDNA.forge_dna(names):
-		bits.append(PlayerDNA.label(d))
-	return " · ".join(bits)
+## His picked Football DNA as his locker lists it: "Contested Bull, dormant", "Engine, dormant"; empty for none.
+static func _dna_lines(names: Variant) -> Array:
+	return PlayerDNA.forge_dna(names).map(func(d): return PlayerDNA.label(d)) if names is Array else []
 
 
 ## His skin, his hair's colour and its cut.
@@ -1137,6 +1500,8 @@ func _fill_look(box: VBoxContainer) -> void:
 	box.add_child(UiKit.subhead("Hair"))
 	box.add_child(_choices("ForgeHair", _pairs(Appearance.HAIR_STYLES, HAIR_LABELS), str(look["hair_style"]), 5 if _wide else 4,
 			func(k): look["hair_style"] = k))
+	_grow("ForgeSwatches", 0, _look_swatches.size(), SWATCH_MOST - _wear["key"], _stand.bind(
+			_look_swatches.values().reduce(func(all, some): return all + some, []), _wear["key"]))
 	if SHOW_UNDRAWN_LOOKS:
 		_undrawn_looks(box, look)
 
@@ -1177,6 +1542,7 @@ func _swatches(words: String, node_name: String, colours: Array, key: String) ->
 	for i in colours.size():
 		var b := Parts.Swatch.new(colours[i])
 		b.name = "%s_%d" % [node_name, i]
+		b.custom_minimum_size.y = _wear["key"]
 		b.on = int(look.get(key, 0)) == i
 		b.pressed.connect(func():
 			look[key] = i
@@ -1216,7 +1582,7 @@ func _show_club() -> void:
 	if wears == _worn:
 		return
 	_worn = wears
-	for c in [crest] + _designs.values().map(func(d): return d[1]):
+	for c in [crest] + _designs.values().map(func(d): return d[1].crest):
 		c.primary = cols[0]
 		c.secondary = cols[1]
 		c.accent = cols[2]
@@ -1250,42 +1616,94 @@ func _one_colour_each() -> void:
 	_club["kit"] = "p/s/a"
 
 
-## Where it is from: the state, then a place in it, each in the colours its football wears.
+## Where it is from: the state, then a place in it, each in the colours its football wears. The places have the
+## room of the state with the most of them whichever is picked, so nothing round them moves.
 func _fill_home(box: VBoxContainer) -> void:
 	_places = {}
 	if _tall:
 		box.add_child(UiKit.section("Home"))
-	box.add_child(_choices("ForgeState", STATES, _club_state, STATES.size() if _wide else 4, func(k):
+	# In one row where all of them fit it, else in rows of four.
+	var most := STATES.size() if _wide and _columns(STATES.map(func(s): return s[1]), STATES.size()) == STATES.size() else 4
+	box.add_child(_choices("ForgeState", STATES, _club_state, most, func(k):
 		_club_state = k
-		_fill_places(box.get_node("ForgePlaces"))
-		_settle()))
+		_fill_places()
+		_refit()))
 	box.add_child(UiKit.subhead("Choose a place"))
-	var places := GridContainer.new()
-	places.name = "ForgePlaces"
-	places.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
-	places.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
-	box.add_child(places)
-	_fill_places(places)
+	_place_grid = GridContainer.new()
+	_place_grid.name = "ForgePlaces"
+	_place_grid.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+	_place_grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	box.add_child(_place_grid)
+	var here := _club_state
+	_place_rows = 0
+	_places_most = 0.0
+	# The state with the most of them first: the others stand in no more rows than it.
+	var states := STATES.map(func(s): return str(s[0]))
+	states.sort_custom(func(a, b): return _places_in(a).size() > _places_in(b).size())
+	for state in states:
+		_club_state = state
+		_fill_places()
+		_places_most = maxf(_places_most, _places_tall)
+		_place_rows = maxi(_place_rows, _rows_now())
+	_club_state = here
+	_fill_places()
+	_grow("ForgePlaces", 0, _place_rows, SWATCH_MOST - _wear["key"], _stand_places)
 
 
-## The state's places.
-func _fill_places(grid: GridContainer) -> void:
+## How many rows the places on show stand in.
+func _rows_now() -> int:
+	return maxi(1, ceili(_places.size() / float(_place_grid.columns)))
+
+
+## The places a club can come from in a state.
+func _places_in(state: String) -> Array:
+	return ClubForge.locations().filter(func(loc): return str(loc.get("state", "")) == state)
+
+
+## The places of the state picked: in no more rows than the state with the most of them has, so the fewer they
+## are the broader each is.
+func _fill_places() -> void:
+	_wear_for("home")
+	var grid := _place_grid
 	UiKit.clear(grid)
 	_places = {}
-	var here := ClubForge.locations().filter(func(loc): return str(loc.get("state", "")) == _club_state)
-	grid.columns = _columns(here.map(func(loc): return loc["place"]), 4 if _wide else 3,
-			2 * UiKit.Space.CLOSE + 24 + UiKit.Space.SLIM, UiKit.FONT)
+	var tall := 32.0 if _wear["words"] == UiKit.BODY else 24.0
+	var here := _places_in(_club_state)
+	var names := here.map(func(loc): return loc["place"])
+	var most := _columns(names, 4 if _wide else 3, 2.0 * UiKit.Space.CLOSE + UiKit.Space.TIGHT + 0.73 * tall, UiKit.FONT)
+	grid.columns = most if _place_rows == 0 else clampi(ceili(here.size() / float(_place_rows)), mini(2, most), most)
+	_place_word = _widest(Array(" ".join(PackedStringArray(names)).replace("-", "- ").split(" ")), _wear["words"], UiKit.FONT)
 	for loc in here:
 		var id := str(loc["id"])
 		var worn := ClubForge.preset(loc)
 		# A place the library knows no colours for hangs a plain grey one.
 		var cols := _club_colours(worn) if not worn.is_empty() else [Color("8c9099"), Color("6b7079"), Color("6b7079")]
-		var card := Parts.place(str(loc["place"]), GuernseyCrest.make(cols[0], cols[1], cols[2], str(worn.get("design", "plain")), "", 24.0))
+		var card := Parts.place(str(loc["place"]), Parts.Hung.new(GuernseyCrest.make(cols[0], cols[1], cols[2],
+				str(worn.get("design", "plain")), "", 24.0), tall), _wear["words"])
 		card.name = "ForgePlace_" + id
 		card.pressed.connect(_pick_place.bind(id))
+		# `least` grows with the text: these stand as tall as the keys over them.
+		card.least = _wear["key"] / UiKit.text_scale
 		grid.add_child(card)
 		_places[id] = card
+	grid.custom_minimum_size.y = 0.0
+	_places_tall = Lay.needs(grid, _room())
 	_paint_places()
+
+
+## Has the places stand `more` a row over what the state with the tallest list needs. Where there are fewer they
+## share that room, each taller and its guernsey with it.
+func _stand_places(more: float) -> void:
+	var key: float = _dress_of("home")["key"]
+	var tall := _places_most + more * _place_rows
+	_place_grid.custom_minimum_size.y = tall
+	var each := key + clampf(floorf((tall - _places_tall) / _rows_now()), 0.0, PLACE_MOST - key)
+	var across := (_room() - (_place_grid.columns - 1) * UiKit.Space.CLOSE) / _place_grid.columns
+	var hung_w := across - 3.0 * UiKit.Space.CLOSE - _place_word - 2.0
+	for card: Parts.Card in _places.values():
+		card.least = each / UiKit.text_scale
+		var hung := card.row.get_child(0) as Parts.Hung
+		hung.stand(clampf(minf(each - 2.0 * UiKit.Space.CLOSE, hung_w / 0.73), 24.0, PLACE_MOST))
 
 
 ## Marks the place picked.
@@ -1335,32 +1753,40 @@ func _suggest_code(place: String) -> String:
 
 ## What it is called, and where it plays.
 func _fill_names(box: VBoxContainer) -> void:
+	box.add_theme_constant_override("separation", _wear["gap"])
 	if _tall:
 		box.add_child(UiKit.section("Name"))
 	_name_field = _club_field("ForgeClubName", "name", "", ClubForge.NAME_MAX)
 	_code_field = _club_field("ForgeClubCode", "code", "Like SYD", 4)
+	var short_field := _club_field("ForgeClubNickname", "short", "Like the Swans", ClubForge.SHORT_MAX)
 	var called := _labelled("Club name", _name_field)
 	var others := UiKit.hbox(UiKit.Space.PAD)
-	others.add_child(_labelled("Nickname", _club_field("ForgeClubNickname", "short", "Like the Swans", ClubForge.SHORT_MAX)))
+	others.add_child(_labelled("Nickname", short_field))
 	others.add_child(_labelled("Abbreviation", _code_field))
-	if _wide:
+	if _tall:
 		others.add_child(called)
 		others.move_child(called, 0)
 	else:
 		box.add_child(called)
 	box.add_child(others)
+	_grow_keys("ForgeNames", 1 if _tall else 2, [_name_field, short_field, _code_field])
 	_ground = UiKit.vbox(UiKit.Space.THIN)
+	# As tall with no place picked, or one ground, as where a place has two to choose from.
+	_grow("ForgeNamesGround", 1, 1, KEY_MOST - _wear["key"], _stand.bind([_ground],
+			ceilf(UiKit.FONT.get_height(UiKit.px(_wear["words"]))) + UiKit.Space.THIN + _wear["key"]))
 	box.add_child(_ground)
 	_fill_ground()
+	_grow_air("ForgeNamesAir", box)
 
 
 ## The place's ground, or a choice where it has more than one; nothing before a place is picked.
 func _fill_ground() -> void:
+	_wear_for("names")
 	UiKit.clear(_ground)
 	var here := ClubForge.location(str(_club["location"]))
 	if here.is_empty():
 		return
-	_ground.add_child(UiKit.lbl("Home ground", UiKit.SECONDARY))
+	_ground.add_child(UiKit.lbl("Home ground", _wear["words"]))
 	var grounds := ClubForge.grounds(here)
 	if grounds.size() < 2:
 		var only := UiKit.lbl(str(grounds[0]), UiKit.NAME, UiKit.TEXT, true)
@@ -1395,20 +1821,27 @@ func _fill_kit(box: VBoxContainer) -> void:
 		box.add_child(UiKit.section("Guernsey"))
 	var grid := GridContainer.new()
 	grid.name = "ForgeDesign"
-	grid.columns = _columns(DESIGN_LABELS.values(), 6 if _wide else 4, 2 * UiKit.Space.TIGHT, UiKit.FONT)
+	grid.columns = _columns(DESIGN_LABELS.values(), 6 if _wide else 4, 2.0 * UiKit.Space.TIGHT, UiKit.FONT)
 	grid.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
 	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	box.add_child(grid)
+	const TALL_CREST := 66.0
 	for d in ClubForge.DESIGNS:
-		var crest := GuernseyCrest.make(Color.WHITE, Color.WHITE, Color.WHITE, str(d), "", 72.0)
-		var card := Parts.design(str(DESIGN_LABELS.get(d, d)), crest)
+		var hung := Parts.Hung.new(GuernseyCrest.make(Color.WHITE, Color.WHITE, Color.WHITE, str(d), "", 72.0), TALL_CREST)
+		var card := Parts.design(str(DESIGN_LABELS.get(d, d)), hung, _wear["words"])
 		card.name = "ForgeDesign_" + str(d)
 		card.pressed.connect(func():
 			_club["design"] = str(d)
 			_kit_touched = true
 			_refresh())
 		grid.add_child(card)
-		_designs[str(d)] = [card, crest]
+		_designs[str(d)] = [card, hung]
+	# No wider than its card.
+	var across := (_room() - (grid.columns - 1) * UiKit.Space.CLOSE) / grid.columns - 2.0 * UiKit.Space.TIGHT
+	_grow("ForgeDesign", 0, ceili(_designs.size() / float(grid.columns)), maxf(0.0, across * 0.91 / 0.66 - TALL_CREST),
+			func(more: float):
+				for d in _designs.values():
+					(d[1] as Parts.Hung).stand(TALL_CREST + more))
 	_worn = ""
 
 
@@ -1427,10 +1860,13 @@ func _fill_paint(box: VBoxContainer) -> void:
 		var hex := str(c[2])
 		var b := Parts.Swatch.new(Color.html(hex))
 		b.name = "ForgeColour_" + str(c[0])
+		b.custom_minimum_size.y = _wear["key"]
 		b.tooltip_text = str(c[1])
 		b.pressed.connect(_pick_colour.bind(hex))
 		grid.add_child(b)
 		_palette[hex.to_lower()] = b
+	_grow("ForgePalette", 1, ceili(_palette.size() / float(grid.columns)), SWATCH_MOST - _wear["key"],
+			_stand.bind(_palette.values(), _wear["key"]))
 	box.add_child(grid)
 	_brush_line = UiKit.lbl("")
 	_brush_line.name = "ForgeBrush"
@@ -1447,6 +1883,7 @@ func _fill_paint(box: VBoxContainer) -> void:
 		card.pressed.connect(_paint_part.bind(str(part)))
 		_part_grid.add_child(card)
 		_parts[part] = card
+	_worn = ""
 	_pick_colour(_brush)
 
 
@@ -1462,13 +1899,19 @@ func _pick_colour(hex: String) -> void:
 		_tell("")
 
 
-## Shows what each part of the guernsey wears now; a plain one has no pattern.
+## Shows what each part of the guernsey wears now; a plain one has no pattern. Their words are set as big
+## as leaves all of them in one row.
 func _dress_parts() -> void:
 	(_parts["pattern"] as Control).visible = str(_club["design"]) != "plain"
 	var shown := _parts.keys().filter(func(part): return _parts[part].visible)
-	_part_grid.columns = _columns(shown.map(func(part): return PART_LABEL[part]), shown.size(),
-			14 + UiKit.GAP + UiKit.Space.ROOM, UiKit.FONT)
+	var beside := 14.0 + UiKit.GAP + UiKit.Space.ROOM
+	var fs := UiKit.BODY
+	var whole := shown.map(func(part): return str(PART_LABEL[part]).replace(" ", "\u00a0"))
+	if _columns(whole, shown.size(), beside, UiKit.FONT, fs) < shown.size():
+		fs = UiKit.SECONDARY
+	_part_grid.columns = _columns(shown.map(func(part): return PART_LABEL[part]), shown.size(), beside, UiKit.FONT, fs)
 	for part in _parts:
+		(_parts[part] as Parts.Part).letter(fs)
 		var worn := str(_club[PART_KEY[part]])
 		(_parts[part] as Parts.Part).wear(_colour_name(worn, "Colour"), Color.from_string(worn, Color.WHITE))
 

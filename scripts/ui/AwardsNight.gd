@@ -24,6 +24,8 @@ const SPLIT_W := 700.0
 const ART := [64.0, 52.0, 96.0]
 ## What the results sheet's title, headings and Done take of a wide window's height.
 const FRAME_H := 176.0
+## The winners' share of a wide screen's results page; the All-Australian team has the rest.
+const WON_SHARE := 0.45
 ## Done's width on a wide screen.
 const DONE_W := 240.0
 ## The four lines of the All-Australian team, each with the slots it holds.
@@ -150,7 +152,8 @@ static func _coach_beat(y: int) -> Dictionary:
 	var who := str(e.get("name", ""))
 	return {"kind": "award", "award": "Coach of the Year", "art": "coach_of_the_year", "club": club,
 			"name": who.left(1).to_upper() + who.substr(1), "num": num, "post": post,
-			"unit": "" if num < 0 else "home-and-away record", "line": str(e.get("line", "")),
+			"unit": "" if num < 0 else "home-and-away record", "unit_short": "" if num < 0 else "home and away",
+			"line": str(e.get("line", "")),
 			"ours": false, "you": bool(e.get("you", false))}
 
 
@@ -400,11 +403,15 @@ func _lay_out() -> void:
 	var won := beats_list.filter(func(d: Dictionary) -> bool: return str(d.get("kind", "")) != "team")
 	var team := beats_list.filter(func(d: Dictionary) -> bool: return str(d.get("kind", "")) == "team")
 	if beats_list.is_empty():
-		_sheet.add_child(UiKit.lbl("No awards were presented this season.", UiKit.BODY))
+		_sheet.add_child(UiParts.nothing_yet("Awards night", "No awards were presented this season.",
+				UiKit.view_height(self) - FRAME_H * UiKit.text_scale, "AwardsEmpty"))
 		return
 	var w := content_width()
+	var team_w := w
 	if wide() and not won.is_empty() and not team.is_empty():
-		w = floorf((w - UiKit.Space.GUTTER) / 2.0)
+		var both := w - UiKit.Space.GUTTER
+		w = floorf(both * WON_SHARE)
+		team_w = both - w
 	var side: float = ART[0]
 	if wide():
 		var each := (UiKit.view_height(self) - FRAME_H * UiKit.text_scale) / maxi(1, won.size())
@@ -415,7 +422,7 @@ func _lay_out() -> void:
 			v.add_child(_award_card(d, w, side))
 		_sheet.add_child(v)
 	for d in team:
-		_sheet.add_child(_team_block(d, w))
+		_sheet.add_child(_team_block(d, team_w))
 
 
 ## A column of the results sheet `w` px wide under its heading ("": none).
@@ -432,7 +439,7 @@ func _column(head: String, w: float) -> VBoxContainer:
 func _award_card(d: Dictionary, w: float, side: float) -> Control:
 	var num := int(d.get("num", -1))
 	var b := StatsAwards._honour(self, str(d.get("award", "")), d, "" if num < 0 else "%d%s" % [num, str(d.get("post", ""))],
-			str(d.get("unit", "")), str(d.get("art", "")), false, side, "", w)
+			str(d.get("unit_short", d.get("unit", ""))), str(d.get("art", "")), false, side, "", w)
 	b.name = "Result_" + str(d.get("art", ""))
 	b.find_child("Name", true, false).name = "Winner"
 	return b

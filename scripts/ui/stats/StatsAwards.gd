@@ -63,12 +63,13 @@ static func build(host: Control) -> Control:
 		bar.add_child(tabs)
 		v.add_child(bar)
 	else:
+		StatsSide.tighten(tabs, float(host.call("content_width")))
 		v.add_child(tabs)
 	match _view:
-		"rising":
-			v.add_child(_rising(host))
-		"aa":
-			v.add_child(_aa_page(host, won))
+		"rising", "aa":
+			var page := _rising(host) if _view == "rising" else _aa_page(host, won)
+			v.size_flags_vertical = page.size_flags_vertical
+			v.add_child(page)
 		_:
 			if won.is_empty():
 				_races(host, v)
@@ -83,6 +84,7 @@ static func _say(v: Control, words: String, node_name: String) -> void:
 	said.name = node_name
 	var bar := v.get_node_or_null("AwardsBar")
 	if bar == null:
+		StatsSide.keep_company(said, UiKit.BODY)
 		v.add_child(said)
 		return
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -145,16 +147,20 @@ static func _races(host: Control, v: Control) -> void:
 	var pair: BoxContainer = UiKit.hbox(UiKit.Space.BROAD) if wide else UiKit.vbox(UiKit.Space.LOOSE)
 	pair.name = "Races"
 	v.add_child(pair)
+	var across := float(host.call("content_width"))
+	var beside := wide and across >= SEAL_BESIDE * UiKit.text_scale
+	if beside:
+		across -= SEAL_W + UiKit.Space.BROAD
 	for r in [["Coleman Medal", "Coleman", "goals_ha", "Goals", "No goals kicked yet.", "leading_goalkicker_medal"],
 			["Coaches Award", "CoachesAward", "coaches", "Votes", "No votes yet.", "coaches_award"]]:
-		var one := race(host, str(r[0]), str(r[1]), str(r[2]), str(r[3]), str(r[4]), str(r[5]))
+		var one := race(host, str(r[0]), str(r[1]), str(r[2]), str(r[3]), str(r[4]), str(r[5]), (across - UiKit.Space.BROAD) / 2.0)
 		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		one.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		pair.add_child(one)
 	# A season not yet through its home and away will hold Brownlow night; one
 	# already in the finals when the night came to the game counts after the Grand Final.
 	var gf_week := night or not season.is_regular_done()
-	if wide and float(host.call("content_width")) >= SEAL_BESIDE * UiKit.text_scale:
+	if beside:
 		var seal := _sealed(gf_week, 190.0, true)
 		seal.custom_minimum_size.x = SEAL_W
 		seal.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -188,17 +194,19 @@ static func _sealed(gf_week: bool, side: float, tall := false) -> Control:
 	if tall:
 		for l in [t, said]:
 			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	else:
+		StatsSide.keep_company(said, UiKit.BODY)
 	return box
 
 
-## One race from the season tally, under its medal: the leader large with his own number
-## and the men behind him, every bar on his scale. Level counts share a rank; a tie
+## One race from the season tally, `room` px wide under its medal: the leader large with his
+## own number and the men behind him, every bar on his scale. Level counts share a rank; a tie
 ## across the cut is summed up rather than listed.
 static func race(host: Control, title: String, node: String, key: String, head: String,
-		empty: String, art := "") -> Control:
+		empty: String, art: String, room: float) -> Control:
 	var v := UiKit.vbox(0)
 	v.name = node + "Leaders"
-	v.add_child(_race_head(title, head, art))
+	v.add_child(_race_head(title, art))
 	var rows := []
 	for id in GameState.season_tally:
 		var n := int((GameState.season_tally[id] as Dictionary).get(key, 0))
@@ -223,8 +231,8 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 	# that sums up a tie keeps its own).
 	var tall := 0.0
 	if bool(host.call("wide")):
-		var room := _room(host) - RACE_ART - UiKit.Space.CLOSE - float(UiKit.px(UiKit.BODY)) * 1.4
-		tall = clampf(floorf((room - LEAD_ROW * UiKit.text_scale) / (RACE_ROWS - 1)),
+		var high := _room(host) - RACE_ART - UiKit.Space.CLOSE - float(UiKit.px(UiKit.BODY)) * 1.4
+		tall = clampf(floorf((high - LEAD_ROW * UiKit.text_scale) / (RACE_ROWS - 1)),
 				RACE_ROW[0] * UiKit.text_scale, RACE_ROW[1] * UiKit.text_scale)
 	# A phone shows the first few; the places after them open under a button.
 	var rest: VBoxContainer = null
@@ -234,7 +242,8 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 		var r: Dictionary = rows[i]
 		if i == 0 or int(r["n"]) != int(rows[i - 1]["n"]):
 			rank = i + 1
-		var b := _race_row(host, r, rank, i == 0 and alone, i % 2 == 0, float(r["n"]) / float(rows[0]["n"]))
+		var b := _race_row(host, r, rank, i == 0 and alone, i % 2 == 0, float(r["n"]) / float(rows[0]["n"]),
+				_counted(head, int(r["n"])) if i == 0 else "")
 		b.name = "%s_%d" % [node, i + 1]
 		if tall > 0.0 and not (i == 0 and alone):
 			StatsSide.squeeze(b, tall)
@@ -243,6 +252,8 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 			rest.name = node + "Rest"
 			v.add_child(rest)
 		(rest if rest != null else v).add_child(b)
+	if bool(host.call("wide")):
+		StatsSide.line_up(v, room)
 	if shown < rows.size():
 		var next := int(rows[shown]["n"])
 		var level := 0
@@ -250,12 +261,12 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 			if int(r["n"]) == next:
 				level += 1
 		if shown + level > RACE_ROWS:
-			var unit := head.to_lower()
-			if next == 1:
-				unit = unit.trim_suffix("s")
-			var more := UiKit.lbl("%d more on %d %s." % [level, next, unit], UiKit.BODY)
+			var more := UiKit.lbl("%d more on %d %s." % [level, next, _counted(head, next)], UiKit.BODY)
 			more.name = node + "More"
-			(rest if rest != null else v).add_child(more)
+			var air := Control.new()
+			air.custom_minimum_size.y = UiKit.Space.SNUG
+			for c in [air, more]:
+				(rest if rest != null else v).add_child(c)
 	if rest != null and not bool(_open.get(node, false)):
 		rest.hide()
 		var all := UiKit.btn("Show the top %d" % shown, UiKit.BODY)
@@ -276,8 +287,14 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 const LEAD_ROW := 84.0
 
 
-## A race's head: its medal, its name, and what its figures count.
-static func _race_head(title: String, side: String, art: String) -> Control:
+## What `n` of a race's figures are ("goals", "1 vote").
+static func _counted(what: String, n: int) -> String:
+	var unit := what.to_lower()
+	return unit.trim_suffix("s") if n == 1 else unit
+
+
+## A race's head: its medal and its name.
+static func _race_head(title: String, art: String) -> Control:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
 	if art != "":
 		h.add_child(_art(art, RACE_ART, ""))
@@ -286,10 +303,6 @@ static func _race_head(title: String, side: String, art: String) -> Control:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(t)
-	var s := UiKit.line(side, UiKit.SECONDARY, UiKit.TEXT, true)
-	s.name = "Side"
-	s.size_flags_vertical = Control.SIZE_SHRINK_END
-	h.add_child(s)
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_right", UiKit.Space.ROOM)
 	m.add_theme_constant_override("margin_bottom", UiKit.Space.CLOSE)
@@ -297,13 +310,14 @@ static func _race_head(title: String, side: String, art: String) -> Control:
 	return m
 
 
-## A man in a race: a full row for a leader on his own, a short one for the rest.
-static func _race_row(host: Control, r: Dictionary, rank: int, first: bool, band: bool, share: float) -> Button:
+## A man in a race: a full row for a leader on his own, a short one for the rest. The first
+## man's figure says what it counts (`unit`).
+static func _race_row(host: Control, r: Dictionary, rank: int, first: bool, band: bool, share: float, unit := "") -> Button:
 	var id := str(r["id"])
 	var club := str(r["club"])
 	var b := StatsSide.man_row({"club": club, "num": int(_find(id).get("num", 0)), "name": GameState.award_name({"id": id}),
 			"place": rank, "place_w": ceilf(StatsSide.wide("10", UiKit.BODY)) + 2.0, "first": first, "band": band,
-			"beside": StatsSide.club_line(club), "figure": str(int(r["n"])), "share": share})
+			"beside": StatsSide.club_line(club), "figure": str(int(r["n"])), "under": unit, "share": share})
 	b.pressed.connect(func(): open_player(host, id))
 	return b
 
@@ -391,7 +405,8 @@ const FIGURE_BESIDE := 460.0
 ## his `figure` over its `unit` ("": none is shown) and what is said of him (`said`), on a
 ## card `room` px wide. A large trophy's words are a size up, and his name is as large as two
 ## lines have room for; where even the smallest has none beside his figure, the figure goes
-## under him. A tap opens his profile; a coach (no id, his `r` gives his name) has none.
+## under him. On a wide card the figure stands right after his words, on a wide screen the whole of
+## a leading card in its middle. A tap opens his profile; a coach (no id, his `r` gives his name) has none.
 static func _honour(host: Control, award: String, r: Dictionary, figure: String, unit: String, art: String, lead: bool,
 		side: float, said: String, room: float) -> Button:
 	var id := str(r.get("id", ""))
@@ -406,7 +421,7 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 	b.dress(UiKit.club_ink(club) if known else UiKit.LINE, UiKit.AUTO_COLOUR, UiKit.Space.PAD)
 	UiKit.feel(b, "soft")
 	var narrow := room < FIGURE_BESIDE * UiKit.text_scale
-	var gap := UiKit.Space.BROAD if wide and not narrow else UiKit.Space.PAD
+	var gap := UiKit.Space.PAD if narrow else UiKit.Space.BROAD
 	b.row.add_theme_constant_override("separation", gap)
 	var stand := CenterContainer.new()
 	stand.custom_minimum_size.x = side
@@ -437,6 +452,13 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 		if StatsSide.two_lines(name, size) > left:
 			size = mini(size, int(smaller))
 	words.add_child(UiKit.name_label(name, size, UiKit.TEXT, true))
+	if (wide or not narrow) and figure != "" and not under:
+		var his_w := StatsSide.wide(name, size)
+		words.size_flags_horizontal = Control.SIZE_FILL
+		words.custom_minimum_size.x = minf(left, ceilf(maxf(StatsSide.wide(award, int(fs[0])),
+				his_w if his_w <= left else StatsSide.two_lines(name, size))) + 2.0)
+		if lead and wide:
+			b.row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var his := UiKit.hbox(UiKit.Space.CLOSE)
 	# Where his guernsey stands for the trophy it is not drawn again.
 	if known and pictured:
@@ -450,6 +472,7 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 	if said != "":
 		var how := UiKit.lbl(said, UiKit.BODY)
 		how.name = "Said"
+		StatsSide.keep_company(how, UiKit.BODY)
 		words.add_child(how)
 	if figure != "":
 		var figs: BoxContainer = UiKit.hbox(UiKit.Space.CLOSE) if under else UiKit.vbox(0)
@@ -523,9 +546,13 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 		said.name = "AAProjected"
 		said.text = "Projected: picked today, from players with %d or more %s. The real team is named at season's end." \
 				% [min_games, "game" if min_games == 1 else "games"]
+	StatsSide.keep_company(said, UiKit.BODY)
 	words.add_child(said)
 	if team.is_empty():
-		v.add_child(UiKit.lbl("Nobody has played enough games yet.", UiKit.BODY))
+		var says := "Nobody has played enough games yet."
+		if GameState.season.round_index <= 0:
+			says += " The first team stands here after %s." % GameState.season.round_name(0)
+		StatsSide.waiting(v, "No team yet", says, "AAEmpty")
 		return v
 	var side := {"RUCK": [], "MID": [], "WING": [], "DEF": [], "FWD": [], "BENCH": []}
 	var used := {}
@@ -560,7 +587,7 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 
 ## The least height the All-Australian oval keeps its cards clear of each other at: a phone's,
 ## and a wide screen's. It grows with the text, as the cards do.
-const OVAL_LEAST := [430, 300]
+const OVAL_LEAST := [430, 280]
 
 
 ## Each man of the All-Australian team on the oval under his own club's colour, its captains
@@ -603,9 +630,9 @@ static func fit_oval(builder: TeamBuilder, wide: bool) -> void:
 	StatsSide.measured(builder, _fit_oval.bind(builder, float(UiKit.px(OVAL_LEAST[1 if wide else 0]))))
 
 
-## Takes what the page runs past its foot by off the oval, so the whole side shows without a
-## scroll. Where even `least` px does not fit (large text), the oval keeps its own height and
-## the page scrolls.
+## Gives the oval the height its page has left, up to its own, so the whole side shows without
+## a scroll. Where even `least` px does not fit (large text), it keeps its own height and the
+## page scrolls. It has none until the page is measured, so its cards are laid out once.
 static func _fit_oval(builder: Control, least: float) -> void:
 	var pitch := builder.find_child("Pitch", true, false) as Control
 	var page: Node = builder.get_parent()
@@ -621,8 +648,17 @@ static func _fit_oval(builder: Control, least: float) -> void:
 		var rest := (sc.get_child(0) as Control).get_combined_minimum_size().y - pitch.custom_minimum_size.y
 		var has := floorf(sc.size.y - rest)
 		pitch.custom_minimum_size.y = clampf(has, least, full) if has >= least else full
+	pitch.custom_minimum_size.y = 0.0
 	sc.get_v_scroll_bar().changed.connect(fit, CONNECT_DEFERRED)
+	# A page no taller than the one it replaced changes nothing on the bar.
+	var tree := builder.get_tree()
+	var late := func() -> void:
+		if pitch.custom_minimum_size.y <= 0.0:
+			fit.call()
+	tree.process_frame.connect(late, CONNECT_ONE_SHOT)
 	builder.tree_exited.connect(func() -> void:
+		if tree.process_frame.is_connected(late):
+			tree.process_frame.disconnect(late)
 		if is_instance_valid(sc) and sc.get_v_scroll_bar().changed.is_connected(fit):
 			sc.get_v_scroll_bar().changed.disconnect(fit))
 
@@ -654,9 +690,10 @@ static func _rising(host: Control) -> Control:
 	var from := int(rec.get("from", 1))
 	var noms: Array = (rec.get("rounds", []) as Array).duplicate()
 	noms.sort_custom(func(a, b): return int(a["round"]) > int(b["round"]))
-	v.add_child(_race_head("Rising Star nominations", "", "rising_star"))
+	v.add_child(_race_head("Rising Star nominations", "rising_star"))
 	if noms.is_empty() and from <= 1:
-		v.add_child(UiKit.lbl("The first nomination comes after %s." % GameState.season.round_name(0), UiKit.BODY))
+		StatsSide.waiting(v, "No nominations yet", "The first nomination comes after %s." % GameState.season.round_name(0), "RisingEmpty")
+		return v
 	var across := clampi(int(float(host.call("content_width")) / (RISING_W * UiKit.text_scale)), 1, 3)
 	var down := maxi(1, ceili(noms.size() / float(across)))
 	# A wide screen's rows share the height it has.

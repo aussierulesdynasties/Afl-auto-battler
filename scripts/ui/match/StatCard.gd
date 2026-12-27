@@ -102,7 +102,8 @@ func setup(who: String, code: String, card: Dictionary, why := "", face := Color
 	var top := PanelContainer.new()
 	top.name = "Who"
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tsb := UiKit.style(Color(ScoreBug.deep(UiKit.club_ink(code)) if face.a == 0.0 else face, 0.94), 0, UiKit.RADIUS)
+	var ground := ScoreBug.deep(UiKit.club_ink(code)) if face.a == 0.0 else face
+	var tsb := UiKit.style(Color(ground, 0.94), 0, UiKit.RADIUS)
 	tsb.set_border_width_all(0)
 	tsb.corner_radius_bottom_left = 0
 	tsb.corner_radius_bottom_right = 0
@@ -122,11 +123,13 @@ func setup(who: String, code: String, card: Dictionary, why := "", face := Color
 	var name_l := UiKit.line(who, NAME_FS, Color.WHITE, true)
 	name_l.name = "Name"
 	ClubDuel.on_colour(name_l)
+	ScoreBug.paint_on(name_l, ground)
 	UiKit.set_font_size(name_l, NAME_FS, "font_size", true)
 	row.add_child(name_l)
 	var club_l := UiKit.line(GameDB.club_short(code), WORD_FS, Color.WHITE)
 	club_l.name = "Club"
 	ClubDuel.on_colour(club_l)
+	ScoreBug.paint_on(club_l, ground)
 	UiKit.set_font_size(club_l, WORD_FS, "font_size", true)
 	club_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(club_l)
@@ -141,6 +144,7 @@ func setup(who: String, code: String, card: Dictionary, why := "", face := Color
 		var why_l := UiKit.line(why, WORD_FS, Color.WHITE, true)
 		why_l.name = "Why"
 		ClubDuel.on_colour(why_l)
+		ScoreBug.paint_on(why_l, ground)
 		UiKit.set_font_size(why_l, WORD_FS, "font_size", true)
 		why_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(why_l)

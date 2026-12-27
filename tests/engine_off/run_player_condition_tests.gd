@@ -7,7 +7,9 @@ const Ovr := preload("res://tests/ovr.gd")
 ## Each number on a selection card and on the player sheet equals the value
 ## the game keeps (Workload.value, ClubLife.morale, the form log), for two
 ## players with different loads, morale and form; a real tap at 390x844 opens
-## the sheet; a rival's cards show none; the PC cards name each number.
+## the sheet; a rival's cards show none; the PC names each number. The cards
+## show one number at a time: the switch over the oval says which, and a real
+## tap turns it.
 
 const Tap := preload("res://tests/tap.gd")
 const Ran := preload("res://tests/functions_ran.gd")
@@ -99,6 +101,16 @@ func _shown(scene: Node, word: String, id: String) -> Label:
 	return Selection.condition_value(self, word, id, scene, true) as Label
 
 
+## The value the game keeps for him: his load, his morale or his form.
+func _kept(word: String, p: Dictionary) -> int:
+	match word:
+		"Fatigue":
+			return int(round(_workload.value(p)))
+		"Morale":
+			return int(_club_life.morale(p))
+	return _kept_form(str(p["id"]))
+
+
 ## Two players in the side, one carrying a heavy load and flat, one fresh and
 ## flying, after six rounds of real football (so their form logs differ).
 func _two_players() -> Array:
@@ -128,33 +140,33 @@ func _test_numbers_match_the_sim() -> void:
 	_router.go("selection")
 	await _settle(10)
 	var scene: Node = current_scene
-	_check(Selection.condition_key(self, scene, true) != null, "The key names the three numbers under each name")
-	for p in pair:
-		var id := str(p["id"])
-		var fat := _shown(scene, "Fatigue", id)
-		var mor := _shown(scene, "Morale", id)
-		var frm := _shown(scene, "Form", id)
-		_check(fat != null and fat.text == str(int(round(_workload.value(p)))),
-				"Fatigue on the card is his load (%s, want %d)" % [fat.text if fat else "-", int(round(_workload.value(p)))])
-		_check(mor != null and mor.text == str(_club_life.morale(p)),
-				"Morale on the card is his morale (%s, want %d)" % [mor.text if mor else "-", _club_life.morale(p)])
-		_check(frm != null and frm.text == str(_kept_form(id)),
-				"Form on the card is his last games' rating (%s, want %d)" % [frm.text if frm else "-", _kept_form(id)])
-		# The strip sits inside its tile on a 390 px phone.
-		var strip: Control = Selection.condition_strip(self, id, scene, true)
-		var tile: Control = strip.get_parent().get_parent() if strip != null else null
-		_check(strip != null and tile is Button and (tile as Control).get_global_rect().grow(0.5).encloses(strip.get_global_rect()),
-				"The numbers sit inside %s's tile" % id)
-		_check(strip != null and strip.get_global_rect().end.x <= 390.0, "...and on the screen")
-	_check(_shown(scene, "Fatigue", str(pair[0]["id"])).get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").BAD,
-			"A load past Needs a break shows in the bad colour")
-	_check(_shown(scene, "Morale", str(pair[1]["id"])).get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").GOOD,
-			"Morale of 85 or more shows in the good colour")
+	_check(Selection.condition_key(self, scene, true) != null, "The switch names the numbers a card can show")
+	# Fatigue last: it is still on when his load changes below.
+	var kit: Script = load("res://scripts/ui/UiKit.gd")
+	var flat := str(pair[0]["id"])
+	var fresh := str(pair[1]["id"])
+	for word in ["Form", "Morale", "Fatigue"]:
+		var turned: String = await Selection.show_figure(self, word.to_lower(), scene)
+		_check(turned == "", "A real tap turns the cards to %s (%s)" % [word, turned])
+		for p in pair:
+			var id := str(p["id"])
+			var l := _shown(scene, word, id)
+			var want := _kept(word, p)
+			_check(l != null and l.text == str(want), "%s on the card is the game's own (%s, want %d)" % [word, l.text if l else "-", want])
+			# The number sits inside its tile on a 390 px phone.
+			var tile := Selection.tile_of(self, id, scene, true)
+			_check(l != null and tile != null and tile.get_global_rect().grow(0.5).encloses(l.get_global_rect()),
+					"%s sits inside %s's tile" % [word, id])
+			_check(l != null and l.get_global_rect().end.x <= 390.0, "...and on the screen")
+		if word == "Fatigue":
+			_check(_shown(scene, word, flat).get_theme_color("font_color") == kit.BAD, "A load past Needs a break shows in the bad colour")
+			_check(Selection.reds(self, "fatigue", scene) >= 1, "...and the switch counts him among the side's reds")
+		elif word == "Morale":
+			_check(_shown(scene, word, fresh).get_theme_color("font_color") == kit.GOOD, "Morale of 85 or more shows in the good colour")
 	# A real tap on the first one's tile, then on Profile: the sheet's numbers are the same.
 	var a := pair[0] as Dictionary
 	var aid := str(a["id"])
-	var strip_a: Control = Selection.condition_strip(self, aid, scene, true)
-	var why: String = await Tap.tap(strip_a.get_parent().get_parent() as Control)
+	var why: String = await Tap.tap(Selection.tile_of(self, aid, scene, true))
 	await _settle()
 	_check(why == "", "A real tap reaches his tile (%s)" % why)
 	var prof: Button = Selection.picked_profile_button(self, null, true)
@@ -185,49 +197,52 @@ func _test_numbers_match_the_sim() -> void:
 
 ## His potential on every tile of Pick the side (director, 2026-11-15: "the
 ## player tiles should also show their POT"): on the oval as OVR/POT under his
-## name, whole on a 390 px phone (the line clips, it never grows); on a card of
-## the players not picked after his rating. The number is the one the game keeps.
+## name, whole on a 390 px phone; on a row of the players not picked beside his
+## rating. The number is the one the game keeps.
 func _test_pot_on_tiles() -> void:
 	var scene: Node = current_scene
 	scene.call("_close_profile")   # the last test left a profile open
 	scene.call("_build")
 	await _settle()
 	_check(root.size.x == 390, "On the phone")
-	var key: Node = Selection.condition_key(self, scene, true)
-	var key_words: Array = []
-	if key != null:
-		for l in key.find_children("*", "Label", true, false):
-			key_words.append((l as Label).text)
-	_check(" ".join(key_words).contains("OVR/POT"), "The key names OVR/POT (%s)" % str(key_words))
+	var turned: String = await Selection.show_figure(self, "rating", scene)
+	_check(turned == "", "A real tap turns the cards back to rating and potential (%s)" % turned)
+	var key_words := Selection.figure_words(self, scene)
+	_check(key_words.has("OVR/POT"), "The switch names OVR/POT (%s)" % str(key_words))
 	var side: Dictionary = _gs.current_side()
 	var seen := 0
 	for line in ["RUCK", "MID", "WING", "DEF", "FWD"]:
 		for id in side.get(line, []):
 			var p: Dictionary = _gs.list_player(str(id))
 			var want := "%d/%d" % [int(Ovr.of(p)), maxi(int(Ovr.of(p)), int(p.get("potential", Ovr.of(p))))]
-			var sub := Selection.card_sub(self, str(id), scene, true) as Label
-			if sub == null:
-				_check(Selection.card_trial(self, str(id), scene, true) != null, "%s's tile has its OVR/POT line" % id)
+			var parts := [Selection.card_ovr(self, str(id), scene, true), Selection.card_pot(self, str(id), scene, true)]
+			_check(not parts.has(null), "%s's tile has his rating and his potential" % id)
+			if parts.has(null):
 				continue
 			seen += 1
-			_check(sub.text.ends_with(" " + want), "%s's tile reads %s (%s)" % [id, want, sub.text])
-			var font: Font = sub.get_theme_font("font")
-			var w := font.get_string_size(sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub.get_theme_font_size("font_size")).x
-			_check(w <= sub.size.x + 0.5, "%s's line is whole, not cut short (%.0f of %.0f px)" % [id, w, sub.size.x])
-			var tile := sub.get_parent().get_parent() as Control
-			_check(tile is Button and tile.get_global_rect().grow(0.5).encloses(sub.get_global_rect()), "%s's line sits inside his tile" % id)
-			_check(sub.get_global_rect().end.x <= 390.5, "...and on the screen")
+			var read := "%s%s" % [(parts[0] as Label).text, (parts[1] as Label).text]
+			_check(read == want, "%s's tile reads %s (%s)" % [id, want, read])
+			var tile := Selection.tile_of(self, str(id), scene, true)
+			for l: Label in parts:
+				var w := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+				_check(w <= l.size.x + 0.5, "%s's %s is whole, not cut short (%.0f of %.0f px)" % [id, l.text, w, l.size.x])
+				_check(tile != null and tile.get_global_rect().grow(0.5).encloses(l.get_global_rect()), "%s's %s sits inside his tile" % [id, l.text])
+				_check(l.get_global_rect().end.x <= 390.5, "...and on the screen")
 	_check(seen >= 18, "Every tile on the oval shows OVR/POT (%d)" % seen)
-	# The players not picked: the first card's POT after his rating, inside the card.
+	# The players not picked: the first row's POT beside his rating, inside the row, with the list
+	# pulled up over the oval as a phone has it.
 	var grid: Node = Selection.not_selected(self, scene, true)
 	_check(grid != null and grid.get_child_count() > 0, "The players not picked are listed")
 	if grid == null or grid.get_child_count() == 0:
 		return
+	var tb: Node = Selection.builder(self, scene, true)
+	tb.call("set_raised", true, false)
+	await _settle()
 	var card: Control = grid.get_child(0)
 	var cid := str(card.name).trim_prefix("Card_")
 	var q: Dictionary = _gs.list_player(cid)
 	var pot := Selection.card_pot(self, cid, scene, true) as Label
-	_check(pot != null and pot.text == "/%d" % maxi(int(Ovr.of(q)), int(q.get("potential", Ovr.of(q)))),
+	_check(pot != null and pot.text.trim_prefix("/") == str(maxi(int(Ovr.of(q)), int(q.get("potential", Ovr.of(q))))),
 			"The card's POT is his potential (%s)" % (pot.text if pot else "-"))
 	_check(pot != null and card.get_global_rect().grow(0.5).encloses(pot.get_global_rect()), "...inside his card")
 	_check(pot != null and pot.get_global_rect().end.x <= 390.5, "...and on the screen")
@@ -240,17 +255,15 @@ func _test_pot_on_tiles() -> void:
 				l.get_theme_font_size("font_size")).x > l.size.x + 0.5:
 			cut.append(l.text)
 	_check(cut.is_empty(), "Every name on the list fits its card (%s)" % ", ".join(cut))
+	_check(Selection.card_names(self, grid).size() == grid.get_child_count(), "...and every one is there to read (%d of %d)" % [
+			Selection.card_names(self, grid).size(), grid.get_child_count()])
 	var kit: Script = load("res://scripts/ui/UiKit.gd")
 	var fs: int = kit.call("px", 14)
 	var short: String = load("res://scripts/ui/match/BenchDrawer.gd").call("_fit_name", "Andy Moniz-Wakefield", 109.0, fs)
 	var bold: Font = load("res://assets/fonts/ARDSignwriter-Bold.ttf")
 	_check(short == "A. Moniz-Wakefield" and bold.get_string_size(short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= 109.0,
 			"A long name in 109 px reads \"%s\"" % short)
-	# A real tap on that card still picks him (the POT takes no taps), with the
-	# list pulled up over the oval as a phone has it.
-	var tb: Node = Selection.builder(self, scene, true)
-	tb.call("set_raised", true, false)
-	await _settle()
+	# A real tap on that row still picks him (the POT takes no taps).
 	var at: Vector2 = card.get_global_transform().affine_inverse() * pot.get_global_rect().get_center() if pot != null else card.size * 0.5
 	var why: String = await Tap.tap_at(card, at)
 	await _settle()
@@ -266,19 +279,23 @@ func _test_rival_shows_none() -> void:
 	scene.set("_view", "opp")
 	scene.call("_build")
 	await _settle()
-	_check(Selection.condition_strips(self, scene, true).is_empty(), "A rival's cards show no fatigue, morale or form")
+	_check(Selection.condition_values(self, scene, true).is_empty(), "A rival's cards show no fatigue, morale or form")
 	_check(Selection.card_pots(self, scene, true).is_empty(), "...and no POT on a card (his is only scouted)")
-	for sub in Selection.card_subs(self, scene, true):
-		var last: String = (sub as Label).text.split(" ")[-1]
-		_check(not last.contains("/"), "A rival's tile has no OVR/POT (%s)" % (sub as Label).text)
-	_check(Selection.condition_key(self, scene, true) == null, "...and no key")
+	# "MID/FWD" is where he plays; a slash before a number would be a potential.
+	var potential := RegEx.create_from_string("/ *[0-9]")
+	var tiles: Array = Selection.spots(self, scene, true) + Selection.bench_spots(self, scene, true)
+	_check(tiles.size() >= 18, "Their side stands on the oval (%d)" % tiles.size())
+	for tile: Node in tiles:
+		for l in tile.find_children("*", "Label", true, false):
+			_check(potential.search((l as Label).text) == null, "A rival's tile has no OVR/POT (%s)" % (l as Label).text)
+	_check(Selection.condition_key(self, scene, true) == null, "...and no switch")
 	scene.set("_view", "mine")
 	scene.call("_build")
 	await _settle()
 
 
-## On a PC the players not picked are one-line rows (his board, row 171): the
-## three numbers follow the name, and the key on screen names them in order.
+## On a PC the players not picked stand beside the oval (his board, row 171): the
+## switch on screen names the three numbers in order, and each turns the rows to it.
 func _test_pc_cards_name_them() -> void:
 	root.size = Vector2i(1920, 1080)
 	await _settle(8)
@@ -289,15 +306,17 @@ func _test_pc_cards_name_them() -> void:
 		return
 	var card: Control = grid.get_child(0)
 	var id := str(card.name).trim_prefix("Card_")
-	var strip: Control = Selection.condition_strip(self, id, card, true)
 	var key: Control = Selection.condition_key(self, scene, true)
-	var key_words := ""
-	if key != null:
-		for l in key.find_children("*", "Label", true, false):
-			key_words += (l as Label).text + " "
+	var key_words := " · ".join(Selection.figure_words(self, scene))
 	_check(key != null and key.is_visible_in_tree() and key_words.contains("Fatigue · Morale · Form"),
-			"PC: the key on screen names the row's numbers in order (%s)" % key_words.strip_edges())
-	_check(strip != null and card.get_global_rect().grow(0.5).encloses(strip.get_global_rect()), "PC: the numbers sit inside the row")
-	var fat := _shown(card, "Fatigue", id)
+			"PC: the switch on screen names the row's numbers in order (%s)" % key_words)
 	var p: Dictionary = _gs.list_player(id)
-	_check(fat != null and fat.text == str(int(round(_workload.value(p)))), "PC: the card's fatigue is his load")
+	for word in ["Fatigue", "Morale", "Form"]:
+		var turned: String = await Selection.show_figure(self, word.to_lower(), scene)
+		_check(turned == "", "PC: a real click turns the rows to %s (%s)" % [word, turned])
+		var l := _shown(scene, word, id)
+		card = Selection.tile_of(self, id, scene, true)
+		_check(l != null and card != null and card.get_global_rect().grow(0.5).encloses(l.get_global_rect()), "PC: %s sits inside the row" % word)
+		var want := _kept(word, p)
+		_check(l != null and l.text == (str(want) if want >= 0 else "-"), "PC: the row's %s is the game's own (%s, want %d)" % [
+				word.to_lower(), l.text if l else "nothing", want])

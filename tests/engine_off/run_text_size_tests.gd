@@ -392,6 +392,14 @@ func _test_screens_at_largest() -> void:
 		var bare := _unsized(scene)
 		_check(bare.is_empty(), "%s at Largest: words with no size of their own: %s" % [key, "; ".join(bare.slice(0, 12))])
 		seen.merge(_seen(scene))
+		# The club records are a phone almanac's second page.
+		if key == "almanac":
+			var there: String = await AlmanacScreen.open_view(self, "records", scene)
+			_check(there == "", "almanac: a touch on its Records tab lands (%s)" % there)
+			await _settle(8)
+			var on_page := _unsized(current_scene)
+			_check(on_page.is_empty(), "almanac records at Largest: words with no size of their own: %s" % "; ".join(on_page.slice(0, 12)))
+			seen.merge(_seen(current_scene))
 		# The players' filters and the stat list are sheets over the list: a
 		# real touch opens each.
 		if key == "stats:players":

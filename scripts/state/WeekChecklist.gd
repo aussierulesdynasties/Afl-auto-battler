@@ -16,6 +16,8 @@ extends RefCounted
 ## The fitness job's "route": not a Router screen but the season plan sheet,
 ## opened over the Hub (SeasonPlanSheet).
 const PLAN_SHEET := "season_plan"
+## The words of the hearing's job.
+const TRIBUNAL := "Decide on the tribunal"
 
 
 ## The week's own record, reset when the week moves on.
@@ -97,15 +99,19 @@ static func items(gs) -> Array:
 	# The open jobs the Coaching button counts.
 	var jobs: int = gs.staff_vacancies.size()
 	if _seen(gs, "coaching", jobs > 0):
-		out.append({"key": "coaching", "text": "Fill the coaching job" if jobs <= 1
-				else "Fill %d coaching jobs" % jobs, "done": jobs == 0, "route": "staff"})
+		out.append({"key": "coaching", "text": coaching_words(jobs), "done": jobs == 0, "route": "staff"})
 	var tribunal: bool = not gs.pending_mro_challenges().is_empty()
 	if _seen(gs, "tribunal", tribunal):
-		out.append({"key": "tribunal", "text": "Decide on the tribunal", "done": not tribunal, "route": ""})
+		out.append({"key": "tribunal", "text": TRIBUNAL, "done": not tribunal, "route": ""})
 	if not gs.week_events.is_empty():
 		out.append({"key": "club", "text": "Answer the club's questions" if gs.week_events.size() > 1
 				else "Answer the club's question", "done": not gs.week_event_pending(), "route": ""})
 	return out
+
+
+## The words of the job of filling `jobs` places on the coaching staff.
+static func coaching_words(jobs: int) -> String:
+	return "Fill the coaching job" if jobs <= 1 else "Fill %d coaching jobs" % jobs
 
 
 ## How many of this week's jobs are still open, the big call included: the

@@ -35,6 +35,8 @@ const LADDER_PHONE := [["pos", "#", 26], ["club", "Club", 0], ["p", "P", 22], ["
 		["l", "L", 22], ["d", "D", 16], ["pct", "%", 30], ["pts", "Pts", 24], ["rating", "Rating", 32]]
 ## The club column of a wide screen's tables: a guernsey and the longest nickname.
 const WIDE_CLUB := 112
+## From this width a one-column page's ladder holds its club column too.
+const LEVEL_W := 600.0
 ## The ladder's columns on a wide screen.
 const LADDER_WIDE := [["pos", "#", 44], ["club", "Club", WIDE_CLUB], ["p", "P", 44], ["w", "W", 44],
 		["l", "L", 44], ["d", "D", 44], ["pf", "PF", 50], ["pa", "PA", 50], ["pct", "%", 50],
@@ -48,8 +50,6 @@ const WORDS := {"pos": "place", "club": "club name", "p": "played", "w": "won", 
 const SORTS := ["pos", "club", "p", "w", "l", "d", "pct", "pts", "rating"]
 ## The guernsey in a row and the gap after it (UiKit.club_badge): where a name starts.
 const NAME_INSET := 26
-## Under this many units of table (a small phone) a club is its guernsey alone.
-const PHONE_TIGHT := 270.0
 ## What the hub's always-kept scroll bar takes from a phone's content_width.
 const BAR_GUTTER := 20.0
 
@@ -101,7 +101,8 @@ static func build(host: Control) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "StatsLadder"
 	var wide := bool(host.call("wide"))
-	if not wide and host.has_method("hero"):
+	var low := host.has_method("low") and bool(host.call("low"))
+	if not wide and not low and host.has_method("hero"):
 		v.add_child(host.call("hero"))
 	# The hub's scroll bar always keeps its rail at the right.
 	var width := float(host.call("content_width")) - (0.0 if wide else BAR_GUTTER)
@@ -138,17 +139,23 @@ static func build(host: Control) -> Control:
 	# never changes their widths.
 	var all := rows(season)
 	var shown := visible_rows(season, GameState.my_club, _filter, _sort, _desc, all)
-	var specs := fit(columns(wide), all, width)
+	var cols := columns(wide)
+	# A phone on its side: the club keeps its width and the figures share the rest, beside it.
+	var level := not wide and width >= LEVEL_W
+	if level:
+		cols = cols.duplicate(true)
+		cols[1][2] = WIDE_CLUB
+	var specs := fit(cols, all, width)
 	var form := _name_form(specs, all, width)
 	var t := UiKit.vbox(0)
 	t.name = "LadderTable"
 	v.add_child(t)
-	if wide:
+	if wide or level:
 		# As wide as the page, its figure columns sharing what is left over.
 		t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_spread(specs, width)
 	t.add_child(_header(host, specs, form, wide))
-	var tall := _row_height(host, all.size(), bar, UiKit.px(UiKit.FINE) + 6.0) if wide else float(ROW_H_NARROW)
+	var tall := _row_height(host, all.size(), bar, UiKit.px(UiKit.FINE) + 6.0) if wide else float(ROW_H if low else ROW_H_NARROW)
 	for i in range(shown.size()):
 		var r: Dictionary = shown[i]
 		t.add_child(_row(host, r, specs, form, i % 2 == 0, tall))
@@ -190,7 +197,8 @@ static func part(spare: float, n: int, i: int) -> int:
 	return whole / maxi(1, n) + (1 if i < whole % maxi(1, n) else 0)
 
 
-## All, Top 10 or Near us, as three choices side by side.
+## All, Top 10 or Near us, as three choices side by side: in a phone's sheet (`after`, run on a
+## pick) they share its width.
 static func _filter_choice(host: Control, after := Callable()) -> Control:
 	var g := UiKit.choice_grid("Filter", FILTERS, _filter, FILTERS.size(), func(key: String):
 		_filter = key
@@ -198,9 +206,10 @@ static func _filter_choice(host: Control, after := Callable()) -> Control:
 			after.call()
 		host.call("refresh"))
 	g.name = "Filters"
-	for b in g.get_children():
-		(b as Control).custom_minimum_size.x = 96
-		(b as Button).autowrap_mode = TextServer.AUTOWRAP_OFF
+	if not after.is_valid():
+		for b in g.get_children():
+			(b as Control).custom_minimum_size.x = 96
+			(b as Button).autowrap_mode = TextServer.AUTOWRAP_OFF
 	return g
 
 
