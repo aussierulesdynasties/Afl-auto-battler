@@ -29,14 +29,16 @@ def one(job):
         a, b = kv.split("=", 1)
         e[a] = sub(b)
     os.makedirs(e["XDG_DATA_HOME"], exist_ok=True)
+    film = ["--write-movie", d + "/film.avi", "--fixed-fps", "30", "--resolution", e["FILM"]] if "FILM" in e else []
     t = time.time()
     with open(os.path.join(d, "log.txt"), "w") as log:
         try:
-            rc = subprocess.run([godot, "--path", ".", "--audio-driver", "Dummy", "--rendering-method", "gl_compatibility", "--script",
+            rc = subprocess.run([godot, "--path", ".", "--audio-driver", "Dummy", "--rendering-method", "gl_compatibility", *film, "--script",
                                  f"tools/visual/{tool}.gd", "--", *sub(args).split()], stdout=log, stderr=subprocess.STDOUT, env=e,
-                                timeout=float(os.environ.get("CAP_TIMEOUT", "480"))).returncode
+                                timeout=float(e.get("CAP_TIMEOUT", "480"))).returncode
         except subprocess.TimeoutExpired:
             rc = "timeout"
+    if film: subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", d + "/film.avi", "-an", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", d + "/film.mp4"]); os.path.exists(d + "/film.mp4") and os.remove(d + "/film.avi")
     n = sum(f.endswith(".png") for _, _, fs in os.walk(d) for f in fs)
     print(f"{s}/{name}: rc={rc} {n} pictures {time.time()-t:.0f}s", flush=True)
 

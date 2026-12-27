@@ -57,7 +57,7 @@ jobs:
       - name: Virtual display and software GL
         run: |
           for try in 1 2 3; do
-            sudo apt-get -o Acquire::Retries=5 update -qq && sudo apt-get -o Acquire::Retries=5 install -y -qq --fix-missing xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null && break
+            sudo apt-get -o Acquire::Retries=5 update -qq && sudo apt-get -o Acquire::Retries=5 install -y -qq --fix-missing xvfb libgl1-mesa-dri libglx-mesa0 ffmpeg > /dev/null && break
             [ "$try" = 3 ] && exit 1
             echo "apt failed (try $try), retrying in 20 s"; sleep 20
           done
