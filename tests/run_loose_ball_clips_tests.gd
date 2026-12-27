@@ -18,6 +18,7 @@ const HANDS_APART := 0.03               # m: the most the two hands may disagree
 const BALL_STEP := 0.35                 # m a key: the most a ball in a running man's hands goes
 const FINGERS := 0.17                   # m: from the middle of a ball to the last joint of a finger that taps it
 const BOOT := 0.17                      # m: from the middle of a kicked ball to the line from ankle to toes
+const TOES := 0.07                      # m: how far the toes of the boot reach past their joint
 ## Heights and weights the hold is tried at (cm, kg): the body as it is, a small forward, a ruckman.
 const SIZES := [[], [171, 67], [201, 103]]
 
@@ -50,7 +51,8 @@ func _run() -> void:
 	_t("_test_the_entries_and_the_files")
 	for name: String in _entries:
 		_t("_test_as_filmed", [name])
-		if (_entries[name] as Dictionary).has("ball"):
+		var e: Dictionary = _entries[name]
+		if e.has("touch") or (e.get("ball", {}) as Dictionary).has("hands"):
 			_t("_test_the_ball_is_where_the_hands_are", [name])
 		if (_entries[name] as Dictionary).has("kick"):
 			_t("_test_the_ball_is_on_the_boot_that_kicks_it", [name])
@@ -92,7 +94,7 @@ func _test_the_entries_and_the_files() -> void:
 		_check((b["path"] as Array).size() == keys - seen, "%s: the ball has a place at every key from the first that shows it (%d of %d)" % [name, keys - seen, keys])
 		_check((b["path"] as Array).all(func(row: Array) -> bool: return float(row[1]) > 0.0), "%s: and it is never under the grass" % name)
 		_check(not e.has("kick") or e["moments"].has("kick_s") and e.has("leaves"), "%s: a kick has its second and the way the ball goes" % name)
-		_check(b.has("hands") != e.has("touch"), "%s: the ball is held or tapped" % name)
+		_check(b.has("hands") != e.has("touch") or (e.has("kick") and not b.has("hands")), "%s: the ball is held, tapped, or only kicked" % name)
 		if b.has("hands"):
 			for h in ["hand_l", "hand_r"]:
 				_check((b[h] as Array).size() == keys - roundi(float(b["from_s"]) * float(b["hz"])), "%s: and a row a key against his %s" % [name, h])
@@ -314,7 +316,8 @@ func _tapped(name: String) -> void:
 	ap.play("idle")
 
 
-## Kicked: once his hands have let it go the ball is nearest the boot the entry names at the second it gives, and on it.
+## Kicked: once his hands have let it go the ball is nearest the boot the entry names at the second it gives, and on it. A
+## ball met with the toes on the run stays on the boot a while: until the entry's "off_s".
 func _test_the_ball_is_on_the_boot_that_kicks_it(name: String) -> void:
 	if not _has(name):
 		return
@@ -334,6 +337,7 @@ func _test_the_ball_is_on_the_boot_that_kicks_it(name: String) -> void:
 		ap.seek(t, true)
 		var ankle := skel.global_transform * skel.get_bone_global_pose(skel.find_bone(str(e["kick"]))).origin
 		var toes := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("ball" + str(e["kick"]).right(2))).origin
+		toes += (toes - ankle).normalized() * TOES
 		var ball := Vector3(path[k][0], path[k][1], path[k][2])
 		var off := ball.distance_to(Geometry3D.get_closest_point_to_segment(ball, ankle, toes))
 		if off < near:
@@ -341,7 +345,8 @@ func _test_the_ball_is_on_the_boot_that_kicks_it(name: String) -> void:
 			when = t
 	print("%s: the ball is nearest his boot at %.3f s, %.3f m" % [name, when, near])
 	_check(near < BOOT, "%s: the ball is on the boot that kicks it (%.3f m)" % [name, near])
-	_check(absf(when - float(e["moments"]["kick_s"])) < 0.02, "%s: at the second the entry gives (%.3f s)" % [name, when])
+	var due := float(e["moments"]["kick_s"])
+	_check(when > due - 0.02 and when < float(e["moments"].get("off_s", due)) + 0.02, "%s: at the second the entry gives (%.3f s)" % [name, when])
 	ap.play("idle")
 
 
