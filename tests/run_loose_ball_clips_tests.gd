@@ -12,7 +12,8 @@ const MAN := 4
 const OFF := 0.001                      # m: the furthest a joint may be from where the file itself has it
 const PALM := 0.2                       # m: the furthest the middle of a held ball is from the wrist that holds it
 ## A ball taken by its end, fingers on it, is further from the wrist: these clips alone, and no further than this (m).
-const BY_THE_END := {"loose_ball_snap_01": 0.22}
+## (The break-out: two pictures, 0.208 and 0.211 m, as the director approved it, 27 Dec 2026.)
+const BY_THE_END := {"loose_ball_snap_01": 0.22, "loose_ball_break_out_01": 0.212}
 const TIP := 0.035                      # m: the furthest the skin of a held ball is from the hand's nearest joint
 const HANDS_APART := 0.03               # m: the most the two hands may disagree on where the ball is
 const BALL_STEP := 0.35                 # m a key: the most a ball in a running man's hands goes
