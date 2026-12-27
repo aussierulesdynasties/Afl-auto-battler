@@ -141,6 +141,7 @@ const HOOKS := {
 	"scripts/ui/DraftParts.gd::Places._notification": "screen: resize",
 	"scripts/ui/DraftParts.gd::SameLine._notification": "screen: a line that is freed no longer counts in its list",
 	"scripts/ui/FormationView.gd::_notification": "screen: resize",
+	"scripts/ui/Main.gd::_notification": "screen: resize",
 	"scripts/ui/MatchPoster.gd::CrestRoom._notification": "screen: the guernsey drawn as large as its room",
 	"scripts/ui/MatchScene.gd::_notification": "screen: resize",
 	"scripts/ui/MatchScene.gd::TwoColumns._notification": "screen: a page's parts in one column or two, by its width",
