@@ -447,7 +447,9 @@ static func company(l: Label, room: float, fs: int) -> void:
 		set_as.width = w
 	var narrower := held > 0.0 and held < room
 	l.custom_minimum_size.x = held if narrower else 0.0
-	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if narrower else Control.SIZE_FILL
+	# A label that takes the rest of its row (after a point's square) still does.
+	var rest := l.size_flags_horizontal & Control.SIZE_EXPAND
+	l.size_flags_horizontal = rest | (Control.SIZE_SHRINK_BEGIN if narrower else Control.SIZE_FILL)
 	if held > 0.0 or rows < 2:
 		return
 	var said := l.text

@@ -5322,10 +5322,11 @@ func _test_pc_oval_left(sz: Vector2i) -> void:
 
 
 ## A PC's match preview (UI batch 5, the director's board B): the four lines in a
-## band across the top, each line against the same line (director, 2026-11-27:
-## "compare def to def and fwd to fwd, its about lines strength not matchup"),
-## the rest under them, Continue sized to its word at the right, and nothing
-## scrolls. A real tap on Continue goes on to the match-day setup.
+## board of the two clubs across the top, then each line against the same line (director,
+## 2026-11-27: "compare def to def and fwd to fwd, its about lines strength not matchup"), one
+## under another as one drawing with the tips beside it (Dec 2026; they ran across the top
+## before), Continue sized to its word at the right, and nothing scrolls. A real tap on
+## Continue goes on to the match-day setup.
 func _test_preview_pc(sz: Vector2i) -> void:
 	_state.set_vignettes_on(false)
 	_state.set_match_way("watch")
@@ -5353,11 +5354,24 @@ func _test_preview_pc(sz: Vector2i) -> void:
 		return
 	var lines: Control = Match.head_to_head(self, pv, true)
 	var labels: Array = []
+	# Each line is one row with both sides' places on it, and the rows stand one under another.
+	var in_line := lines != null
+	var foot := -INF
 	for key in ["midfield", "ruck", "attack", "defence"]:
-		var col: Control = lines.find_child("H2H_" + key, false, false) if lines != null else null
-		labels.append((col.get_child(0) as Label).text if col != null and col.get_child(0) is Label else "-")
-	_check(lines is HBoxContainer and labels == ["Midfield", "Ruck", "Forwards", "Defence"],
-			"PC %s: the four lines run across the top, each against the same line (%s)" % [tag, labels])
+		var row: Control = MatchPreview.h2h(self, key, lines, true) if lines != null else null
+		var what: Label = row.find_child("What", true, false) if row != null else null
+		labels.append(what.text if what != null else "-")
+		if row == null:
+			in_line = false
+			continue
+		in_line = in_line and row.get_global_rect().position.y >= foot - 0.5 \
+				and MatchPreview.h2h(self, "mine", row, true) != null and MatchPreview.h2h(self, "theirs", row, true) != null
+		foot = row.get_global_rect().end.y
+	_check(in_line and labels == ["Midfield", "Ruck", "Forwards", "Defence"],
+			"PC %s: the four lines stand one under another, each against the same line (%s)" % [tag, labels])
+	var tips: Control = MatchPreview.tips(self, pv, true)
+	_check(tips == null or lines != null and tips.get_global_rect().position.x >= lines.get_global_rect().end.x,
+			"PC %s: the tips stand beside the lines" % tag)
 	var scroll: ScrollContainer = MatchPreview.scroll(self, pv, true)
 	var page_h: float = (scroll.get_child(0) as Control).get_combined_minimum_size().y if scroll != null else INF
 	_check(scroll != null and page_h <= scroll.size.y + 0.5,

@@ -205,17 +205,20 @@ static func _panel(open: bool) -> PanelContainer:
 	return p
 
 
-## The upper or the lower half of an answer's box (UiParts.answer_box): side by side the
-## two halves are cells of a grid, so the edge between them is left open.
+## The upper or the lower half of an answer's card (UiParts.answer_box): side by side the
+## two halves are cells of a grid, so the edge between them is left open. The button fills the
+## upper one.
 static func _half_face(top: bool) -> StyleBoxFlat:
 	var sb := UiParts.answer_face()
 	if top:
 		sb.corner_radius_bottom_left = 0
 		sb.corner_radius_bottom_right = 0
-		sb.content_margin_bottom = 0
+		sb.set_content_margin_all(0)
 	else:
 		sb.corner_radius_top_left = 0
 		sb.corner_radius_top_right = 0
+		sb.content_margin_left = UiKit.Space.PAD
+		sb.content_margin_right = UiKit.Space.PAD
 	return sb
 
 
@@ -227,6 +230,8 @@ static func _half(content: Control, top: bool) -> PanelContainer:
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_stylebox_override("panel", _half_face(top))
 	if content != null:
+		if top:
+			UiParts.answer_top(content as Button)
 		p.add_child(content)
 	return p
 

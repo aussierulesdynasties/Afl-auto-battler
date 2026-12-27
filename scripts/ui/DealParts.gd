@@ -217,7 +217,7 @@ static func mark(yes: bool) -> Color:
 	return UiKit.GOOD if yes else UiKit.BAD
 
 
-## A row over a hairline, its first part drawn in `ink`: how much of the most it is.
+## A row over a hairline. With a `share` its first part is drawn in `ink`: how much of the most it is.
 class ShareRow extends MarginContainer:
 	## 0 to 1.
 	var share := 0.0
@@ -233,7 +233,8 @@ class ShareRow extends MarginContainer:
 
 	func _draw() -> void:
 		draw_rect(Rect2(0, size.y - 1.0, size.x, 1), UiKit.LINE)
-		draw_rect(Rect2(0, size.y - thick, roundf(size.x * clampf(share, 0.0, 1.0)), thick), ink)
+		if share > 0.0:
+			draw_rect(Rect2(0, size.y - thick, roundf(size.x * clampf(share, 0.0, 1.0)), thick), ink)
 
 
 ## Holds one control at its left, no wider than `most`: on a wide window what belongs together

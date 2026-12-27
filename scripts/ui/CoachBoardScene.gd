@@ -39,6 +39,8 @@ var _root: VBoxContainer
 var _sheet: Control
 ## The filter showing (CoachBoard.FILTERS key).
 var _filter := "all"
+## What the list runs by: "" his name, or one of Coaches.SKILLS, best first.
+var _by := ""
 ## The answer to your last approach or signing, shown over the list until you leave.
 var _answer := ""
 ## True on a PC: a table, not cards.
@@ -79,7 +81,7 @@ func _build() -> void:
 	_size = 0 if high < LOW else 1
 	_root.add_child(UiKit.top_bar("Coach board", true))
 	_root.add_child(_head())
-	var list := GameState.coach_board(_filter)
+	var list := _sorted(GameState.coach_board(_filter))
 	if list.is_empty() and _filter == "watch":
 		var bare := UiParts.nothing_yet("Nobody watched yet", "Tap Watch on a coach to keep him here.", 0.0, "BoardEmpty")
 		bare.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -104,8 +106,38 @@ func _build() -> void:
 		UiKit.restore_places(_root, places)
 
 
+## The list in the order asked for: as it comes (by name), or the best at one skill first, two
+## alike staying in the order they came.
+func _sorted(list: Array) -> Array:
+	if _by == "":
+		return list
+	var place := {}
+	for i in list.size():
+		place[str(list[i]["cid"])] = i
+	var out := list.duplicate()
+	out.sort_custom(func(a, b):
+		var x := float(Coaches.skill(a, _by))
+		var y := float(Coaches.skill(b, _by))
+		return x > y if x != y else int(place[str(a["cid"])]) < int(place[str(b["cid"])]))
+	return out
+
+
+## The button that turns the list to its next order, saying the one it is in.
+func _sort_button() -> Button:
+	var by := "name" if _by == "" else str(Coaches.SKILL_LABEL[_by]).to_lower()
+	var b := UiKit.btn("Sort: " + by, UiKit.SECONDARY)
+	b.name = "BoardSort"
+	b.custom_minimum_size = Vector2(0, 36 if _wide else 44)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func():
+		var orders := [""] + Array(Coaches.SKILLS)
+		_by = str(orders[(orders.find(_by) + 1) % orders.size()])
+		_build())
+	return b
+
+
 ## Over the list, and staying there: what the board is, when the window is open and what of
-## ours is, the answer to the last thing you did, and the filters.
+## ours is, the answer to the last thing you did, the filters and the order it runs in.
 func _head() -> Control:
 	var words := UiKit.vbox(UiKit.Space.SLIM)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -126,10 +158,12 @@ func _head() -> Control:
 		var h := UiKit.hbox(UiKit.Space.GUTTER)
 		h.add_child(filters)
 		h.add_child(words)
+		h.add_child(_sort_button())
 		v.add_child(h)
 	else:
 		v.add_child(words)
 		v.add_child(filters)
+		v.add_child(_sort_button())
 	if _answer != "":
 		var said := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
 		var ans := UiKit.lbl(_answer, UiKit.BODY, UiKit.EMPH, true)

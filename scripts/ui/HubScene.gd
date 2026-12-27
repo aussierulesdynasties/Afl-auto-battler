@@ -2627,9 +2627,9 @@ func _week_actions(season: Season) -> Control:
 		# buttons are the week's move until then.
 		if not ClubMoves.letter_open(GameState):
 			if not resume:
-				buttons.append(_nav_button("Trades & Contracts", func(): Router.go("offseason")))
+				buttons.append(_nav_button("Off-season" if UiParts.one_column() else "Trades & Contracts", func(): Router.go("offseason")))
 			buttons.append(_nav_button("Resume national draft" if resume
-					else "%d National Draft" % GameState.season_year, _on_intake_draft, true))
+					else ("National Draft" if UiParts.one_column() else "%d National Draft" % GameState.season_year), _on_intake_draft, true))
 	elif _regular_bye(season):
 		# A home-and-away bye: the season goes on, one round at a time.
 		buttons.append(_nav_button("Team", func(): Router.go("selection")))
@@ -3118,11 +3118,13 @@ func _approach_option(i: int, choice: String, text: String, what: String, after:
 		# How he weighs it as a bar, with the mark he has to reach to stay.
 		var w := GameState.approach_weight(i, choice)
 		var weighs := UiKit.vbox(UiKit.Space.TIGHT)
-		var odds := UiKit.lbl("He weighs it %d out of 100: %s" % [w, "stays" if w >= int(CoachMarket.STAY_BAR * 100.0) else "goes"],
+		var bar := int(CoachMarket.STAY_BAR * 100.0)
+		var odds := UiKit.lbl("He weighs it %d out of 100: %s" % [w, "stays" if w >= bar else "goes"],
 				UiKit.BODY, UiKit.TEXT, true)
 		odds.name = "Approach_%d_%s_weight" % [i, choice]
 		weighs.add_child(odds)
 		weighs.add_child(UiKit.meter(w / 100.0, UiKit.label_ink(), 8.0, CoachMarket.STAY_BAR))
+		weighs.add_child(UiKit.lbl("The mark is %d. Under it, he leaves." % bar, UiKit.SECONDARY, UiKit.TEXT))
 		says.append(weighs)
 	says.append(UiKit.lbl(what, UiKit.BODY, UiKit.TEXT))
 	return UiParts.answer_box(b, says)

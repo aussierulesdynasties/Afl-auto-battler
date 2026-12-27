@@ -914,7 +914,8 @@ func _columns(words: Array, most: int, beside := 2.0 * UiKit.GAP, face: Font = U
 	var widest := _widest(parts, fs if fs > 0 else int(_wear["words"]), face)
 	while most > 1 and (_room() - (most - 1) * UiKit.Space.CLOSE) / most < widest + beside + 1.0:
 		most -= 1
-	return most
+	# No more than fill the rows: four that don't stand in one row stand two by two, not three and one.
+	return ceili(words.size() / float(ceili(words.size() / float(most)))) if words.size() > most else most
 
 
 ## Options to pick one of, in as many columns as their words allow. `ever` holds the words of each set that
@@ -1023,6 +1024,15 @@ func _need(subject: String, node_name: String, words: String, missing: bool) -> 
 	row.add_child(l)
 	row.move_child(l, 1)
 	_fit_head(subject, whole)
+	# The row stays this tall when the note goes, so nothing under it moves.
+	var head := row.get_child(0) as Label
+	row.custom_minimum_size.y = maxf(row.custom_minimum_size.y, maxf(_wrapped_h(head), _wrapped_h(l)))
+
+
+## How tall `l`'s words stand, wrapped at the least width it is given.
+static func _wrapped_h(l: Label) -> float:
+	return ceilf(l.get_theme_font("font").get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT,
+			l.custom_minimum_size.x, l.get_theme_font_size("font_size")).y)
 
 
 ## A position's name.

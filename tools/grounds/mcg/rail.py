@@ -28,6 +28,7 @@ import gates  # noqa: E402  (its frame, land and normals; never edited from here
 
 OUT = os.path.join(gates.ROOT, "assets", "grounds", "mcg", "rail.glb")
 R_MIN, R_MAX = 135.0, 360.0   # the corridor round the ground the 3D covers; the ring's picture goes on past it
+R_MASTS = 640.0               # past R_MAX only the masts and their wires stand on the picture's painted tracks
 STEP = 2.0                    # m between samples along a track
 GAUGE = 1.6                   # Melbourne's broad gauge, between the rails' inner faces
 SLEEPER = (2.6, 0.24, 0.667)  # length, width, spacing (concrete, as the Earth views' pale stripes)
@@ -41,7 +42,7 @@ WALL_P, WALL_D = np.array([-92.5, -107.8]), np.array([0.811, -0.585])   # builde
 WALL_N = np.array([-0.585, -0.811])                                     # out from the wall, across the tracks
 # Brunton Avenue's planter (builder 4's road, 16 Dec): its outer edge in metres out from the wall's line, by bearing; the
 # stones start there (the straight-down satellite: the first track's ballast begins at the planter's edge)
-PLANTER = [(243.0, -2.2), (247.0, -3.3), (254.0, -4.3), (265.0, -5.4)]
+PLANTER = [(243.0, -2.2), (247.0, -3.3), (254.0, -4.3), (265.0, -5.4), (274.0, -5.63)]
 # builder 2's front wall (gates.py RAIL_S, 16 Dec): its face on the line above from 70.4 m north-west of WALL_P to 87.6 m
 # south-east, 0.5 m thick, its foot 0.3 m under the land. The stones run up to it and on under it (to 0.4 m in), none into
 # the slot behind it (the director's Earth view: the wall drops straight onto the track bed, no strip of ground between)
@@ -104,10 +105,10 @@ def noisy(w, h, base, n=6.0, seed=3):
 
 def tex_ballast(px=96, seed=5):
     """Grey-brown stones, a stone about 5 cm. The game lights it as the open ground (open_parts): texture x ~1.35 on
-    screen, so (95, 89, 88) reads as the Earth views' stones, (110-147, 106-134, 108-125) top, (100, 95, 99) side."""
+    screen. Rust-brown (24 Dec): the yard reads brown from the air in the photos, not grey."""
     rng = np.random.default_rng(seed)
     a = np.zeros((px, px, 3))
-    base = np.array([95.0, 89.0, 88.0])
+    base = np.array([86.0, 71.0, 63.0])
     small = rng.normal(0, 1, (px // 3, px // 3))
     st = np.kron(small, np.ones((3, 3)))[:px, :px]
     a[:] = base + st[..., None] * 13 + rng.normal(0, 5, (px, px, 1))
@@ -120,8 +121,8 @@ def load_ways(tunnels=False):
     return [w for w in d["ways"] if w["railway"] == "rail" and bool(w.get("tunnel")) == tunnels]
 
 
-def runs(pts):
-    """A way resampled every STEP m, cut into the runs inside the corridor's ring (R_MIN..R_MAX)."""
+def runs(pts, r_min=R_MIN, r_max=R_MAX):
+    """A way resampled every STEP m, cut into the runs inside the corridor's ring (r_min..r_max)."""
     P = np.array(pts, float)
     seg = np.hypot(*np.diff(P, axis=0).T)
     s = np.r_[0, np.cumsum(seg)]
@@ -131,7 +132,7 @@ def runs(pts):
     ss = np.r_[np.linspace(0, s[-1], n)]
     Q = np.c_[np.interp(ss, s, P[:, 0]), np.interp(ss, s, P[:, 1])]
     r = np.hypot(Q[:, 0], Q[:, 1])
-    inside = (r > R_MIN) & (r < R_MAX)
+    inside = (r > r_min) & (r < r_max)
     out, cur = [], []
     for q, ok in zip(Q, inside):
         if ok:
@@ -283,14 +284,21 @@ def masts(g, lines):
         zr = np.mean([h[2] for h in tr]) + TOP + RAIL_H     # rail level at this row
         for sp in spots:
             c = WALL_P + WALL_D * sk + WALL_N * sp
+            by = gates.gate1.near(c, 0.3)              # the raised path stands where a mast would: the mast goes past it
+            if by == "path":
+                sp_ = sp + 2.9
+                c = WALL_P + WALL_D * sk + WALL_N * sp_
             zg = gates.land(*c)
-            box3(g, "mast", c, WALL_D, WALL_N, -0.14, 0.14, -0.14, 0.14, zg - 0.3, zr + 7.6)
-            box3(g, "mast", c, WALL_D, WALL_N, -0.3, 0.3, -0.3, 0.3, zg - 0.3, zg + 0.25)   # its concrete footing
+            if by != "bridge":                         # under the footbridge the wires hang from it
+                box3(g, "mast", c, WALL_D, WALL_N, -0.14, 0.14, -0.14, 0.14, zg - 0.3, zr + 7.6)
+                box3(g, "mast", c, WALL_D, WALL_N, -0.3, 0.3, -0.3, 0.3, zg - 0.3, zg + 0.25)   # its concrete footing
             carried = [h for h in tr if abs(h[0] - sp) < 5.2 and min(abs(h[0] - x) for x in spots) == abs(h[0] - sp)]
             if not carried:
                 continue
             lo, hi = min([h[0] for h in carried] + [sp]) - 0.6, max([h[0] for h in carried] + [sp]) + 0.6
-            for zz, w in ((zr + 7.2, 0.16), (zr + 5.9, 0.09)):
+            if by == "path":
+                hi = max(hi, sp_)
+            for zz, w in ((zr + 7.2, 0.16), (zr + 5.9, 0.09)) if by != "bridge" else ():
                 beam(g, "mast", np.r_[WALL_P + WALL_D * sk + WALL_N * lo, zz], np.r_[WALL_P + WALL_D * sk + WALL_N * hi, zz], w, w)
             for h in carried:
                 wires.setdefault(h[3], []).append((k, h[1], h[2] + TOP + RAIL_H))
@@ -472,7 +480,7 @@ def cut_walls(g, r):
 def build():
     g = gates.Geo()
     g.mat("ballast", (tex_ballast(), (1.2, 1.2)))
-    g.mat("sleeper", (noisy(32, 32, (168, 166, 162), 5), (2.6, 0.24)))
+    g.mat("sleeper", (noisy(32, 32, (108, 99, 91), 5), (2.6, 0.24)))
     g.mat("rail_head", (noisy(8, 8, (140, 138, 134), 3), (1.0, 1.0)))
     g.mat("rail_web", (noisy(8, 8, (60, 52, 46), 3), (1.0, 1.0)))
     g.mat("mast", (noisy(16, 16, (115, 112, 108), 4), (1.0, 1.0)))
@@ -480,7 +488,7 @@ def build():
     g.mat("cut_wall", (noisy(16, 16, (150, 147, 140), 5), (1.0, 1.0)))
     g.mat("tunnel", (noisy(8, 8, (14, 14, 15), 1), (1.0, 1.0)))
     g.mat("ballast_bed", (tex_ballast(seed=9), (1.2, 1.2)))                # "ballast_": the open sky light too
-    g.mat("ballast_cover", (noisy(32, 32, (150, 138, 118), 7), (2.0, 2.0)))   # "ballast_" so it takes the open sky light
+    g.mat("ballast_cover", (noisy(32, 32, (118, 104, 86), 7), (2.0, 2.0)))   # "ballast_" so it takes the open sky light
     ways = load_ways()
     print("moved off builder 2's wall:", wall_shift(ways))
     ramps = cuttings(ways, load_ways(tunnels=True))
@@ -504,6 +512,8 @@ def build():
         cut_walls(g, r)
     corridor_floor(g, lines, ramps)
     masts(g, lines)
+    far = [Q for w in ways if w.get("service") != "crossover" for Q in runs(w["pts"], R_MAX, R_MASTS)]
+    masts(g, [(Q, level(Q)) for Q in far])
     return g
 
 

@@ -430,10 +430,8 @@ func _fill_players() -> void:
 		wide = UiKit.view_width(self) / UiKit.text_scale >= 860.0
 	var cols := UiKit.hbox(UiKit.Space.WIDE)
 	cols.name = "BoxPlayerColumns"
-	var most_goals := 1
 	var top := 1.0
 	for id in players:
-		most_goals = maxi(most_goals, int(float((players[id] as Dictionary).get("goals", 0.0))))
 		top = maxf(top, MatchNotes.rating(players[id]))
 	for side in [0, 1]:
 		var rated := MatchNotes.rated_players(_res, side).filter(func(r): return not (r["stats"] as Dictionary).is_empty())
@@ -459,7 +457,7 @@ func _fill_players() -> void:
 		for r in kickers.slice(0, 3 if compact else KICKERS):
 			var st: Dictionary = r["stats"]
 			col.add_child(_player_row(r, "%d.%d" % [int(st["goals"]), int(st.get("behinds", 0.0))],
-					float(st["goals"]) / float(most_goals), _inks()[side]))
+					-1.0, _inks()[side]))
 			shown[str(r["id"])] = true
 		if kickers.is_empty():
 			col.add_child(UiKit.lbl("No goals yet." if _live else "No goalkickers.", UiKit.SECONDARY, UiKit.MUTED))
@@ -480,7 +478,8 @@ func _fill_players() -> void:
 
 
 ## A player as a row that opens his profile: his number and name in his club's ink, the rest of what he
-## did under it, then `figure` after a bar as long as its `share` of the best on the ground. A PC page's
+## did under it, then `figure` after a bar as long as its `share` of the best on the ground (none under 0:
+## a goalkicker's figure says it all). A PC page's
 ## row is one low line, the bar along its foot; on a phone at the largest text the bar runs under the
 ## words too, so his surname has the room it needs.
 func _player_row(r: Dictionary, figure: String, share: float, ink: Color) -> Control:
@@ -520,6 +519,8 @@ func _player_row(r: Dictionary, figure: String, share: float, ink: Color) -> Con
 			bar.custom_minimum_size.x = 48.0 if UiKit.view_width(self) < 380.0 else 72.0
 			b.row.add_child(bar)
 		fig.custom_minimum_size.x = float(UiKit.px(38))
+	if share < 0.0:
+		bar.free()
 	b.row.add_child(fig)
 	for n in b.find_children("*", "Control", true, false):
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE

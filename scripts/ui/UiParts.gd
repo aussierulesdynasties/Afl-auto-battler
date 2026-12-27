@@ -304,7 +304,8 @@ static func stat_strip(items: Array, fs := UiKit.NUMBER) -> PanelContainer:
 	var sb := UiKit.style(UiKit.INK, UiKit.GAP, 4)
 	sb.set_border_width_all(0)
 	p.add_theme_stylebox_override("panel", sb)
-	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	# The largest text needs the room between them for its words.
+	var h := UiKit.hbox(UiKit.Space.HAIR if one_column() else UiKit.Space.CLOSE)
 	p.add_child(h)
 	for it in items:
 		var v := UiKit.vbox(0)
@@ -697,7 +698,7 @@ static func stake(what: String, words: String, when: String, ink: Color) -> HBox
 	w.name = "Words"
 	v.add_child(w)
 	if when != "":
-		var cond := UiKit.lbl(when, UiKit.FINE, UiKit.MUTED)
+		var cond := UiKit.lbl(when, UiKit.SECONDARY, UiKit.TEXT)
 		cond.name = "When"
 		v.add_child(cond)
 	return h
@@ -832,7 +833,7 @@ static func ask_card(title: String, club := "", edge := UiKit.AUTO_COLOUR) -> Pa
 
 
 ## An answer's button: its words at the left, over what it does, wrapping rather than
-## cutting a long one.
+## cutting a long one, with a chevron at its right end.
 static func answer_button(words: String) -> Button:
 	var b := UiKit.btn(words, UiKit.NAME, false)
 	b.custom_minimum_size = Vector2(0, 48)
@@ -842,21 +843,54 @@ static func answer_button(words: String) -> Button:
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		var face := b.get_theme_stylebox(state).duplicate() as StyleBox
 		face.content_margin_left = UiKit.Space.PAD
-		face.content_margin_right = UiKit.Space.PAD
+		face.content_margin_right = UiKit.Space.PAD * 2.0
 		b.add_theme_stylebox_override(state, face)
+	var go := UiKit.chevron(UiKit.TEXT)
+	go.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	go.offset_left = -float(UiKit.Space.PAD * 2)
+	go.offset_right = -float(UiKit.Space.CLOSE)
+	go.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	go.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	b.add_child(go)
 	return b
 
 
-## One answer in a box of its own: its button, then everything it does, so no gain or
-## cost can be read as the next answer's.
+## Makes an answer's button the top of its card, edge to edge, its lower corners square.
+static func answer_top(b: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var face := b.get_theme_stylebox(state) as StyleBoxFlat
+		if face != null:
+			face.corner_radius_bottom_left = 0
+			face.corner_radius_bottom_right = 0
+
+
+## One answer as one card: its button is the card's top, edge to edge, then everything it
+## does, so no gain or cost can be read as the next answer's. A head that is no button (a
+## person's row) stands inside the card with the rest.
 static func answer_box(button: Control, what: Array) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", answer_face())
+	var face := answer_face()
+	p.add_theme_stylebox_override("panel", face)
 	var v := UiKit.vbox(UiKit.GAP)
-	p.add_child(v)
-	v.add_child(button)
+	if button is Button:
+		var inside := UiKit.vbox(0)
+		p.add_child(inside)
+		answer_top(button as Button)
+		inside.add_child(button)
+		var pad := MarginContainer.new()
+		pad.mouse_filter = Control.MOUSE_FILTER_PASS
+		for side in ["left", "right"]:
+			pad.add_theme_constant_override("margin_" + side, UiKit.Space.PAD)
+		for side in ["top", "bottom"]:
+			pad.add_theme_constant_override("margin_" + side, UiKit.GAP)
+		face.set_content_margin_all(0)
+		inside.add_child(pad)
+		pad.add_child(v)
+	else:
+		p.add_child(v)
+		v.add_child(button)
 	for c in what:
 		v.add_child(c)
 	return p

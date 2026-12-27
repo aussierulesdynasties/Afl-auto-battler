@@ -36,7 +36,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -281,7 +283,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -506,7 +510,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -731,7 +737,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -956,7 +964,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -1181,7 +1191,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -2958,11 +2970,10 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"WAFB14"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					}
 				],
 				"shape": {
@@ -3214,11 +3225,10 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"WAFB14"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					},
 					{
 						"text": "On a Win Contest plan one of the two high half-forwards is the extra man: after the throw he goes to the ball, making it 6 v 5 once the wings on the tap's side have joined. Which of the two goes is not ruled.",
@@ -3467,11 +3477,10 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"WAFB14"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					},
 					{
 						"text": "On a Win Contest plan one of the two high half-forwards is the extra man: after the throw he goes to the ball, making it 6 v 5 once the wings on the tap's side have joined. Which of the two goes is not ruled.",
@@ -3712,11 +3721,10 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"WAFB14"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					}
 				],
 				"shape": {
@@ -3950,11 +3958,10 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"WAFB14"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					}
 				],
 				"shape": {
@@ -4194,11 +4201,10 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"WAFB14"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					}
 				],
 				"shape": {

@@ -59,12 +59,13 @@ static func open(host: Control, in_career: bool, quit := false) -> Control:
 	UiParts.foot(box["footer"], null, feet, wide)
 	var gap := UiKit.Space.CLOSE if wide and view.y < LOW_H else UiKit.Space.LOOSE
 	if not _fill(box, _pages(host, overlay, in_career, wide, gap), host, wide) and wide:
+		# A window too low for that: a page more, each with less on it.
 		_fill(box, _pages(host, overlay, in_career, wide, gap, true), host, wide)
 	return overlay
 
 
 ## Hangs `pages` and their tabs in the sheet, the notes in the larger type where no page then has to scroll.
-## False where the tallest scrolls even with the smaller.
+## False where the tallest would, and they have the smaller.
 static func _fill(box: Dictionary, pages: Array, host: Control, wide: bool) -> bool:
 	var body := box["body"] as Control
 	var outer := box["outer"] as Control
@@ -79,21 +80,42 @@ static func _fill(box: Dictionary, pages: Array, host: Control, wide: bool) -> b
 		body.add_child(page)
 		_fit_choices(page, row_w)
 		notes.append_array(page.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("note")))
-	var tall := {}
-	for fs in [UiKit.SECONDARY, UiKit.BODY]:
-		for l in notes:
-			UiKit.set_font_size(l, fs)
-		tall[fs] = pages.map(func(p): return Lay.needs(p[2], 2.0 * row_w + UiKit.Space.APART if wide else row_w)).max()
+	for l in notes:
+		UiKit.set_font_size(l, UiKit.BODY)
+	var page_w := 2.0 * row_w + UiKit.Space.APART if wide else row_w
+	var tall: float = pages.map(func(p): return Lay.needs(p[2], page_w)).max()
 	var top := _top(pages, body.get_parent() as ScrollContainer, wide)
 	top.name = "SettingsTop"
 	outer.add_child(top)
 	outer.move_child(top, 0)
 	var room := _page_room(box, body.get_parent(),
 			minf(UiKit.view_height(host) - 24.0, WIDE_H * UiKit.text_scale if wide else INF))
-	if tall[UiKit.BODY] > room:
+	if tall > room:
 		for l in notes:
 			UiKit.set_font_size(l, UiKit.SECONDARY)
-	return tall[UiKit.SECONDARY] <= room
+	for p in pages:
+		# The saves keep theirs for the question and the answers they get there.
+		if str(p[0]) != "saves":
+			_open_out(p[2], page_w, room)
+	return tall <= room
+
+
+## Gives what `page` has left of the `room` to the gaps between its settings, up to LOOSE.
+static func _open_out(page: Control, page_w: float, room: float) -> void:
+	var columns: Array = [page] if page is VBoxContainer else page.get_children()
+	var seen := page.visible
+	page.visible = true
+	for gap in [UiKit.Space.LOOSE, UiKit.Space.PAD, UiKit.Space.ROOM]:
+		var was := columns.map(func(c): return c.get_theme_constant("separation"))
+		if was.is_empty() or int(was[0]) >= gap:
+			break
+		for c in columns:
+			(c as Control).add_theme_constant_override("separation", gap)
+		if Lay.needs(page, page_w) <= room:
+			break
+		for i in columns.size():
+			(columns[i] as Control).add_theme_constant_override("separation", int(was[i]))
+	page.visible = seen
 
 
 ## How tall a page may be before the sheet, `most` tall, has to scroll it: what stands round `scroll` with the
@@ -137,16 +159,13 @@ static func _pages(host: Control, overlay: Control, in_career: bool, wide: bool,
 			beside = career
 		else:
 			kept.append_array(career)
-	elif beside.is_empty():
+	elif beside.is_empty() and not apart:
 		names = ["Playing", "Saves and help"]
-		var stays := 0 if apart else 1
-		beside = help.slice(stays)
-		help = help.slice(0, stays)
-	var kept_page := ["saves", names[1], _columns(kept, beside, gap)]
+		beside = help.slice(1)
+		help = help.slice(0, 1)
+	var kept_page := ["saves", names[1], _column(kept, gap) if beside.is_empty() else _columns(kept, beside, gap)]
 	if apart:
-		var first := ["sound", "Sound", _halves(sound, gap)] if help.is_empty() \
-				else ["sound", "Sound and help", _columns(sound, help, gap)]
-		return [first, ["screen", "Screen", _halves(screen, gap)], ["playing", "Playing", _halves(playing, gap)], kept_page]
+		return [["sound", "Sound and help", _columns(sound, help, gap)], ["screen", "Screen", _halves(screen, gap)], ["playing", "Playing", _halves(playing, gap)], kept_page]
 	return [["sound", "Sound and screen", _halves(sound + screen, gap)],
 			["playing", names[0], _columns(playing.slice(0, -1), [playing[-1]] + help, gap)], kept_page]
 
@@ -217,8 +236,9 @@ static func _top(pages: Array, page: ScrollContainer, wide: bool) -> BoxContaine
 	var title := UiKit.heading("Settings", UiKit.H1)
 	var top: BoxContainer = UiKit.hbox(UiKit.Space.APART) if wide else UiKit.vbox(UiKit.Space.TIGHT)
 	top.add_child(title)
+	# One line from the start: unplaced, a label that wraps measures a letter to a line.
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	if wide:
-		title.autowrap_mode = TextServer.AUTOWRAP_OFF
 		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(UiKit.strip(row))
 	return top

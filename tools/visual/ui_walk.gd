@@ -280,7 +280,7 @@ func _look(tag: String) -> void:
 				has -= bx.get_margin(SIDE_LEFT) + bx.get_margin(SIDE_RIGHT)
 			var wraps: bool = int(k.get("autowrap_mode")) != TextServer.AUTOWRAP_OFF
 			if wraps or k is Button:
-				for word in (str(k.get("text")).replace("\n", " ").split(" ", false) if wraps else PackedStringArray([str(k.get("text"))])):
+				for word in (str(k.get("text")).replace("\n", " ").split(" ", false) if wraps else str(k.get("text")).split("\n", false)):
 					var ww := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 					if ww > has + 1.0:
 						cut += 1

@@ -254,10 +254,6 @@ func _say_plan(v: VBoxContainer, key: String) -> void:
 	# A low PC's card has the height for its two sides at reading size, but not a TV's.
 	var reads := _low and UiKit.text_scale <= 1.0 and UiKit.view_height(self) >= 540.0
 	var stakes := PlanTiles.stakes(key, GameState.my_coached_squad(), _wide, UiKit.BODY if reads else UiKit.SECONDARY)
-	if _low and UiKit.text_scale < 1.2:
-		# Its two sides take what the window's height leaves, so the notes stand at the card's foot.
-		# At the largest text the plans run past the window: there the notes follow them.
-		stakes.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(stakes)
 	if parts.has("beats"):
 		v.add_child(UiParts.point(_named(UiKit.lbl(str(parts["beats"]), UiKit.SECONDARY, UiKit.TEXT), "PlanBeats")))

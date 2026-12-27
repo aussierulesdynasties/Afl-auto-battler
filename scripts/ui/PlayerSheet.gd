@@ -72,7 +72,7 @@ static func open(host: Control, p: Dictionary, on_close: Callable = Callable(),
 	# What the host offers sits in its own block under a rule, so a line about the
 	# action is never read as the end of the scrolled sheet above it. The last of them
 	# shares its row with Close.
-	var close := UiKit.btn("Close", UiKit.NAME, true)
+	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "ProfileClose"
 	close.pressed.connect(func():
 		overlay.queue_free()
@@ -700,6 +700,8 @@ static func _ratings(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 	# His own rating with his DNA's boost beside it (director 17 Dec 2026,
 	# "Let it run past 99": the boost counts inside a match only).
 	var boosts := BrainRules.dna_rating_boosts(p)
+	if not boosts.is_empty():
+		v.add_child(_boost_note())
 	var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)), {}, not boosts.is_empty())
 	lead.name = "ProfileLeadership"
 	var groups := attr_groups(host, p["attr"], [lead], boosts)
@@ -710,15 +712,13 @@ static func _ratings(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 	lead_note.name = "ProfileLeadershipNote"
 	lead_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(lead_note)
-	if not boosts.is_empty():
-		v.add_child(_boost_note())
 
 
 ## What the + beside a rating is.
 const BOOST_SAYS := "A + is what his DNA adds to that rating in a match, only when he is doing what that DNA does."
 
 
-## The same, under his ratings.
+## The same, over his ratings.
 static func _boost_note() -> Label:
 	var bn := UiKit.lbl(BOOST_SAYS, UiKit.SECONDARY, UiKit.MUTED)
 	bn.name = "ProfileBoostNote"

@@ -37,6 +37,7 @@ def check_font_size_one_place(root):
 ## cue that says the same thing, how many lines it is on]. The count pins each part to its
 ## lines, so a new line that happens to contain one still has to be read and counted.
 COLOUR_CUES = {
+    "ChemistryMeter.gd": [["UiKit.BAD if points > 0 else UiKit.TEXT", "the words beside the figure say it is worse", 1]],
     "DealParts.gd": [["return UiKit.GOOD if yes else UiKit.BAD", "the mark beside their answer, which says it in words", 1]],
     "DepartmentMoney.gd": [
         ["return UiKit.BAD", "the tax's block and dot sit beside its row, which says Tax and the amount", 1],
@@ -135,8 +136,6 @@ COLOUR_CUES = {
         ["ink = UiKit.TEXT if by == 0", "the word itself: Won, Lost or Drew", 1]],
     "TeamBuilder.gd": [
         ["start_note != \"\"", "the note in words", 1],
-        ["Workload.NEEDS_BREAK", "the workload word", 1],
-        ["Ratings.available(p)", "why he is out, in words", 1],
         ["fill.color = UiKit.BAD", "his Form figure beside the bar, well below his season's (director, 2026-11-25)", 1]],
     "Main.gd": [["UiKit.BAD if why != \"\"", "the card's words say why that save can't be opened", 1]],
     "TrainingReportSheet.gd": [["UiKit.GOOD if now > was else UiKit.BAD", "the signed change, +2 or -1", 1]],

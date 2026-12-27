@@ -423,6 +423,10 @@ func _band() -> Control:
 		# Two deep, in as many columns as the rest of the band leaves room for.
 		var room := UiKit.view_width(self) - 2.0 * UiKit.Space.PAD
 		rises.columns = 1
+		# A small window at the largest text: the links give up width before the page grows past it.
+		var over := panel.get_combined_minimum_size().x - room
+		if over > 0.0 and is_instance_valid(links):
+			links.custom_minimum_size.x = maxf(links.custom_minimum_size.x - over, LINKS_LEAST)
 		room -= panel.get_combined_minimum_size().x - float(UiKit.px(RISE_W))
 		var fit := floori((room + UiKit.Space.GUTTER) / (UiKit.px(RISE_W) + UiKit.Space.GUTTER))
 		rises.columns = clampi(ceili(rows.size() / 2.0), 1, clampi(fit, 1, 3))
@@ -431,6 +435,8 @@ func _band() -> Control:
 
 ## The least a riser takes in the PC's band: his name, what he was and what he is.
 const RISE_W := 190
+## The least its links take: "Training report" whole on one line.
+const LINKS_LEAST := 200.0
 
 
 ## The squad: the tabs, the search and the group hint on one line, then every
@@ -2081,7 +2087,9 @@ func _fit_plans(sc: Control, half: Control, page: bool) -> void:
 
 
 ## How many ways _shorten_plans has.
-const PLAN_STEPS := 5
+const PLAN_STEPS := 6
+## How tall a card on one line is at the last of them (a PC window under a phone's height).
+const PLAN_LOW := 36.0
 ## The room a focus's name takes where its stats stand beside it, the longest of a man's own
 ## ("Inside midfielder") whole.
 const PLAN_NAME_W := 124.0
@@ -2091,6 +2099,7 @@ const PLAN_NAME_W := 124.0
 ## each still names the stats it works on. Step 3 (a man with a card for every line): they go on one
 ## line each. Step 4: the button to learn a position stands beside its words with the whole screen
 ## (`page`), beside their heading in the narrower column. Step 5: the cards on one line close up.
+## Step 6: and stand a little lower.
 func _shorten_plans(half: Control, step: int, page: bool) -> void:
 	if step == 1:
 		for said in ["PlanSays", "ProjectProgress", "LearnCost", "LearnFull", "FocusNotice"]:
@@ -2112,6 +2121,8 @@ func _shorten_plans(half: Control, step: int, page: bool) -> void:
 				_one_line_plan(b)
 			5:
 				b.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.Space.TIGHT)
+			6:
+				b.least = PLAN_LOW
 
 
 ## A focus card on one line: its name, then the stats it works on, in a column of their own.

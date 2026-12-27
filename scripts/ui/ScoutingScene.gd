@@ -49,8 +49,6 @@ var _class: Array = []
 var _reads := {}
 ## The draft-fit marks, by id (DraftFit.marks).
 var _fit := {}
-## The lowest OVR the lines are drawn from, the same for everyone on the list.
-var _low := 40.0
 ## The list's part of the page and the class's, each under its heading.
 var _mine: VBoxContainer
 var _rest: VBoxContainer
@@ -278,11 +276,6 @@ func _places(n: int) -> HBoxContainer:
 func _fill_mine() -> void:
 	UiKit.clear(_mine)
 	var listed := ScoutingList.rows(GameState)
-	_low = 100.0
-	for r in listed:
-		for read in [r["entry"].get("first", {}), _reads.get(str(r["entry"]["id"]), {})]:
-			_low = minf(_low, float((read.get("overall", [100, 100]) as Array)[0]))
-	_low = maxf(0.0, floorf(_low / 10.0) * 10.0 - 5.0)
 	var full := listed.size() >= ScoutingList.LIMIT
 	var taken := "%d of %d" % [listed.size(), ScoutingList.LIMIT]
 	var told := taken + (", list full" if full and _on_pc() else "")
@@ -464,8 +457,7 @@ func _moved_words(id: String, entry: Dictionary) -> Label:
 	return l
 
 
-## A listed prospect on a phone: who he is and the read of him on two plates, that read drawn
-## with where it stood when he went on, how far it has moved in words beside the button that
+## A listed prospect on a phone: who he is and the read of him on two plates, how far it has moved in words beside the button that
 ## takes him off, and his fit marks.
 func _listed_card(p: Dictionary, entry: Dictionary) -> PanelContainer:
 	var id := str(p["id"])
@@ -477,21 +469,12 @@ func _listed_card(p: Dictionary, entry: Dictionary) -> PanelContainer:
 	v.add_child(top)
 	top.add_child(_who(p, PackedStringArray([_age(p), "Ranked " + PreSeason.ordinal(_rank(p))])))
 	top.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), _tight()))
-	v.add_child(_drawn(id, entry))
 	var foot := UiKit.hbox(UiKit.GAP)
 	v.add_child(foot)
 	foot.add_child(_moved_words(id, entry))
 	foot.add_child(_act(id, false))
 	_marks(v, id)
 	return card
-
-
-## His read drawn: where it is now and where it was when he went on the list.
-func _drawn(id: String, entry: Dictionary) -> Reads:
-	var now: Dictionary = _reads.get(id, {})
-	var first: Dictionary = entry.get("first", {})
-	return Reads.new([now.get("overall", [0, 0]), now.get("potential", [0, 0])],
-			[first.get("overall", [0, 0]), first.get("potential", [0, 0])], _low)
 
 
 ## A prospect of the class on a phone: his rank, who he is, the read of him on two plates, the
@@ -641,7 +624,7 @@ func _listed_line(p: Dictionary, entry: Dictionary, third: bool) -> PanelContain
 	read.custom_minimum_size.x = UiKit.px(228 if usual else (200 if _built == "pc" else 214))
 	read.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(read)
-	read.add_child(_read_line(id, entry))
+	read.add_child(_read_line(id))
 	if third:
 		read.add_child(_moved_words(id, entry))
 	else:
@@ -676,7 +659,7 @@ func _listed_half(p: Dictionary, entry: Dictionary) -> PanelContainer:
 	var read := UiKit.vbox(UiKit.Space.HAIR)
 	read.custom_minimum_size.x = UiKit.px(HALF_READ_W)
 	top.add_child(read)
-	read.add_child(_read_line(id, entry))
+	read.add_child(_read_line(id))
 	if PlaysLike.line(p) != "":
 		read.add_child(_like(p))
 	var foot := UiKit.hbox(UiKit.GAP)
@@ -688,12 +671,14 @@ func _listed_half(p: Dictionary, entry: Dictionary) -> PanelContainer:
 	return card
 
 
-## His read in figures either side of its line, OVR first.
-func _read_line(id: String, entry: Dictionary) -> HBoxContainer:
+## His read in figures, each with what it is: OVR, then POT.
+func _read_line(id: String) -> HBoxContainer:
 	var line := UiKit.hbox(UiKit.Space.CLOSE)
-	line.add_child(UiKit.figure(_range(id, "overall"), UiKit.NAME))
-	line.add_child(_drawn(id, entry))
-	line.add_child(UiKit.figure(_range(id, "potential"), UiKit.NAME))
+	for one in [["OVR", "overall"], ["POT", "potential"]]:
+		if line.get_child_count() > 0:
+			line.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+		line.add_child(UiKit.line(one[0], UiKit.SECONDARY, UiKit.MUTED))
+		line.add_child(UiKit.figure(_range(id, one[1]), UiKit.NAME))
 	return line
 
 
@@ -840,49 +825,3 @@ func _class_line(p: Dictionary) -> PanelContainer:
 	return row
 
 
-## Your recruiters' read of a listed prospect on a line that runs to 100: his OVR as a light
-## block and his POT as one in your club's ink, each as wide as the range it is known to. The
-## ranges they had when he went on stand faint behind them, so the closer the read, the
-## smaller the block in its shadow.
-class Reads extends Control:
-	## His OVR and POT ranges now.
-	var now: Array
-	## The same when he went on the list.
-	var first: Array
-	## Where the line starts.
-	var low := 40.0
-	## The least a block is wide (px).
-	const LEAST := 5.0
-
-	func _init(the_now: Array, the_first: Array, the_low: float) -> void:
-		name = "Reads"
-		now = the_now
-		first = the_first
-		low = the_low
-		custom_minimum_size = Vector2(72, 14)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			queue_redraw()
-
-	func _draw() -> void:
-		var mid := roundf(size.y / 2.0)
-		draw_rect(Rect2(0, mid - 1.0, size.x, 2.0), UiKit.LINE)
-		var inks := [UiKit.TEXT, UiKit.label_ink()]
-		for i in 2:
-			draw_rect(_block(first[i], mid, size.y), Color(inks[i], 0.28))
-		for i in 2:
-			draw_rect(_block(now[i], mid, size.y - 4.0), inks[i])
-
-	## The block of a range, `h` tall about the line at `mid`.
-	func _block(read: Array, mid: float, h: float) -> Rect2:
-		var from := roundf(_at(float(read[0])))
-		var wide := maxf(LEAST, roundf(_at(float(read[1]))) - from)
-		return Rect2(minf(from, size.x - wide), mid - h / 2.0, wide, h)
-
-	## Where a rating falls along the line.
-	func _at(rating: float) -> float:
-		return size.x * clampf((rating - low) / maxf(1.0, 100.0 - low), 0.0, 1.0)

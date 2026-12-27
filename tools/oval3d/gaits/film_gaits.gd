@@ -1,5 +1,5 @@
 extends SceneTree
-## Film the gait loops (gait_clips.glb) on the match body, carried across the turf at each loop's
+## Film the gait loops (mobility_clips.glb) on the match body, carried across the turf at each loop's
 ## own pace and heading, with the turf marked every 0.5 m: a planted foot that slides, sinks or
 ## hovers shows against the lines. Also measures it: per clip, while a foot is down (its ball
 ## bone under FOOT_DOWN), how far it moves over the turf (it should not), and the lowest and
@@ -9,7 +9,7 @@ extends SceneTree
 ## GAIT lines. --headless measures only.
 
 const GLB := "res://assets/oval3d/player_mh.glb"
-const CLIPS := "res://assets/oval3d/gait_clips.glb"   # GAIT_CLIPS (environment) films another file
+const CLIPS := "res://assets/oval3d/mobility_clips.glb"   # GAIT_CLIPS (environment) films another file
 const FOOT_DOWN := 0.045   # m: a ball bone this low is on the turf
 
 
