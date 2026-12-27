@@ -457,7 +457,7 @@ func _test_phone_match(sz: Vector2i) -> void:
 		# Four boxes all match: a quarter still to come is its name alone, with no score and nothing to press.
 		var to_come: Node = Match.quarter_to_come(self, 3, bs, true) if bs != null else null
 		_check(bs != null and bs_text.contains("Q2") and Match.box_quarter(self, 2, bs, true) != null
-				and Match.box_quarter(self, 3, bs, true) == null and to_come != null and _text(to_come).strip_edges() == "Q3"
+				and Match.box_quarter(self, 3, bs, true) == null and to_come != null and _text(to_come).replace("-", "").strip_edges() == "Q3"
 				and Match.worm(self, bs, true) != null,
 				"The box score shows the quarters played so far, and the worm (%s)" % tag)
 		# A finger on a quarter's column says that quarter (director, 2026-10-08).

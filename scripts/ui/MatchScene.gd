@@ -5907,7 +5907,6 @@ func _ft_best_players(page: Container) -> Control:
 				UiKit.SECONDARY, UiKit.TEXT)
 		var row := _best_row(r, side, inks[side], UiKit.readable_ink(UiKit.club_name_colour(inks[side]), UiKit.PANEL_ALT),
 				did, _votes_figure(votes, str(r["id"])))
-		row.name = "BestRank_%s" % str(r["id"])
 		best_box.add_child(row)
 	part.add_child(best_box)
 	return part
