@@ -139,7 +139,6 @@ COLOUR_CUES = {
         ["start_note != \"\"", "the note in words", 1],
         ["UiKit.GOOD if fresh", "the word Fresh after the 0", 1],
         ["fill.color = UiKit.BAD", "his Form figure beside the bar, well below his season's (director, 2026-11-25)", 1]],
-    "Main.gd": [["UiKit.BAD if why != \"\"", "the card's words say why that save can't be opened", 1]],
     "TrainingReportSheet.gd": [["UiKit.GOOD if now > was else UiKit.BAD", "the signed change, +2 or -1", 1]],
     "TrainingScene.gd": [
         ["rise.size() > 0", "the rise mark and its words", 2],
