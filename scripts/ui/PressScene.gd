@@ -403,7 +403,9 @@ func _fit_wide() -> void:
 		if c != _sheet_box and not (c as Control).size_flags_vertical & Control.SIZE_EXPAND:
 			fixed += (c as Control).get_combined_minimum_size().y
 	var gaps := _root.get_theme_constant("separation") * float(maxi(shown - 1, 0))
-	_page_room = _root.size.y - fixed - gaps
+	# The screen's own height: a page too tall for it has stretched everything it stands in.
+	var edges := _root.get_parent() as Control
+	_page_room = size.y - edges.get_theme_constant("margin_top") - edges.get_theme_constant("margin_bottom") - fixed - gaps
 	_sheet.custom_minimum_size.y = minf(_column.get_combined_minimum_size().y, _page_room)
 
 
@@ -491,8 +493,7 @@ func _question(wide: bool) -> Array:
 	if see.get_parent() != null:
 		# At the end of his own line; the rules open in the pinned strip.
 		pin.add_child(rules)
-		if wide or _room_stage != null:
-			pin.minimum_size_changed.connect(_fit_wide, CONNECT_DEFERRED)
+		pin.minimum_size_changed.connect(_fit_wide, CONNECT_DEFERRED)
 	else:
 		see.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		see.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -694,10 +695,7 @@ func _answer_box(i: int, words: String, room: float, edge: int) -> PanelContaine
 	box.add_child(plate)
 	var b := UiParts.answer_button(words)
 	b.name = "MediaAnswer_%d" % i
-	for state in ["normal", "hover", "pressed", "hover_pressed"]:
-		var side := b.get_theme_stylebox(state) as StyleBoxFlat
-		side.corner_radius_bottom_left = 0
-		side.corner_radius_bottom_right = 0
+	UiParts.answer_top(b)
 	NameInk.dress_button(b, _league_names())
 	_says.append([b, room + 2.0 * edge - 2.0 * UiKit.Space.PAD])
 	_size_say(_says[-1])

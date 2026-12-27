@@ -3970,7 +3970,7 @@ func _show_break_stats(players_first := false) -> void:
 	v.add_child(UiKit.sheet_title("Match stats"))
 	var box_score := _stats_page(v, true, players_first)
 	box_score.name = "BreakBoxScore"
-	var close := UiKit.btn("Back to our calls", UiKit.NAME, true)
+	var close := UiKit.btn("Back to our calls", UiKit.NAME)
 	close.custom_minimum_size = Vector2(0, 44)
 	close.pressed.connect(_close_report)
 	box["footer"].add_child(close)

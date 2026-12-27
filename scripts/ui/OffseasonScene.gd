@@ -87,6 +87,8 @@ var _asked_id := ""       # the player you asked around about (P-50)
 var _asked: Array = []    # every rival's answer, GameState.ask_around
 ## A rival's price for one of their players.
 var _price := {}          # their price for one of their players: {"club", "id", "line"}, GameState.ask_price
+## Where a phone's trade page says what they think of the deal, under it.
+var _desk_words: VBoxContainer = null
 
 
 ## Opens the off-season, takes a tab the draft gate sent, builds the page over the club backdrop
@@ -684,7 +686,7 @@ func _contract_parts(p: Dictionary, row: HBoxContainer, info: VBoxContainer, h: 
 		held.name = "ReleaseHeld"
 		info.add_child(held)
 	else:
-		var rel := UiKit.text_action("Release", fs)
+		var rel := UiKit.btn("Release", fs)
 		rel.name = "Release"
 		rel.custom_minimum_size = Vector2(0, h)
 		rel.pressed.connect(_confirm_release.bind(p))
@@ -1445,9 +1447,11 @@ func _no_agents(body: VBoxContainer, fam: Label) -> void:
 			"Rivals let players go when the season ends." if era else "Rivals delist players when the season ends.", UiKit.px(260))
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fam.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	page.add_child(fam)
+	fam.text = fam.text.replace("Round ", "Round\u00a0")    # its number never starts a line alone
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(page)
+	# Under the picture, not in it: the ground takes the height that this line leaves.
+	body.add_child(fam)
 
 
 ## What the free agents are sorted by: a row of choices, the one in use marked with the way it
@@ -1904,6 +1908,12 @@ func _trade_desk(body: VBoxContainer) -> void:
 		after.add_child(Deal.MoneyBar.new([[GameState.my_payroll() - off, UiKit.KEY], [on, UiKit.club_ink(_trade_club)]],
 				GameState.cap_for(GameState.my_club)))
 		body.add_child(after)
+	if not _wide():
+		# What they say of it reads on under the deal, so the foot leaves the deal in view.
+		_desk_words = UiKit.vbox(UiKit.Space.CLOSE)
+		_desk_words.name = "TradeWords"
+		_desk_words.visible = false
+		body.add_child(_desk_words)
 	if not low and not _theirs.is_empty():
 		body.add_child(_trade_familiarity())
 
@@ -2041,7 +2051,8 @@ func _pick_plate(pk: Dictionary) -> PanelContainer:
 
 ## Their answer and what can be done about it, under the page so both are in view while a
 ## list is gone through: what they would take, why they say no and what would change it, and
-## the buttons. On a PC it stands under the boards.
+## the buttons. On a PC it stands under the boards. On a phone the reasons stand on the page,
+## under the deal (_desk_words), and the foot keeps the answer itself and what to press.
 func _trade_foot() -> PanelContainer:
 	var low := _wide() and _short_pc()
 	var foot := UiKit.panel(UiKit.PANEL, UiKit.GAP if low else UiKit.Space.ROOM)
@@ -2058,7 +2069,7 @@ func _trade_foot() -> PanelContainer:
 	if str(_price.get("club", "")) == _trade_club and _theirs.size() == 1 and _theirs[0] == str(_price.get("id", "")):
 		var said := _why_para(str(_price["line"]), _trade_club, UiKit.BODY, UiKit.TEXT)
 		said.name = "TradePrice"
-		v.add_child(said)
+		_say_under_deal(said, v)
 	var prompt := "Add what we want back. Or put him on the trade table." if shopping else \
 			("Add what we'd give. Or ask their price." if buying else "Put something on each side.")
 	# Their answer in one line, with the reason their decision took (P-18); the club's name
@@ -2073,7 +2084,7 @@ func _trade_foot() -> PanelContainer:
 		# They weighed it: where their answer lies, drawn.
 		answer.set_meta("code", str(verdict.get("code", "")))
 		v.add_child(Deal.trade_gauge(verdict, not counter.is_empty()))
-		v.add_child(answer)
+		_say_under_deal(answer, v)
 	else:
 		# A rule stops it, whatever they think of it.
 		answer.set_meta("code", str(verdict.get("code", "")))
@@ -2126,16 +2137,26 @@ func _trade_foot() -> PanelContainer:
 			_mine = []
 			_theirs = []
 		_build())
-	# A PC has them all on one row.
-	if _wide():
+	# A PC has them all on one row, and a phone the two there are once they ask for a change.
+	var one_row := _wide() or not counter.is_empty()
+	if one_row:
 		row.add_child(go)
 	if row.get_child_count() > 0:
 		v.add_child(row)
 	else:
 		row.free()
-	if not _wide():
+	if not one_row:
 		v.add_child(go)
 	return foot
+
+
+## Puts `words` about the deal under it on a phone's page, or in the `foot` on a PC.
+func _say_under_deal(words: Control, foot: VBoxContainer) -> void:
+	if _wide() or not is_instance_valid(_desk_words):
+		foot.add_child(words)
+		return
+	_desk_words.visible = true
+	_desk_words.add_child(words)
 
 
 ## One of the foot's lesser buttons.
@@ -2215,7 +2236,7 @@ func _show_asked() -> void:
 		else:
 			no[why] = no.get(why, []) + [club]
 	if yes.get_child_count() > 0:
-		box.add_child(UiKit.lbl("Choose a club to put its deal on the trade desk.", UiKit.SECONDARY, UiKit.TEXT))
+		box.add_child(UiKit.lbl("What each club would give. Choose one to put its deal on the trade desk.", UiKit.SECONDARY, UiKit.TEXT))
 	box.add_child(yes)
 	for why in near:
 		box.add_child(_not_keen(str(why), near[why], wide))
@@ -2226,8 +2247,8 @@ func _show_asked() -> void:
 	UiParts.foot(sheet["footer"], null, [_close_button()], _wide())
 
 
-## A club that would deal, as a row that puts its deal on the trade desk: what it said, in
-## its own ink ("Answer_<club>") at size `fs`.
+## A club that would deal, as a row that puts its deal on the trade desk: its name, then what
+## it would give, a line each ("Answer_<club>") at size `fs`, and what we would have to add.
 func _asked_row(row: Dictionary, fs: int) -> UiParts.RowButton:
 	var club := str(row["club"])
 	var go := UiParts.RowButton.new()
@@ -2235,11 +2256,20 @@ func _asked_row(row: Dictionary, fs: int) -> UiParts.RowButton:
 	go.dress(UiKit.club_ink(club, UiKit.PANEL_ALT))
 	go.least = 48.0
 	go.row.add_child(UiKit.club_marker(club, 32.0))
-	var line := _why_para(str(row["line"]), club, fs, UiKit.TEXT)
+	var v := UiKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	go.row.add_child(v)
+	v.add_child(UiKit.line(GameDB.club_name(club), fs, UiKit.TEXT, true))
+	var lines := PackedStringArray()
+	for id in row["theirs"]:
+		lines.append(GameState._ask_name(str(id), "").strip_edges())
+	for id in row["mine"]:
+		if str(id) != _asked_id:
+			lines.append("If we add %s" % GameState._ask_name(str(id)))
+	var line := _why_para("\n".join(lines), club, fs, UiKit.TEXT)
 	line.name = "Answer_" + club
-	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	go.row.add_child(line)
+	v.add_child(line)
 	go.row.add_child(UiKit.chevron())
 	NewsFront._ignore_mouse(go.row)
 	UiKit.feel(go, "soft")
@@ -2998,7 +3028,7 @@ func _whole_list(body: VBoxContainer) -> void:
 		h.add_child(col)
 		col.add_child(_list_head(widths, who))
 		for i in range(c * per, mini(sorted.size(), (c + 1) * per)):
-			col.add_child(_list_row(sorted[i], int(sorted[0].get("salary", 0)), row_h, fs, widths, who))
+			col.add_child(_list_row(sorted[i], row_h, fs, widths, who))
 
 
 ## Our players, the highest paid first.
@@ -3026,7 +3056,7 @@ func _show_list() -> void:
 	v.add_child(_list_head(widths))
 	var sorted := _by_salary()
 	for p in sorted:
-		v.add_child(_list_row(p, int(sorted[0].get("salary", 0)), 40.0, UiKit.BODY, widths))
+		v.add_child(_list_row(p, 40.0, UiKit.BODY, widths))
 	UiParts.foot(box["footer"], null, [_close_button()], false)
 
 
@@ -3112,10 +3142,10 @@ static func _list_place(c: Control, who: Array, k: int) -> void:
 
 
 ## One player of our list: his name (a tap opens his profile), rating, pay and what is left
-## of his contract, over a line as long as his pay is of the highest on the list. With no
+## of his contract, over a hairline. With no
 ## width for the last of them in `widths` it goes under his name; `who` is as in _list_head().
-func _list_row(p: Dictionary, most: int, row_h: float, fs: int, widths: Array, who := []) -> Control:
-	var row := Deal.ShareRow.new(float(int(p.get("salary", 0))) / float(maxi(1, most)))
+func _list_row(p: Dictionary, row_h: float, fs: int, widths: Array, who := []) -> Control:
+	var row := Deal.ShareRow.new()
 	row.custom_minimum_size.y = row_h
 	var h := UiKit.hbox(UiKit.GAP)
 	row.add_child(h)

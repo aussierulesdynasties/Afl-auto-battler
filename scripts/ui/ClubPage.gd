@@ -76,7 +76,6 @@ static func open(host: Control, code: String) -> Control:
 	var type := _type(host, code, lines, games, crossed) if wide else TYPE[0] as Array
 	var body: VBoxContainer = box["body"]
 	body.add_child(_club_head(code, wide))
-	body.add_child(_strip(code))
 	var page: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if wide else UiKit.vbox(UiKit.Space.COLUMN)
 	page.name = "ClubColumns"
 	body.add_child(page)
@@ -203,28 +202,6 @@ static func _club_head(code: String, wide: bool) -> Control:
 		words.custom_minimum_size.x = ceilf(StatsSide.figure_wide(GameDB.club_name(code), UiKit.SHEET_TITLE)) + UiKit.Space.GUTTER
 		h.add_child(stands)
 	return h
-
-
-## The club's real colours as a band under its head. Black on the dark page keeps a light rim
-## so it reads as black.
-static func _strip(code: String) -> Control:
-	var hb := UiKit.hbox(0)
-	hb.name = "ClubColours"
-	hb.custom_minimum_size = Vector2(0, 8)
-	for c in GameDB.club_marker_colours(code):
-		var col: Color = c
-		var r := Panel.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = col
-		if UiKit.contrast(col, UiKit.PANEL) < 1.5:
-			sb.border_color = UiKit.TEXT
-			sb.set_border_width_all(1)
-		r.add_theme_stylebox_override("panel", sb)
-		r.custom_minimum_size = Vector2(0, 8)
-		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hb.add_child(r)
-	return hb
 
 
 ## The club's ground, senior coach, captain and vice-captain, two to a line (one each at the
@@ -384,7 +361,6 @@ static func open_trophies(host: Control, code: String) -> Control:
 	var body: VBoxContainer = box["body"]
 	body.add_child(_head(code, GameDB.club_name(code), "TrophiesTitle", SHEET_CREST,
 			UiKit.lbl("Trophies", UiKit.BODY, UiKit.TEXT, true)))
-	body.add_child(_strip(code))
 	var holder := UiKit.vbox(0)
 	holder.name = "TrophiesBody"
 	body.add_child(holder)
@@ -685,7 +661,6 @@ static func open_side(host: Control, code: String) -> Control:
 	n.name = "SideNote"
 	under.add_child(n)
 	body.add_child(_head(code, GameDB.club_name(code), "SideTitle", SHEET_CREST, under))
-	body.add_child(_strip(code))
 	var their: Dictionary
 	if mine:
 		their = {"side": GameState.current_side(), "list": GameState.my_list}
@@ -782,7 +757,6 @@ static func open_board(host: Control) -> Control:
 			UiKit.SECONDARY)
 	body.add_child(_head(code, "Honour board", "BoardTitle", SHEET_CREST, who))
 	StatsSide.keep_company(who, UiKit.SECONDARY)
-	body.add_child(_strip(code))
 	var rows := HonourBoard.rows(GameState.honour_board, GameState.my_list)
 	var board := Timber.new()
 	body.add_child(board)
@@ -995,7 +969,6 @@ static func open_facts(host: Control, row: Dictionary) -> Control:
 	v.add_child(_head(code, _row_name(row), "FactsName", SHEET_CREST, left))
 	if left != null:
 		StatsSide.keep_company(left, UiKit.BODY)
-	v.add_child(_strip(code))
 	var figures := _facts_head(row)
 	figures.name = "FactsHead"
 	v.add_child(figures)

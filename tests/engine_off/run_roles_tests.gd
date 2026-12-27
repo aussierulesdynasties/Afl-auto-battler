@@ -100,16 +100,25 @@ func _test_selection_tests() -> void:
 	var h2h_keys: Array = h2h_lines.map(func(l): return str(l.name))
 	var h2h_ok := h2h_keys == ["H2H_overall", "H2H_midfield", "H2H_ruck", "H2H_attack", "H2H_defence"]
 	var rank_rx := RegEx.new()
-	rank_rx.compile("^(Yours|Theirs) [^0-9]*[0-9]+(st|nd|rd|th)$")
+	rank_rx.compile("^[0-9]+(st|nd|rd|th)$")
 	for l in h2h_lines:
 		if not (_plain(l).contains("ours ") or _plain(l).contains("even, both")):
 			h2h_ok = false
+		# One drawing (Dec 2026): ours stands at the left end of the line's bar and theirs at the right, a
+		# league place each and, under it on every line but the overall one, the word it goes with.
+		var bar: Control = Preview.h2h_bar(self, l, true)
 		for side in ["mine", "theirs"]:
-			var said: Label = Preview.h2h(self, side, l, true)
-			if said == null or rank_rx.search(said.text) == null:
+			var place: Label = Preview.h2h(self, side, l, true)
+			var word: Label = Preview.h2h_word(self, side, l, true)
+			if place == null or rank_rx.search(place.text) == null or bar == null:
 				h2h_ok = false
-		if str(l.name) != "H2H_overall" and not (Preview.h2h(self, "mine", l, true) as Label).text.contains(" · "):
-			h2h_ok = false
+				continue
+			var at := place.get_global_rect()
+			var ends := bar.get_global_rect()
+			if (at.end.x > ends.position.x) if side == "mine" else (at.position.x < ends.end.x):
+				h2h_ok = false
+			if str(l.name) != "H2H_overall" and (word == null or word.text.strip_edges() == "" or not _plain(l).to_lower().contains(word.text.to_lower())):
+				h2h_ok = false
 	_check(h2h_ok, "The matchup reads overall, then every line, each side with its league rank (%s)" %
 			" | ".join(h2h_lines.map(func(l): return _plain(l))))
 	var mid_line: Control = Preview.h2h(self, "midfield", pv, true)
@@ -132,13 +141,16 @@ func _test_selection_tests() -> void:
 		ranks_ok = int(rows_h2h[0]["mine_rank"]) == better + 1
 	_check(ranks_ok, "Every rank is a league place, the overall one by list strength (%s)" %
 			str(rows_h2h.map(func(r): return [r["key"], r["mine_rank"], r["theirs_rank"]])))
-	# You and them head the week; the key forwards and defenders are cut
+	# The two clubs head the week, each by its name; the key forwards and defenders are cut
 	# (director, 2026-11-07: "We don't need this section. It's pointless").
 	var km: Node = Preview.week_clubs(self, pv, true)
 	_check(km != null and Preview.club_side(self, "mine", km, true) != null
 			and Preview.club_side(self, "theirs", km, true) != null
-			and str(_screen_text(km)).contains("You") and str(_screen_text(km)).contains("Them"),
-			"The week heads with you and them, side by side")
+			and _named_in(Preview.club_side(self, "mine", km, true), _state.my_club) == 1
+			and _named_in(Preview.club_side(self, "theirs", km, true), str(_state.my_next_opponent().get("code", ""))) == 1
+			and (Preview.club_side(self, "mine", km, true) as Control).get_global_rect().end.x
+					<= (Preview.club_side(self, "theirs", km, true) as Control).get_global_rect().position.x + 0.5,
+			"The week heads with you and them by name, side by side")
 	_check(Preview.key_matchups(self, pv, true) == null
 			and Preview.key_forwards(self, pv, true).is_empty()
 			and Preview.key_defenders(self, pv, true).is_empty()
@@ -1532,6 +1544,13 @@ func _open(pc := true) -> Control:
 	return ui
 
 
+## How many labels under `node` are `code`'s name, in full or by its nickname.
+func _named_in(node: Node, code: String) -> int:
+	var db = root.get_node("GameDB")
+	var said := [db.club_name(code), db.club_short(code)]
+	return node.find_children("*", "Label", true, false).filter(func(l): return (l as Label).text in said).size()
+
+
 func _screen_text(node: Node) -> String:
 	var out := ""
 	for n in node.find_children("*", "Label", true, false):
@@ -1588,12 +1607,9 @@ func _test_week_ink_tests() -> void:
 	var ui := await _preview()
 	var opp := str(_state.my_next_opponent().get("code", ""))
 	_check(opp != "", "Fremantle has an opponent this week")
-	var h: Label = null
-	for l in ui.find_children("*", "Label", true, false):
-		if str(l.text) == db.club_name(opp) and h == null and Preview.club_side(self, "theirs", ui, true).is_ancestor_of(l):
-			h = l
-	_check(h != null, "The opponent is named once, under Them, beside its guernsey (FRE v %s)" % opp)
-	# Both columns carry the pair's readable ink as a bar: the rule checked above.
+	_check(_named_in(Preview.club_side(self, "theirs", ui, true), opp) == 1,
+			"The opponent is named once, on its own half, beside its guernsey (FRE v %s)" % opp)
+	# Both halves carry the pair's readable ink as a bar: the rule checked above.
 	var want: Array = uk.club_ink_pair("FRE", opp)
 	var i := 0
 	for side in ["ClubSide_mine", "ClubSide_theirs"]:

@@ -8813,10 +8813,10 @@ func _advance_projects() -> Array:
 
 ## What the Position plan means for each role.
 const POSITION_PLAN_TEXT := {
-	"MID": "Mostly contested ball, then kicking, handballing and pressure - what wins a midfielder's games.",
-	"DEF": "Reading the play and one-on-one defence first, then marking and kicking - what stops the opposition.",
-	"FWD": "Forward craft and goalkicking first, then marking and pressure - what puts a score on the board.",
-	"RUCK": "Wins the tap, then the ball at the stoppage - a ruck's job in a match.",
+	"MID": "Mostly contested ball, then kicking, handballing and pressure: what wins a midfielder's games.",
+	"DEF": "Reading the play and one-on-one defence first, then marking and kicking: what stops the opposition.",
+	"FWD": "Forward craft and goalkicking first, then marking and pressure: what puts a score on the board.",
+	"RUCK": "Wins the tap, then the ball at the stoppage: a ruck's job in a match.",
 }
 ## The plan for anyone without his own: Position plan (always).
 var default_train_plan := "position"

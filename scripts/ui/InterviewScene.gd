@@ -11,6 +11,8 @@ extends Control
 ## it, a finished draft included (its Finish step is still to come).
 static var back_to_draft := false
 
+const Lay := preload("res://scripts/ui/LayOut.gd")
+
 ## The room fills the screen and the page sits on a sheet at its foot: the sheet
 ## never covers more than this share of the screen (a longer page scrolls inside
 ## it), so the coach above always shows.
@@ -147,12 +149,21 @@ func _fit() -> void:
 		_size_sheet()
 
 
+## How much taller the sheet is than its page.
+func _around() -> float:
+	return _sheet.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+
+
+## How tall a page may be before it scrolls.
+func _page_room() -> float:
+	var share := SHEET_MAX if UiKit.text_scale <= 1.15 else SHEET_MAX_LARGE
+	return _frame.size.y * (share if _stage != null else 1.0) - _around()
+
+
 ## Gives the sheet its page's height, and frames the room above it.
 func _size_sheet() -> void:
-	var around := _sheet.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
-	var share := SHEET_MAX if UiKit.text_scale <= 1.15 else SHEET_MAX_LARGE
-	var most := _frame.size.y * (share if _stage != null else 1.0)
-	_scroll.custom_minimum_size.y = minf(_root.get_combined_minimum_size().y, most - around)
+	var around := _around()
+	_scroll.custom_minimum_size.y = minf(_root.get_combined_minimum_size().y, _page_room())
 	if _stage == null:
 		return
 	# The camera frames the room down to the sheet's edge. It holds still while a
@@ -298,6 +309,15 @@ func _reveal() -> void:
 	go.name = "InterviewDone"
 	go.pressed.connect(_leave)
 	_act(UiKit.lbl("How you coach from here can change both, a season at a time.", UiKit.BODY, UiKit.TEXT), go)
+	# What each does reads as large as the page has the room for.
+	var says := both.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("says"))
+	for l in says:
+		UiKit.set_font_size(l, UiKit.BODY)
+	# The words at the foot take their room out of the page's, so they have to be placed first.
+	Lay.out(_sheet)
+	if Lay.needs(_root, _root.size.x) > _page_room():
+		for l in says:
+			UiKit.set_font_size(l, UiKit.SECONDARY)
 
 
 ## One archetype on a card: its name, the plan it holds on, what it gains beside what it costs, and
@@ -336,11 +356,17 @@ func _archetype(id: String, set_key: String) -> PanelContainer:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_stretch_ratio = 1.0
 		sides.add_child(col)
-		col.add_child(UiKit.line(str(side[0]), UiKit.SECONDARY, ink, true))
+		var mark := UiKit.line(str(side[0]), UiKit.SECONDARY, ink, true)
+		mark.set_meta("says", true)
+		col.add_child(mark)
 		for said in side[1][1]:
-			col.add_child(UiParts.point(UiKit.lbl(str(said), UiKit.SECONDARY, UiKit.TEXT), ink))
+			var words := UiKit.lbl(str(said), UiKit.SECONDARY, UiKit.TEXT)
+			words.set_meta("says", true)
+			col.add_child(UiParts.point(words, ink))
 	if set_key == "s":
-		v.add_child(UiKit.lbl(Archetypes.OFF_PLAN, UiKit.SECONDARY, UiKit.TEXT))
+		var off := UiKit.lbl(Archetypes.OFF_PLAN, UiKit.SECONDARY, UiKit.TEXT)
+		off.set_meta("says", true)
+		v.add_child(off)
 	return card
 
 
