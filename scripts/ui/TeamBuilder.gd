@@ -1021,7 +1021,9 @@ func _row(id: String) -> UiParts.RowButton:
 		b.inset(UiKit.Space.ROOM, UiKit.GAP, 1)
 	else:
 		b.under(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
+		# Every name at the same height across the two columns, whatever stands under it.
 		b.from_top()
+		who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	b.tooltip_text = "\n".join(says)
 	if id == _picked:
 		_outline(b)

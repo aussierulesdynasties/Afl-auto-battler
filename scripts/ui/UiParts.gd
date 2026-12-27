@@ -607,14 +607,19 @@ class FitRows extends Container:
 				_lay_out(k)
 		c.update_minimum_size()
 
-	## Puts the brief line in the first row's place in `rows` where that row has no room; the
-	## other one of the two is out of sight.
+	## Puts the brief line in the first row's place in `rows` where that row has no room, the closing
+	## line under it counted when not every row fits; the other one of the two goes out of sight. The one
+	## that stands is shown with the rows, once: shown here and left out there, it would ask for another
+	## layout without end.
 	func _stand_in(rows: Array) -> void:
-		var first: Control = rows[0]
-		var whole := first.get_combined_minimum_size().y <= size.y + 0.5
-		first.visible = whole
-		short.visible = not whole
-		if not whole:
+		var tall := rows.map(func(c): return (c as Control).get_combined_minimum_size().y)
+		var room := size.y
+		if rest != null and _fitting(tall, room) < rows.size():
+			room -= rest.get_combined_minimum_size().y + gap
+		if _fitting(tall, room) > 0:
+			short.visible = false
+		else:
+			(rows[0] as Control).visible = false
 			rows[0] = short
 
 	## How many rows of these heights fit whole in `room`.

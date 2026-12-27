@@ -43,6 +43,7 @@ func _run() -> void:
 	await _t("_test_league_draft_has_none")
 	await _t("_test_meeting_door")
 	await _t("_test_widths")
+	await _t("_test_row_lists_settle")
 	for sz in [Vector2i(1280, 720), Vector2i(960, 540)]:
 		await _t("_test_pc", [sz])
 	root.size = Vector2i(390, 844)
@@ -343,6 +344,53 @@ func _test_meeting_door() -> void:
 	_check(_ui.handle_back(), "Back closes the Combine")
 	await _settle()
 	_check(DraftBoard.combine_screen(self, _ui, true) == null and DraftBoard.meeting(self, _ui, true) != null, "...back to the meeting")
+
+
+## A list that shows the rows that fit (the news on the home page, our lists) settles at every height it
+## is given: a first row that fits only without the closing line once swapped with its short form for
+## ever, until the game ran out of memory.
+func _test_row_lists_settle() -> void:
+	var parts: GDScript = load("res://scripts/ui/UiParts.gd")
+	var kit: GDScript = load("res://scripts/ui/UiKit.gd")
+	# Wrapped words, as on the screens: a row of them asks for another height each time it is shown.
+	var story := func(words: int) -> Control:
+		var v := VBoxContainer.new()
+		v.add_child(kit.lbl("word ".repeat(words), kit.BODY, kit.TEXT))
+		var under := HBoxContainer.new()
+		var more: Label = kit.lbl("some more of the story here", kit.SECONDARY, kit.TEXT)
+		more.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		under.add_child(more)
+		v.add_child(under)
+		return v
+	var sorts := {}
+	var both := []
+	var lists := []
+	for h in range(120, 260, 4):
+		var f: Container = parts.FitRows.new(4.0)
+		for words in [30, 12, 12]:
+			f.add_child(story.call(words))
+		f.brief(story.call(6))
+		f.closing(story.call(1), func(_n: int): pass)
+		sorts[h] = 0
+		f.sort_children.connect(func():
+			sorts[h] += 1
+			# Far past settling: stopped here, not when the memory runs out.
+			if sorts[h] > 60:
+				f.set("short", null))
+		var box := VBoxContainer.new()
+		box.size = Vector2(220, h)
+		root.add_child(box)
+		box.add_child(f)
+		lists.append(f)
+	for i in 4:
+		await process_frame
+	for f: Container in lists:
+		if (f.get_child(0) as Control).visible == (f.get_child(3) as Control).visible:
+			both.append(int(f.size.y))
+		f.get_parent().queue_free()
+	var loose := sorts.keys().filter(func(h: int): return sorts[h] > 10)
+	_check(loose.is_empty(), "A list of rows settles at every height (never at %s)" % str(loose))
+	_check(both.is_empty(), "Its first row or its short form shows, one of the two (not at %s)" % str(both))
 
 
 func _test_widths() -> void:
