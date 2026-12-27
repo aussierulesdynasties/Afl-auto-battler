@@ -1,18 +1,18 @@
 extends RefCounted
 ## The ground at dusk, seen from the goal square: trees past the fence, a painted board standing
 ## behind it between the two big goal posts, and the mown turf the page lies on. The backdrop of
-## the main menu and of the first pages of a career, drawn in code. A page that wants it preloads
+## the first pages of a career, drawn in code. A page that wants it preloads
 ## this file and hangs it across its top, edge to edge:
 ##   const Dusk := preload("res://scripts/ui/DuskGround.gd")
 ##   page.add_child(Dusk.hang(150.0, UiKit.team_button(), "New career", "Which season do you start in?", back))
 
 
 ## The ground `height` tall (a phone's own inset at the top comes on top of that), its goal posts
-## padded in `ink`, a club's colour. `sign` is what the board says, the game's name when it is "";
+## padded in `ink`, a club's colour. `sign` is what the board says;
 ## `line` is painted on a hoarding on the fence, none when it is "" (`shorter` instead where it is too
 ## long for the room between the posts); `back`, when given, puts the Back arrow at the top left and is
 ## what it calls.
-static func hang(height: float, ink: Color, sign := "", line := "", back := Callable(), shorter := "") -> Ground:
+static func hang(height: float, ink: Color, sign: String, line := "", back := Callable(), shorter := "") -> Ground:
 	return Ground.new().setup(height, ink, sign, line, back, shorter)
 
 
@@ -53,8 +53,8 @@ class Ground extends Control:
 		_inset = ScreenLayout.safe_insets().y
 		_paint = ink
 		custom_minimum_size.y = height + _inset
-		board = GameLogo.board(300.0, 160.0) if sign == "" else GameLogo.sign(sign, 300.0, 160.0)
-		board.name = "Logo" if sign == "" else "Sign"
+		board = GameLogo.sign(sign, 300.0, 160.0)
+		board.name = "Sign"
 		add_child(board)
 		if line != "":
 			_lines = PackedStringArray([line] if shorter == "" else [line, shorter])

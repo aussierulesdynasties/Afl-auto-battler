@@ -1,25 +1,29 @@
 class_name GameLogo
 extends RefCounted
-## The game's name as the ground's painted sign: two lines of signwriting on a timber
-## board with a painted border, lit by lamps along its top edge. This is the one place
-## the name is drawn: the title screen (Main) and the load screens (LoadFlair) both hang
-## the board from here, so new lettering (TODO row V9) changes this file and no other. A page
-## that opens a career hangs the same board with its own words on it (`sign`).
+## The game's logo, and the painted sign the opening pages hang their own words on (`sign`). This is
+## the one place the logo's file is named: the title screen (Main) and the load screens (LoadFlair)
+## both read it from here.
+##
+## PLACEHOLDER ART (TODO row V9). The file below is a stand-in until the director supplies the final
+## logo. To replace it: add the new file, point TEXTURE at it, set REGION to its lettering, and set
+## PLACEHOLDER to false. Nothing else in the game needs to change.
 
-## The name, a line each.
-const LINES := ["Aussie Rules", "Dynasties"]
-## The first line's paint, and the border's.
+## True while the logo is the stand-in, false once the final art is in.
+const PLACEHOLDER := true
+## The logo's image.
+const TEXTURE := preload("res://assets/ui/aussie_rules_dynasties_logo_placeholder.png")
+## The lettering's part of the file (1536 x 1024, mostly black ground), with a little room, so
+## whatever sits under the logo sits under the words rather than the ground.
+const REGION := Rect2(90, 228, 1374, 614)
+
+## The words' paint, and the border's.
 const CREAM := Color("f2dfb3")
-## The second line's paint.
-const RED := Color("ea5a41")
 ## The light the lamps throw.
 const LAMPLIGHT := Color("ffdf9e")
 ## A capital's height in the painted face, as a share of the type's size.
 const CAP := 0.68
 ## How far a tail hangs under the line, the same way.
 const TAIL := 0.2
-## The clear strip between the two lines, the same way.
-const LEAD := 0.13
 ## The room over the board its lamps take.
 const LAMP_ROOM := 14.0
 ## The clear wood either side of the letters, border included.
@@ -31,35 +35,33 @@ const UP := 18.0
 static var _pool_tex: GradientTexture2D
 
 
-## The board with the name on it, as big as it goes in `w` by `h` (its lamps
-## included), with `lamps` lights over it.
-static func board(w: float, h: float, lamps := 3) -> Board:
-	return Board.new().fit(w, h, lamps)
+## The lettering alone, ready to put on a TextureRect.
+static func art() -> AtlasTexture:
+	var tex := AtlasTexture.new()
+	tex.atlas = TEXTURE
+	tex.region = REGION
+	return tex
 
 
-## The same board with one line of other words on it, in the name's cream.
+## Height over width of the lettering.
+static func aspect() -> float:
+	return REGION.size.y / REGION.size.x
+
+
+## A painted board with `words` on it, as big as it goes in `w` by `h` (its lamps included), with
+## `lamps` lights over it.
 static func sign(words: String, w: float, h: float, lamps := 3) -> Board:
 	var b := Board.new()
-	b.lines = [words]
+	b.words = words
 	return b.fit(w, h, lamps)
 
 
-## The size a board `w` wide comes to, its lamps included.
-static func size_at(w: float) -> Vector2:
-	return measure(w, INF)["size"]
-
-
-## The biggest board that goes in `w` by `h` with `lines` on it: its `size` and each line's type
-## size (`type`). Every line is painted to one width, so the shorter word is the bigger, as a
-## signwriter fills his board.
-static func measure(w: float, h: float, lines: Array = LINES) -> Dictionary:
-	var first := wide(str(lines[0]), 100) / 100.0
-	var shares := lines.map(func(l): return first / (wide(str(l), 100) / 100.0))
-	var tall := (lines.size() - 1) * LEAD + TAIL * float(shares[-1])
-	for share in shares:
-		tall += CAP * float(share)
+## The biggest board that goes in `w` by `h` with `words` on it: its `size` and the type's (`type`).
+static func measure(w: float, h: float, words: String) -> Dictionary:
+	var first := wide(words, 100) / 100.0
+	var tall := CAP + TAIL
 	var z := minf((w - 2.0 * SIDE) / first, (h - LAMP_ROOM - 2.0 * UP) / tall)
-	return {"type": shares.map(func(share): return maxi(12, floori(z * float(share)))),
+	return {"type": maxi(12, floori(z)),
 			"size": Vector2(ceilf(z * first + 2.0 * SIDE), ceilf(LAMP_ROOM + z * tall + 2.0 * UP))}
 
 
@@ -127,19 +129,19 @@ static func border(on: CanvasItem, r: Rect2, ink: Color) -> void:
 
 ## The painted board. Drawn once; never takes a tap.
 class Board extends Control:
-	## What is painted on it, a line each: the first in cream, the next in red.
-	var lines: Array = LINES
+	## What is painted on it.
+	var words := ""
 	## How many lamps stand over it.
 	var _lamps := 3
-	## The type size of each line.
-	var _sizes: Array = [48, 60]
+	## The words' type size.
+	var _fs := 48
 
 	## Sizes the board and its letters for `w` by `h`, and repaints it.
 	func fit(w: float, h: float, lamps: int) -> Board:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_lamps = lamps
-		var got := GameLogo.measure(w, h, lines)
-		_sizes = got["type"]
+		var got := GameLogo.measure(w, h, words)
+		_fs = got["type"]
 		custom_minimum_size = got["size"]
 		size = got["size"]
 		queue_redraw()
@@ -168,18 +170,12 @@ class Board extends Control:
 		draw_texture_rect_region(tex, Rect2(left, face.position.y, right - left, down),
 				Rect2((left - x + across) * k, tex.get_height() / 2.0, (right - left) * k, tex.get_height() / 2.0))
 
-	## The words, each line in its own paint over its own shade.
+	## The words over their own shade.
 	func _letters(all: Rect2) -> void:
-		var down: float = LEAD * _sizes[0] * (lines.size() - 1) + TAIL * _sizes[-1]
-		for fs in _sizes:
-			down += CAP * fs
-		var y := all.position.y + (all.size.y - down) / 2.0
-		var fall := Vector2(0.026, 0.045) * float(_sizes[0])
-		for i in lines.size():
-			y += CAP * _sizes[i] + (LEAD * _sizes[0] if i > 0 else 0.0)
-			var at := Vector2((size.x - GameLogo.wide(str(lines[i]), _sizes[i])) / 2.0, y)
-			draw_string(UiKit.DISPLAY, at + fall, str(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, _sizes[i], Color(0, 0, 0, 0.75))
-			draw_string(UiKit.DISPLAY, at, str(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, _sizes[i], CREAM if i == 0 else RED)
+		var y := all.position.y + (all.size.y - (CAP + TAIL) * _fs) / 2.0 + CAP * _fs
+		var at := Vector2((size.x - GameLogo.wide(words, _fs)) / 2.0, y)
+		draw_string(UiKit.DISPLAY, at + Vector2(0.026, 0.045) * float(_fs), words, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs, Color(0, 0, 0, 0.75))
+		draw_string(UiKit.DISPLAY, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs, CREAM)
 
 	## A signwriter's lamp: a bent arm off the top edge and a shade with the bulb under it.
 	func _lamp(x: float, y: float) -> void:
