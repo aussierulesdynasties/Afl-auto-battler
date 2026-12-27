@@ -49,7 +49,8 @@ static func fill(body: VBoxContainer, wide: bool, short: bool, hooks: Dictionary
 		_notes(body, true)
 		# In a window as small as a television's these rows need a line for each of their facts.
 		var one_line := UiKit.view_width(body) >= 900.0
-		var three := _departments(hooks["change"], true, [_board(open, one_line), _coaches_row(open, one_line), _clubs_row(open, one_line)])
+		var three := _departments(hooks["change"], true, [_board(open, one_line), _coaches_row(open, one_line), _clubs_row(open, one_line)],
+				UiKit.text_scale > 1.2 and not one_line)
 		three.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		body.add_child(three)
 		return
@@ -400,8 +401,9 @@ static func cap_line(gs, club: String, year: int) -> String:
 # -- The three departments ----------------------------------------------------------------
 
 ## The three departments side by side on a PC. `under` (each may be null) stands under the
-## one with the least to say, in the room the other two leave beside it.
-static func _departments(change: Callable, short: bool, under: Array) -> HBoxContainer:
+## one with the least to say, in the room the other two leave beside it. `two`: in two columns, the third
+## under the first, where three would leave no room for their words.
+static func _departments(change: Callable, short: bool, under: Array, two := false) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.GAP)
 	h.name = "BudgetDepartments"
 	# When none of them can go up it is said once over them (_notes).
@@ -420,6 +422,13 @@ static func _departments(change: Callable, short: bool, under: Array) -> HBoxCon
 				v.add_child(c)
 			column = v
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if two and h.get_child_count() == 2:
+			h.get_child(0).add_child(column)
+			continue
+		if two and column == d:
+			column = UiKit.vbox(UiKit.Space.CLOSE)
+			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			column.add_child(d)
 		h.add_child(column)
 	return h
 
