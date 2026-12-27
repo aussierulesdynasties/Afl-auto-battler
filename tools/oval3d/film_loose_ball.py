@@ -16,8 +16,11 @@ is {}). READ.json holds what was read off the film by eye and measured on it, in
   "touch"    for a tap or a smother: the hand that gets to it, "hand_l" or "hand_r"; the way it leaves is read just after
   "off"      for a tap the ball stays on the fingers through: the moment it is off them (a name in "moments"), and the
              way it leaves is read just after that instead
-  "kick"     for a kick at "kick_s" in "moments": the boot, "foot_l" or "foot_r"; the way it leaves is read just after
+  "kick"     for a kick at "kick_s" in "moments": the boot, "foot_l" or "foot_r"; the way it leaves is read just after.
+             A ball that stays on the boot a while is off it at "off_s"
   "seen_s"   the film shows the ball only from then on: it has no place before that
+  "contacts" for two men or more: the limbs that hold, press or climb, let through what they are on while they are on it
+             (the "free" rows at the top of scripts/ui/match/Oval3DBodies.gd); "who" and "on" are the names in --man
 Writes the clips into a .glb of their own, and NAME's entry into the .json: "moments", "touch" and "kick", and
   "men"            each man's clip, and where his hips are and the way they face at its start and end
   "comes"          the ball at "at": its place, the way it is going ("yaw_deg", "down_deg") and how fast (m/s)
@@ -101,6 +104,8 @@ def main():
 
     entry = {"moments": read.get("moments", {}), "length_s": round((n - 1) / fps, 3),
              "men": {name: {"start": stands(now[name], 0), "end": stands(now[name], n - 1)} for name in names}}
+    if "contacts" in read:
+        entry["contacts"] = read["contacts"]
     if ball is None:
         write(a.json, a.name, entry)
         return

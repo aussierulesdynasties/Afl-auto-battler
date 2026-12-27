@@ -1,5 +1,43 @@
 # Gabba exterior model (row 202 grounds)
 
+## v10: the whole stand and its streets, built from photos (2026-12-26). Start here
+
+`gabba.glb` and the seat, building and tree files now come from the scripts below; everything under "Rebuild" and v7
+to v9 is history. No Blender: plain Python with numpy, shapely and Pillow (np_venv), all measured off photos with
+solved cameras.
+
+- `polish.py BASE OUT` draws the stand (62 bays from `ring62.json`): roof petals, masts, tiers, boxes, doorways with
+  their stairs, seats on the seat rule, gates 1 to 11, the stairs from the walkway, palms and street fences.
+- `levels.py` holds the height of the two streets round the stand (`ground(x, z)`); everything outside stands on it.
+- `land.py BASE OUT` draws roads, kerbs, paths and road marks (`road_marks.json`) as `gabba_land.glb`, loaded by
+  `GroundModels.SURROUNDS["gabba"]["models"]`, and writes `land_level.npy`.
+- `near_trees.py` holds the 15 trees that stand near (the figs by gates 7 and 9, the street trees), drawn leaf by leaf into
+  `gabba_land.glb`; `around.py` leaves those out of `trees.bin`.
+- `around.py` sets the buildings and trees round it on those levels, in the colours of the straight-down photo. The game
+  reads `buildings_col.bin` as linear light, not sRGB, so the script converts, and allows for `building_tint` in
+  `GroundModels.SURROUNDS["gabba"]`: change one and the other must follow. It also writes the two `surrounds*.webp`
+  maps with their pale land brought down. Run it on the BASE maps, never on its own output.
+- `seat_legs.py OUT` puts every seat on its legs; run it whenever a seat moves.
+
+Bay numbers s run 0 to 62 round the outer ring, m is metres in from it, the walkway is 11.3 m up. Metres: x east, y up,
+z south.
+
+After a rebuild, in this order: `polish.py`, `land.py`, copy to `assets/grounds/gabba` (the two maps too), `seat_clear.py --write gabba`,
+`keepback.py OUT ASSETS`, `seat_legs.py`, `around.py`. seat_clear also takes out groups of one or two seats "with nobody round
+them": here those are the table boxes' pairs and the two-seat columns the photos show, so `keepback.py` puts them back.
+
+What was read off which photo (cameras solved on the upper doorways and the two boards):
+
+- Upper deck: 21 rows (2017 Heat). Doorways 63/64, 70/71 and 49/50 have a railed platform between them.
+- South lower deck: 9 rows with the front one at the grass, a walkway, then a middle deck of 6 rows (2017 Heat, 2017
+  Pakistan, 2024 West Indies). East of bay 24 the middle deck has seven ways up through it, numbered 15 to 21: only the boxes are
+  seen, the digits follow the run of the numbers.
+- Table boxes: bays -3 to 0.95 (2017), 6.15 to 11.02 (2008 and 2010; two rows deep next to the seats) and 15.08 to 20.01 (2017 as
+  far as bay 18.7; the rest repeats the run beside it).
+- North lower deck: 16 rows. The terrace with the yellow umbrellas, bays 30.5 to 34 (2024), has no rows.
+- 32,712 seats: 11,644 under 9 m up and 21,068 above. The box interiors, the terrace and standing room are not counted; the AFL figure is 37,478.
+- `through()` leaves out any seat with a wall, a rail or a post through it.
+
 `gabba.glb` is the Gabba stadium (82,569 triangles), built from reference photo `refs/g49.jpg`.
 Every texture in `htex/` is hand-made (painted or procedural by `mktex_hand.py` and `mktex_sw.py`); no photo pixels.
 

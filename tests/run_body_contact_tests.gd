@@ -1360,14 +1360,24 @@ func _test_it_is_solid_to_a_third_man() -> void:
 	_check(off > 0.03, "the leg meets him (%.1f cm)" % (off * 100.0))
 
 
-## Every "free" row of every take in the game: its limb's skin is clear of the other man on the film, both men as big as the
-## film was made for. Prints the skin's depth all through the row. The leg of _rest, which goes right into the other man's
-## hips, shows that this would see it.
+## Every "free" row of every take in the game, and of the loose-ball moments (loose_ball_clips.json: on the players, nothing
+## plays them yet): its limb's skin is clear of the other man on the film, both men as big as the film was made for. Prints
+## the skin's depth all through the row. The leg of _rest, which goes right into the other man's hips, shows that this
+## would see it.
 func _test_a_limb_left_to_the_clip_only_touches_him() -> void:
 	_check(_leg_in.size() == 1 and _leg_in[0] > 0.05, "a leg in a man's hips is seen to be in him: %s m" % [_leg_in])
 	var names: Array = _parts.map(func(p): return str(p[0]))
-	for name: String in _oval.anim._pairs:
-		for r: Dictionary in (_oval.anim._pairs[name] as Dictionary).get("contacts", []):
+	var takes: Dictionary = _oval.anim._pairs.duplicate()
+	var loose: Dictionary = (load("res://assets/oval3d/loose_ball_clips.json") as JSON).data
+	for name: String in loose:
+		if not (loose[name] as Dictionary).has("contacts"):
+			continue
+		if (_oval.players[0]["anim"] as AnimationPlayer).has_animation((loose[name]["men"] as Dictionary).keys()[0]):
+			takes[name] = loose[name]
+		else:
+			print("SKIP: the private clips of %s are not on this machine (docs/EPIC_ASSETS.md)" % name)
+	for name: String in takes:
+		for r: Dictionary in (takes[name] as Dictionary).get("contacts", []):
 			if str(r.get("fix", "")) != "free":
 				continue
 			var what := "%s, %s of %s" % [name, r["parts"], r["who"]]
