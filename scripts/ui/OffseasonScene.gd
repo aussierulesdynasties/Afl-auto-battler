@@ -2120,9 +2120,13 @@ func _trade_foot() -> PanelContainer:
 	# Their answer in one line, with the reason their decision took (P-18); the club's name
 	# wears its ink, and a refusal reads as text, not grey, its mark in red.
 	var counter := {} if empty or yes else _counter_for(_trade_club, _mine, _theirs)
+	# In a low window an answer with a change to offer stands closer, so the cap bar over it stays in view.
+	var close := low and not counter.is_empty()
+	if close:
+		v.add_theme_constant_override("separation", UiKit.Space.TIGHT)
 	var answer := _para(prompt, UiKit.BODY, UiKit.TEXT) if empty else \
-			_why_para(Deal.answer_words(verdict, not counter.is_empty() and verdict.has("in")), _trade_club, UiKit.BODY,
-			UiKit.GOOD if yes else UiKit.TEXT)
+			_why_para(Deal.answer_words(verdict, not counter.is_empty() and verdict.has("in")), _trade_club,
+			UiKit.SECONDARY if close else UiKit.BODY, UiKit.GOOD if yes else UiKit.TEXT)
 	answer.name = "TradeVerdict"
 	if empty:
 		v.add_child(answer)
@@ -2139,7 +2143,7 @@ func _trade_foot() -> PanelContainer:
 	row.add_theme_constant_override("h_separation", UiKit.GAP)
 	row.add_theme_constant_override("v_separation", UiKit.GAP)
 	if not counter.is_empty():
-		var ask := _para(str(counter["say"]), UiKit.BODY, UiKit.TEXT)
+		var ask := _para(str(counter["say"]), UiKit.SECONDARY if close else UiKit.BODY, UiKit.TEXT)
 		ask.name = "TradeCounter"
 		v.add_child(ask)
 		row.add_child(_foot_button("Make that change", "TradeCounterApply", func():

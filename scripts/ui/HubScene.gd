@@ -876,7 +876,7 @@ func _ladder_section(season: Season, table_width := -1.0) -> Control:
 	var full := UiKit.section_link("Ladder", "Season stats ›", "SeasonStats")
 	if not _narrow():
 		# As deep as the heading of the column beside it, so the two stand level.
-		full.custom_minimum_size.y = UiKit.section_height()
+		full.custom_minimum_size.y = maxf(UiKit.section_height(), 24.0)
 	full.pressed.connect(func(): Router.go("stats"))
 	head.add_child(full)
 	# September: the series on a row of its own over the ladder it came from.
@@ -984,9 +984,10 @@ func _standing_card() -> Control:
 ## (MatchScene), not here, below the fold on a phone.
 func _my_spot(fs: int) -> Label:
 	var now := GameState.my_position()
-	var pos := UiKit.figure(GameState.ordinal(now), fs, UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT))
+	# A club yet to join the league has no spot on the ladder.
+	var pos := UiKit.figure(GameState.ordinal(now) if now > 0 else "–", fs, UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT))
 	pos.name = "LadderPosition"
-	if not _settled:
+	if not _settled and now > 0:
 		var key := GameState.season.get_instance_id()
 		var was := int(_ladder_seen.get("pos", 0)) if int(_ladder_seen.get("key", 0)) == key else 0
 		_ladder_seen = {"key": key, "pos": now}
