@@ -607,12 +607,12 @@ func _test_round_list() -> void:
 		var before := (games[i - 1] as Control).get_global_rect()
 		apart = apart and games[i] is PanelContainer and not before.grow(3.0).intersects((games[i] as Control).get_global_rect())
 	_check(apart, "Each game is its own card, with air round it")
-	# Your game first, edged in your colour; no other game is edged.
-	var edges_ok: bool = games.size() > 1 and bool(games[0].get_meta("mine", false)) and _edge_of(games[0]) > 0
+	# Your game first, tinted in your colour; no other game is tinted.
+	var edges_ok: bool = games.size() > 1 and bool(games[0].get_meta("mine", false)) and _tinted(games[0])
 	for i in range(1, games.size()):
-		if bool(games[i].get_meta("mine", false)) or _edge_of(games[i]) > 0:
+		if bool(games[i].get_meta("mine", false)) or _tinted(games[i]):
 			edges_ok = false
-	_check(edges_ok, "Your game comes first, edged in your club's colour, and only yours")
+	_check(edges_ok, "Your game comes first, tinted in your club's colour, and only yours")
 	# The score sits by the code, not across the sheet: two cards stand side by side on a phone.
 	var wide_card := (games[1] as Control).size.x
 	_check(wide_card < 200.0, "A club's score is within its own small card (%.0f px wide)" % wide_card)
@@ -645,9 +645,9 @@ func _test_round_list() -> void:
 	await _settle()
 
 
-## How deep a game card's edge in its club's colour is; 0 without one.
-func _edge_of(card: Control) -> int:
-	return (card.get_theme_stylebox("panel") as StyleBoxFlat).border_width_left
+## Whether a game card's face is tinted in a club's colour.
+func _tinted(card: Control) -> bool:
+	return not (card.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.is_equal_approx(_uk.PANEL_ALT)
 
 
 ## Reduced motion keeps the screen still (Settings: "no fades, counting numbers,

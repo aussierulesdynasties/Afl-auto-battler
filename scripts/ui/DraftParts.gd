@@ -343,6 +343,62 @@ class Figures extends Container:
 			update_minimum_size()
 
 
+## A place in a deal with nothing in it yet: a dashed outline round what goes there.
+class Slot extends PanelContainer:
+	func _init(words: String) -> void:
+		name = "EmptySlot"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size.y = 56.0
+		var box := StyleBoxEmpty.new()
+		box.set_content_margin_all(UiKit.GAP)
+		add_theme_stylebox_override("panel", box)
+		var l := UiKit.lbl(words, UiKit.SECONDARY, UiKit.MUTED)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(l)
+
+	func _draw() -> void:
+		var at := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		var corners := [at.position, Vector2(at.end.x, at.position.y), at.end, Vector2(at.position.x, at.end.y)]
+		for i in 4:
+			draw_dashed_line(corners[i], corners[(i + 1) % 4], Color(UiKit.TEXT, 0.4), 1.5, 6.0)
+
+
+## Draft night's stage: the awards night's own, with one curtain in the drafting club's colour
+## across the whole of it, so the room is his new club's.
+class Night extends AwardWinnerVignette:
+	## How many folds the curtain hangs in, across the stage.
+	const FOLDS := 18
+	## A club colour darker than this has its curtain lighter than its guernsey, not darker.
+	const DARK_CLUB := 0.16
+
+	## The curtain's colour: the club's first, set apart from the guernsey in front of it.
+	func cloth() -> Color:
+		var lead: Color = (_colours[0] as Array)[0]
+		return lead.lightened(0.2) if lead.get_luminance() < DARK_CLUB else lead.darkened(0.45)
+
+	## The curtain in folds, its hem on the boards and a pelmet over it, then the stage's lit edge.
+	func _draw_room(w: float, h: float, cols: Array, stage_y: float) -> void:
+		var c := cloth()
+		draw_rect(Rect2(-w * 0.3, -h * 0.3, w * 1.6, h * 1.6), Color(0.05, 0.045, 0.06))
+		var fold := w * 1.6 / FOLDS
+		var lit := c.lightened(0.07)
+		var deep := c.darkened(0.42)
+		for i in FOLDS:
+			var x := -w * 0.3 + i * fold
+			for half in [[x, deep, lit], [x + fold * 0.5, lit, deep]]:
+				var from: float = half[0]
+				var to := from + fold * 0.5
+				var a: Color = half[1]
+				var b: Color = half[2]
+				draw_polygon(PackedVector2Array([Vector2(from, -h * 0.3), Vector2(to, -h * 0.3), Vector2(to, stage_y), Vector2(from, stage_y)]),
+						PackedColorArray([a.darkened(0.5), b.darkened(0.5), b, a]))
+		var trim: Color = cols[mini(1, cols.size() - 1)]
+		draw_rect(Rect2(-w * 0.3, stage_y - h * 0.032, w * 1.6, h * 0.006), trim.darkened(0.25))
+		draw_rect(Rect2(-w * 0.3, stage_y - h * 0.02, w * 1.6, h * 0.06), Color(0.2, 0.17, 0.15))
+		draw_rect(Rect2(-w * 0.3, stage_y + h * 0.04, w * 1.6, 2.0), Color(0.75, 0.62, 0.42, 0.7))
+
+
 ## A whole class's results in one test, as the crowd on a terrace: a block for every
 ## prospect who tested, stood where his result falls, the best at the right. A line marks
 ## the middle of the class.
@@ -702,12 +758,9 @@ static func line_plate(figure: String, caption: String, lit := false) -> PanelCo
 ## Stands a title bar's title at its left, beside the back arrow, where the bar holds more
 ## than the title.
 static func title_left(bar: HBoxContainer) -> void:
-	var stack := bar.get_node_or_null("TopBarTitle")   # none before a club is ours: the title alone
-	var title := (bar.get_child(1) if stack == null else stack.get_child(0)) as Label
+	var title := bar.get_child(1) as Label
 	var place := func() -> void:
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if stack != null:
-			(stack.get_node("TopBarRule") as Control).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	bar.resized.connect(place)
 	place.call()
 

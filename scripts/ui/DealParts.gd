@@ -46,6 +46,26 @@ class Facts extends Label:
 		return "\n".join(out)
 
 
+## What each colour of a bar stands for, [[words, colour], ...], on a line under it.
+static func bar_key(parts: Array) -> HFlowContainer:
+	var key := HFlowContainer.new()
+	key.name = "BarKey"
+	key.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	key.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+	key.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
+	for p in parts:
+		var one := UiKit.hbox(UiKit.Space.CLOSE)
+		var chip := ColorRect.new()
+		chip.color = p[1]
+		chip.custom_minimum_size = Vector2(10, 10)
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		one.add_child(chip)
+		one.add_child(UiKit.line(str(p[0]), UiKit.SECONDARY, UiKit.MUTED))
+		key.add_child(one)
+	return key
+
+
 ## A bar of money: what it goes on, left to right, against a limit marked across it. What
 ## runs past the limit is drawn in BAD.
 class MoneyBar extends Control:
@@ -347,7 +367,7 @@ static func man_card(p: Dictionary, club: String, detail: Array, pot := "") -> P
 	var edge := UiKit.MUTED if club == "" else UiKit.club_ink(club, UiKit.PANEL_ALT)
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	card.add_theme_stylebox_override("panel", UiKit.card_box(edge, UiKit.Space.ROOM))
+	card.add_theme_stylebox_override("panel", UiKit.card_box(edge, UiKit.Space.ROOM, UiKit.tinted("row", edge)))
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "Card"
 	card.add_child(v)
@@ -369,6 +389,13 @@ static func card_foot(figures: Array, actions: Control) -> HFlowContainer:
 		actions.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		f.add_child(actions)
 	return f
+
+
+## Their answer in words, as `verdict` gives it. Where the gauge stands on "Wants a change"
+## (`one_change`) it says so too, never that they said no.
+static func answer_words(verdict: Dictionary, one_change: bool) -> String:
+	var said := str(verdict["reason"])
+	return said.replace(" said no: ", " want a change: ") if one_change and not bool(verdict["ok"]) else said
 
 
 ## Another club's answer to a trade they weighed (GameState.evaluate_trade's `verdict`), drawn
@@ -411,7 +438,7 @@ static func club_choice(current: String, across: int, on_pick: Callable, says :=
 		var b := UiParts.RowButton.new()
 		b.name = "%s_%s" % [node, code]
 		b.dress(UiKit.club_ink(code, UiKit.PANEL_ALT), UiKit.PANEL_ALT, UiKit.GAP)
-		b.least = 50.0
+		b.least = 50.0 if across < 3 else 60.0
 		if more:
 			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if code == current:
@@ -420,7 +447,7 @@ static func club_choice(current: String, across: int, on_pick: Callable, says :=
 			# Six rows of them stand in a low window.
 			b.inset(UiKit.Space.ROOM, UiKit.GAP, UiKit.Space.TIGHT)
 		b.row.add_theme_constant_override("separation", UiKit.Space.PAD if more else UiKit.GAP)
-		b.row.add_child(UiKit.club_marker(code, 40.0 if more else 30.0))
+		b.row.add_child(UiKit.club_marker(code, 40.0 if more or across < 3 else 46.0))
 		var v := UiKit.vbox(UiKit.Space.HAIR if more else 0)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.alignment = BoxContainer.ALIGNMENT_CENTER

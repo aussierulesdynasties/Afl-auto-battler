@@ -530,10 +530,6 @@ static func card_pick(t: SceneTree, under: Node = null, hidden := false) -> Cont
 	return S.find(t, "CardPick", under, hidden)
 
 
-static func club_rule(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "ClubRule", under, hidden)
-
-
 # --- Play through (focus) and the swap -------------------------------------
 
 ## The Play through picker for a slot (focus_mid, focus_fwd, focus_def).
@@ -664,11 +660,7 @@ static func moment_title(t: SceneTree, i: int, under: Node = null) -> String:
 	return l.text if l != null else ""
 
 
-## A goal's row in the feed: its club's edge and its headline.
-static func goal_edge(t: SceneTree, row: Node) -> Control:
-	return S.find(t, "GoalEdge", row, true)
-
-
+## A goal's row in the feed: its headline.
 static func goal_head(t: SceneTree, row: Node) -> Control:
 	return S.find(t, "GoalHead", row, true)
 
@@ -1143,10 +1135,6 @@ static func stats_scope(t: SceneTree, q: int, under: Node = null, hidden := fals
 
 static func standout_rating(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "StandoutRating", under, hidden)
-
-
-static func club_bar(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "ClubBar", under, hidden)
 
 
 static func sheet_buttons(t: SceneTree, under: Node = null) -> Array:

@@ -62,20 +62,35 @@ class Facts extends VBoxContainer:
 	const LOCKED := "locked"
 	## The rows in words, a line to each: "2030: Canberra join (20 clubs)".
 	var text := ""
+	## How wide the line that joins the seasons is.
+	const JOIN := 4.0
 	## The words' size.
 	var _fs := UiKit.BODY
+	## The seasons' plates, the first at the top.
+	var _seasons: Array[Control] = []
 
 	func _init(node_name: String, fs := UiKit.BODY) -> void:
 		name = node_name
 		_fs = fs
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add_theme_constant_override("separation", UiKit.Space.CLOSE if fs >= UiKit.BODY else UiKit.Space.TIGHT)
+		sort_children.connect(queue_redraw)
+
+	## A line down from each season's plates to the next's: the years as one timeline.
+	func _draw() -> void:
+		var own := get_global_transform().affine_inverse()
+		for i in range(1, _seasons.size()):
+			var above := _seasons[i - 1]
+			var from: Vector2 = own * above.get_global_transform() * Vector2(above.size.x / 2.0, above.size.y)
+			var to: Vector2 = own * _seasons[i].get_global_transform().origin
+			draw_rect(Rect2(roundf(from.x - JOIN / 2.0), from.y, JOIN, to.y - from.y), UiKit.OUTLINE)
 
 	## Shows `rows`, each [figure, words, clubs, yours]: a season ("2030") or another figure
 	## ("Pick 3"), "" for none; how many clubs that makes, and whether the season is yours to play
 	## (its plates are lit), both of which can be left out.
 	func say(rows: Array) -> void:
 		UiKit.clear(self)
+		_seasons = []
 		var said := PackedStringArray()
 		# The lane the seasons hang in, the last of them, and the lane of the points under it.
 		var lane := 0.0
@@ -95,6 +110,7 @@ class Facts extends VBoxContainer:
 			return
 		for i in rows.size():
 			add_child(_row(rows[i], lane if i <= last else points, i < last))
+		queue_redraw()
 
 	## One fact in its row: what stands before it in a lane `lane` wide (at the lane's far end, by
 	## its words, for a point between two seasons), then its words.
@@ -126,10 +142,11 @@ class Facts extends VBoxContainer:
 			both.add_child(words)
 			row.add_child(both)
 		if r.size() > 2 and str(r[2]) != "":
-			var clubs := UiKit.line(str(r[2]), _fs, UiKit.TEXT, true)
+			var clubs := UiKit.line(str(r[2]), UiKit.HEADING if _fs >= UiKit.BODY else _fs, UiKit.TEXT, true)
 			clubs.name = "Clubs"
 			clubs.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			_lower(clubs, down)
+			# Its larger figures stand level with the plates.
+			_lower(clubs, maxf(0.0, down - (clubs.get_combined_minimum_size().y - _line()) / 2.0))
 			row.add_child(clubs)
 		return row
 
@@ -144,7 +161,9 @@ class Facts extends VBoxContainer:
 	## What stands before a fact: its season, a padlock or a point.
 	func _head(what: String, yours: bool) -> Control:
 		if _is_season(what):
-			return Tins.new(what, PLATE, yours)
+			var plates := Tins.new(what, PLATE, yours)
+			_seasons.append(plates)
+			return plates
 		if what == LOCKED:
 			var lock := TextureRect.new()
 			var side := UiKit.px(LOCK)

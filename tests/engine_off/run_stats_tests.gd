@@ -2962,7 +2962,7 @@ func _test_readability_b1() -> void:
 			if _row_face(r) == "mine":
 				marked += 1
 		var face = side.row_style(mine, false, true)
-		_check(marked <= 1 and face.border_width_left == 4 and face.bg_color.a > 0.0,
+		_check(marked <= 1 and face.bg_color.a > side.row_style(mine, true, false).bg_color.a,
 				"At most your own match is marked, with the ladder's mine row face (%s: %d of %d)" % [tag, marked, rows.size()])
 		_check(_clipped(s).is_empty(), "No fixture text is clipped (%s: %s)" % [tag, str(_clipped(s).slice(0, 3))])
 		_check(not rows.is_empty() and (await Tap.tap(rows[0])) == "", "A fixture row takes a real tap (%s)" % tag)

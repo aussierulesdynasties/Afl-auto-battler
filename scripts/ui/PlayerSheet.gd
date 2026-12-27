@@ -466,6 +466,19 @@ static func _head(p: Dictionary, his_club: String, across := false) -> Control:
 	return head
 
 
+## Sets `l` in a band of its own, so that a man who is out reads as out before anything else.
+static func _out_band(l: Label) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiKit.PANEL.lerp(UiKit.BAD, 0.16)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = UiKit.Space.PAD
+	sb.content_margin_right = UiKit.Space.PAD
+	sb.content_margin_top = UiKit.GAP
+	sb.content_margin_bottom = UiKit.GAP
+	l.add_theme_stylebox_override("normal", sb)
+	l.add_theme_color_override("font_color", UiKit.TEXT)
+
+
 ## How he is now: available or not, his mood, his legs, morale and form, what has been
 ## asked of him and what you have promised him. A rival's is his club's business.
 static func _now(v: VBoxContainer, p: Dictionary, rival: bool, mine: bool) -> void:
@@ -484,7 +497,17 @@ static func _now(v: VBoxContainer, p: Dictionary, rival: bool, mine: bool) -> vo
 	var sl := UiKit.lbl("\n".join(state), UiKit.BODY, UiKit.BAD if weeks > 0 else UiKit.TEXT, true)
 	sl.name = "ProfileState"
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if weeks > 0:
+		_out_band(sl)
 	v.add_child(sl)
+	# His concussions once they matter (MedicalPanel): any club's player, a fact,
+	# with the panel's odds read from its one constant.
+	var head := MedicalPanel.warning(GameState.concussions_in_window(p))
+	if head != "":
+		var hl := UiKit.lbl(head, UiKit.SMALL, UiKit.BAD, true)
+		hl.name = "ProfileConcussions"
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(hl)
 	# His mood in a word when his morale has no row of its own below, and what it does.
 	var mood := PackedStringArray()
 	if not rival:
@@ -497,14 +520,6 @@ static func _now(v: VBoxContainer, p: Dictionary, rival: bool, mine: bool) -> vo
 		ml.name = "ProfileMood"
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(ml)
-	# His concussions once they matter (MedicalPanel): any club's player, a fact,
-	# with the panel's odds read from its one constant.
-	var head := MedicalPanel.warning(GameState.concussions_in_window(p))
-	if head != "":
-		var hl := UiKit.lbl(head, UiKit.SMALL, UiKit.BAD, true)
-		hl.name = "ProfileConcussions"
-		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(hl)
 	# His fatigue, morale and form as numbers (row 183; director, 2026-11-14),
 	# each with its bar and what it means. Your own players only.
 	if not rival and mine:
@@ -636,10 +651,7 @@ static func _career(v: VBoxContainer, p: Dictionary, mine: bool, his_club: Strin
 		v.add_child(UiKit.section("Career"))
 	if not story.is_empty():
 		# One passage beside a bar in his club's colour, set apart from the facts.
-		var story_l := UiKit.lbl(CareerTale.text(story), UiKit.BODY, UiKit.TEXT)
-		story_l.name = "CareerStory"
-		story_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var story_box := UiKit.club_section_body(his_club, story_l,
+		var story_box := UiKit.club_section_body(his_club, _story_body(story, his_club),
 				UiKit.club_ink(his_club) if his_club != "" else UiKit.MUTED)
 		story_box.name = "CareerStoryBox"
 		v.add_child(story_box)
@@ -669,6 +681,54 @@ static func _career(v: VBoxContainer, p: Dictionary, mine: bool, his_club: Strin
 	if remembered != null:
 		_apart(v)
 		v.add_child(remembered)
+
+
+## The honours that lead a career's story with their medal: how the story keys each, and its art.
+const STORY_MEDALS := [["brownlow:", "league_bnf_medal"], ["coleman:", "leading_goalkicker_medal"],
+		["rising_star:", "rising_star"]]
+
+
+## His story as it is read: his highest honour first, set large beside its medal, then the
+## rest as one passage ("CareerStory"). A story without one is the passage alone.
+static func _story_body(story: Array, his_club: String) -> Control:
+	var rest := story.duplicate()
+	var top := _top_honour(story)
+	if not top.is_empty():
+		rest.erase(top[0])
+	var passage := UiKit.lbl(CareerTale.text(rest if not rest.is_empty() else story), UiKit.BODY, UiKit.TEXT)
+	passage.name = "CareerStory"
+	passage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if top.is_empty():
+		return passage
+	var said := passage
+	var v := UiKit.vbox(UiKit.GAP)
+	if not rest.is_empty():
+		said = UiKit.lbl(str(top[0]["text"]), UiKit.HEADING, UiKit.TEXT, true)
+		said.name = "CareerHonour"
+	else:
+		UiKit.set_font_size(said, UiKit.HEADING)
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var h := UiKit.hbox(UiKit.Space.PAD)
+	var medal := HonoursArt.view(str(top[1]), 48.0, his_club, 0, "")
+	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(medal)
+	h.add_child(said)
+	v.add_child(h)
+	if not rest.is_empty():
+		v.add_child(passage)
+	return v
+
+
+## The line of `story` that tells his highest honour with a medal of its own, and that
+## medal's art: [the line, the art], [] with none.
+static func _top_honour(story: Array) -> Array:
+	for one in STORY_MEDALS:
+		for line in story:
+			for key in str(line.get("key", "")).split(",", false):
+				if key.begins_with(str(one[0])) and HonoursArt.has_art(str(one[1])):
+					return [line, one[1]]
+	return []
 
 
 ## His life at the club: his family in the game, his nickname and what he does outside

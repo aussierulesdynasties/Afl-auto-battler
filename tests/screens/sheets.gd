@@ -281,6 +281,11 @@ static func career_story(t: SceneTree, under: Node = null, hidden := false) -> C
 	return S.find(t, "CareerStory", under, hidden)
 
 
+## His highest honour's line, set large beside its medal above his story; null when he has none.
+static func career_honour(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CareerHonour", under, hidden)
+
+
 static func career_story_box(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "CareerStoryBox", under, hidden)
 

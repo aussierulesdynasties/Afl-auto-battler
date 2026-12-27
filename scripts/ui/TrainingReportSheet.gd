@@ -175,7 +175,7 @@ static func _player_row(host: Control, rows: VBoxContainer, e: Dictionary) -> vo
 		# At the largest text it goes under his name with what moved: beside the plate it
 		# leaves a phone too little room for his name.
 		var under := UiKit.text_scale > 1.2
-		var from := UiKit.line(("was %d" if under else "%d to") % was, UiKit.SECONDARY, UiKit.MUTED)
+		var from := UiKit.line(("was %d" if under else "%d →") % was, UiKit.SECONDARY, UiKit.MUTED)
 		from.name = "RowWas"
 		from.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		from.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -184,8 +184,10 @@ static func _player_row(host: Control, rows: VBoxContainer, e: Dictionary) -> vo
 		b.find_child("Who", true, false).add_child(stats)
 	else:
 		stats.free()
-	var plate := UiParts.rating_plates(now, 0, now > was)
-	if now < was:
+	var plate := UiParts.rating_plates(now, 0)
+	if now > was:
+		UiKit.set_plate(plate.get_child(0), str(now), UiKit.lit_rating(now), UiKit.GOOD)
+	elif now < was:
 		UiKit.set_plate(plate.get_child(0), "▼%d" % now, false, UiKit.BAD)
 	b.row.add_child(plate)
 
@@ -212,7 +214,8 @@ static func _retrain_row(host: Control, rows: VBoxContainer, e: Dictionary, on_r
 	var row := PanelContainer.new()
 	row.name = "Retrain_" + id
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT), UiKit.Space.TIGHT))
+	# Plain: the club's wash is the colour of the buttons on it.
+	row.add_theme_stylebox_override("panel", UiKit.card_box(Color.TRANSPARENT, UiKit.Space.TIGHT))
 	rows.add_child(row)
 	var under := UiKit.text_scale > 1.2
 	var h: BoxContainer = UiKit.vbox(UiKit.Space.TIGHT) if under else UiKit.hbox(UiKit.GAP)
@@ -235,7 +238,9 @@ static func _retrain_row(host: Control, rows: VBoxContainer, e: Dictionary, on_r
 	var words: Array = e["jobs"]
 	var keys: Array = e.get("keys", [])
 	for i in range(words.size()):
-		var learn := UiKit.btn("Learn %s  ›" % str(words[i]), UiKit.SECONDARY)
+		# Beside a wide sheet's whole list they are quiet; a phone keeps them as buttons.
+		var says := "Learn %s  ›" % str(words[i])
+		var learn := UiKit.text_action(says, UiKit.SECONDARY) if UiKit.view_width(host) >= 900.0 else UiKit.btn(says, UiKit.SECONDARY)
 		learn.name = "LearnGo_" + (str(keys[i]) if i < keys.size() else str(i))
 		learn.custom_minimum_size = Vector2(0, 44)
 		learn.pressed.connect(func():

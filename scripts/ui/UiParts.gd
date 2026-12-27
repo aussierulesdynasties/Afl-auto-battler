@@ -49,15 +49,17 @@ class RowButton extends Button:
 		# signal then, but the row is laid out.
 		_pad.sort_children.connect(_fit)
 
-	## Its box: `edge` down the left side (none when transparent) on `bg` (none when
+	## Its box: `bg` (none when transparent), its own face tinted with `edge` (plain when
 	## transparent), `pad` round the content; it lifts under a pointer and sinks
 	## under a finger.
 	func dress(edge := Color.TRANSPARENT, bg := UiKit.AUTO_COLOUR, pad := UiKit.Space.ROOM) -> void:
 		var face := UiKit.PANEL_ALT if bg == UiKit.AUTO_COLOUR else bg
-		var normal := UiKit.card_box(edge, pad, face)
+		if edge.a > 0.0 and face == UiKit.PANEL_ALT:
+			face = UiKit.tinted("row", edge)
+		var normal := UiKit.card_box(Color.TRANSPARENT, pad, face)
 		var clear := face.a == 0.0
-		var hover := UiKit.card_box(edge, pad, Color(UiKit.TEXT, 0.05) if clear else face.lightened(0.05))
-		var down := UiKit.card_box(edge, pad, Color(UiKit.TEXT, 0.09) if clear else face.darkened(0.15))
+		var hover := UiKit.card_box(Color.TRANSPARENT, pad, Color(UiKit.TEXT, 0.05) if clear else face.lightened(0.05))
+		var down := UiKit.card_box(Color.TRANSPARENT, pad, Color(UiKit.TEXT, 0.09) if clear else face.darkened(0.15))
 		add_theme_stylebox_override("normal", normal)
 		add_theme_stylebox_override("hover", hover)
 		add_theme_stylebox_override("pressed", down)
@@ -120,17 +122,17 @@ static func link_row(title: String, detail := "", side := "", edge := Color.TRAN
 	return b
 
 
-## A player as a row that opens something, the one way he looks on a list: his club's
-## edge, his number in its ink, his name in bold and a line of who he is under it
+## A player as a row that opens something, the one way he looks on a list: his number on
+## his club's plate, his name in bold and a line of who he is under it
 ## ("Detail"), led by what matters most now in its own ink ("Status": out, unhappy).
 ## The caller puts his figures at the right (rating_plates) and any more lines under
 ## his name ("Who"). `club` "" for a man without one.
 static func player_row(p: Dictionary, club: String, detail: String, status := "", status_ink := UiKit.AUTO_COLOUR) -> RowButton:
 	var b := RowButton.new()
 	var ink := UiKit.club_ink(club, UiKit.PANEL_ALT) if club != "" else UiKit.MUTED
-	b.dress(ink, UiKit.AUTO_COLOUR, UiKit.Space.CLOSE)
+	b.dress(Color.TRANSPARENT, UiKit.AUTO_COLOUR, UiKit.Space.CLOSE)
 	b.least = 56.0
-	b.row.add_theme_constant_override("separation", UiKit.GAP)
+	b.row.add_theme_constant_override("separation", UiKit.Space.PAD)
 	b.row.add_child(guernsey(int(p.get("num", 0)), ink))
 	var who := UiKit.vbox(0)
 	who.name = "Who"
@@ -184,7 +186,7 @@ static func rating_plates(ovr: int, pot := 0, risen := false) -> HBoxContainer:
 
 ## Whose page this is: his number and his name large, what kind of player he is, then his
 ## rating and potential on their plates with `lines` beside them (how he is developing,
-## his age and height), on a tint of his club's colour with its edge. `pot` is his
+## his age and height), on a tint of his club's colour. `pot` is his
 ## potential in words: a rival's is a range. The parts are "Guernsey", "ProfileName",
 ## "ProfileType", "HeadWho" (the words' column), "ProfileOVR", "ProfilePOT", "HeadLines".
 ## `across`: all of it in one row ("HeadRow"), for a wide sheet, where more can stand at its end.
@@ -208,9 +210,9 @@ static func player_head(p: Dictionary, club: String, type: String, pot: String, 
 	v.add_child(top)
 	var num := guernsey(int(p.get("num", 0)), ink, HEAD_NUMBER)
 	num.visible = num.text != ""
-	# One number, so no column to line up with: it starts at the edge.
-	num.custom_minimum_size.x = 0.0
 	top.add_child(num)
+	if num.visible:
+		(num as NumberPlate).stand_on(box)
 	var who := UiKit.vbox(0)
 	who.name = "HeadWho"
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -681,14 +683,124 @@ static func tile(caption: String, word: String, share := -1.0, ink := UiKit.AUTO
 
 
 ## A guernsey number: the painted cut in the club's own ink, in a column wide enough
-## for two figures, so the names after it line up. "" for a player without one.
+## for two figures, so the names after it line up. "" for a player without one. First in a
+## RowButton it stands on a plate of his club's colour (NumberPlate).
 static func guernsey(number: int, ink: Color, fs := UiKit.H2) -> Label:
-	var l := UiKit.figure(str(number) if number > 0 else "", fs, ink)
+	var l := NumberPlate.new()
+	l.text = str(number) if number > 0 else ""
+	l.ink = ink
+	l.add_theme_font_override("font", UiKit.DISPLAY)
+	UiKit.set_font_size(l, fs)
+	l.add_theme_color_override("font_color", ink)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	UiKit.shade(l, fs)
 	l.name = "Guernsey"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	l.custom_minimum_size.x = float(UiKit.px(roundi(fs * 1.3)))
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return l
+
+
+## A turn in the season said large on one painted board, as a result is (ScoreBug.ResultBand): what it
+## is in a few big words ("Bye", "Season over"), then `facts` under it, `club`'s guernsey at its far
+## end. `lit` paints the board in the club's colour; otherwise the words stand on a dark one (it
+## went against us). Words of a dozen letters or fewer: they never wrap.
+static func moment(club: String, words: String, facts: Array, lit := true, node_name := "Moment") -> ScoreBug.ResultBand:
+	var face := ScoreBug.deep(UiKit.club_ink(club))
+	var ink := ScoreBug.type_on(face) if lit else UiKit.TEXT
+	var big := UiKit.figure(words, UiKit.HERO, ink)
+	big.name = "MomentWords"
+	var under := ScoreBug.FactLines.new().setup(PackedStringArray(facts), UiKit.BODY, ink, true)
+	under.name = "MomentFacts"
+	if lit:
+		ScoreBug.paint_on(big, face)
+		ScoreBug.paint_on(under, face)
+	var band := ScoreBug.ResultBand.new().setup([club], [face.darkened(0.45) if lit and not UiKit.is_yellow(face) else face],
+			face if lit else UiKit.INK, ScoreBug.other_colour(club, face), big, under)
+	band.name = node_name
+	return band
+
+
+## The guernsey a man wears, front on, `side` across, his own number on the chest: who a sheet is
+## about, at the left of its title. A man with no number has his club's letters.
+static func worn(club: String, number: int, side := 64.0) -> Control:
+	var g := UiKit.club_marker(club, side)
+	if g is GuernseyCrest and number > 0:
+		(g as GuernseyCrest).code = str(number)
+	g.name = "Worn"
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return g
+
+
+## guernsey()'s label. First in a row that is a button, or on a face handed to `stand_on`,
+## his number stands on a plate of his club's colour in that face's corner, its right side
+## slanted as the scoreboard's club tabs are: whose man he is, before his name is read.
+class NumberPlate extends Label:
+	## How far the plate's top leans past its foot.
+	const LEAN := 8.0
+	## Clear space over or under the number the plate closes, so it runs edge to edge.
+	const CLOSE_IN := 18.0
+	## The least air between the plate and the words after it.
+	const AIR := 8.0
+	## The club's ink, the plate's colour (UiKit.plate_fill).
+	var ink := Color.WHITE
+	var _face: Control = null
+	## Room held on its right in a tight row, so the next words clear the lean.
+	var _held := 0.0
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_ENTER_TREE or _face != null or text == "":
+			return
+		var up := get_parent()
+		if up != null and up.get_child(0) == self:
+			while up != null and not (up is RowButton) and up is Container:
+				up = up.get_parent()
+			if up is RowButton and (up as RowButton).row == get_parent():
+				stand_on(up)
+
+	## Paints the plate on `face`, under this number.
+	func stand_on(face: Control) -> void:
+		_face = face
+		var fill := UiKit.plate_fill(ink)
+		add_theme_color_override("font_color", UiKit.primary_label(fill))
+		add_theme_constant_override("shadow_offset_x", 0)
+		add_theme_constant_override("shadow_offset_y", 0)
+		add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_held = maxf(0.0, UiKit.Space.THIN + LEAN + AIR - (get_parent() as Control).get_theme_constant("separation"))
+		var room := StyleBoxEmpty.new()
+		room.content_margin_right = _held
+		add_theme_stylebox_override("normal", room)
+		# Larger text needs the room for the words: the plate is as wide as two figures, no more.
+		if UiKit.text_scale > 1.0:
+			var two := get_theme_font("font").get_string_size("00", HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size")).x
+			custom_minimum_size.x = minf(custom_minimum_size.x, ceilf(two))
+		custom_minimum_size.x += _held
+		face.draw.connect(_paint.bind(fill))
+		item_rect_changed.connect(face.queue_redraw)
+		(get_parent() as Control).item_rect_changed.connect(face.queue_redraw)
+
+	func _paint(fill: Color) -> void:
+		if not is_visible_in_tree():
+			return
+		var at := _face.get_global_transform().affine_inverse() * get_global_transform()
+		var mine := Rect2(at.origin, size)
+		var line := get_parent() as Control
+		var over := (_face.get_global_transform().affine_inverse() * line.get_global_transform()).origin.y
+		var top := 0.0 if over < CLOSE_IN else over
+		var foot := over + line.size.y
+		if _face.size.y - foot < CLOSE_IN:
+			foot = _face.size.y
+		var right := mine.end.x - _held + UiKit.Space.THIN
+		var box := StyleBoxFlat.new()
+		box.bg_color = fill
+		box.corner_radius_top_left = UiKit.RADIUS if top == 0.0 else 0
+		box.corner_radius_bottom_left = UiKit.RADIUS if foot == _face.size.y else 0
+		_face.draw_style_box(box, Rect2(0, top, right, foot - top))
+		_face.draw_colored_polygon(PackedVector2Array([Vector2(right - 1.0, top), Vector2(right + LEAN, top),
+				Vector2(right, foot), Vector2(right - 1.0, foot)]), fill)
 
 
 ## One thing a choice moves, as a line: its icon (StakeIcons.OF) in `ink`, what moves and
@@ -829,8 +941,7 @@ static func fact_pair(caption: String, value: String, ink: Color) -> VBoxContain
 static func ask_card(title: String, club := "", edge := UiKit.AUTO_COLOUR) -> PanelContainer:
 	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
 	var sb := p.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	sb.border_width_top = UiKit.SHEET_EDGE
-	sb.border_color = edge if edge != UiKit.AUTO_COLOUR else (UiKit.club_ink(club) if club != "" else UiKit.team_wash())
+	UiKit.rim(sb, edge if edge != UiKit.AUTO_COLOUR else (UiKit.club_ink(club) if club != "" else UiKit.team_wash()))
 	p.add_theme_stylebox_override("panel", sb)
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "Words"

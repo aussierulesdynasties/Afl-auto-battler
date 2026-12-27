@@ -583,7 +583,12 @@ func _board() -> VBoxContainer:
 	v.add_child(mood)
 	if bool(GameState.board.get("warned", false)):
 		v.add_child(UiKit.lbl("You are on a final warning.", UiKit.BODY, UiKit.BAD, true))
-	v.add_child(UiParts.fact_line([["Their goal", GameState.board_goal_text()]], UiKit.BODY))
+	# The goal itself is the largest thing here: everything else on the page answers to it.
+	var goal := UiKit.vbox(0)
+	goal.name = "BoardGoal"
+	goal.add_child(UiKit.line("Their goal", UiKit.SECONDARY, UiKit.MUTED))
+	goal.add_child(UiKit.lbl(GameState.board_goal_text(), UiKit.SECTION_HEAD, UiKit.TEXT, true))
+	v.add_child(goal)
 	# Where the goal came from: the list's pre-season rank, said aloud (row 115).
 	var goal_why := UiKit.lbl(GameState.board_goal_reason(), UiKit.BODY if _low else UiKit.SECONDARY, UiKit.TEXT)
 	goal_why.name = "BoardGoalWhy"

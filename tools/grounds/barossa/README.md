@@ -3,6 +3,10 @@
 Rebuilt to the MCG standard (docs/MCG_STANDARD.md) from the 2026 satellite mosaic, Google Earth and photographs. The
 match ground plays at FIT["barossa"] in scripts/ui/match/GroundModels.gd (the boundary fence ellipse in plan.py).
 
+**26 Dec 2026, on top of everything below:** `polish.py IN OUT` takes the published files to the finished ones: the roads, kerbs,
+paths, bays, lawns and beds as real shapes off the aerial (`plan2025.py`), the clubrooms' folds, open terrace, stair and name
+tower and the light poles off the photos (`polish_parts.py`). Where it and the list below differ, it is the newer.
+
 ## What is modelled
 
 - **Clubrooms** (DASH Architects, 2024): sandstone ground floor of piers and recessed bays (doors, roller doors,

@@ -66,16 +66,13 @@ static func heading(text: String) -> Label:
 	return l
 
 
-## A row's face: its club's edge (when `club` is given), so the side shows before a
-## name is read, every other row shaded (`band`), and your own club's row in a wash
-## of its ink.
+## A row's face: every other row shaded (`band`), and your own club's row in a wash of
+## its ink (`club` is whose it is; its guernsey says so on the row).
 static func row_style(club: String, band := false, mine := false) -> StyleBoxFlat:
 	var flat := StyleBoxFlat.new()
 	flat.bg_color = Color(UiKit.TEXT, SHADE) if band else Color.TRANSPARENT
 	if club == "" or not GameDB.clubs.has(club):
 		return flat
-	flat.border_width_left = EDGE
-	flat.border_color = UiKit.club_ink(club)
 	if mine:
 		flat.bg_color = UiKit.row_wash(UiKit.club_ink(club), MINE)
 	return flat

@@ -288,9 +288,7 @@ func _boards(give: Array, take: Array, club: String, edit: bool) -> BoxContainer
 	h.name = "Deal"
 	h.vertical = UiParts.one_column() or (edit and (_slim() or (_wide() and UiKit.view_width(_scene) < 830.0)))
 	h.add_theme_constant_override("separation", UiKit.Space.CLOSE)
-	var none := ["Nothing yet. Add one of our picks below.", "Nothing yet. Add one of their picks below."]
-	if _wide():   # there they stand beside the deal
-		none = none.map(func(words): return str(words).replace(" below", ""))
+	var none := ["Add one of our picks", "Add one of their picks"]
 	# Four or five picks a side in a low window, or in large text: a line each, so all are in view.
 	# An offer's answers have to be too, in one as low as a phone on its side.
 	var tall := UiKit.view_height(_scene)
@@ -317,10 +315,7 @@ func _board(title: String, club: String, ids: Array, prefix: String, none: Strin
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.custom_minimum_size.x = 1.0
-	var sb := UiKit.style(UiKit.PANEL_ALT, UiKit.GAP, 4)
-	sb.set_border_width_all(0)
-	sb.border_width_top = UiKit.SHEET_EDGE
-	sb.border_color = UiKit.club_ink(club, UiKit.PANEL_ALT)
+	var sb := UiKit.card_box(UiKit.club_ink(club, UiKit.PANEL_ALT), UiKit.GAP)
 	p.add_theme_stylebox_override("panel", sb)
 	var v := UiKit.vbox(UiKit.Space.THIN if low else UiKit.Space.CLOSE)
 	p.add_child(v)
@@ -331,7 +326,7 @@ func _board(title: String, club: String, ids: Array, prefix: String, none: Strin
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(t)
 	if ids.is_empty():
-		v.add_child(Parts.sentence(none, UiKit.SECONDARY, UiKit.MUTED))
+		v.add_child(Parts.Slot.new(none))
 	for i in ids.size():
 		if i > 0:
 			v.add_child(Deal.hairline())
@@ -389,7 +384,7 @@ func _answer(into: Container, verdict: Dictionary) -> void:
 	var empty := _mine.is_empty() or _theirs.is_empty()
 	var yes := bool(verdict["ok"])
 	var counter := {} if empty or yes else GameState.trade_counter(_club, _mine, _theirs)
-	var said := UiKit.lbl("Put a pick on each side." if empty else str(verdict["reason"]), UiKit.BODY,
+	var said := UiKit.lbl("Put a pick on each side." if empty else Deal.answer_words(verdict, not counter.is_empty()), UiKit.BODY,
 			UiKit.GOOD if yes and not empty else UiKit.TEXT)
 	said.name = "TradeVerdict"
 	if empty:
@@ -428,7 +423,7 @@ func _answer(into: Container, verdict: Dictionary) -> void:
 func _club_sheet() -> void:
 	var across := 2
 	if _wide():
-		across = 4 if UiKit.view_height(_scene) < 640.0 and UiKit.view_width(_scene) >= 900.0 else 3
+		across = 4 if UiKit.view_width(_scene) >= 900.0 else 3
 	_body.add_child(Deal.club_choice(_club, across, func(code: String) -> void:
 		if code != _club:
 			_theirs = []
