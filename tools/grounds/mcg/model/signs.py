@@ -3,8 +3,7 @@
 # References (looked at, never sampled):
 #  sign_mcc   - commons File:MCC 050425.jpg (CC0): white fascia band, navy serif capitals MELBOURNE CRICKET CLUB,
 #               an MCC monogram at each end; front of the members' upper tier (length ~22 m from the seat count).
-#  sign_warne - commons File:Shane Warne Stand unveiling.jpg (CC BY-SA 4.0): slate-blue band, white sans capitals
-#               SHANE WARNE STAND, MCG emblem at each end; front of the southern top tier.
+#  sign_warne - its own traced letters, see sign_warne(); front of the southern top tier.
 import os, json, math, numpy as np
 import matplotlib
 from PIL import Image, ImageDraw, ImageFont
@@ -64,18 +63,64 @@ def sign_mcc(L=23.96, H=0.92):
     im.save(OUT + 'sign_mcc.png'); TILE['sign_mcc'] = (L, H)
 
 
-def sign_warne(L=28.0, H=1.6):
-    """slate-blue band, white sans capitals ~70% of its height, a darker end panel with the MCG round emblem at each
-    end (commons File:Shane Warne Stand unveiling.jpg, CC BY-SA 4.0; sponsor ribbons either side left out)"""
-    W, Hp = int(L * PPM), int(H * PPM); im = Image.new('RGB', (W, Hp), (106, 122, 148)); d = ImageDraw.Draw(im)
-    ep = int(1.6 * PPM)
-    for x0 in (0, W - ep):
-        d.rectangle((x0, 0, x0 + ep, Hp), fill=(78, 90, 110)); cx, cy, r = x0 + ep // 2, Hp // 2, int(0.42 * PPM)
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(226, 230, 236), width=max(2, r // 8))
-        d.ellipse((cx - r * 0.62, cy - r * 0.34, cx + r * 0.62, cy + r * 0.34), outline=(226, 230, 236), width=max(2, r // 10))
-    d.rectangle((0, 0, W, int(0.05 * PPM)), fill=(70, 80, 98)); d.rectangle((0, Hp - int(0.05 * PPM), W, Hp), fill=(64, 74, 92))
-    f = ImageFont.truetype(os.path.join(FD, 'DejaVuSans.ttf'), int(1.5 * PPM))
-    words(d, ['SHANE', 'WARNE', 'STAND'], f, W / 2, Hp / 2 + 3, L * PPM - 2 * ep - int(1.2 * PPM), (236, 240, 246), 1.3 * PPM)
+# The stand's sign as its own letters: every one drawn from the full-size photo of its unveiling (commons File:Shane Warne
+# Stand unveiling.jpg, CC BY-SA 4.0; looked at, no pixels used), in that photo's px: the panel x 32-1587, y 9-102, the
+# capitals 20-94 high, uprights 14.5 thick and bars 12.5. Each letter: its left and right edge.
+WARNE_TXT = [('S', 184, 249), ('H', 262, 328), ('A', 341, 415), ('N', 422, 491), ('E', 508, 570), ('W', 613, 718), ('A', 720, 797),
+             ('R', 807, 867), ('N', 880, 946), ('E', 962, 1020), ('S', 1065, 1131), ('T', 1137, 1202), ('A', 1198, 1271),
+             ('N', 1281, 1351), ('D', 1366, 1430)]
+
+
+def glyph(d, c, x0, x1, y0, y1, S, B, k, fill, bg):
+    """one capital between x0-x1, y0-y1 (upright thickness S, bar thickness B; k px a unit)"""
+    P = lambda *q: d.polygon([(x * k, y * k) for x, y in q], fill=fill)
+    R = lambda a, b, e, f: d.rectangle((a * k, b * k, e * k, f * k), fill=fill)
+    xm, ym = 0.5 * (x0 + x1), 0.5 * (y0 + y1); dg = S * 1.12  # a slanted leg's width along the line
+    def ring(cx, cy, rx, ry, a0, a1):  # part of an oval band, S wide at its sides and B at its top and foot
+        t = np.radians(np.linspace(a0, a1, 40)); o = [(cx + rx * np.cos(u), cy + ry * np.sin(u)) for u in t]
+        P(*(o + [(cx + (rx - S) * np.cos(u), cy + (ry - B) * np.sin(u)) for u in t[::-1]]))
+    if c == 'H': R(x0, y0, x0 + S, y1); R(x1 - S, y0, x1, y1); R(x0, ym - B / 2 - 1, x1, ym + B / 2 - 1)
+    elif c == 'E': R(x0, y0, x0 + S, y1); R(x0, y0, x1 - 2, y0 + B); R(x0, ym - B / 2 - 1, x1 - 5, ym + B / 2 - 1); R(x0, y1 - B, x1, y1)
+    elif c == 'T': R(x0, y0, x1, y0 + B); R(xm - S / 2, y0, xm + S / 2, y1)
+    elif c == 'N': R(x0, y0, x0 + S, y1); R(x1 - S, y0, x1, y1); P((x0, y0), (x0 + S + 1, y0), (x1, y1), (x1 - S - 1, y1))
+    elif c == 'A':
+        dg = S * 1.02; P((xm - dg * 0.55, y0), (xm + dg * 0.45, y0), (x0 + dg, y1), (x0, y1)); P((xm - dg * 0.45, y0), (xm + dg * 0.55, y0), (x1, y1), (x1 - dg, y1))
+        h = 0.70; w = (x1 - x0) / 2 * h; R(xm - w + 4, y0 + (y1 - y0) * h - B / 2, xm + w - 4, y0 + (y1 - y0) * h + B / 2)
+    elif c == 'W':
+        q = (x1 - x0) / 4; u = dg * 0.47
+        for a, b in ((x0 + u, x0 + q + 1), (xm, x0 + q + 1), (xm, x1 - q - 1), (x1 - u, x1 - q - 1)): P((a - u, y0), (a + u, y0), (b + u, y1), (b - u, y1))
+    elif c == 'D':
+        r = (x1 - x0) * 0.56; ry = (y1 - y0) / 2; R(x0, y0, x0 + S, y1); R(x0, y0, x1 - r, y0 + B); R(x0, y1 - B, x1 - r, y1); ring(x1 - r, ym, r, ry, -90, 90)
+    elif c == 'R':
+        h = (y1 - y0) * 0.54; ry = h / 2; r = ry * 0.95; R(x0, y0, x0 + S, y1); R(x0, y0, x1 - r - 1, y0 + B); R(x0, y0 + h - B, x1 - r - 1, y0 + h)
+        ring(x1 - r - 1, y0 + ry, r, ry, -90, 90); P((xm - 2, y0 + h - 3), (xm + S, y0 + h - 3), (x1, y1), (x1 - S * 1.15, y1))
+    elif c == 'S':  # one even band along the letter's middle line (points across 0-1, down 0-1, read off the photo)
+        q = np.array([(.89, .33), (.80, .165), (.52, .083), (.24, .145), (.125, .285), (.24, .405), (.51, .485), (.77, .575), (.885, .725), (.77, .865), (.50, .918), (.22, .85), (.095, .665)])
+        q = q * (x1 - x0, y1 - y0) + (x0, y0); e = np.vstack([2 * q[0] - q[1], q, 2 * q[-1] - q[-2]]); c_ = []
+        for a in range(1, len(e) - 2):
+            t = np.linspace(0, 1, 12, endpoint=a == len(e) - 3)[:, None]; A, B_, C, D_ = e[a - 1], e[a], e[a + 1], e[a + 2]
+            c_.append(0.5 * (2 * B_ + (C - A) * t + (2 * A - 5 * B_ + 4 * C - D_) * t ** 2 + (3 * B_ - A - 3 * C + D_) * t ** 3))
+        c_ = np.vstack(c_); g = np.gradient(c_, axis=0); g /= np.linalg.norm(g, axis=1)[:, None]; n_ = np.c_[-g[:, 1], g[:, 0]] * 0.48 * (S + B) / 2
+        P(*[tuple(v) for v in c_ + n_], *[tuple(v) for v in (c_ - n_)[::-1]])
+
+
+def emblem(d, cx, cy, r, k, fill, bg):
+    """the MCG's round badge as the photo shows it: a lobed white disc, a dark ring line, the letters' dark band across"""
+    E = lambda x, y, rx, ry, f: d.ellipse(((x - rx) * k, (y - ry) * k, (x + rx) * k, (y + ry) * k), fill=f)
+    for a in range(0, 360, 60): E(cx + r * 0.42 * math.cos(math.radians(a + 90)), cy + r * 0.36 * math.sin(math.radians(a + 90)), r * 0.6, r * 0.56, fill)
+    E(cx, cy, r * 0.80, r * 0.74, bg); E(cx, cy, r * 0.73, r * 0.67, fill)
+    d.rounded_rectangle(((cx - r * 0.52) * k, (cy - r * 0.17) * k, (cx + r * 0.52) * k, (cy + r * 0.17) * k), radius=r * 0.08 * k, fill=bg)
+
+
+def sign_warne(L=17.2, H=1.03):
+    """near-black green panel, white capitals, the badge at each end, as the day photos show it (06, Oct 2022; 05, May 2024;
+    08, Dec 2024). Until 22 Dec 2026 it was slate blue: the unveiling photo is at night with a spotlight on it. Length: 05
+    and 06, from the stair at 142.9 to 0.62 of the way past the next, 1.55 bays; its height by the photo's own 16.7 to 1"""
+    k = 4; W, Hp = (1587 - 32) * k, (102 - 9) * k; bg, fg = (21, 38, 38), (238, 242, 240)
+    im = Image.new('RGB', (W, Hp), bg); d = ImageDraw.Draw(im)
+    for c, a, b in WARNE_TXT: glyph(d, c, a - 32, b - 32, 20 - 9, 94 - 9, 14.5, 12.5, k, fg, bg)
+    for x in (79, 1533): emblem(d, x - 32, 56 - 9, 34, k, fg, bg)
+    im = im.resize((2048, round(2048 * Hp / W)), Image.LANCZOS)
     im.save(OUT + 'sign_warne.png'); TILE['sign_warne'] = (L, H)
 
 

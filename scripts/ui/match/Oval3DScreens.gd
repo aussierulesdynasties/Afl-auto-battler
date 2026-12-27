@@ -32,7 +32,7 @@ const GOAL_HOLD := 10.0
 const REPLAY_PX := Vector2i(320, 180)
 
 ## The boards: how far in front of the fence they stand, how tall, how long each is (m).
-const SIGN_INSET := 1.0
+const SIGN_INSET := GroundModels.SIGNS_IN
 ## How tall each board is (m).
 const SIGN_H := 0.9
 ## About how long each board is (m); the count is rounded to an even number.

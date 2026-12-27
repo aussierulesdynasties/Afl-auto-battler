@@ -773,7 +773,7 @@ for n in ('sw_soffit', 'sw_tread', 'sw_tread_riser', 'sw_tread2', 'sw_tread2_ris
 # box under L3 (x 5-100, y 1395-1470): brown-black 30, 26, 23 (sw_recess, sw_recess_lo); the glazed wall under L2b's
 # ledge behind L2a's top row (x 200-600, y 1655-1700): 11, 14, 18 (sw_recess_glz); L2b's ledge face, a plain dark
 # ribbon board (x 150-600, y 1605-1640): 52, 49, 51 (sw_ribbon, no lettering); (e5) L2a's front band is the same board
-# (x 40-600, y 1836-1862: 47, 45, 51, within 10%) and takes this paint (build.py WARNE_L2ARIB)
+# (x 40-600, y 1836-1862: 47, 45, 51, within 10%) and takes this paint (warne_deck.py's boards)
 for n, c in (('sw_recess', (30, 26, 23)), ('sw_recess_lo', (30, 26, 23)), ('sw_recess_glz', (11, 14, 18)), ('sw_ribbon', (52, 49, 51))):
     a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, c); save(n, a, (2.0, 1.0))
 # (r2) its fascias and board row: plain light-grey concrete, lifted to photo 07 in GroundModels.gd (sw_fascia3 the L3
@@ -843,13 +843,14 @@ swglass('sw_recess_glz', [])
 # the board row over L2b's back row (07 and 05: mixed sponsor boards, mostly white, some blue, one red, on the dark
 # recess); (ORCH 21:32) raised to photo 05's height, the boards most of the recess: the row 2.5 m (build.py
 # WARNE_BRD_H), boards h 15.0-16.6 (L2b's back seats hide the row's foot); v 0-1 up the row, u by arc length
-BRD = [(3.6, (238, 238, 234)), (3.0, (40, 90, 170)), (4.2, (238, 238, 234)), (3.0, (120, 124, 128)),
-       (3.6, (238, 238, 234)), (3.0, (190, 40, 45)), (4.2, (238, 238, 234)), (3.0, (40, 90, 170))]
-BW = sum(w + 0.4 for w, _ in BRD); a, p = img(BW, 1.55, 64); a[:, :, 3] = 255; a[:, :, :3] = (21, 22, 24); u = 0.2
+# (24 Dec) by the December 2025 photos (c_stand, a_straight) and 09: the boards stand edge to edge and fill the strip's 0.8 m
+# (warne_deck.py STRIP), 2.4 to 3.6 m wide, white, near-black, blue and red ones, a thin pale line round each
+BRD_H, BRD_P = 0.80, 124
+BRD = [(3.0, (238, 238, 234)), (2.4, (30, 36, 52)), (2.6, (190, 40, 45)), (3.0, (238, 238, 234)), (2.6, (40, 90, 170)), (2.4, (30, 36, 52))]
+BW = sum(w for w, _ in BRD); a, p = img(BW, BRD_H, BRD_P); a[:, :, 3] = 255; a[:, :, :3] = (120, 124, 128); u = 0.0
 for w, c in BRD:
-    a[int(0.03 * p):int(0.70 * p), int(u * p):int((u + w) * p), :3] = c; u += w + 0.4  # (ORCH 21:52) 0.67 m: photo 05's row
-    # ~25 px over a ~55 px seat block (0.45), its foot where it was (0.85 m over hb), dark glazing over it
-save('sw_board', a, (BW, 1.55))
+    a[int(0.03 * p):int((BRD_H - 0.03) * p), int((u + 0.015) * p):int((u + w - 0.015) * p), :3] = c; u += w
+save('sw_board', a, (BW, BRD_H))
 # (e2) the slab's underside over the set-back wall: the box's true concrete (its darkness is the light's)
 a, p = img(2.0, 2.0); rows(a, p, 0, 1.0, (145, 135, 133)); save('sw_conc', a, (2.0, 2.0))
 a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (250, 248, 240)); save('sw_lamp', a, (1.0, 1.0))
@@ -1097,6 +1098,7 @@ MAINP = {'CONC': (150, 152, 152),   # paint.py conc_grey
          'RAIL': (20, 22, 24),      # tier_rail's bars
          'TREAD': (150, 152, 152), 'RISER': (150, 152, 152),  # paint.py tread_dark, tread_dark_riser (17 Dec F11, fec7e660: the bowl's concrete)
          'BAND': (204, 206, 206),   # main's pale band under each tier lip (tier_fascia)
+         'LED': (62, 66, 80),       # (23 Dec) the Warne's LED boards switched off: December 2025 photo, sunlit, against our own face there
          'GLASS07': (160, 170, 184)}  # (sb r3c) the stair towers' glass by day: photo 07's grey-blue, its level (see twr_front)
 # tier_ribbon (43fdc94f 22:38, option a): main's dark steel, the white ring + DYNASTIES kept (the real one is an LED ad
 # ribbon; the game's fence boards have no red of their own, each is drawn in the clubs' colours)
@@ -1174,28 +1176,30 @@ recolour('scr_glass', [((220, 222, 226), GP, None), ((50, 52, 56), 'DARK', None)
 recolour('sw_box', [((145, 135, 133), 'CONC', None), ((82, 80, 83), G, None), ((42, 41, 42), 'MULL', None),
     ((52, 51, 52), 'MULL', None), ((21, 22, 24), 'DARK', None)])  # its head (G2): flat dark steel
 recolour('sw_balus', [((154, 143, 141), 'CONC', None), ((182, 169, 166), 'CONC', (154, 143, 141))])
-for n in ('sw_fascia', 'sw_conc', 'sw_recess_lo'): flat(n, 'CONC')
-recolour('sw_fascia3', [((150, 152, 152), 'CONC', None), ((62, 66, 72), 'DARK', None)])  # the ribbon's navy kept as drawn
+for n in ('sw_conc', 'sw_recess_lo'): flat(n, 'CONC')
+# (23 Dec) the fronts' faces behind the LED boards (warne_deck.py): what shows of them under a board is the dark gap over
+# the glass in both new photos, so the void's black, not concrete
+for n in ('sw_fascia', 'sw_fascia3'): flat(n, 'BLACK')
 # (C) the box storey's glazing and the board row: drawn lines, main's paints; the boards' colours as drawn
 SWG = [((145, 135, 133), 'CONC', None), ((82, 80, 83), G, None), ((42, 41, 42), 'MULL', None), ((52, 51, 52), 'MULL', None),
        ((21, 22, 24), 'DARK', None)]
 recolour('sw_recess', SWG); recolour('sw_recess_glz', SWG)
-recolour('sw_board', [((21, 22, 24), G, None), ((238, 238, 234), 'PALE', None)])
+recolour('sw_board', [((238, 238, 234), 'PALE', None)])
 # (16 Dec F05, his "why are there random rectangles of red and blue?") the board row's boards were bare colour blocks;
 # photo 05's boards all carry lettering. Ours carry the game's own mark, no sponsor (as the slab signs and the ribbon): the
-# white boards the ringed mark and DYNASTIES in dark, the coloured ones the ringed mark alone in white. Drawn on the
-# recoloured tile, so the boards' colours stay as drawn; ship_mcg.py ships the tile at its painted 64 px a metre
+# white boards the ringed mark and DYNASTIES in dark, the near-black ones the same in white, the coloured ones the ringed mark
+# alone in white. Drawn on the recoloured tile, so the boards' colours stay as drawn; ship_mcg.py ships the tile as painted
 def mark_boards(n='sw_board'):
     from PIL import ImageDraw, ImageFont
-    im = Image.open(OUT + n + '.png').convert('RGB'); A_ = np.asarray(im); d = ImageDraw.Draw(im); p = 64
-    y0, y1 = int(0.03 * p), int(0.70 * p); hb = y1 - y0; cy = (y0 + y1) / 2; rr = 0.24 * hb; ri = 0.4 * rr
-    f = ImageFont.truetype(os.path.join(HERE, '../../../../assets/fonts/BarlowCondensed-Bold.ttf'), int(0.7 * hb))
-    u = 0.2
+    im = Image.open(OUT + n + '.png').convert('RGB'); A_ = np.asarray(im); d = ImageDraw.Draw(im); p = BRD_P
+    y0, y1 = int(0.03 * p), int((BRD_H - 0.03) * p); hb = y1 - y0; cy = (y0 + y1) / 2; rr = 0.20 * hb; ri = 0.4 * rr
+    f = ImageFont.truetype(os.path.join(HERE, '../../../../assets/fonts/BarlowCondensed-Bold.ttf'), int(0.55 * hb))
+    u = 0.0
     for w, c in BRD:
-        x0, x1 = int(u * p), int((u + w) * p); u += w + 0.4; white = c == (238, 238, 234)
+        x0, x1 = int(u * p), int((u + w) * p); u += w; white = c == (238, 238, 234)
         bg = tuple(int(v) for v in np.median(A_[y0 + 2:y1 - 2, x0 + 2:x1 - 2].reshape(-1, 3), 0))
         ink = (30, 36, 52) if white else (238, 238, 234); cx = (x0 + x1) / 2
-        if white:
+        if white or c == (30, 36, 52):
             tw = d.textlength('DYNASTIES', font=f); gap = 0.25 * hb; cx -= (2 * rr + gap + tw) / 2 - rr
             d.text((cx + rr + gap, cy), 'DYNASTIES', font=f, fill=ink, anchor='lm')
         d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=ink); d.ellipse((cx - ri, cy - ri, cx + ri, cy + ri), fill=bg)
@@ -1203,31 +1207,30 @@ def mark_boards(n='sw_board'):
 
 
 # (16 Dec F05, his "bizarre, seemingly random geometries in the glass behind the white seats") the Olympic's suite storey
-# (build.py oly_suite, BOX_FIT: v 0 at L2's back floor, 1 at L3's lip) as photo 10 (x 400-1400, y 1150-1340, row medians):
-# the glass the darkest band and even (no lit upper band: the rooms are in shade), its frames thin and dark, concrete piers
-# every 4.6 m, a plain concrete beam over the glass and a dark band under L3's lip; small plates at the beam's foot, sparse
-# (photo 10: none over most bays; a white one 1.7 m and a navy one 2.2 m, 0.4 m tall), the game's ringed mark on each (no
-# sponsor). Two bays a tile, 18.4 m. Was the stands' b2t tile (j15w/l1/paint_suite.py): a two-tone glass, pale frames every
-# 1.15 m, a white and a blue plate 2.2 m in every bay
+# (build.py oly_suite, BOX_FIT: v 0 at L2's back floor, 1 at L3's lip). (24 Dec) Measured on photo 03 from its own spot (E end)
+# and the same in photos 10 (2023) and b_wide_dec2025: ONE concrete pier a metre wide to each bay of seats (every 7.1 degrees,
+# 1.5 before the aisle), wide dark glass between, a plain wall at its foot behind the last row, a 0.85 m beam over it with
+# plates 3.7 m by 0.55 m, dark up to L3's lip. The game's ringed mark on the plates (no sponsor), two to a tile. A tile is two bays,
+# 14.2 degrees (26.86 m), its u 0 at bearing 0: piers at u 0.28 and 0.78 stand at bearings 46.6, 53.7, 60.8 and 67.9 as in photo 03.
+# Was a pier every 4.6 m and glass to the floor.
 def paint_oly_suite():
     from PIL import ImageDraw
-    W_M, H_M, PPM = 18.4, 5.4, 40; W, H = int(W_M * PPM), int(H_M * PPM); rg = np.random.default_rng(31)
-    a = np.zeros((H, W, 3)); Y = lambda v: int(round((1 - v) * H))
+    W_M, H_M, PPM = 26.86, 6.3, 40; W, H = int(W_M * PPM), int(H_M * PPM); rg = np.random.default_rng(31)
+    a = np.zeros((H, W, 3)); Y = lambda v: int(round((1 - v) * H)); FOOT, HEAD, BEAM = 0.374, 0.690, 0.826
     def band(v0, v1, c): a[Y(v1):Y(v0)] = c
-    # (ORCH j17 f05: the piers stopped over a dark floor band, part-height slashes where the floor in front shows) the
-    # glass, its frames and the piers the whole storey, down to a 0.1 m skirting on the floor
-    band(0.0, 0.02, (34, 36, 40))  # the skirting
-    g0, g1 = Y(0.575), Y(0.02); t = np.linspace(1, 0, g1 - g0)[:, None, None]
+    band(0.0, FOOT, (150, 152, 152))  # the wall behind the last row
+    g0, g1 = Y(HEAD), Y(FOOT); t = np.linspace(1, 0, g1 - g0)[:, None, None]
     a[g0:g1] = np.array((36, 41, 47)) * (1 - t) + np.array((48, 54, 60)) * t  # the glass, a little lighter at its head
-    for x in np.arange(0, W_M, 1.15): xi = int(x * PPM); a[g0:g1, xi:xi + 2] = (62, 66, 70)  # its frames
-    for x in np.arange(0, W_M, 4.6): xi = int(x * PPM); a[g0:, xi:xi + int(0.45 * PPM)] = (150, 152, 152)  # the piers, floor to beam
-    band(0.575, 0.59, (40, 42, 46))  # the glass's head, in the beam's shadow
-    band(0.59, 0.84, (150, 152, 152))  # the beam (main's concrete)
-    band(0.84, 0.86, (52, 54, 58))  # its top edge under L3's lip
-    band(0.86, 1.0, (28, 30, 34))  # dark under L3's fascia
+    for c in (0.28, 0.78):
+        for i in range(1, 5): xi = int((c + 0.1 * i) % 1.0 * W); a[g0:g1, xi:xi + 2] = (58, 62, 66)  # its frames
+    for c in (0.28, 0.78): a[g0:g1, int((c * W_M - 0.48) * PPM):int((c * W_M + 0.48) * PPM)] = (150, 152, 152)  # the piers
+    band(HEAD - 0.012, HEAD, (40, 42, 46))  # the glass's head, in the beam's shadow
+    band(HEAD, BEAM, (150, 152, 152))  # the beam (main's concrete)
+    band(BEAM, BEAM + 0.015, (52, 54, 58))  # its top edge
+    band(BEAM + 0.015, 1.0, (28, 30, 34))  # dark under L3's fascia
     im = Image.fromarray(np.clip(a + rg.normal(0, 1.5, (H, W, 1)), 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
-    p0, p1 = Y(0.665), Y(0.59)
-    for u0, w, c, ink in ((2.0, 1.7, (232, 232, 228), (30, 36, 52)), (10.4, 2.2, (30, 44, 80), (238, 238, 234))):
+    p0 = Y(HEAD + 0.10); p1 = Y(HEAD + 0.013)
+    for u0, w, c, ink in ((9.4, 3.7, (232, 232, 228), (30, 36, 52)), (22.6, 3.7, (30, 44, 80), (238, 238, 234))):
         x0, x1 = int(u0 * PPM), int((u0 + w) * PPM); d.rectangle((x0, p0, x1 - 1, p1 - 1), fill=c)
         cx, cy = (x0 + x1) / 2, (p0 + p1) / 2; rr = 0.3 * (p1 - p0); ri = 0.4 * rr
         d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=ink); d.ellipse((cx - ri, cy - ri, cx + ri, cy + ri), fill=c)
@@ -1237,7 +1240,7 @@ def paint_oly_suite():
 mark_boards(); paint_oly_suite()
 for n in ('sw_tread', 'sw_tread2'): flat(n, 'TREAD')
 for n in ('sw_tread_riser', 'sw_tread2_riser'): flat(n, 'RISER')
-flat('sw_soffit', 'DARK'); flat('sw_ribbon', 'DARK')
+flat('sw_soffit', 'DARK'); flat('sw_ribbon', 'LED')
 for n in ('sw_lamp', 'box_lamp', 'globe_lamp'): flat(n, 'PALE')  # lamps unlit (G2: no glow)
 # the box storeys' bands and recesses: concrete (their night darkness is the light's), the L2 front band main's pale band
 recolour('recess_soffit', [((38, 36, 35), 'CONC', None), ((20, 20, 22), 'CONC', (38, 36, 35))])
@@ -1327,5 +1330,29 @@ def exit_sign():  # (A1x, ORCH 17 Dec 21:20: "the EXIT sign over the A1 glass do
 
 
 exit_sign()
+def warne_paints():
+    """(23 Dec) the Shane Warne Stand since December 2025: a step of a stair (a yellow bar on the upper half of its
+    riser, a dark line under that, concrete below; photos of December 2025 and 2026) and the red panel over each doorway, plain: no lettering on it; behind its lower tier the beige
+    walls and the windows with their dark frames, one pane to a tile"""
+    a, p = img(1.2, 0.16, 200); rows(a, p, 0, 0.16, (150, 151, 150)); rows(a, p, 0, 0.075, (170, 142, 62)); rows(a, p, 0.075, 0.09, (58, 56, 50)); save('sw_aisle_nose', a, (1.2, 0.16))
+    a, p = img(1.0, 0.5, 64); rows(a, p, 0, 0.5, (196, 32, 62)); save('sw_exit_sign', a, (1.0, 0.5))
+    a, p = img(1.0, 1.0, 32); rows(a, p, 0, 1.0, (178, 156, 124)); save('sw_beige', a, (1.0, 1.0))
+    a, p = img(1.2, 1.6, 80); rows(a, p, 0, 1.6, (222, 230, 238)); a[:, :6, :3] = a[:, -3:, :3] = (38, 41, 45); rows(a, p, 0.52, 0.58, (38, 41, 45)); save('sw_day', a, (1.2, 1.6))
+
+
+warne_paints()
+
+def daylight():
+    """(24 Dec) the glass beside the two screens as photos 03, 10 (2023) and the 2026 one from the boundary show it from the field: white with the
+    day behind it (scr_day, GroundModels.DAY_WINDOWS), a dark pane seen from the air (photo 25). And the city end's tower under it, storey by storey off
+    the 2026 photo: two open storeys with the day through them, a slab and a wall between; under them the trees outside"""
+    a, p = img(1.0, 1.0, 32); rows(a, p, 0, 1.0, (59, 64, 69)); save('scr_day', a, (1.0, 1.0))
+    im = np.asarray(Image.open(OUT + 'twr_front.png').convert('RGB')).copy(); p = 48; Y = lambda z: int((41.42 - z) * p); w = int(3.9 * p); conc, dark = (im[Y(z), w // 2 + 20].copy() for z in (18.5, 13.4))
+    wall = np.clip(conc * 1.12, 0, 255)
+    for z0, z1, c in ((15.7, 17.3, conc), (13.95, 15.7, dark), (13.5, 13.95, wall), (12.3, 13.5, dark), (11.65, 12.3, wall), (9.75, 11.65, dark), (8.6, 9.75, conc), (8.1, 8.6, dark), (6.9, 8.1, (74, 84, 80)), (6.3, 6.9, dark)): im[Y(z1):Y(z0), :w] = c
+    Image.fromarray(im).save(OUT + 'twr_front.png')
+
+
+daylight()
 json.dump(TILE, open(OUT + 'tiles.json', 'w'))
 print('tier fronts painted')

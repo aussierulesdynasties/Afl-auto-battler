@@ -21,6 +21,8 @@
 #   SUITE_TIMEOUT=900 tools/run_tests.sh ai finals   # just some suites
 #   tools/run_tests.sh --quick draft_ui              # local loop: no re-import when
 #       .godot exists, and no dataset, seeds, export or harness checks (CI runs those)
+#   SKIP_GROUNDS=1 tools/run_tests.sh --quick ball_clips   # don't copy in the 2.8 GB of
+#       ground models: only for suites that load no ground
 #   tools/run_tests.sh --verbose ai                  # or VERBOSE=1: every step and every
 #       suite's line. By default only failures and one summary line are printed.
 #
@@ -33,8 +35,11 @@ cd "$(dirname "$0")/.." || exit 1
 if ! bash tools/epic_assets.sh check >/dev/null 2>&1 && ! bash tools/epic_assets.sh fetch; then
 	echo "WARNING: the Epic/MetaHuman files are not in place, so the 3D suites will fail (docs/EPIC_ASSETS.md)." >&2
 fi
-# The ground models live in the same private repo (docs/GROUND_ASSETS.md).
-if ! bash tools/ground_assets.sh check >/dev/null 2>&1 && ! bash tools/ground_assets.sh fetch; then
+# The ground models live in the same private repo (docs/GROUND_ASSETS.md). They are 2.8 GB a worktree, so a
+# local run of suites that load no ground can leave them out with SKIP_GROUNDS=1. Never set it in CI.
+if [ -n "${SKIP_GROUNDS:-}" ]; then
+	echo "SKIP_GROUNDS: ground models not fetched, so this run proves nothing about the ground suites." >&2
+elif ! bash tools/ground_assets.sh check >/dev/null 2>&1 && ! bash tools/ground_assets.sh fetch; then
 	echo "WARNING: the ground models are not in place, so the ground suites will fail (docs/GROUND_ASSETS.md)." >&2
 fi
 

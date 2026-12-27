@@ -26,6 +26,8 @@ WALLS = ("fac_", "backclad", "backglass", "uc_back")
 # (Flickr, May 2025), the Gate 4 photo (Sept 2026) and Google Earth show no slab edge standing out. Ledges cut
 # there read as loose white fins on the PC GPU check (2026-11-30), so these walls get none.
 FLAT = ("fac_plant", "fac_east", "fac_eslot", "fac_se", "fac_se_p", "fac_podium", "fac_stair",
+        # (22 Dec) the west blocks by Gate 1: their floor lines are thin joints, painted at their own heights
+        "fac_wclad", "fac_tan", "fac_tan_a", "fac_tan_b", "fac_tan_c", "fac_slot", "fac_g1glass", "fac_sheet", "fac_cover",
         "fac_swpale")  # (17 Dec C6, builder 2) the pale SW wall: flat in Google Earth, its painted windows crossed
 # The two screens' housings (mesh "screens", its back fac_blue) hold no floors: whole-run cuts laid 29 m slab edges up
 # both their backs (builder 2, 16 Dec 02:18).
@@ -34,6 +36,9 @@ NO_FLOORS = ("screens",)
 # behind the MCC (b 310-326.4) have pale floor lines at 9.35 and 15.0 (Google Earth: two lines a block, 5.6 m floors);
 # the 3.6 m grid's edges ran through their windows (his D2 'odd pattern on wall')
 FLOORS = {"fac_nwdark": (9.35, 15.0)}
+# (22 Dec) behind the masts, bearings 282 round to 62, the blocks under the decks are flat cladding too: no slab edge
+# stands out of them in Google Earth, all round that side
+BARE = (282.0, 62.0)
 FIRST = 4.2          # the first floor's slab, m above the plaza
 LEVEL = 3.6          # floor to floor
 DEPTH = 0.45         # how far a slab edge stands out
@@ -68,6 +73,10 @@ def main():
         ln = np.linalg.norm(nr, axis=1)
         for t, n, l in zip(tris, nr, ln):
             if l < 1e-6 or abs(n[1]) / l > 0.2:
+                continue
+            c = t.mean(axis=0)
+            b = np.degrees(np.arctan2(c[0], -c[2])) % 360
+            if b >= BARE[0] or b < BARE[1]:
                 continue
             o = np.array([n[0], 0.0, n[2]])
             o /= np.linalg.norm(o)

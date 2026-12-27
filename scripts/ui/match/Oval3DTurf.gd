@@ -44,7 +44,7 @@ const DIAMONDS := 4
 const DEFAULT_MOW := [ACROSS, 12.0, ""]
 ## Each ground's [pattern, band width m, grass], by GroundModels slug.
 const MOWING := {
-	"mcg": [ACROSS, 12.0, "rye"], "marvel": [ACROSS, 10.0, "rye"], "optus": [CHECKER, 12.0, "couch"],
+	"mcg": [DIAMONDS, 6.7, "rye"], "marvel": [ACROSS, 10.0, "rye"], "optus": [CHECKER, 12.0, "couch"],
 	"scg": [DIAGONAL, 10.0, "couch"], "gmhba": [ACROSS, 12.0, "rye"],
 	"people_first": [DIAMONDS, 12.0, "couch"], "engie": [CHECKER, 12.0, "couch"],
 	"bellerive": [ALONG, 12.0, "rye"], "manuka": [ACROSS, 12.0, "rye"], "norwood": [ACROSS, 10.0, "rye"],
@@ -346,6 +346,8 @@ func apply(p_weather: String, p_slot: String) -> void:
 	mat.set_shader_parameter("grass_b", g[1] * _tint)
 	if not wet:
 		apron = VignetteWeather.grass(turf_w, [VignetteGround.APRON], turf_slot)[0]
+	if ground in APRON_AS_TURF:
+		apron = (g[0] as Color).lerp(g[1], 0.5)
 	mat.set_shader_parameter("apron_col", apron * _tint)
 	var worn: Color = VignetteGround.WORN[1]
 	mat.set_shader_parameter("worn_col", VignetteWeather.daylit(Color(worn.r, worn.g, worn.b), turf_slot))
@@ -916,7 +918,12 @@ const WET_STRIPE_CONTRAST := 0.1
 ## straight strip lines up with a straight cut but crosses a checker): the 90th over the 10th percentile of linear light,
 ## smoothed 0.6% and detrended over 6% of the width; photo 2a reads 1.132 in the stand's shade and 1.135 in the sun, the
 ## game 1.121 and 1.082 at 1.0, 1.138 and 1.129 at 2.5 (12 Dec 2026).
-const STRIPE_FIT := {"optus": {"day": 2.5, "twilight": 2.5, "night": 0.4}}
+## The MCG's diamonds by day: photos 10 (2023) and 03 read 1.27 to 1.50 light over dark in the sun, the game 1.08 to 1.15
+## at 1.0 (22 Dec 2026); at night photo 05's faint 1.06 stands.
+const STRIPE_FIT := {"optus": {"day": 2.5, "twilight": 2.5, "night": 0.4}, "mcg": {"day": 2.5, "twilight": 2.5}}
+## Grounds whose grass past the boundary is the field's own green (the MCG: photos 03, 10 and 11 show one colour from the
+## line to the fence; the shared apron drew a darker ring there, 22 Dec 2026).
+const APRON_AS_TURF := ["mcg"]
 ## A dry ground's turf colour in each look, fitted to its photos from their own spots (oval3d_ground.gdshader turf_fit:
 ## a multiplier on red, green and blue with the brightness kept; slots VignetteKickoff's). Turf medians, sRGB red/green
 ## and blue/green, game before -> photo: MCG day 0.71, 0.39 -> 0.86, 0.57 (photo R1, taken 35 min after sunset under the
@@ -1358,6 +1365,11 @@ func light_stands(model: Node) -> void:
 				own.set_shader_parameter("night_tint", GroundModels.night_tint(m.resource_name))
 				own.set_shader_parameter("lit_room", float(GroundModels.LIT_ROOMS.get(m.resource_name, 0.0)))
 				own.set_shader_parameter("lamps", float(GroundModels.DAY_LAMPS.get(m.resource_name, 0.0)) if fill else 0.0)
+				own.set_shader_parameter("day_window", float(GroundModels.DAY_WINDOWS.get(m.resource_name, 0.0)))
+				if ground == "mcg":
+					own.set_shader_parameter("field_glass", GroundModels.FIELD_GLASS.get(m.resource_name, Vector3.ZERO))
+					own.set_shader_parameter("field_glass_lean", GroundModels.FIELD_GLASS_LEAN)
+					own.set_shader_parameter("open_deck", float(GroundModels.OPEN_DECKS.get(m.resource_name, 0.0)))
 				own.set_shader_parameter("lit_windows", windows)
 				own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
 				own.set_shader_parameter("full_fix", m.resource_name in (GroundModels.FULL_FIX.get(ground, []) as Array))
