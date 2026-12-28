@@ -4279,7 +4279,7 @@
   }
  },
  "loose_ball_ruck_tap_run_01": {
-  "moments": {"tap_s": 1.117, "off_s": 1.367, "take_s": 1.55, "handball_s": 2.05},
+  "moments": {"tap_s": 1.15, "off_s": 1.35, "take_s": 1.55, "handball_s": 2.05},
   "length_s": 2.15,
   "men": {
    "loose_ball_ruck_tap_run_01_tapper": {
