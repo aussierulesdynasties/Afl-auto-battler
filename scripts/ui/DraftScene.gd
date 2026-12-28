@@ -3204,7 +3204,7 @@ func _player_row(p: Dictionary) -> Control:
 	all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	all.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	inspect.row.add_child(all)
-	var top := UiKit.hbox(UiKit.GAP)
+	var top := UiKit.hbox(UiKit.Space.SLIM if _star_close(p) else UiKit.GAP)
 	all.add_child(top)
 	top.add_child(who)
 	who.add_child(_board_name(p))
@@ -3249,7 +3249,7 @@ func _player_row(p: Dictionary) -> Control:
 ## one, a star when he is on your scouting list, and the guernsey of a club with a tie to him.
 func _board_name(p: Dictionary) -> HBoxContainer:
 	var id := str(p["id"])
-	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	var h := UiKit.hbox(UiKit.Space.SLIM if _star_close(p) else UiKit.Space.CLOSE)
 	var name_l := UiKit.person_line(GameDB.player_display_name(p))
 	name_l.name = "PlayerName"
 	h.add_child(name_l)
@@ -3269,10 +3269,17 @@ func _board_name(p: Dictionary) -> HBoxContainer:
 	return h
 
 
-## Whether his star stands on the second line of his row: beside two positions a small phone, or the
-## largest text, has no room for it and his first name.
+## Whether his star stands on the second line of his row: beside two positions the largest text and
+## the narrowest phone (320 px) have no room for it and his surname.
 func _star_low(p: Dictionary) -> bool:
-	return Ratings.role_tag(p).contains("/") and (_tight() or _usable_size().x < 380.0)
+	return Ratings.role_tag(p).contains("/") and (_tight() or _usable_size().x < 350.0)
+
+
+## Whether his name, two positions and star stand closer on the first line of his row: a small phone
+## (360 px), where that leaves room for his initial.
+func _star_close(p: Dictionary) -> bool:
+	return not _pc and _usable_size().x < 380.0 and not _star_low(p) and Ratings.role_tag(p).contains("/") \
+			and ScoutingList.has(GameState, str(p["id"]))
 
 
 ## Where he comes from, at the right of the foot of his row: his junior club, or a club's academy in
@@ -4211,6 +4218,11 @@ func _land_my_pick() -> void:
 # ---------------------------------------------------------------------------
 ## Android Back and the top-bar back close the player first.
 func handle_back() -> bool:
+	# Our turn's board ends early on Back, as on any tap.
+	var turn := get_node_or_null("OurTurn") as Parts.Turn
+	if turn != null:
+		turn.end()
+		return true
 	if FirstVisitIntro.close_open(self):
 		return true
 	# The Tasmania sheet closes back to the clubs, as its own Back does.
