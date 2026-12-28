@@ -346,10 +346,10 @@ func _in_margin(ground: Control) -> Control:
 
 
 ## What each figure is, and what its colours say of a man, in the words his profile uses.
-static var LENS_KEY := {
-	"fatigue": [["Load in his legs,", "out of 100"], [[PlayerCondition.MID, "Carrying a load"], [UiKit.BAD, "Needs a break"]]],
-	"morale": [["His mood,", "out of 100"], [[UiKit.GOOD, "Flying"], [UiKit.BAD, "Unhappy"]]],
-	"form": [["Rating a game,", "last 3 games"], [[UiKit.GOOD, "Above his season"], [UiKit.BAD, "Below his season"]]],
+const LENS_KEY := {
+	"fatigue": [["Load in his legs,", "0 is fresh"], ["Carrying a load", "Needs a break"]],
+	"morale": [["His mood,", "out of 100"], ["Flying", "Unhappy"]],
+	"form": [["Rating a game,", "last 3 games"], ["Above season", "Below season"]],
 }
 
 
@@ -370,8 +370,8 @@ func _draw_key() -> void:
 		var out := _edge_at(base + 2.0)
 		var says := str(key[0][i])
 		_key_words(says, left, base, out.x - left, UiKit.TEXT)
-		var colour: Color = key[1][i][0]
-		var word := str(key[1][i][1])
+		var colour: Color = UiKit.BAD if i == 1 else PlayerCondition.MID if figure == "fatigue" else UiKit.GOOD
+		var word := str(key[1][i])
 		var dot := ceilf(fs * 0.6)
 		var room := right - out.y - dot - UiKit.Space.TIGHT
 		var w := minf(room, UiKit.FONT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
@@ -753,7 +753,7 @@ func _fill_strip() -> void:
 
 
 ## How tall that row is.
-const STRIP_H := 40
+const STRIP_H := 36
 
 
 ## Stands the held man of the side at the head of the players not picked, his figure over theirs.
@@ -1498,13 +1498,12 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	var shown := _board_figure(p, id)
 	var face := UiKit.PANEL_ALT
 	if out or shown[1] == UiKit.BAD or (figure == "rating" and tired):
-		face = UiKit.PANEL_ALT.lerp(UiKit.BAD, 0.26)
+		face = UiKit.PANEL_ALT.lerp(UiKit.BAD, 0.3)
 	elif shown[1] == UiKit.GOOD and figure != "fatigue":
-		face = UiKit.PANEL_ALT.lerp(UiKit.GOOD, 0.2)
+		face = UiKit.PANEL_ALT.lerp(UiKit.GOOD, 0.24)
 	b.wear(face)
 	var club := UiKit.plate_fill(UiKit.club_ink(str(p.get("club", GameState.my_club)), UiKit.PANEL_ALT))
-	# His name stands on his club's colour too, unless his card's face is saying something about him.
-	b.show_name(GameDB.card_surname(p), Board.deep(club) if face == UiKit.PANEL_ALT else face)
+	b.show_name(GameDB.card_surname(p), Board.deep(club))
 	var line := str(place.get_slice(":", 0))
 	# Outside his own line his number's block and where he plays turn gold.
 	var away := line != "BENCH" and not Ratings.plays_role(p, "MID" if line == "WING" else line)
@@ -1521,8 +1520,6 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	if away:
 		says.append("Plays " + Ratings.role_tag(p))
 	var tag := Ratings.role_tag(p)
-	if tag.count("/") > 1:
-		tag = "%s +%d" % [tag.get_slice("/", 0), tag.count("/")]
 	b.show_where(tag, "Sub_" + id, away)
 	b.show_number(str(shown[0]), shown[1], str(shown[2]), str(shown[3]), "Pot_" + id)
 	if figure == "rating" and UiKit.lit_rating(int(Rating.ovr(p))):
@@ -1632,15 +1629,13 @@ func _refresh(turned := false) -> void:
 		var was := (c as Control).position
 		# The plate going out is no longer a spot to lay out.
 		c.remove_meta("spot")
-		if turned:
-			_fold_away(c, 1.0 - _along(was) if _across else _along(was))
-		else:
-			UiKit.drop(c)
+		var old := _set_aside(c, turned)
 		# Every plate is one size, so the new one stands where the old one did.
 		var card := _spot_card(key, place)
 		_pitch.add_child(card)
 		_pitch.move_child(card, at)
 		card.position = was
+		_turn_over(old, card, 1.0 - _along(was) if _across else _along(was))
 	for c in _bench.get_children():
 		if str(c.name).begins_with("Leaving_"):
 			continue
@@ -1648,21 +1643,19 @@ func _refresh(turned := false) -> void:
 		if str(c.get_meta("sig", "")) == _card_sig(_id_at(place), place):
 			continue
 		var at := c.get_index()
-		if turned:
-			_fold_away(c, 1.0)
-		else:
-			UiKit.drop(c)
+		var old := _set_aside(c, turned)
 		var bc := _bench_card(int(place.get_slice(":", 1)))
 		_bench.add_child(bc)
 		_bench.move_child(bc, at)
+		_turn_over(old, bc, 1.0)
 	_count_reds()
 	_fill_note()
 	_fill_grid()
 
 
 ## How long the board takes to turn from its first line to its last, and one card's own share.
-const TURN_LINES := 0.14
-const TURN_CARD := 0.10
+const TURN_LINES := 0.12
+const TURN_CARD := 0.12
 
 
 ## How far along the ground a card at `at` stands: 0 at one end, 1 at the other.
@@ -1671,13 +1664,14 @@ func _along(at: Vector2) -> float:
 	return clampf(at.x / maxf(1.0, whole.x) if _across else at.y / maxf(1.0, whole.y), 0.0, 1.0)
 
 
-## The board turns to another figure line by line: the old card folds shut over the new one, which is
-## there already. `share` (0 to 1) is how late its line turns. Nothing moves under reduced motion,
-## or where the list lies over the cards.
-func _fold_away(c: Control, share: float) -> void:
-	if not _board() or not UiKit.motion_on() or not is_inside_tree() or _raised or not c.is_visible_in_tree():
+## The board turns to another figure line by line: the old card stays over the new one until its
+## line's turn, its figure folds shut, and the new card's figure opens in its place. This lifts the
+## old card out of the page to lie on top; null, and the card dropped, where nothing is to move:
+## under reduced motion, or with the list over the cards.
+func _set_aside(c: Control, turned: bool) -> Board:
+	if not turned or not c is Board or not UiKit.motion_on() or not is_inside_tree() or _raised or not c.is_visible_in_tree():
 		UiKit.drop(c)
-		return
+		return null
 	var at := c.get_global_rect()
 	c.get_parent().remove_child(c)
 	c.name = "Leaving_%d" % c.get_instance_id()
@@ -1688,11 +1682,23 @@ func _fold_away(c: Control, share: float) -> void:
 	add_child(c)
 	c.global_position = at.position
 	c.size = at.size
-	c.pivot_offset = at.size * 0.5
-	var tw := c.create_tween()
-	tw.tween_interval(maxf(0.001, share * TURN_LINES))
-	tw.tween_property(c, "scale:y", 0.0, TURN_CARD).set_trans(UiKit.Motion.TRANS_OUT).set_ease(UiKit.Motion.EASE_OUT)
-	tw.tween_callback(c.queue_free)
+	return c as Board
+
+
+## Folds the figure of `old` shut and opens the one of `card` under it. `share` (0 to 1) is how late
+## its line turns.
+func _turn_over(old: Board, card: Control, share: float) -> void:
+	if old == null:
+		return
+	var late := maxf(0.001, share * TURN_LINES)
+	var shut := old.create_tween()
+	shut.tween_interval(late)
+	shut.tween_method(old.open_figure, 1.0, 0.0, TURN_CARD * 0.5).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+	shut.tween_callback(old.queue_free)
+	if card is Board:
+		var open := card.create_tween()
+		open.tween_interval(late + TURN_CARD * 0.5)
+		open.tween_method((card as Board).open_figure, 0.0, 1.0, TURN_CARD * 0.5).set_trans(UiKit.Motion.TRANS_OUT).set_ease(UiKit.Motion.EASE_OUT)
 
 
 ## A line from the screen in place of the tap hint ("Saved as your Best 23"),
@@ -3117,9 +3123,18 @@ class Board extends Plate:
 		_facts.move_child(lit, number.get_index())
 		Figure.darken(number)
 
+	## Opens his figure to `share` of its height, as a flap turning: 1 is as it stands.
+	func open_figure(share: float) -> void:
+		for part: Control in [number, after, lit]:
+			if part != null:
+				part.pivot_offset.y = (number.position.y - part.position.y) + number.size.y * 0.5
+				part.scale.y = share
+
 	## Sets it as one line under his name: his figure alone, no potential.
 	func go_brief() -> void:
 		brief = true
+		if words.text.count("/") > 1:
+			words.text = words.text.get_slice("/", 0) + "/..."   # all of them stand on his own card
 		if after != null:
 			_facts.remove_child(after)
 			after.queue_free()
@@ -3160,10 +3175,20 @@ class Board extends Plate:
 				block.fs = fits[0]
 				break
 		block.size = Vector2(block.across(block.fs), box.y)
-		block.settle()
 		var top := floorf((box.y - tag - APART - UiKit.px(fs) * CAP) * 0.5)
-		_stand_where(box.x - edge, top + tag, box.x - block.size.x - edge)
+		var room := box.x - block.size.x - edge
+		if room < words.get_combined_minimum_size().x * WHERE_LEAST:
+			# A man of three or four lines: they take the card's whole width, his block the row under them.
+			block.position.y = top + tag + APART - 1.0
+			block.size.y = box.y - block.position.y
+			block.fs = mini(block.fs, UiKit.SECONDARY)
+			room = box.x - edge * 2.0
+		block.settle()
+		_stand_where(box.x - edge, top + tag, room)
 		_stand_number(fs, box.x - edge, box.y - top)
+
+	## The narrowest where he plays is drawn beside his block, as a share of its own width.
+	const WHERE_LEAST := 0.66
 
 	## The strip's one line: where he plays at the left, his figure at the right.
 	func _lay_brief(box: Vector2) -> void:
