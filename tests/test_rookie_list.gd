@@ -32,7 +32,7 @@ const PARTS := [
 	[
 		"_test_midseason_pool_after_offseason", "_test_real_lists_start", "_test_real_lists_open_spots",
 		"_test_real_lists_rookie_categories", "_test_the_44_rule", "_test_the_44_national_draft",
-		"_test_the_44_real_lists", "_test_three_category_b_head", "_test_youth_only_drafts",
+		"_test_the_44_real_lists", "_test_category_b_rule", "_test_three_category_b_head", "_test_youth_only_drafts",
 		"_test_youth_only_midseason", "_test_undrafted_chance", "_test_arrivals_need_senior_spot",
 	],
 ]
@@ -1317,13 +1317,36 @@ func _test_the_44_real_lists() -> void:
 	_check(short.is_empty(), "Every club can pick 22 and a bench: at least 32 listed, a ruck and six in each line (%s)" % ", ".join(short))
 
 
-## GWS's real 2026 list has three Category B rookies (Delana, Hamilton,
-## Madden: DraftGuru's 2026 and 2027 GWS lists, checked 2026-11-12) against
-## the usual two spots. The list screen says so, never "3 / 2" with no reason;
-## a club within its two spots still shows them as spots.
+## The AFL's Category B rule from 2027 (director 2026-12-28, "Real rule, start
+## lists only"): three spots, and when all three are filled at least one is a
+## First Nations player. Before 2027, two spots and no such rule.
+func _test_category_b_rule() -> void:
+	var b := func(n: int, first_nations: int) -> Array:
+		var list := [{"id": "senior", "indigenous": true}]
+		for i in n:
+			list.append({"id": "b%d" % i, "rookie_list": "B", "indigenous": i < first_nations})
+		return list
+	var was := [EraRules.year, EraRules.list_ahead]
+	EraRules.list_ahead = false
+	EraRules.year = 2027
+	_check(RookieList.cat_b_spots() == 3 and EraRules.first_nations_spots() == 1, "Three Category B spots in 2027")
+	_check(RookieList.cat_b_fits(b.call(2, 0)) and RookieList.cat_b_fits(b.call(3, 1)) and RookieList.cat_b_fits(b.call(3, 3)),
+			"2027: two of anyone, or three with a First Nations player, keep the rule")
+	_check(not RookieList.cat_b_fits(b.call(3, 0)) and not RookieList.cat_b_fits(b.call(4, 2)),
+			"2027: three with no First Nations player, or four, break it")
+	EraRules.year = 2026
+	_check(RookieList.cat_b_spots() == 2 and RookieList.cat_b_fits(b.call(2, 0)) and not RookieList.cat_b_fits(b.call(3, 3)),
+			"2026: two spots, whoever fills them")
+	EraRules.year = was[0]
+	EraRules.list_ahead = was[1]
+
+
+## A club outside the Category B rule says why on the list screen, never
+## "4 / 3" with no reason; a club within it shows its spots.
 func _test_three_category_b_head() -> void:
 	_new_career()
-	_shape(CLUB, 34, 5, 3)
+	for q in _shape(CLUB, 34, 5, 3):
+		q["indigenous"] = false
 	var scene: Control = load("res://scenes/ListScene.tscn").instantiate()
 	scene.set("_pane", "list")
 	root.add_child(scene)
@@ -1331,18 +1354,19 @@ func _test_three_category_b_head() -> void:
 	var bh := List.head_words(List.cat_b_head(_tree, scene, true))
 	var why := List.cat_b_why(_tree, scene, true) as Label
 	_check(bh.ends_with("rookies  3 players") and not bh.contains(" of "),
-			"Three Category B rookies show as a count, not as 3 of 2 (%s)" % bh)
-	_check(why != null and why.text.contains("real 2026 list had 3") and why.text.contains("usually has 2"),
+			"Three Category B rookies, none a First Nations player, show as a count (%s)" % bh)
+	_check(why != null and why.text.contains("The club's real list had 3") and why.text.contains("usually has 3")
+			and why.text.contains("With all 3 filled, one must be a First Nations player") and not why.text.contains("2026"),
 			"...and the line under it says why (%s)" % (why.text if why else "none"))
 	scene.queue_free()
 	await _settle()
-	_shape(CLUB, 34, 5, 2)
+	(_shape(CLUB, 34, 5, 3)[-1] as Dictionary)["indigenous"] = true
 	scene = load("res://scenes/ListScene.tscn").instantiate()
 	scene.set("_pane", "list")
 	root.add_child(scene)
 	await _settle()
 	bh = List.head_words(List.cat_b_head(_tree, scene, true))
-	_check(bh.ends_with("2 of 2 spots"), "Two Category B rookies show their two spots (%s)" % bh)
+	_check(bh.ends_with("3 of 3 spots"), "With a First Nations player among them, three show their three spots (%s)" % bh)
 	scene.queue_free()
 	await _settle()
 

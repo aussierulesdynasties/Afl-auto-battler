@@ -1818,9 +1818,9 @@ func _test_real_lists_after_draft() -> void:
 						off.append("%s %s at %s" % [row["first"], row["last"], code])
 	var loose := (GameState.free_agents + GameState.draftee_pool).filter(func(q):
 			return signed.any(func(row): return str(row["key"]) == GameDB._look_key(q)))
-	_check(signed.size() == 33 and found.size() == signed.size() and found.values().all(func(n): return n == 1)
+	_check(signed.size() == 47 and found.size() == signed.size() and found.values().all(func(n): return n == 1)
 			and off.is_empty() and loose.is_empty(),
-			"All 33 who joined a list after the draft open on it, once (%d of %d placed, wrong: %s, still loose: %d)" % [
+			"All 33 who joined a list after the draft and the 14 upgraded rookies open on it, once (%d of %d placed, wrong: %s, still loose: %d)" % [
 				found.size(), signed.size(), str(off), loose.size()])
 	var at := {}
 	for code in GameState.league_lists:
@@ -1899,6 +1899,32 @@ func _test_real_lists_after_draft() -> void:
 			and bool(rd.get("done", false)) and (rd.get("picks", []) as Array).is_empty() and short.is_empty(),
 			"The 2027 pre-season starts with no Rookie Draft, every list at least %d (lists %d to %d, short: %s)" % [
 				Contracts.min_list(), lo, hi, str(short)])
+	# The 14 rookies the clubs moved up for 2027 (director 2026-12-28, "Yes, move them all up"),
+	# and with them every club inside the AFL's 2027 Category B rule.
+	var up := {}
+	for row in signed:
+		if str(row["kind"]) == "upgraded":
+			up[str(row["key"])] = true
+	var seen_up := 0
+	var still := []
+	var outside := []
+	var b_at := {}
+	for code in (GameState.season.lists if GameState.season != null else {}):
+		var arr: Array = GameState.season.lists[code]
+		b_at[code] = RookieList.cat_b_count(arr)
+		if not RookieList.cat_b_fits(arr):
+			outside.append("%s %d" % [code, b_at[code]])
+		for q in arr:
+			if not bool(q.get("generated", false)) and up.has(GameDB._look_key(q)):
+				seen_up += 1
+				if RookieList.is_rookie(q):
+					still.append("%s %s" % [code, q.get("real_name", "?")])
+	_check(up.size() == 14 and seen_up == 14 and still.is_empty(),
+			"All 14 upgraded rookies start 2027 on the senior list (%d found; still rookies: %s)" % [seen_up, str(still)])
+	_check(RookieList.cat_b_spots() == 3 and b_at.size() == 18 and outside.is_empty(),
+			"Every club starts inside the 2027 Category B rule (outside: %s; %s)" % [str(outside), str(b_at)])
+	_check(int(b_at.get("BRL", 0)) == 2 and int(b_at.get("STK", 0)) == 2 and int(b_at.get("GWS", 0)) == 3 and int(b_at.get("RIC", 0)) == 3,
+			"Brisbane and St Kilda start with two Category B rookies, GWS and Richmond with three (%s)" % str(b_at))
 	GameState.real_after_draft = false
 	GameState.replay_seed = 0
 

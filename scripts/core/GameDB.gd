@@ -215,7 +215,8 @@ var CLUB_MOVES_CSV := "res://data/club_moves_2026.csv"
 ## lists or the clubs' own announcements have them (data/list_signings_2026.csv): one row each, {"first",
 ## "last", "dob", "club", "list", "kind", "from_club", "how", "pick", "key"},
 ## kind "relisted" (delisted at the end of 2026 and taken back),
-## "rookie_draft" or "signed"; pick is his Rookie Draft pick (0 if none) and
+## "rookie_draft", "signed", or "upgraded" (a 2026 rookie his club moved up to
+## its senior list for 2027); pick is his Rookie Draft pick (0 if none) and
 ## key his _look_key. An "After the draft" real-lists start puts each on the
 ## list that took him (GameState.begin_real_lists).
 var list_signings := []
@@ -366,7 +367,7 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	draftees = _load_draftees()
 	list_additions = _load_list_additions()
 	_load_list_signings()
-	_apply_indigenous(players, list_additions, draftees)
+	_apply_indigenous(players, list_additions + signing_players.values(), draftees)
 	# List additions become real players here, so the hand-set POTs reach
 	# them too; a row that matched nobody in either list is reported.
 	_apply_potential_overrides(list_additions)
@@ -1443,8 +1444,8 @@ func _apply_origin(list: Array) -> void:
 
 
 ## Mark p["indigenous"] from data/player_indigenous_2026.csv: a listed player
-## on club, number, first and last name (as the origin file); a list addition
-## (no number on the record) on club and name; a draft-class prospect on his
+## on club, number, first and last name (as the origin file); a list addition or
+## signing (no number on the record) on club and name; a draft-class prospect on his
 ## name. A player with no row is not marked.
 func _apply_indigenous(listed: Array, additions: Array, class_rows: Array) -> void:
 	if INDIGENOUS_CSV == "" or not FileAccess.file_exists(INDIGENOUS_CSV):

@@ -341,13 +341,14 @@ def check_club_moves() -> list[str]:
     return problems
 
 
-SIGNING_KINDS = ("relisted", "rookie_draft", "signed")
+SIGNING_KINDS = ("relisted", "rookie_draft", "signed", "upgraded")
 
 
 def check_list_signings() -> list[str]:
     """data/list_signings_2026.csv: who joined a 2027 list after the 2026
     National Draft. A re-listed man was delisted (not retired) by his from
-    club in departures_2026.csv; anyone else is on no 2026 list. Each club is
+    club in departures_2026.csv; an upgraded man was a rookie on the same club's
+    2026 list; anyone else is on no 2026 list. Each club is
     a real club, the kind and list are known, a source and checked date are
     given, and no player appears twice."""
     problems: list[str] = []
@@ -362,6 +363,8 @@ def check_list_signings() -> list[str]:
         listed |= {(r["first"], r["last"], r["dob"]) for r in csv.DictReader(f)}
     with open(os.path.join(ROOT, "data", "departures_2026.csv"), encoding="utf-8", newline="") as f:
         departed = {(r["first"], r["last"], r["dob"]): r for r in csv.DictReader(f)}
+    with open(os.path.join(ROOT, "data", "list_types_2026.csv"), encoding="utf-8", newline="") as f:
+        rookies = {(r["first"], r["last"], r["dob"], r["club"]) for r in csv.DictReader(f)}
     seen: set = set()
     for r in rows:
         key = (r["first"], r["last"], r["dob"])
@@ -379,11 +382,15 @@ def check_list_signings() -> list[str]:
             d = departed.get(key)
             if d is None or d["kind"] == "retired" or d["club"] != r["from_club"]:
                 problems.append(f"signing {who}: re-listed, but not delisted by {r['from_club']} in departures_2026.csv")
+        elif r["kind"] == "upgraded":
+            if (*key, r["club"]) not in rookies or key in departed or r["list"] != "senior":
+                problems.append(f"signing {who}: upgraded, but not a 2026 rookie of {r['club']} still there, or not to the senior list")
         elif key in listed:
             problems.append(f"signing {who}: on a 2026 list, so not new (a delisted man taken back is 'relisted')")
         if not r["source_url"].startswith("http") or not r["checked"]:
             problems.append(f"signing {who}: needs a source URL and a checked date")
-    print(f"  list signings: {len(rows)} joined a list after the 2026 National Draft")
+    up = sum(r["kind"] == "upgraded" for r in rows)
+    print(f"  list signings: {len(rows) - up} joined a list after the 2026 National Draft, {up} rookies upgraded")
     return problems
 
 
