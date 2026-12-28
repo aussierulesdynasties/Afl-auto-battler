@@ -348,7 +348,12 @@ static func paint_option(b: Button, on: bool) -> void:
 			(b as UiParts.RowButton).row.add_child(tick)
 		else:
 			b.add_child(tick)
-			tick.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+			tick.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+			var at := tick.custom_minimum_size
+			tick.offset_left = -at.x
+			tick.offset_top = -at.y / 2.0
+			tick.offset_right = 0.0
+			tick.offset_bottom = at.y / 2.0
 	if tick != null:
 		tick.visible = on
 

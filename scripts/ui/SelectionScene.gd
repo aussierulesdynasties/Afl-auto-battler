@@ -307,7 +307,7 @@ func _scroller(page: Control, node_name: String) -> ScrollContainer:
 ## What acts on the side stands in the foot.
 func _side_page(auto: bool) -> Control:
 	# Whose side it is and its chemistry are the quiet line right over the row that turns the cards.
-	var page := UiKit.vbox(UiKit.Space.TIGHT)
+	var page := UiKit.vbox(UiKit.GAP)
 	page.name = "SidePage"
 	var nxt := GameState.my_next_opponent()
 	if not nxt.is_empty():

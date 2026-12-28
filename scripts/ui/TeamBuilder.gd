@@ -1218,7 +1218,7 @@ func _row(id: String) -> UiParts.RowButton:
 		for t: Dictionary in PlayerProfile.top_attributes(p):
 			best.append("%s %s" % [str(t["label"]), str(t["value"])])
 		says.append(" · ".join(best))
-		b.inset(UiKit.Space.ROOM, UiKit.GAP, 1 if list_rows or not _board() else 4)
+		b.inset(UiKit.Space.ROOM, UiKit.GAP, UiKit.Space.THIN if _board() else 1)
 	else:
 		b.under(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
 		# Every name at the same height across the two columns, whatever stands under it.
@@ -2385,7 +2385,8 @@ class Figure extends Control:
 			then.position = Vector2(right - then.size.x, base - UiKit.FONT.get_ascent(UiKit.px(AFTER_FS)))
 
 
-## A row of facts kept to one line: as many of them, from the first, as it holds whole.
+## A row of facts kept to one line: as many of them, from the first, as it holds whole. The first two
+## always show, the second on a line of its own where it must.
 class OneLine extends Control:
 	## What it holds.
 	var _what: Container
@@ -2402,13 +2403,16 @@ class OneLine extends Control:
 		var gap := _what.get_theme_constant("h_separation")
 		var need := 0.0
 		var tall := 0.0
+		var lines := 1.0
 		for c: Control in _what.get_children():
 			var box := c.get_combined_minimum_size()
 			tall = maxf(tall, box.y)
-			c.visible = c.get_index() == 0 or need + box.x <= size.x
+			c.visible = c.get_index() < 2 or need + box.x <= size.x
+			if c.get_index() == 1 and need + box.x > size.x:
+				lines = 2.0
 			need += box.x + gap
-		custom_minimum_size.y = tall
-		_what.size = Vector2(maxf(size.x, 1.0), tall)
+		custom_minimum_size.y = tall * lines
+		_what.size = Vector2(maxf(size.x, 1.0), tall * lines)
 
 
 ## Who a man is, a fact at a time: how he stands first, in its own colour, then the rest, each whole
@@ -3005,11 +3009,12 @@ class Board extends Plate:
 	## Stands where he plays in the middle of `tall`, `room` wide, in the longest way that fits.
 	func _stand_where(room: float, tall: float, broken: bool) -> void:
 		var font: Font = UiKit.BOLD if words.get_meta("heavy") else UiKit.FONT
-		var way := _way_in(font, room, broken, UiKit.px(UiKit.FINE) * CAP * 2.0 + APART <= tall)
+		var way := _way_in(font, room, broken, UiKit.px(UiKit.FINE) * CAP * 2.0 + UiKit.Space.HAIR <= tall)
 		var fs := int(way[1])
 		var px := UiKit.px(fs)
 		var cap := px * CAP
-		var step := ceilf(cap + APART)
+		# Two lines close up on a low card.
+		var step := floorf(cap + minf(APART, tall - cap * 2.0))
 		words.text = str(way[0])
 		set_type(words, fs)
 		font = _footless(font, px)
