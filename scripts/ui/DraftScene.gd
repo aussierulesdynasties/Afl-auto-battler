@@ -2932,7 +2932,7 @@ func _board_box_watched() -> bool:
 
 ## Stands the captions over the columns of the first row there is.
 func _line_captions() -> void:
-	if not is_instance_valid(_captions) or not is_instance_valid(_board_box):
+	if not is_instance_valid(_captions) or not is_instance_valid(_board_box) or not _captions.is_visible_in_tree():
 		return
 	for row in _board_box.get_children():
 		var reads: Control = row.get_meta("reads") if row.has_meta("reads") else null

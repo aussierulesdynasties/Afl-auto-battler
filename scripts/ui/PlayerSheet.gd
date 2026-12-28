@@ -888,6 +888,10 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 		why.text = "Hide ›" if list.visible else "Why ›")
 
 
+## The widest a row of _weighs stands.
+const WEIGHS_W := 400
+
+
 ## How his temperament weighs what happens to him, a row each: what it is, and at the right how much
 ## more or less it counts with him, under the temperament that does it. The words before the figure,
 ## the figure and the words after it each stand in a column, so the figures line up.
@@ -928,7 +932,12 @@ static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
 			much.add_child(word)
 		row.add_child(much)
 		box.add_child(row)
-	list.add_child(box)
+	# On a wide page the figures stay near what they are about, not at its far edge.
+	var near := MarginContainer.new()
+	near.resized.connect(func() -> void:
+		near.add_theme_constant_override("margin_right", int(maxf(0.0, near.size.x - UiKit.px(WEIGHS_W)))))
+	near.add_child(box)
+	list.add_child(near)
 
 
 ## A small heading and its lines, into `list`; nothing when there are none.
