@@ -833,20 +833,23 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	var id := str(p.get("id", ""))
 	var o := RelationsView.opinion(GameState.relations, id)
 	var name := GameDB.player_display_name(p)
-	var row := UiKit.hbox(UiKit.GAP)
+	var row := UiKit.hbox(UiKit.Space.COLUMN)
 	row.name = "ProfileTrust"
 	# "50 out of 100" wraps as one piece, never "out of" on one line and "100." on the next.
 	var nb := String.chr(0xA0)
 	var tl := UiKit.lbl(Trust.OPINION_LINE.replace(" out of ", nb + "out" + nb + "of" + nb) % [name, int(o["shown"])] + ".",
-			UiKit.BODY, UiKit.TEXT)
+			UiKit.BODY, UiKit.BAD if int(o["shown"]) < Contracts.REFUSE_BELOW else UiKit.TEXT)
 	tl.name = "TrustWords"
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(tl)
-	var why := UiKit.text_action("Why", UiKit.BODY)
+	var why := UiKit.text_action("Why ›", UiKit.BODY)
 	why.name = "TrustWhy"
-	why.custom_minimum_size = Vector2(72, 48)
+	why.custom_minimum_size = Vector2(0, 48)
+	why.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		(why.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = 0.0
 	row.add_child(why)
 	# The room past his words goes after Why, so Why stands beside them. Shared out by ratio: a width set on the
 	# words would hold the page wider than a small phone.
@@ -857,23 +860,18 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	row.resized.connect(func() -> void:
 		var words := ceilf(tl.get_theme_font("font").get_string_size(tl.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				tl.get_theme_font_size("font_size")).x) + 2.0
-		var spare := row.size.x - why.get_combined_minimum_size().x - UiKit.GAP * 2.0 - words
+		var spare := row.size.x - why.get_combined_minimum_size().x - UiKit.Space.COLUMN * 2.0 - words
 		rest.visible = spare > 1.0
 		tl.size_flags_stretch_ratio = words
 		rest.size_flags_stretch_ratio = maxf(1.0, spare))
 	block.add_child(row)
-	# How much of 100, with a line where he starts to think of leaving.
-	var bar := UiKit.meter(float(o["shown"]) / 100.0, UiKit.BAD if int(o["shown"]) < Contracts.REFUSE_BELOW
-			else UiKit.label_ink(), 9.0, float(Contracts.REFUSE_BELOW) / 100.0)
-	bar.name = "TrustMeter"
-	block.add_child(bar)
-	# The breakdown: the rule in three points, then each list under its own heading.
+	# The breakdown: the rule in three lines, then each list under its own heading.
 	var list := UiKit.vbox(UiKit.Space.OPEN)
 	list.name = "TrustReasons"
 	list.visible = false
 	var rule := UiKit.vbox(UiKit.Space.THIN)
 	for said in (OPINION_RULE % [name, Contracts.REFUSE_BELOW, Contracts.REFUSE_PER_POINT]).split("\n"):
-		rule.add_child(UiParts.point(UiKit.lbl(said, UiKit.BODY, UiKit.TEXT)))
+		rule.add_child(UiKit.lbl(said, UiKit.BODY, UiKit.TEXT))
 	list.add_child(rule)
 	# Scars (a mark that never fades) are set apart from what fades: bold, and
 	# listed with what he remembers.
@@ -887,7 +885,7 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	block.add_child(list)
 	why.pressed.connect(func():
 		list.visible = not list.visible
-		why.text = "Hide" if list.visible else "Why")
+		why.text = "Hide ›" if list.visible else "Why ›")
 
 
 ## How his temperament weighs what happens to him, a row each: what it is, a bar to the
@@ -964,16 +962,13 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 	var mine := not GameState.list_player(str(p.get("id", ""))).is_empty()
 	if mine:
 		var add_text := "Add a nickname"
-		var edit := UiKit.text_action(add_text if nick == "" else "Change", UiKit.BODY)
+		var edit := UiKit.btn(add_text if nick == "" else "Change", UiKit.BODY)
 		edit.name = "NicknameEdit"
 		edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if nick == "":
 			# No nickname yet: it stands at the foot, a thumb high.
 			edit.custom_minimum_size = Vector2(0, 48)
-			edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			edit.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			for state in ["normal", "hover", "pressed", "hover_pressed"]:
-				(edit.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = 0.0
+			edit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var field := UiKit.search_field(nick, "Nickname, or leave it blank")
 		field.name = "NicknameField"
 		field.max_length = GameState.NICKNAME_MAX
