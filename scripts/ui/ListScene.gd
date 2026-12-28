@@ -311,6 +311,14 @@ func _full_stage() -> Control:
 	return page
 
 
+## Why a club has `n` Category B rookies outside the rule: its real list did.
+static func _cat_b_over_words(n: int) -> String:
+	var words := "The club's real list had %d. A club usually has %d spots for them." % [n, RookieList.cat_b_spots()]
+	if EraRules.first_nations_spots() > 0:
+		words += " With all %d filled, one must be a First Nations player." % RookieList.cat_b_spots()
+	return words + " They take no rookie list spot and don't count in the 44."
+
+
 ## The lists' spots on one line, in the phone's words; a club over its Category B
 ## spots says why under it, never "3 / 2" with no reason.
 func _spots(top: Control, page: Control) -> void:
@@ -319,7 +327,7 @@ func _spots(top: Control, page: Control) -> void:
 	var cat_b := RookieList.rookies(GameState.my_list).filter(func(q): return RookieList.is_cat_b(q))
 	var heads := [["SeniorListHead", "Senior list  %d / %d" % [seniors.size(), RookieList.senior_spots()]],
 			["RookieListHead", "Rookie list  %d / %d" % [rookies.size(), RookieList.cat_a_spots()]]]
-	var over_b: bool = cat_b.size() > RookieList.cat_b_spots()
+	var over_b: bool = not RookieList.cat_b_fits(GameState.my_list)
 	if not cat_b.is_empty():
 		heads.append(["CatBListHead", "Category B rookies  %d" % cat_b.size() if over_b
 				else "Category B rookies  %d / %d" % [cat_b.size(), RookieList.cat_b_spots()]])
@@ -332,8 +340,7 @@ func _spots(top: Control, page: Control) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		spots.add_child(l)
 	if over_b:
-		var why := UiKit.lbl("The club's real 2026 list had %d. A club usually has %d spots for them. They take no rookie list spot and don't count in the 44." % [
-				cat_b.size(), RookieList.cat_b_spots()], UiKit.SMALL, UiKit.MUTED)
+		var why := UiKit.lbl(_cat_b_over_words(cat_b.size()), UiKit.SMALL, UiKit.MUTED)
 		why.name = "CatBListWhy"
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		page.add_child(why)
@@ -535,17 +542,16 @@ func _full_list_panel() -> Control:
 		lbox.add_child(none)
 	elif not rookies.is_empty():
 		_role_groups(lbox, rookies, true)
-	# Category B rookies have their own two spots, outside the 44 (real lists).
+	# Category B rookies have their own spots, outside the 44 (real lists).
 	if not cat_b.is_empty():
 		lbox.add_child(UiKit.spacer(UiKit.GAP))
-		# A club that started with more than two, as its real 2026 list had
-		# (GWS: three), shows the count alone and says why: "3 / 2" is no rule.
-		var over_b: bool = cat_b.size() > RookieList.cat_b_spots()
+		# A club that started outside the rule, as its real list was, shows the
+		# count alone and says why: "3 / 2" is no rule.
+		var over_b: bool = not RookieList.cat_b_fits(GameState.my_list)
 		lbox.add_child(_list_head("CatBListHead", "Category B rookies", cat_b.size(), 0 if over_b else RookieList.cat_b_spots()))
 		var why_words := "They have their own spots. They take no rookie list spot and don't count in the 44."
 		if over_b:
-			why_words = "The club's real 2026 list had %d. A club usually has %d spots for them. They take no rookie list spot and don't count in the 44." % [
-					cat_b.size(), RookieList.cat_b_spots()]
+			why_words = _cat_b_over_words(cat_b.size())
 		var why := UiKit.lbl(why_words,
 				UiKit.SECONDARY, UiKit.MUTED)
 		why.name = "CatBListWhy"

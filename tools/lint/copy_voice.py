@@ -101,13 +101,14 @@ STATS_PASS = {
     "scripts/ui/ListScene.gd": [[
         "No rookies yet. The Rookie Draft and the mid-season rookie draft fill these spots.",
         "They have their own spots. They take no rookie list spot and don't count in the 44.",
-        "The club's real 2026 list had %d. A club usually has %d spots for them.",
+        "The club's real list had %d. A club usually has %d spots for them.",
         "He takes a senior spot: %d of %d used. His wage rises to the senior minimum, %s a season.",
     ], [
         "Six defenders, six midfielders (ruck included), six forwards and five on the bench. Tap a guernsey.",
         "No rookies. The Rookie Draft after the National Draft and the mid-season rookie draft fill these spots.",
         "Their own spots: they take no rookie list spot and don't count in the 44.",
         "The club's real 2026 list had %d; a club usually has %d spots for them.",
+        "The club's real 2026 list had %d. A club usually has %d spots for them.",
         "He takes a senior spot (%d of %d used) and his wage rises to the senior minimum, %s a season.",
     ]],
     "scripts/ui/StatsHubScene.gd": [[

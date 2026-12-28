@@ -10,7 +10,7 @@ extends RefCounted
 ##                 CAT_A_SPOTS, on the rookie wage. The Rookie Draft and the
 ##                 mid-season rookie draft fill it.
 ##                 A real-lists career also starts its real Category B rookies
-##                 there ("B"), up to CAT_B_SPOTS of their own: as in the AFL,
+##                 there ("B"), up to cat_b_spots() of their own: as in the AFL,
 ##                 a Category B rookie takes no Category A spot and sits
 ##                 outside the 44 (list_size). No draft signs one.
 ## Senior and Category A spots together never pass Contracts.max_list(), except
@@ -51,6 +51,7 @@ extends RefCounted
 ## Category A rookie spots, outside the senior list.
 const CAT_A_SPOTS := 6
 ## Category B rookies, outside the Category A spots and the 44 (the AFL's rule).
+## From 2027 there is a third spot (EraRules.first_nations_spots, cat_b_fits).
 const CAT_B_SPOTS := 2
 ## Senior list spots: the list's maximum less the Category A spots.
 const SENIOR_SPOTS := Contracts.MAX_LIST - CAT_A_SPOTS
@@ -83,7 +84,7 @@ static func cat_a_spots() -> int:
 	return EraRules.cat_a_spots()
 
 
-## The season's Category B spots (CAT_B_SPOTS; 0 before Category B).
+## The season's Category B spots (CAT_B_SPOTS, one more from 2027; 0 before Category B).
 static func cat_b_spots() -> int:
 	return EraRules.cat_b_spots()
 
@@ -124,6 +125,16 @@ static func is_cat_b(p: Dictionary) -> bool:
 ## How many Category B rookies `list` has.
 static func cat_b_count(list: Array) -> int:
 	return list.filter(func(p): return is_cat_b(p)).size()
+
+
+## Whether `list` keeps the AFL's Category B rule: no more than its spots, and
+## from 2027 at least one First Nations player when all three are filled.
+static func cat_b_fits(list: Array) -> bool:
+	var b := list.filter(func(p): return is_cat_b(p))
+	if b.size() > cat_b_spots():
+		return false
+	return b.size() <= cat_b_spots() - EraRules.first_nations_spots() \
+			or b.any(func(p): return bool(p.get("indigenous", false)))
 
 
 ## Category A rookies: the spots the Rookie Draft and mid-season draft fill.

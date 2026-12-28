@@ -2886,7 +2886,8 @@ func _place_real_draft(pool: Array) -> Array:
 ## Draft (GameDB.list_signings, data/list_signings_2026.csv) on the list that
 ## took him. A delisted man taken back comes off the free agents, a 2026
 ## prospect taken at the Rookie Draft out of the passed-over pool (drafted,
-## on a draftee's deal), and a man new to the game is the list addition
+## on a draftee's deal), a rookie his club upgraded moves to its senior list,
+## and a man new to the game is the list addition
 ## GameDB built for him. A man with no deal starts on one as any listed
 ## player does (Contracts.assign_initial).
 func _place_real_signings() -> void:
@@ -2895,6 +2896,16 @@ func _place_real_signings() -> void:
 		if not league_lists.has(code):
 			continue
 		var key := str(row["key"])
+		if str(row["kind"]) == "upgraded":
+			# Already on the club's list: off its rookie list, onto the senior one.
+			var up := _take_keyed(league_lists[code], key)
+			if up.is_empty():
+				push_warning("GameState: %s %s, upgraded, is not on %s's list" % [row["first"], row["last"], code])
+				continue
+			up.erase("list_type")
+			up.erase("rookie_list")
+			(league_lists[code] as Array).append(up)
+			continue
 		var p := _take_keyed(free_agents, key)
 		if not p.is_empty():
 			p.erase("released_by")
