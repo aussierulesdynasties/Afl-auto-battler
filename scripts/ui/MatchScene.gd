@@ -1477,7 +1477,7 @@ const BREAK_RIGHT := 1.1
 ## A guernsey's size on the band before the bounce.
 const BAND_KIT := 48.0
 ## The same where the window has the height for it, and on a phone.
-const BAND_KIT_BIG := 72.0
+const BAND_KIT_BIG := 80.0
 ## The same on a PC's, and how wide the day's words stand between the two clubs there.
 const BAND_KIT_PC := 96.0
 const BAND_DAY_W := 380.0
@@ -1485,6 +1485,8 @@ const BAND_DAY_W := 380.0
 const LEAD_TALL := 132.0
 const LEAD_TALL_PC := 100.0
 const LEAD_LOW := 44.0
+## The least it stands at a larger text size.
+const LEAD_BIG_TEXT := 84.0
 ## A PC window narrower than this has no room for a break beside the feed: the break takes
 ## the whole window, the scoreboard as one low row at its head.
 const WHOLE_BREAK_W := 1100.0
@@ -2329,6 +2331,8 @@ func _mount_one_line(c: Dictionary) -> void:
 		page_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		cols.add_child(page_sc)
 		page_sc.size_flags_stretch_ratio = BREAK_LEFT
+		# The calls take the height the page has to spare (TileGrid).
+		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		# The open call's own side of the sheet, a hairline between it and the tiles.
 		var right := PanelContainer.new()
 		right.name = "BreakOpenCall"
@@ -3204,10 +3208,12 @@ func _fit_break_facts(facts: Control) -> void:
 		elif kept > 1:
 			drop.visible = false
 		else:
-			# Then the board over the facts stands lower.
-			if hero == null or hero.tall <= LEAD_LOW:
+			# Then the board over the facts stands lower; at a larger text size the page scrolls anyway, so it
+			# keeps more of itself.
+			var low := LEAD_LOW if UiKit.text_scale <= 1.15 else LEAD_BIG_TEXT
+			if hero == null or hero.tall <= low:
 				return
-			hero.stand(maxf(LEAD_LOW, hero.tall - over))
+			hero.stand(maxf(low, hero.tall - over))
 		for i in range(2):
 			await get_tree().process_frame
 

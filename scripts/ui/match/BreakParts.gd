@@ -101,6 +101,9 @@ static func head(box: Dictionary, board: Control) -> void:
 	var outer := box["outer"] as Control
 	outer.add_child(across)
 	outer.move_child(across, 0)
+	# A sheet measures itself again when its foot changes; a head that stands lower must have it do the same.
+	var foot := box["footer"] as Control
+	across.minimum_size_changed.connect(func() -> void: foot.minimum_size_changed.emit())
 
 
 ## A sheet of match day's own page is plain, a hairline round it: the only colour on it is the clubs' boards.

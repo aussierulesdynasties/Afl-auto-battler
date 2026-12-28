@@ -23,6 +23,8 @@ const METAL := ["Legend", "Hall of Fame"]
 const DARK := Color("14120f")
 ## Seconds the sheen takes to cross a plate.
 const SHEEN := 2.4
+## The room Close keeps beside a quiet action on a phone.
+const CLOSE_W := 84.0
 ## An action that only marks him stands quieter than Close.
 const QUIET := ["Untouchable"]
 ## The band behind his top attributes among his ratings.
@@ -101,16 +103,18 @@ static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	page.add_child(strip)
 	var board := Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts))
 	page.add_child(board)
-	var under := UiKit.vbox(UiKit.Space.PAD)
+	var under := UiKit.vbox(UiKit.GAP)
 	_man(under, p, parts)
 	_dna(under, p, false, false)
 	_best(under, p)
-	var pages := {"card": _in(under, UiKit.Space.LOOSE, UiKit.Space.PAD, UiKit.Space.TIGHT)}
-	for one in [["ratings", _ratings(p, host, INF)], ["season", _season(p, parts)], ["club", _life(p, host)],
-			["career", _career(p, parts)]]:
+	var pages := {"card": _in(under, UiKit.Space.LOOSE, UiKit.Space.ROOM, UiKit.Space.TIGHT)}
+	var both := UiKit.vbox(UiKit.Space.GUTTER)
+	both.add_child(_season(p, parts))
+	both.add_child(_career(p, parts))
+	for one in [["ratings", _ratings(p, host, INF)], ["career", both], ["club", _life(p, host)]]:
 		if one[1] != null:
 			pages[one[0]] = _in(one[1])
-	var words := {"card": "Card", "ratings": "Ratings", "season": "Season", "club": "Club", "career": "Career"}
+	var words := {"card": "Card", "ratings": "Ratings", "career": "Season", "club": "Club"}
 	var tabs := _tabs(page, pages, words, func(key: String) -> void:
 		strip.visible = key != "card"
 		board.visible = key == "card")
@@ -142,8 +146,10 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	shell.name = "ProfileSheet"
 	rise.add_child(shell)
 	var room := _wide_size(Vector2(UiKit.view_width(host), UiKit.view_height(host)))
+	var hold := {}
 	var fit := func() -> void:
 		var at := _wide_size(overlay.size if overlay.size.x > 40.0 else Vector2(UiKit.view_width(host), UiKit.view_height(host)))
+		at.y = minf(at.y, _needs(shell, hold))
 		rise.custom_minimum_size = at
 		shell.size = at
 	overlay.resized.connect(fit)
@@ -171,7 +177,8 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	var played := UiKit.vbox(UiKit.GAP)
 	PlayerSheet._season(played, p, UiKit.RATING if tall else UiKit.NUMBER)
 	left.add_child(played)
-	man.add_child(UiKit.scroll(left))
+	var slide := UiKit.scroll(left)
+	man.add_child(slide)
 	var right := UiKit.vbox(UiKit.Space.CLOSE)
 	right.name = "ProfileMore"
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -195,10 +202,31 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	right.add_child(tabs)
 	right.add_child(slot)
 	v.add_child(foot)
+	hold["pairs"] = [[man, slide, left], [right, _first(slot), pages.values()[0]]]
+	hold["cols"] = cols
+	left.minimum_size_changed.connect(fit)
+	(pages.values()[0] as Control).minimum_size_changed.connect(fit)
 	fit.call()
 	var box := {"overlay": overlay, "shell": shell, "rise": shell}
 	UiKit.close_on_outside_tap(box, on_close)
 	UiKit.sheet_in(box)
+
+
+## The page that shows first among a slot's.
+static func _first(slot: Container) -> Control:
+	return slot.get_child(0)
+
+
+## How tall the sheet has to be for the man and the first page beside him to stand without a
+## scroll. `hold`: the columns, and each one with its scroll and what scrolls in it.
+static func _needs(shell: Control, hold: Dictionary) -> float:
+	if hold.is_empty():
+		return INF
+	var most := 0.0
+	for one in hold["pairs"]:
+		most = maxf(most, (one[0] as Control).get_combined_minimum_size().y
+				- (one[1] as Control).get_combined_minimum_size().y + (one[2] as Control).get_combined_minimum_size().y)
+	return ceilf(shell.get_combined_minimum_size().y - (hold["cols"] as Control).get_combined_minimum_size().y + most) + 2.0
 
 
 ## How large the sheet stands in a window this size.
@@ -265,37 +293,48 @@ static func _foot(foot: VBoxContainer, overlay: Control, on_close: Callable, act
 			continue
 		var row := UiKit.hbox(UiKit.GAP)
 		row.name = "FootButtons"
-		row.add_child(_explained(quiet[i]))
+		var act := _explained(quiet[i], minf(PAGE_W, UiKit.view_width(foot)) - UiKit.Space.LOOSE * 2.0 - UiKit.GAP - CLOSE_W)
+		row.add_child(act)
 		if last:
-			close.custom_minimum_size.y = 56.0
 			close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			close.size_flags_stretch_ratio = 0.7
+			close.custom_minimum_size.y = act.custom_minimum_size.y
 			row.add_child(close)
 		foot.add_child(row)
 	if actions.is_empty():
 		UiParts.foot(foot, null, [close], wide)
 
 
-## A quiet action on a phone: an outline with its words and, inside it, what it does.
-static func _explained(action: Dictionary) -> Button:
+## A quiet action on a phone: an outline with its words and, inside it, what it does, on one line
+## when `room` holds it, else on two of about the same length.
+static func _explained(action: Dictionary, room: float) -> Button:
 	var b := _button(action, UiKit.btn(str(action.get("label", "")), UiKit.BODY))
-	b.custom_minimum_size.y = 56.0
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var says := _detail(action)
+	var face := says.get_theme_font("font")
+	var fs := says.get_theme_font_size("font_size")
+	var sides := float(UiKit.GAP * 2)
+	var wide := ceilf(face.get_string_size(says.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) + 2.0
+	var lines := 1
+	if wide + sides > room:
+		lines = 2
+		var least := wide
+		var words := says.text.split(" ")
+		for cut in range(1, words.size()):
+			var first := face.get_string_size(" ".join(words.slice(0, cut)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var second := face.get_string_size(" ".join(words.slice(cut)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			least = minf(least, ceilf(maxf(first, second)) + 2.0)
+		wide = least
+	b.custom_minimum_size = Vector2(minf(room, wide + sides), 48.0 if lines == 1 else 60.0)
 	var sb := UiKit.style(Color.TRANSPARENT, UiKit.GAP, 4)
-	sb.content_margin_top = UiKit.Space.THIN
-	sb.content_margin_bottom = 36
+	sb.content_margin_top = UiKit.Space.TIGHT
+	sb.content_margin_bottom = b.custom_minimum_size.y - UiKit.Space.TIGHT - 22.0
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		b.add_theme_stylebox_override(state, sb)
-	var says := _detail(action)
 	says.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	says.add_theme_constant_override("line_spacing", -2)
-	says.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	says.add_theme_constant_override("line_spacing", -1)
 	b.add_child(says)
-	says.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	says.offset_left = UiKit.GAP
-	says.offset_right = -UiKit.Space.TIGHT
-	says.offset_top = 23
+	says.position = Vector2(UiKit.GAP, 25.0)
+	says.size = Vector2(minf(wide, room - sides), b.custom_minimum_size.y - 27.0)
 	return b
 
 
@@ -352,11 +391,17 @@ static func _status(parts: Dictionary) -> Control:
 			out = c.has_theme_stylebox_override("normal")
 			c.remove_theme_stylebox_override("normal")
 			UiKit.set_font_size(c, UiKit.NAME)
+		if c.name == "ProfileReadiness" and parts["stamps"] != null:
+			# Its first sentence is the word under his fatigue.
+			(c as Label).text = (c as Label).text.substr((c as Label).text.find(". ") + 2)
 		box.add_child(c)
 	if parts["stamps"] != null:
 		box.add_child(parts["stamps"])
 	if mood != null:
 		UiKit.set_font_size(mood, UiKit.SMALL)
+		if parts["stamps"] != null and mood is Label:
+			var does := (mood as Label).text
+			(mood as Label).text = "Morale: " + does.left(1).to_lower() + does.substr(1)
 		box.add_child(mood)   # what his morale does stands under his morale
 	var block := PanelContainer.new()
 	block.name = "ProfileStatus"
@@ -508,11 +553,11 @@ static func _dna(v: VBoxContainer, p: Dictionary, paired: bool, wide: bool) -> v
 static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 	if not (p.get("attr") is Dictionary) or (p["attr"] as Dictionary).is_empty():
 		return null
-	var v := UiKit.vbox(UiKit.GAP)
+	var v := UiKit.vbox(UiKit.GAP if room < INF else UiKit.Space.TIGHT)
 	v.add_child(_colour_key())
 	var boosts := BrainRules.dna_rating_boosts(p)
 	var wide := room < INF
-	if wide and not boosts.is_empty():
+	if not boosts.is_empty():
 		v.add_child(PlayerSheet._boost_note())
 	var shape := {"best": PlayerProfile.top_attributes(p).map(func(t): return str(t["key"]))}
 	var columns := []
@@ -527,7 +572,7 @@ static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 	var groups := PlayerSheet.attr_groups(host, p["attr"], [lead], boosts, columns, shape)
 	groups.name = "ProfileAttributes"
 	# Room for one row of plates over them leaves the rows more air.
-	var row_h := 26 if wide and PlayerDNA.of(p).size() <= 2 and UiKit.view_height(host) >= TALL else 23
+	var row_h := 26 if wide and PlayerDNA.of(p).size() <= 2 and UiKit.view_height(host) >= TALL else (23 if wide else 22)
 	for grid in groups.find_children("AttrGrid_*", "", true, false):
 		for row: Control in grid.get_children():
 			var figure := row.find_child("Value", true, false) as Label
@@ -560,8 +605,6 @@ static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 		(groups.get_child(0) as Container).add_child(note)
 	else:
 		v.add_child(note)
-		if not boosts.is_empty():
-			v.add_child(PlayerSheet._boost_note())
 	return v
 
 

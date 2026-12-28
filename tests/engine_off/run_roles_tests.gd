@@ -374,7 +374,7 @@ func _test_selection_narrow_phones() -> void:
 		var odd := cards.filter(func(c): return not (c as Control).size.is_equal_approx(one))
 		_check(odd.is_empty(), "%s: every card on the oval is one size, %s (%d differ)" % [tag, str(one), odd.size()])
 		# The white line as _draw_pitch draws it.
-		var line := Rect2(Vector2.ZERO, pitch.size).grow(-2.0)
+		var line := Rect2(Vector2.ZERO, pitch.size).grow(-float(consts["LINE_INSET"]))
 		if narrow:
 			var out: float = pitch.size.x * (float(consts["NARROW_GROUND"]) - 1.0) * 0.5
 			line = line.grow_individual(out, 0.0, out, 0.0)

@@ -2735,7 +2735,7 @@ func _build_pool() -> PanelContainer:
 		v.add_child(_board_scroll)
 	else:
 		v.add_child(filters)
-		_board_scroll = UiKit.scroll(_board_box)
+		_board_scroll = UiKit.scroll(_board_box) if _wide else _plain_scroll(_board_box)
 		v.add_child(_board_scroll)
 	_board_scroll.name = "PoolScroll"
 	if not _wide and not _short:
@@ -2751,6 +2751,22 @@ var _rest: Timer
 ## Seconds the list has been still when it is squared up, and how long that takes.
 const REST_WAIT := 0.12
 const REST_MOVE := 0.15
+
+
+## UiKit.scroll without the soft edge at its foot: that would grey out the last whole man, and
+## here nothing is cut in half there.
+static func _plain_scroll(child: Control) -> ScrollContainer:
+	var s := UiKit.Page.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.follow_focus = true
+	s.scroll_deadzone = 12
+	UiKit.style_scrollbar(s.get_v_scroll_bar())
+	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.add_child(child)
+	UiKit._let_drags_through(s)
+	return s
 
 
 ## Watches a phone's list: its rows fit the page, and it comes to rest on a whole man.
@@ -2781,6 +2797,10 @@ func _fit_rows() -> void:
 	_row_h = floorf(page / maxf(1.0, floorf(page / tall)))
 	for row: Control in rows:
 		row.custom_minimum_size.y = _row_h
+	# The button for more stands as tall as a man, so the end of the list is square too.
+	var more := _board_box.get_node_or_null("MorePlayers") as Control
+	if more != null:
+		more.custom_minimum_size.y = _row_h
 
 
 ## Brings a list left between two men to the nearer of them.
