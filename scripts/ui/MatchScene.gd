@@ -566,6 +566,11 @@ func _fit_over() -> void:
 	if _bug_mode():
 		# No scoreboard over the picture: the score is the bug on it (rule 2.107).
 		foot = _pitch.get_global_rect().position.y
+	elif _finished:
+		# The momentum bar has stepped out, so the scores are the board's last line: the sheet starts clear of them.
+		for score: Control in [_score_home, _score_away]:
+			if score != null and is_instance_valid(score):
+				foot = maxf(foot, score.get_global_rect().end.y)
 	# A phone on its side keeps the whole height; a PC's open over the oval (_dock).
 	_over.offset_top = foot - get_global_rect().position.y if _stacked else 0.0
 	_fit_docked()
@@ -2530,9 +2535,9 @@ func _lead_tall() -> float:
 
 
 ## A PC's open call fills the height it has: the choices it offers stand taller, and the speech's gate reads
-## larger.
+## larger. Tag keeps its own heights: a man picked there must move nothing under him.
 func _stretch_calls(bodies: Dictionary) -> void:
-	for key in ["tag", "sit", "pt"]:
+	for key in ["sit", "pt"]:
 		var body := bodies.get(key) as Control
 		if body == null:
 			continue
