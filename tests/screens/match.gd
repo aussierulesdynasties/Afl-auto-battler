@@ -1196,10 +1196,10 @@ static func box_club_name(t: SceneTree, under: Node = null, hidden := false) -> 
 	return S.find(t, "ClubName", under, hidden)
 
 
-## A scorer's row from left to right: his name, the bar and the figure at its end ([] when a part is missing).
+## A scorer's row from left to right: his name and the figure after it ([] when a part is missing).
 static func box_player_parts(row: Node) -> Array:
 	var out: Array = []
-	for pattern in ["BoxPlayerName_*", "BoxPlayerBar", "BoxPlayerFigure_*"]:
+	for pattern in ["BoxPlayerName_*", "BoxPlayerFigure_*"]:
 		var found := row.find_children(pattern, "Control", true, false)
 		if found.is_empty():
 			return []

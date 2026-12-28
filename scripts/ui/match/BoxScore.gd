@@ -419,7 +419,7 @@ func _period(i: int) -> String:
 # ---------------------------------------------------------------------------
 ## Fills the players' section: for each side its goalkickers (goals, then fewest behinds), then its best by
 ## match rating who did not kick a goal. Side by side where the view has the width for two names abreast,
-## otherwise one above the other. Every bar is a share of the most anybody kicked, or of the best rating.
+## otherwise one above the other.
 func _fill_players() -> void:
 	UiKit.clear(_players)
 	var players: Dictionary = _res.get("players", {})
@@ -431,9 +431,6 @@ func _fill_players() -> void:
 		wide = UiKit.view_width(self) / UiKit.text_scale >= 860.0
 	var cols := UiKit.hbox(UiKit.Space.WIDE)
 	cols.name = "BoxPlayerColumns"
-	var top := 1.0
-	for id in players:
-		top = maxf(top, MatchNotes.rating(players[id]))
 	for side in [0, 1]:
 		var rated := MatchNotes.rated_players(_res, side).filter(func(r): return not (r["stats"] as Dictionary).is_empty())
 		var col := UiKit.vbox(UiKit.Space.TIGHT)
@@ -458,7 +455,7 @@ func _fill_players() -> void:
 		for r in kickers.slice(0, 3 if compact else KICKERS):
 			var st: Dictionary = r["stats"]
 			col.add_child(_player_row(r, "%d.%d" % [int(st["goals"]), int(st.get("behinds", 0.0))],
-					-1.0, _inks()[side]))
+					_inks()[side]))
 			shown[str(r["id"])] = true
 		if kickers.is_empty():
 			col.add_child(UiKit.lbl("No goals yet." if _live else "No goalkickers.", UiKit.SECONDARY, UiKit.MUTED))
@@ -469,7 +466,7 @@ func _fill_players() -> void:
 			col.add_child(UiKit.spacer(UiKit.Space.HAIR))
 			col.add_child(UiKit.subhead("Best by rating"))
 		for r in rest.slice(0, 2 if compact else MOST_INVOLVED):
-			col.add_child(_player_row(r, MatchNotes.rating_text(r["rating"]), float(r["rating"]) / top, _inks()[side]))
+			col.add_child(_player_row(r, MatchNotes.rating_text(r["rating"]), _inks()[side]))
 		if wide:
 			cols.add_child(col)
 		else:
@@ -478,12 +475,14 @@ func _fill_players() -> void:
 		_players.add_child(cols)
 
 
+## How wide a player's name and his figure stand in their columns, before the text size.
+const NAME_W := 160
+const FIGURE_W := 46
+
+
 ## A player as a row that opens his profile: his number and name in his club's ink, the rest of what he
-## did under it, then `figure` after a bar as long as its `share` of the best on the ground (none under 0:
-## a goalkicker's figure says it all). A PC page's
-## row is one low line, the bar along its foot; on a phone at the largest text the bar runs under the
-## words too, so his surname has the room it needs.
-func _player_row(r: Dictionary, figure: String, share: float, ink: Color) -> Control:
+## did under it, then `figure`. A PC page's row is one low line.
+func _player_row(r: Dictionary, figure: String, ink: Color) -> Control:
 	var id := str(r["id"])
 	var b := UiParts.RowButton.new()
 	b.name = "BoxPlayer_" + id
@@ -499,30 +498,24 @@ func _player_row(r: Dictionary, figure: String, share: float, ink: Color) -> Con
 	# His name in his club's ink, both clubs alike (director A1, 2026-10-14).
 	var who := UiKit.person_line(str(r["name"]), UiKit.SECONDARY if compact else UiKit.BODY, UiKit.club_name_colour(ink))
 	who.name = "BoxPlayerName_" + id
-	words.add_child(who)
 	b.row.add_child(words)
-	var bar := UiKit.meter(share, ink, 5.0 if compact else 8.0)
-	bar.name = "BoxPlayerBar"
 	var fig := UiKit.figure(figure, UiKit.NAME if compact else UiKit.SECTION_HEAD)
 	fig.name = "BoxPlayerFigure_" + id
 	fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	fig.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if compact:
-		words.add_child(bar)
+		words.add_child(who)
+		b.row.add_child(fig)
 	else:
+		# The figure stands right after his name, all of them in one column (director, 2026-10-14).
+		UiKit.near_figure(who, fig, minf(UiKit.px(NAME_W), UiKit.view_width(self) - UiKit.px(FIGURE_W) * 3.0), UiKit.px(FIGURE_W))
+		var top := UiKit.hbox(UiKit.Space.CLOSE)
+		top.add_child(who)
+		top.add_child(fig)
+		words.add_child(top)
 		var did := UiKit.facts_line(MatchNotes.other_deeds(r["stats"], 3), UiKit.SECONDARY, UiKit.TEXT)
 		did.name = "BoxPlayerDid"
 		words.add_child(did)
-		if UiParts.one_column():
-			words.add_child(bar)
-		else:
-			bar.size_flags_horizontal = Control.SIZE_SHRINK_END
-			bar.custom_minimum_size.x = 48.0 if UiKit.view_width(self) < 380.0 else 72.0
-			b.row.add_child(bar)
-		fig.custom_minimum_size.x = float(UiKit.px(38))
-	if share < 0.0:
-		bar.free()
-	b.row.add_child(fig)
 	for n in b.find_children("*", "Control", true, false):
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.pressed.connect(func(): NameLink.open(b, id))

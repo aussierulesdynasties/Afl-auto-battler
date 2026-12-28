@@ -188,12 +188,6 @@ static func show_figure(t: SceneTree, key: String, under: Node = null) -> String
 	return await S.tap(t, "ConditionKey_" + key, under)
 
 
-## How many of the side the switch says are in the red for "fatigue", "morale" or "form" (Reds_<key>).
-static func reds(t: SceneTree, key: String, under: Node = null) -> int:
-	var l := S.find(t, "Reds_" + key, under) as Label
-	return int(l.text) if l != null else 0
-
-
 static func auto_pick_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "AutoPick", under, hidden)
 
