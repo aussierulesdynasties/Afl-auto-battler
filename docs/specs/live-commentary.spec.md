@@ -86,8 +86,10 @@ match screen, told what the picture has shown, never read back by the match.
 
 - **FR-030** When the match is skipped, paused or left, all voices shall stop, and no skipped event shall be called later.
 - **FR-031** When sound is muted, everything a voice would have told you that matters shall still be on the screen.
-- **FR-032** The commentary shall obey the game's one Volume and Mute. Its own switch is open choice 2.
-- **FR-033** While the match runs faster than normal, the voices shall follow open choice 1.
+- **FR-032** The commentary shall have its own on/off switch in Settings (director, 28 Dec 2026). Off silences the voices and leaves the
+  crowd on. The game's one Volume and Mute still cover everything.
+- **FR-033** The voices shall speak only while the match runs at 1x (director, 28 Dec 2026). At any faster speed only the crowd is
+  heard. Speeding up stops the voices. Back at 1x they start with the next thing that happens and never call what was missed.
 
 ## 4. Priorities and timing (PROPOSAL, tuned by ear)
 
@@ -140,6 +142,8 @@ match view needs the same events as they're shown. A call also needs:
 - **AC-005** Given a stats line is waiting, when a goal changes the fact it states, then it is dropped.
 - **AC-006** Given a match is skipped to the end, when the result shows, then no line from the skipped part plays.
 - **AC-007** Given a full season watched, when the lines are listed, then no group repeated a line before it was used up.
+- **AC-010** Given the match runs at 4x, when a goal is kicked, then no voice plays and the crowd does.
+- **AC-011** Given commentary is off and sound is on, when a goal is kicked, then the crowd is heard and no voice plays.
 - **AC-008** Given Mute is on, when the match is played, then every score, injury and result is on the screen.
 - **AC-009** Given a wildcard, elimination, semi or preliminary final, or the Grand Final, when it opens, then the line names that final and no other.
 
@@ -156,9 +160,12 @@ match view needs the same events as they're shown. A call also needs:
 
 ## 9. Open choices for the director
 
-1. **Watching faster than normal.** What should the voices do? Example: at 4x, a kick and a mark are over before "Daicos" is said.
-2. **Its own switch.** The game has one Volume and one Mute, by his ruling. Should commentary be able to go off while the crowd stays on?
-3. **If Suno's voice changes between takes.** Three takes of the same test will show it.
+Settled 28 December 2026, in the question box:
+
+- **Watching faster than normal:** "Voices at 1x only". Matches open at 4x, so a coach hears the voices only after choosing 1x.
+- **Its own switch:** "Yes, its own switch".
+
+Still open: what to do if Suno's voice changes between takes. Three takes of the same test will show whether it does.
 
 ## 10. Recording
 
