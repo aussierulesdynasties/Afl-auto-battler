@@ -479,6 +479,8 @@ class Tile extends UiParts.RowButton:
 		if line:
 			for part: Control in [_label, _answer, _changed]:
 				part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			# Its own width only, so the answer stands close beside it.
+			_label.size_flags_horizontal = Control.SIZE_FILL
 			stand_label(label_width())
 			row.add_child(_answer)
 			row.add_child(_changed)
