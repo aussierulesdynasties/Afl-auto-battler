@@ -63,7 +63,8 @@ const SPINE := {"CB": Vector2(-0.50, 0.0), "C": Vector2(-0.18, 0.0), "RUCK": Vec
 const PLATE_MOST := 132.0
 ## The plates' names, largest first, each with the clear room round the plate's figures and capitals:
 ## the oval takes the first its height has room for.
-const BOARD_SIZES := [[UiKit.NAME, 14.0], [UiKit.BODY, 14.0], [UiKit.BODY, 9.0], [UiKit.SECONDARY, 8.0], [UiKit.SECONDARY, 5.0], [UiKit.SECONDARY, 3.0]]
+const BOARD_SIZES := [[UiKit.NAME, 11.0, UiKit.NUMBER], [UiKit.BODY, 9.0, UiKit.NUMBER], [UiKit.BODY, 7.0, UiKit.HEADING],
+		[UiKit.BODY, 5.0, UiKit.NAME], [UiKit.SECONDARY, 5.0, UiKit.NAME], [UiKit.SECONDARY, 3.0, UiKit.BODY]]
 ## The same on every other oval.
 const PLATE_SIZES := [[UiKit.NAME, 9.0], [UiKit.BODY, 9.0], [UiKit.SECONDARY, 8.0], [UiKit.SECONDARY, 6.0], [UiKit.SECONDARY, 5.0]]
 ## The position filters for the players not picked.
@@ -89,6 +90,10 @@ var _wide := false
 var _pitch: Control
 ## The names of the lines, drawn over the margin round the ground (Team selection only).
 var _names: Control
+## The list's top line, slimmer while the list is up.
+var _lane: MarginContainer
+## The interchange again, one slim row in a phone's raised list, while a man is held.
+var _strip: HBoxContainer
 ## The held man at the head of the players not picked, so two men compare by eye.
 var _pin: VBoxContainer
 ## Where the number blocks of the two men of a swap stood before it, by id.
@@ -170,9 +175,11 @@ const ROW_H := 66
 const SLIM_LEAST := 32
 const SLIM_GAP := 3.0
 ## A row on Team selection, one man a line: as tall as this where the list has the room.
-const BOARD_ROW := 46
+const BOARD_ROW := 44
 ## The tallest a PC's row grows to fill its column, and from what height its figure is set larger.
-const BOARD_ROW_MOST := 60
+const BOARD_ROW_MOST := 74
+## The least a PC's row is with his three best attributes under his facts.
+const BOARD_ROW_LEAST := 60
 const BOARD_ROW_ROOMY := 54
 ## How the rows are set now: how many columns, whether slim, and how tall a slim one is.
 var _row_cols := 1
@@ -278,6 +285,8 @@ func _build() -> void:
 	_lane_box = null
 	_rest_says = null
 	_pin = null
+	_strip = null
+	_lane = null
 	_names = null
 	_marks = _read_marks()
 	_narrow = _wants_narrow()
@@ -336,8 +345,60 @@ func _in_margin(ground: Control) -> Control:
 	return box
 
 
+## What each figure is, and what its colours say of a man, in the words his profile uses.
+static var LENS_KEY := {
+	"fatigue": [["Load in his legs,", "out of 100"], [[PlayerCondition.MID, "Carrying a load"], [UiKit.BAD, "Needs a break"]]],
+	"morale": [["His mood,", "out of 100"], [[UiKit.GOOD, "Flying"], [UiKit.BAD, "Unhappy"]]],
+	"form": [["Rating a game,", "last 3 games"], [[UiKit.GOOD, "Above his season"], [UiKit.BAD, "Below his season"]]],
+}
+
+
+## The key to the figure shown, in the ground's two empty corners, so turning to it moves nothing:
+## what the figure is at the left, what the two colours mean at the right.
+func _draw_key() -> void:
+	if not _shows_condition() or not LENS_KEY.has(figure):
+		return
+	var fs := UiKit.px(UiKit.FINE)
+	var step := ceilf(UiKit.FONT.get_height(fs))
+	var left := -(_pitch.position.x)
+	var right := _pitch.size.x
+	var top := 0.0 if not _across else -_pitch.position.y
+	var key: Array = LENS_KEY[figure]
+	for i in range(2):
+		var base := top + step * i + UiKit.FONT.get_ascent(fs)
+		# Where the ground's edge crosses this line's foot.
+		var out := _edge_at(base + 2.0)
+		var says := str(key[0][i])
+		_key_words(says, left, base, out.x - left, UiKit.TEXT)
+		var colour: Color = key[1][i][0]
+		var word := str(key[1][i][1])
+		var dot := ceilf(fs * 0.6)
+		var room := right - out.y - dot - UiKit.Space.TIGHT
+		var w := minf(room, UiKit.FONT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		_key_words(word, right - w, base, room, UiKit.TEXT)
+		_names.draw_rect(Rect2(right - w - UiKit.Space.TIGHT - dot, base - dot, dot, dot), colour)
+
+
+## The ground's two edges on the line `y` down from its top, a little clear of it: left, then right.
+func _edge_at(y: float) -> Vector2:
+	var c := _pitch.size * 0.5
+	var v := clampf((y - c.y) / maxf(1.0, c.y), -1.0, 1.0)
+	var out := c.x * sqrt(1.0 - v * v) + UiKit.Space.CLOSE
+	return Vector2(c.x - out, c.x + out)
+
+
+## Writes `what` from `x` on the line `base`, drawn narrower where it is wider than `room`.
+func _key_words(what: String, x: float, base: float, room: float, ink: Color) -> void:
+	var fs := UiKit.px(UiKit.FINE)
+	var w := UiKit.FONT.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_names.draw_set_transform(Vector2(x, base), 0.0, Vector2(clampf(room / maxf(1.0, w), 0.6, 1.0), 1.0))
+	_names.draw_string(UiKit.FONT, Vector2.ZERO, what, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	_names.draw_set_transform(Vector2.ZERO)
+
+
 ## Names each line of the side against the boundary, level with the man in the middle of it.
 func _draw_names() -> void:
+	_draw_key()
 	var fs := UiKit.px(UiKit.SECONDARY if _narrow else UiKit.BODY)
 	var ink := Color(UiKit.TEXT, 0.85)
 	var c := _pitch.size * 0.5
@@ -388,6 +449,10 @@ func _make_pitch() -> Control:
 	return _pitch
 
 
+## The clear space between two interchange cards.
+var _bench_gap: int = UiKit.Space.CLOSE
+
+
 ## The interchange: its word, and its plates in one row (or in threes where the page is narrow).
 func _make_bench() -> void:
 	_word = UiKit.hbox(0)
@@ -403,9 +468,11 @@ func _make_bench() -> void:
 	if bench_host != null or _narrow or not (_wide or (stacked and UiKit.text_scale <= 1.0)):
 		# In a narrow phone's list one row of five leaves the players not picked their room.
 		_bench.columns = 5 if _narrow and _board() and UiKit.text_scale <= 1.0 else 3
-	_bench.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+	# Five across a narrow phone's list need every pixel for their figures.
+	_bench_gap = UiKit.Space.THIN if _narrow and _bench.columns == 5 else UiKit.Space.CLOSE
+	_bench.add_theme_constant_override("h_separation", _bench_gap)
 	_bench.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
-	var guess := (UiKit.view_width(self) - 24.0) / _bench.columns - UiKit.Space.CLOSE
+	var guess := (UiKit.view_width(self) - 24.0) / _bench.columns - _bench_gap
 	_bench_h = _bench_tall(maxf(1.0, guess))
 	_bench.resized.connect(_fit_bench)
 	for i in range(_bench_spots()):
@@ -447,6 +514,13 @@ func _make_rest() -> void:
 	_note_box.name = "BuilderNote"
 	rest.add_child(_note_box)
 	if _board():
+		if in_sheet:
+			rest.add_theme_constant_override("separation", UiKit.Space.TIGHT)
+			if not _narrow:
+				_strip = UiKit.hbox(UiKit.Space.TIGHT)
+				_strip.name = "PickedStrip"
+				_strip.hide()
+				rest.add_child(_strip)
 		_pin = UiKit.vbox(0)
 		_pin.name = "PickedPin"
 		_pin.hide()
@@ -588,7 +662,9 @@ func _set_figure(key: String) -> void:
 		for f: Array in FIGURES:
 			UiKit.paint_tab(row.get_node("%s_%s" % [row.name, f[0]]) as Button, str(f[0]) == key)
 	figure_picked.emit(key)
-	_refresh()
+	_refresh(true)
+	if is_instance_valid(_names):
+		_names.queue_redraw()
 
 
 ## How many players are not in the side.
@@ -624,6 +700,7 @@ func _say_rest() -> void:
 func _fill_note() -> void:
 	_drop_bar()
 	_fill_lane()
+	_fill_strip()
 	_fill_pin()
 	if not is_instance_valid(_note_box):
 		return
@@ -651,6 +728,32 @@ func _fill_note() -> void:
 	elif not (is_instance_valid(_lane_box) and _note_up and start_note != ""):
 		_say_note(box)
 	_note_box.visible = _note_box.get_child_count() > 0
+
+
+## The interchange in one slim row, to swap the held man with while the list covers the oval's foot.
+func _fill_strip() -> void:
+	if not is_instance_valid(_strip):
+		return
+	UiKit.clear(_strip)
+	_strip.visible = _picked != "" and not _read_only
+	if not _strip.visible:
+		return
+	for i in range(_bench_spots()):
+		var card := _plate(_id_at("BENCH:%d" % i), "BENCH:%d" % i)
+		card.name = "StripSpot_%d" % i
+		# The interchange's own cards keep the names a screen looks them up by.
+		for n in card.find_children("*_*", "", true, false):
+			n.name = "Strip_" + str(n.name)
+		if card is Board:
+			(card as Board).go_brief()
+		card.name_fs = UiKit.SECONDARY
+		card.custom_minimum_size = Vector2(0.0, UiKit.px(STRIP_H))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_strip.add_child(card)
+
+
+## How tall that row is.
+const STRIP_H := 40
 
 
 ## Stands the held man of the side at the head of the players not picked, his figure over theirs.
@@ -820,8 +923,11 @@ func _list_slot(rest: Control) -> Control:
 	column.add_child(pad)
 	_under_lane = pad
 	var slot := _slot
+	_lane = lane
 	var fit := func() -> void:
-		slot.custom_minimum_size.y = lane.get_combined_minimum_size().y
+		# Raised, the lane is slimmer; its place in the page stays as it was, so the oval never moves.
+		if not lane.has_meta("slim"):
+			slot.custom_minimum_size.y = lane.get_combined_minimum_size().y
 	lane.minimum_size_changed.connect(fit)
 	fit.call()
 	_pull = Control.new()
@@ -846,11 +952,13 @@ func lift_full() -> float:
 		return 0.0
 	var top := _pitch.global_position.y
 	var to_half := _slot.global_position.y - (top + _pitch.size.y * 0.5)
-	return maxf(0.0, minf(maxf(to_half, _over_rows() + ROWS_SEEN * UiKit.text_scale), _slot.global_position.y - top))
+	return maxf(0.0, minf(maxf(to_half, _over_rows() + (ROWS_SEEN if _narrow else ROWS_LEAST) * UiKit.text_scale), _slot.global_position.y - top))
 
 
-## The least of the players not picked that the raised list shows: five rows.
+## The least of the players not picked that a narrow phone's raised list shows: five rows. A wider one
+## stops at the oval's middle, so the man picked up stays in sight.
 const ROWS_SEEN := 250.0
+const ROWS_LEAST := 176.0
 
 
 ## How much of the raised list stands between its lane and its first player.
@@ -903,9 +1011,25 @@ func _set_lift(v: float) -> void:
 	_lift = v
 	_sheet.offset_top = -v
 	_under_lane.visible = v > 0.5
+	_slim_lane(v > 0.5)
 	_pull.offset_top = -v - PULL_REACH
 	_pull.offset_bottom = -v + _slot.custom_minimum_size.y + PULL_REACH
 	_pull.queue_redraw()
+
+
+## The list's top line gives its spare height to the rows while the list is up (Team selection).
+func _slim_lane(up: bool) -> void:
+	if not _board() or not is_instance_valid(_lane) or _lane.has_meta("slim") == up:
+		return
+	if up:
+		_lane.set_meta("slim", true)
+		_lane.set_meta("tall", _lane.custom_minimum_size.y)
+		_lane.custom_minimum_size.y = 0.0
+		_lane.add_theme_constant_override("margin_top", UiKit.Space.CLOSE)
+	else:
+		_lane.add_theme_constant_override("margin_top", 0)
+		_lane.custom_minimum_size.y = float(_lane.get_meta("tall"))
+		_lane.remove_meta("slim")
 
 
 ## The lane's grip: a short bar on its top edge, as on any sheet that pulls up. A note or a held
@@ -1076,9 +1200,9 @@ func _size_rows() -> bool:
 		var down := maxi(1, ceili(_left_out() / float(_row_cols)))
 		_slim = list_rows and (_board() or down * (UiKit.px(ROW_H) + sep) - sep > box.y + 0.5)
 		if _board():
-			# Room is kept for the held man's row, so picking one up never resizes the rest.
+			# The held man's row takes from the list's scroll, so picking one up never resizes the rest.
 			var whole := box.y + (_pin.size.y + UiKit.Space.CLOSE if is_instance_valid(_pin) and _pin.visible else 0.0)
-			_row_h = clampf(floorf((whole - UiKit.Space.CLOSE + SLIM_GAP) / (down + 1)) - SLIM_GAP, UiKit.px(SLIM_LEAST),
+			_row_h = clampf(floorf((whole + SLIM_GAP) / down) - SLIM_GAP, UiKit.px(BOARD_ROW_LEAST),
 					UiKit.px(BOARD_ROW_MOST))
 		else:
 			_row_h = clampf(floorf((box.y + SLIM_GAP) / down) - SLIM_GAP, UiKit.px(SLIM_LEAST), UiKit.px(44)) if _slim else 0.0
@@ -1144,8 +1268,13 @@ func _row(id: String) -> UiParts.RowButton:
 		var under := UiKit.hbox(UiKit.GAP)
 		if state != null:
 			under.add_child(state)
-		under.add_child(UiKit.facts_line(facts, UiKit.SECONDARY, UiKit.MUTED if _board() else UiKit.TEXT))
+		under.add_child(UiKit.facts_line(facts, UiKit.SECONDARY, UiKit.MUTED.lerp(UiKit.TEXT, 0.45) if _board() else UiKit.TEXT))
 		who.add_child(under)
+		if _board():
+			var three := PlayerSheet.top_three(p, UiKit.SECONDARY, true)
+			three.add_theme_constant_override("h_separation", UiKit.GAP)
+			who.add_child(OneLine.new(three))
+			who.add_theme_constant_override("separation", 0)
 	else:
 		if state != null:
 			who.add_child(state)
@@ -1202,13 +1331,15 @@ func _row_facts(p: Dictionary, id: String) -> PackedStringArray:
 		out.append(_trial_note(id))
 	if not _rival and Ratings.available(p) and Workload.value(p) >= Workload.CARRYING:
 		out.append(Workload.label(p))
-	out.append("%d yo" % int(p.get("age", 0)))
-	out.append(PlayerProfile.player_type(p))
+	var who := PackedStringArray(["%d yo" % int(p.get("age", 0)), PlayerProfile.player_type(p)])
 	# His active DNA, then his other traits (director 18 Dec 2026: the DNA
 	# replace the old Football DNA; a dormant one waits for his profile).
+	var dna := PackedStringArray()
 	for d in PlayerDNA.of(p):
 		if not PlayerDNA.dormant(d):
-			out.append(PlayerDNA.name_of(d))
+			dna.append(PlayerDNA.name_of(d))
+	# On Team selection the DNA leads: the end of the line is what a short one drops.
+	out.append_array(dna + who if _board() and list_rows else who + dna)
 	for t in PlayerDNA.other_traits(p):
 		out.append(Traits.label(str(t)))
 	return out
@@ -1242,8 +1373,11 @@ func _row_figure(p: Dictionary, id: String) -> Control:
 		if turned:
 			f.show_number(said, UiKit.GOOD if _board() and figure == "fatigue" and said == "0" else c["colour"], str(FIGURE_NODES[figure]) + id)
 		else:
-			f.show_number(str(ovr), UiKit.HEAD if UiKit.lit_rating(ovr) else UiKit.TEXT, "Ovr_" + id,
+			var bright := UiKit.lit_rating(ovr)
+			f.show_number(str(ovr), UiKit.HEAD if bright else UiKit.TEXT, "Ovr_" + id,
 					"/%d" % pot(p) if _shows_condition() else "", "Pot_" + id)
+			if bright and _board():
+				f.light()
 		return f
 	var plates := UiParts.rating_plates(ovr, pot(p) if _shows_condition() and not turned else 0)
 	if turned:
@@ -1362,18 +1496,18 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	var tired := _shows_condition() and Workload.value(p) >= Workload.NEEDS_BREAK
 	var out := _shows_condition() and not Ratings.available(p)
 	var shown := _board_figure(p, id)
-	# In the hand he is outlined in the lit card's own colour, so his card goes dark for the line to show.
-	var lit := figure == "rating" and UiKit.lit_rating(int(Rating.ovr(p))) and not out and id != _picked
 	var face := UiKit.PANEL_ALT
-	if lit:
-		face = UiKit.TEXT
-	elif out or shown[1] == UiKit.BAD or (figure == "rating" and tired):
+	if out or shown[1] == UiKit.BAD or (figure == "rating" and tired):
 		face = UiKit.PANEL_ALT.lerp(UiKit.BAD, 0.26)
 	elif shown[1] == UiKit.GOOD and figure != "fatigue":
 		face = UiKit.PANEL_ALT.lerp(UiKit.GOOD, 0.2)
 	b.wear(face)
-	b.show_name(GameDB.card_surname(p), face)
+	var club := UiKit.plate_fill(UiKit.club_ink(str(p.get("club", GameState.my_club)), UiKit.PANEL_ALT))
+	# His name stands on his club's colour too, unless his card's face is saying something about him.
+	b.show_name(GameDB.card_surname(p), Board.deep(club) if face == UiKit.PANEL_ALT else face)
 	var line := str(place.get_slice(":", 0))
+	# Outside his own line his number's block and where he plays turn gold.
+	var away := line != "BENCH" and not Ratings.plays_role(p, "MID" if line == "WING" else line)
 	var says := PackedStringArray([GameDB.player_display_name(p)])
 	if _trial_note(id) != "":
 		b.show_block("%d left" % int(GameState.role_trial.get("left", 0)), UiKit.HEAD, "Trial_" + id)
@@ -1381,13 +1515,18 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	elif out:
 		b.show_block("OUT", UiKit.BAD, "Out_" + id)
 		says.append(_why_out(p))
-	elif line != "BENCH" and not Ratings.plays_role(p, "MID" if line == "WING" else line):
-		b.show_block(str(p.get("role", "")), UiKit.INK if lit else UiKit.HEAD, "Sub_" + id)
-		says.append("Plays " + Ratings.role_tag(p))
 	else:
 		var num := int(p.get("num", 0))
-		b.show_block(str(num) if num > 0 else "", UiKit.plate_fill(UiKit.club_ink(str(p.get("club", GameState.my_club)), UiKit.PANEL_ALT)), "Num_" + id)
-	b.show_number(str(shown[0]), b.ink if figure == "rating" or not _shows_condition() else shown[1], str(shown[2]), str(shown[3]), "Pot_" + id)
+		b.show_block(str(num) if num > 0 else "", UiKit.HEAD if away else club, "Num_" + id)
+	if away:
+		says.append("Plays " + Ratings.role_tag(p))
+	var tag := Ratings.role_tag(p)
+	if tag.count("/") > 1:
+		tag = "%s +%d" % [tag.get_slice("/", 0), tag.count("/")]
+	b.show_where(tag, "Sub_" + id, away)
+	b.show_number(str(shown[0]), shown[1], str(shown[2]), str(shown[3]), "Pot_" + id)
+	if figure == "rating" and UiKit.lit_rating(int(Rating.ovr(p))):
+		b.light()
 	if bool(shown[4]):
 		b.number.set_meta("form_cold", true)
 		says.append(ReservesForm.cold_full(_marks["cold"][id]))
@@ -1469,7 +1608,7 @@ func _wire(b: Button, id: String, place: String) -> void:
 ## After a tap: only the plates and rows whose player, pick, form mark or figure changed are
 ## built again, and the note; the oval, the bench, the filter and the list keep everything else
 ## (bug bash 2026-11-25, M-2: building the whole builder again froze every tap 250-565 ms).
-func _refresh() -> void:
+func _refresh(turned := false) -> void:
 	if not is_instance_valid(_pitch) or not is_instance_valid(_bench):
 		_build()
 		return
@@ -1493,7 +1632,10 @@ func _refresh() -> void:
 		var was := (c as Control).position
 		# The plate going out is no longer a spot to lay out.
 		c.remove_meta("spot")
-		UiKit.drop(c)
+		if turned:
+			_fold_away(c, 1.0 - _along(was) if _across else _along(was))
+		else:
+			UiKit.drop(c)
 		# Every plate is one size, so the new one stands where the old one did.
 		var card := _spot_card(key, place)
 		_pitch.add_child(card)
@@ -1506,13 +1648,51 @@ func _refresh() -> void:
 		if str(c.get_meta("sig", "")) == _card_sig(_id_at(place), place):
 			continue
 		var at := c.get_index()
-		UiKit.drop(c)
+		if turned:
+			_fold_away(c, 1.0)
+		else:
+			UiKit.drop(c)
 		var bc := _bench_card(int(place.get_slice(":", 1)))
 		_bench.add_child(bc)
 		_bench.move_child(bc, at)
 	_count_reds()
 	_fill_note()
 	_fill_grid()
+
+
+## How long the board takes to turn from its first line to its last, and one card's own share.
+const TURN_LINES := 0.14
+const TURN_CARD := 0.10
+
+
+## How far along the ground a card at `at` stands: 0 at one end, 1 at the other.
+func _along(at: Vector2) -> float:
+	var whole := _pitch.size - _one
+	return clampf(at.x / maxf(1.0, whole.x) if _across else at.y / maxf(1.0, whole.y), 0.0, 1.0)
+
+
+## The board turns to another figure line by line: the old card folds shut over the new one, which is
+## there already. `share` (0 to 1) is how late its line turns. Nothing moves under reduced motion,
+## or where the list lies over the cards.
+func _fold_away(c: Control, share: float) -> void:
+	if not _board() or not UiKit.motion_on() or not is_inside_tree() or _raised or not c.is_visible_in_tree():
+		UiKit.drop(c)
+		return
+	var at := c.get_global_rect()
+	c.get_parent().remove_child(c)
+	c.name = "Leaving_%d" % c.get_instance_id()
+	for n in c.find_children("*_*", "", true, false):
+		n.name = "Leaving_" + str(n.name)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.top_level = true
+	add_child(c)
+	c.global_position = at.position
+	c.size = at.size
+	c.pivot_offset = at.size * 0.5
+	var tw := c.create_tween()
+	tw.tween_interval(maxf(0.001, share * TURN_LINES))
+	tw.tween_property(c, "scale:y", 0.0, TURN_CARD).set_trans(UiKit.Motion.TRANS_OUT).set_ease(UiKit.Motion.EASE_OUT)
+	tw.tween_callback(c.queue_free)
 
 
 ## A line from the screen in place of the tap hint ("Saved as your Best 23"),
@@ -1842,6 +2022,11 @@ func _least_for(half_x: float, one: Vector2, gap: float) -> float:
 	return ceilf(2.0 * up / sqrt(1.0 - minf(out * out, 0.9))) + 2.0 * GROUND_INSET
 
 
+## The room a size asks for under the name: on Team selection, where he plays over the figure it names.
+func _clear_for(s: Array) -> float:
+	return Board.under_name(int(s[2]), float(s[1])) if s.size() > 2 else float(s[1])
+
+
 ## Picks the plates for this pitch: the largest names it has the height for, all of one size, and
 ## closer together only where the smallest would not fit otherwise. False when not even those do
 ## and the page has been asked for more height: it lays them out when it has it.
@@ -1850,7 +2035,7 @@ func _plan_plates() -> bool:
 	var sizes: Array = BOARD_SIZES if _board() else PLATE_SIZES
 	for gap: float in [TOKEN_GAP, TOKEN_LEAST]:
 		for s: Array in sizes:
-			var one := _plate_for(box, int(s[0]), float(s[1]), gap)
+			var one := _plate_for(box, int(s[0]), _clear_for(s), gap)
 			if one != Vector2.ZERO and _least_for(_half(box).x, one, gap) <= box.y + 0.5:
 				_gap = gap
 				_name_fs = int(s[0])
@@ -1861,7 +2046,7 @@ func _plan_plates() -> bool:
 	_name_fs = int(last[0])
 	var need := box.y
 	for _i in range(4):
-		_one = _plate_for(Vector2(box.x, need), int(last[0]), float(last[1]), TOKEN_LEAST)
+		_one = _plate_for(Vector2(box.x, need), int(last[0]), _clear_for(last), TOKEN_LEAST)
 		need = maxf(box.y, _least_for(_half(box).x, _one, TOKEN_LEAST))
 	if stacked and _pitch.custom_minimum_size.y < need:
 		_pitch.custom_minimum_size.y = need
@@ -2013,7 +2198,7 @@ func _bench_tall(w: float) -> float:
 	if field_only and not notes.is_empty():
 		return Plate.tall_note(most)
 	if _board():
-		return Board.high(most, 9.0)
+		return Board.high(most, Board.under_name(UiKit.NAME, 5.0))
 	return Plate.tall(w, most, 9.0, _shows_condition())
 
 
@@ -2021,7 +2206,7 @@ func _bench_tall(w: float) -> float:
 func _fit_bench() -> void:
 	if not is_instance_valid(_bench) or _bench.size.x <= 1.0:
 		return
-	var w := (_bench.size.x + UiKit.Space.CLOSE) / _bench.columns - UiKit.Space.CLOSE
+	var w := (_bench.size.x + _bench_gap) / _bench.columns - _bench_gap
 	_bench_fs = mini(_bench_most(w), _name_fs)
 	_bench_h = _bench_tall(w)
 	for c in _bench.get_children():
@@ -2297,8 +2482,45 @@ class Figure extends Control:
 
 	## Stands both against the right edge.
 	func lay() -> void:
-		if number != null:
-			stand(number, after, fs, size.x, UiKit.DISPLAY.get_ascent(UiKit.px(fs)))
+		if number == null:
+			return
+		var base := UiKit.DISPLAY.get_ascent(UiKit.px(fs))
+		stand(number, after, fs, size.x, base)
+		if _lit != null:
+			number.position.x -= LIT_PAD
+			fit_plate(_lit, number, fs, base)
+
+	## The plate's clear space round the figure's digits, and the plate (null for a figure without one).
+	const LIT_PAD := 4.0
+	var _lit: Panel
+
+	## Stands the figure on the cream plate, as the OVR on his profile.
+	func light() -> void:
+		_lit = lit_plate()
+		add_child(_lit)
+		move_child(_lit, 0)
+		darken(number)
+		custom_minimum_size.x += LIT_PAD * 2.0
+
+	## The cream plate of a rating of 90 or more, as UiKit.plate paints it.
+	static func lit_plate() -> Panel:
+		var out := Panel.new()
+		out.name = "LitPlate"
+		out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		out.add_theme_stylebox_override("panel", UiKit.style(UiKit.TEXT, 0, 4, Color.TRANSPARENT))
+		return out
+
+	## The ink of a figure on that plate.
+	static func darken(num: Label) -> void:
+		num.add_theme_color_override("font_color", UiKit.ink_on(UiKit.TEXT))
+		num.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+
+	## Fits the plate round the digits of `num`, set at `at_fs` on the line `base`.
+	static func fit_plate(plate: Panel, num: Label, at_fs: int, base: float) -> void:
+		var tall := UiKit.px(at_fs) * Plate.CAP
+		var w := UiKit.DISPLAY.get_string_size(num.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(at_fs)).x
+		plate.position = Vector2(num.position.x - LIT_PAD, base - tall - LIT_PAD * 0.75)
+		plate.size = Vector2(w + LIT_PAD * 2.0, tall + LIT_PAD * 1.5)
 
 	## How wide the two are together, the figure at `fs`.
 	static func across(num: Label, then: Label, at_fs: int) -> float:
@@ -2766,8 +2988,12 @@ class Battery extends Control:
 class Block extends Control:
 	## How far its top leans past its foot.
 	const LEAN := 8.0
-	## The clear space either side of what it says.
+	## The clear space either side of what it says, and on a card too narrow for that.
 	const AIR := 5.0
+	const AIR_TIGHT := 2.5
+	var air := AIR
+	## The narrowest card that keeps the full space.
+	const ROOM := 66.0
 	## The sizes what it says may take, largest first.
 	const STEPS := [UiKit.NAME, UiKit.BODY, UiKit.SECONDARY]
 	## What it says, how large, and its colour.
@@ -2792,7 +3018,7 @@ class Block extends Control:
 	## How wide it is with its words at `at_fs`: never less than two figures.
 	func across(at_fs: int) -> float:
 		var least := Plate.wide(UiKit.BOLD, "00", at_fs)
-		return ceilf(maxf(least, Plate.wide(UiKit.BOLD, words.text, at_fs))) + AIR * 2.0 + LEAN * 0.5
+		return ceilf(maxf(least, Plate.wide(UiKit.BOLD, words.text, at_fs))) + air * 2.0 + LEAN * 0.5
 
 	## Stands its words in its middle, clear of the slant.
 	func settle() -> void:
@@ -2819,8 +3045,10 @@ class Block extends Control:
 class Board extends Plate:
 	## The sizes his figure may take, largest first.
 	const FIGURE_STEPS := [UiKit.NUMBER, UiKit.HEADING, UiKit.NAME, UiKit.BODY]
-	## The colour of his name, and of a rating: dark on a lit card.
-	var ink := UiKit.TEXT
+	## One line under his name, where he plays then his figure, with no block: the list's strip.
+	var brief := false
+	## The plate under the figure of a man rated 90 or more, as on his profile (UiKit.plate).
+	var lit: Panel
 	## His number's block.
 	var block := Block.new()
 
@@ -2828,37 +3056,45 @@ class Board extends Plate:
 		super()
 		_facts.add_child(block)
 
-	## How tall it is with its name at `fs` and `clear` round the capitals of the figure under it.
+	## The clear space between where he plays and the figure under it.
+	const APART := 3.0
+
+	## How tall it is with its name at `fs` and `clear` under it.
 	static func high(fs: int, clear: float) -> float:
-		return strip_h(fs) + ceilf(UiKit.px(UiKit.NUMBER) * CAP) + clear
+		return strip_h(fs) + clear
+
+	## The room where he plays and a figure at `fig` take, one over the other, with `spare` round them.
+	static func under_name(fig: int, spare: float) -> float:
+		return ceilf((UiKit.px(UiKit.FINE) + UiKit.px(fig)) * CAP) + APART + spare
 
 	## The least width a name at `fs` asks for, before the text size.
 	static func least_for(fs: int) -> float:
 		return 104.0 if fs == UiKit.NAME else 78.0 if fs == UiKit.BODY else 0.0
 
-	## Paints its face, and picks the ink that reads on it.
+	## Paints its face.
 	func wear(colour: Color) -> void:
 		ground = colour
-		ink = UiKit.TEXT if UiKit.contrast(UiKit.TEXT, colour) >= 4.5 else UiKit.primary_label(colour)
 		_face(false)
 
-	## A star's card gives off its own light.
-	func _face(on_turf: bool) -> void:
-		super(on_turf)
-		if ink == UiKit.TEXT:
-			return
-		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			var sb := get_theme_stylebox(state) as StyleBoxFlat
-			sb.shadow_color = Color(UiKit.TEXT, 0.32)
-			sb.shadow_size = 7
-			sb.shadow_offset = Vector2.ZERO
+	## His club's colour as his name stands on it: darkened until the name reads and the block still leads.
+	static func deep(colour: Color) -> Color:
+		var c := colour.darkened(0.38)
+		while UiKit.contrast(UiKit.TEXT, c) < 6.0 and c.get_luminance() > 0.01:
+			c = c.darkened(0.08)
+		return c
 
-	## His name straight on the card's face.
-	func show_name(what: String, _colour: Color) -> void:
-		_strip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		who = UiKit.line(what, name_fs, ink, true)
+	## His name across the top, on `colour`, or straight on the card's face where that is the same.
+	func show_name(what: String, colour: Color) -> void:
+		if colour == ground:
+			_strip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		else:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = colour
+			sb.corner_radius_top_left = 4
+			sb.corner_radius_top_right = 4
+			_strip.add_theme_stylebox_override("panel", sb)
+		who = UiKit.line(what, name_fs, UiKit.TEXT, true)
 		who.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_flat(who)
 		_fit.add_child(who)
 		who.minimum_size_changed.connect(lay)
 		who.theme_changed.connect(lay)
@@ -2867,18 +3103,27 @@ class Board extends Plate:
 	func show_block(what: String, colour: Color, node_name: String) -> void:
 		block.say(what, colour, node_name)
 
-	## His figure, its small type in his card's ink.
-	func show_number(what: String, colour: Color, node_name: String, then := "", then_name := "") -> void:
-		super(what, colour, node_name, then, then_name)
-		_flat(number)
-		if after != null:
-			after.add_theme_color_override("font_color", ink)
-			_flat(after)
+	## Where he plays, quiet over his figure; gold and heavy on a man outside his own line.
+	func show_where(what: String, node_name: String, away: bool) -> void:
+		words = UiKit.line(what, UiKit.FINE, UiKit.HEAD if away else UiKit.MUTED.lerp(UiKit.TEXT, 0.45), away)
+		words.name = node_name
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_facts.add_child(words)
 
-	## Dark type on a light card has no shade under it.
-	func _flat(l: Label) -> void:
-		if ink != UiKit.TEXT:
-			l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	## Stands his figure on the cream plate, as the OVR on his profile.
+	func light() -> void:
+		lit = Figure.lit_plate()
+		_facts.add_child(lit)
+		_facts.move_child(lit, number.get_index())
+		Figure.darken(number)
+
+	## Sets it as one line under his name: his figure alone, no potential.
+	func go_brief() -> void:
+		brief = true
+		if after != null:
+			_facts.remove_child(after)
+			after.queue_free()
+			after = null
 
 	## Marks him as held: a heavy outline round his own card.
 	func pick() -> void:
@@ -2889,22 +3134,59 @@ class Board extends Plate:
 		edge.set_expand_margin_all(3.0)
 		edge.set_corner_radius_all(6)
 
-	## The block down the left, the figure as large as the rest holds, against the right.
+	## The block down the left; at the right where he plays, and under it his figure as large as the
+	## rest holds.
 	func _lay_facts(box: Vector2) -> void:
-		if number == null or block.words == null:
+		if number == null or words == null or block.words == null:
+			return
+		block.visible = not brief
+		if brief:
+			_lay_brief(box)
 			return
 		block.position = Vector2.ZERO
-		# The block is as large as leaves his figure its full size; both give way together after that.
+		block.air = Block.AIR if box.x >= Block.ROOM else Block.AIR_TIGHT
+		var edge := PAD if block.air == Block.AIR else PAD * 0.75
+		var tag := ceilf(UiKit.px(UiKit.FINE) * CAP)
+		# The figure takes the largest size the height and the smallest block leave it; the block has the rest.
 		var fs: int = FIGURE_STEPS[-1]
 		block.fs = Block.STEPS[-1]
 		for step: int in FIGURE_STEPS:
+			if tag + APART + UiKit.px(step) * CAP + 3.0 > box.y:
+				continue
 			var fits := Block.STEPS.filter(func(b: int) -> bool:
-				return b < step and block.across(b) + Figure.across(number, after, step) + PAD * 1.5 <= box.x)
+				return block.across(b) + _across(step) + edge * 1.5 <= box.x)
 			if not fits.is_empty():
 				fs = step
 				block.fs = fits[0]
 				break
 		block.size = Vector2(block.across(block.fs), box.y)
 		block.settle()
+		var top := floorf((box.y - tag - APART - UiKit.px(fs) * CAP) * 0.5)
+		_stand_where(box.x - edge, top + tag, box.x - block.size.x - edge)
+		_stand_number(fs, box.x - edge, box.y - top)
+
+	## The strip's one line: where he plays at the left, his figure at the right.
+	func _lay_brief(box: Vector2) -> void:
+		var base := (box.y + UiKit.px(UiKit.BODY) * CAP) * 0.5 - 1.0
+		_stand_number(UiKit.BODY, box.x - PAD, base)
+		var room := box.x - PAD * 2.5 - _across(UiKit.BODY)
+		_stand_where(PAD + minf(room, words.get_combined_minimum_size().x), base, room)
+
+	## How wide his figure is at `fs`, with the plate round it.
+	func _across(fs: int) -> float:
+		return Figure.across(number, after, fs) + (Figure.LIT_PAD * 2.0 if lit != null else 0.0)
+
+	## Stands where he plays on the line `base`, ending at `right`, drawn narrower than its own width
+	## where `room` is less.
+	func _stand_where(right: float, base: float, room: float) -> void:
+		words.size = words.get_combined_minimum_size()
+		words.scale.x = minf(1.0, room / maxf(1.0, words.size.x))
+		words.position = Vector2(right - words.size.x * words.scale.x, base - words.get_theme_font("font").get_ascent(UiKit.px(UiKit.FINE)))
+
+	## Stands his figure at `fs` on the line `base`, ending at `right`, and its plate round it.
+	func _stand_number(fs: int, right: float, base: float) -> void:
 		set_type(number, fs)
-		Figure.stand(number, after, fs, box.x - PAD, (box.y + UiKit.px(fs) * CAP) * 0.5 - 1.0)
+		Figure.stand(number, after, fs, right, base)
+		if lit != null:
+			number.position.x -= Figure.LIT_PAD
+			Figure.fit_plate(lit, number, fs, base)

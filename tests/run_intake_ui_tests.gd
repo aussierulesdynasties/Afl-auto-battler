@@ -1160,8 +1160,9 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 				and not DraftBoard.history_picks(self, log_box, true).is_empty(),
 				"PC: the pick log beside the pool lists the picks, with no strip (%s: %d)" % [tag, recent.size()])
 	else:
-		var rows_want := mini(1, events)
-		_check(recent.size() == rows_want, "The last pick is under it, before the coming picks (%s: %d)" % [tag, recent.size()])
+		# The last pick before the coming picks, and the latest trade on a line of its own.
+		var rows_want := mini(1, draft.pick_history.size()) + mini(1, events - draft.pick_history.size())
+		_check(recent.size() == rows_want, "The last pick and the latest trade are under it (%s: %d, want %d)" % [tag, recent.size(), rows_want])
 	if pc:
 		pass   # checked above
 	elif size.x >= 760:
@@ -1268,8 +1269,9 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			"A tap on Pick for me during the stage picks no one (%s)" % tag)
 	var kit_n = load("res://scripts/ui/UiKit.gd")
 	_check(pick_l != null and pick_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
-			and club_l != null and club_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT),
-			"The stage paints the pick and Fremantle in white on the club's curtain (%s)" % tag)
+			and club_l != null and not club_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
+			and kit_n.contrast(club_l.get_theme_color("font_color"), kit_n.BG) >= 4.5,
+			"The stage paints the pick in white and Fremantle in a colour of its own that reads (%s)" % tag)
 	# A tap skips the beat, over Pick for me too; the board then replays the rival picks.
 	var spot: Vector2 = pick_me_b.get_global_rect().get_center() - stage.global_position if stage_over else stage.size * 0.5
 	var why: String = await Tap.tap_at(stage, spot)
