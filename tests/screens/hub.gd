@@ -86,7 +86,7 @@ static func sim_stopped(t: SceneTree, under: Node = null, hidden := false) -> Co
 	return S.find(t, "SimStopped", under, hidden)
 
 
-## Watch or Skip (the match's way, one switch over Play match).
+## Watch or Skip (the match's way, a choice grid).
 static func match_way(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "MatchWay", under, hidden)
 
@@ -359,11 +359,6 @@ static func ladder_section(t: SceneTree, under: Node = null, hidden := false) ->
 	return S.find(t, "LadderSection", under, hidden)
 
 
-## The way to all 18 clubs from the few round ours, on a phone.
-static func whole_ladder(t: SceneTree, under: Node = null, hidden := false) -> Button:
-	return S.find(t, "WholeLadder", under, hidden) as Button
-
-
 static func ladder_position(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "LadderPosition", under)
 
@@ -445,7 +440,7 @@ static func opp_team_outlook(t: SceneTree, under: Node = null, hidden := false) 
 	return S.find(t, "OppTeamOutlook", under, hidden)
 
 
-## How the two clubs stand, on the match poster: a line for each question, ours on the left.
+## How the two clubs stand, on a PC's match poster: a line for each question, ours on the left.
 static func poster_board(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "PosterBoard", under, hidden)
 
@@ -460,13 +455,8 @@ static func opp_block(t: SceneTree, under: Node = null, hidden := false) -> Cont
 	return S.find(t, "OppBlock", under, hidden)
 
 
-## The last results of the two clubs on the poster, ours (0) and theirs (1).
-static func poster_form(t: SceneTree, side: int, under: Node = null) -> Control:
-	var board := poster_board(t, under, true)
-	# The second of two siblings named FormStreak is given another name: found by what they hold.
-	var both := board.find_children("*", "HBoxContainer", true, false).filter(func(row) -> bool:
-		return row.get_child_count() > 0 and row.get_child(0) is PanelContainer) if board != null else []
-	return both[side] if side < both.size() else null
+static func opp_form_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OppFormLine", under, hidden)
 
 
 static func form_streak(t: SceneTree, under: Node = null, hidden := false) -> Control:

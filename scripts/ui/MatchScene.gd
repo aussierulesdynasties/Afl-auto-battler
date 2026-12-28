@@ -1122,7 +1122,11 @@ func _paint_live_stats() -> void:
 		head.add_child(club)
 	_live_stats.add_child(UiKit.rule())
 	_live_stats.add_child(head)
-	_live_stats.add_child(duel.call("inside50", "Inside 50s", int(_live_i50[0]), int(_live_i50[1])))
+	var at_break := _column_bars != null and is_instance_valid(_column_bars)
+	# The first quarter's bars over these already are the match's inside 50s and clearances.
+	var said: Array = ["inside50", "clearances"] if at_break and _live_break == 1 else []
+	if said.is_empty():
+		_live_stats.add_child(duel.call("inside50", "Inside 50s", int(_live_i50[0]), int(_live_i50[1])))
 	if team.size() != 2:
 		return
 	# The rows under these words stand as they did at the break; the ones over them are live.
@@ -1131,13 +1135,15 @@ func _paint_live_stats() -> void:
 	when.name = "LiveStatsWhen"
 	when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_live_stats.add_child(when)
-	if _finished:
+	if _finished or at_break:
 		_live_stats.move_child(when, head.get_index())
 	for row in LIVE_STATS:
+		if str(row[0]) in said:
+			continue
 		_live_stats.add_child(duel.call(str(row[0]), str(row[1]),
 				int(round(float((team[0] as Dictionary).get(str(row[0]), 0.0)))),
 				int(round(float((team[1] as Dictionary).get(str(row[0]), 0.0))))))
-	if _column_bars != null and is_instance_valid(_column_bars):
+	if at_break:
 		BreakParts.spread(_live_stats)
 
 
