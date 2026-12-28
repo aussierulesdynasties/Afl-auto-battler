@@ -74,9 +74,9 @@ func _run() -> void:
 	main._on_new_career()
 	main._on_pick_year("2026")  # past the year step (row 142 L2)
 	shots.append(await _shot())
-	var sheet := Image.create(W * shots.size(), H, false, Image.FORMAT_RGBA8)
+	var sheet := Image.create(shots[0].get_width() * shots.size(), shots[0].get_height(), false, Image.FORMAT_RGBA8)
 	for i in range(shots.size()):
-		sheet.blit_rect(shots[i], Rect2i(0, 0, W, H), Vector2i(i * W, 0))
+		sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, shots[i].get_size()), Vector2i(i * shots[0].get_width(), 0))
 	sheet.save_png(out + "_sheet.png")
 	state.set_forge_club({})
 	print("wrote ", out + "_sheet.png")

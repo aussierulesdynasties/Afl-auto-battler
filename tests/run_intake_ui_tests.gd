@@ -1160,8 +1160,9 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 				and not DraftBoard.history_picks(self, log_box, true).is_empty(),
 				"PC: the pick log beside the pool lists the picks, with no strip (%s: %d)" % [tag, recent.size()])
 	else:
-		var rows_want := mini(3 if size.y >= 780 or size.x >= 760 else 2, events)
-		_check(recent.size() == rows_want, "The last picks are under it: three, two on a shorter screen (%s: %d)" % [tag, recent.size()])
+		# The last pick before the coming picks, and the latest trade on a line of its own.
+		var rows_want := mini(1, draft.pick_history.size()) + mini(1, events - draft.pick_history.size())
+		_check(recent.size() == rows_want, "The last pick and the latest trade are under it (%s: %d, want %d)" % [tag, recent.size(), rows_want])
 	if pc:
 		pass   # checked above
 	elif size.x >= 760:
@@ -1226,7 +1227,8 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var from_l: Label = DraftBoard.beat(self, "From", stage, true)
 	var pick_l: Label = DraftBoard.beat(self, "Pick", stage, true)
 	var rec_l: Label = DraftBoard.beat(self, "Recruiter", stage, true)
-	_check(pick_l != null and pick_l.text == "Pick %d: Fremantle" % mine_no and name_l != null
+	var club_l: Label = DraftBoard.beat(self, "Club", stage, true)
+	_check(pick_l != null and pick_l.text == "Pick %d" % mine_no and club_l != null and club_l.text == "Fremantle" and name_l != null
 			and name_l.text == _db.player_display_name(target) and from_l != null
 			and from_l.text.replace("\u00a0", " ") == "%s, %s" % [dn.from_words(target), dn.position_words(target)],
 			"It says his name, where he is from and his position (%s: %s / %s)" % [tag,
@@ -1266,9 +1268,10 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			and DraftBoard.night_stage(self, ui, true) != null,
 			"A tap on Pick for me during the stage picks no one (%s)" % tag)
 	var kit_n = load("res://scripts/ui/UiKit.gd")
-	var board_ink: Color = kit_n.club_name_colour(kit_n.club_ink("FRE"))
-	_check(pick_l != null and pick_l.get_theme_color("font_color").is_equal_approx(board_ink),
-			"The stage writes Fremantle in the same ink as the board (%s)" % tag)
+	_check(pick_l != null and pick_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
+			and club_l != null and not club_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
+			and kit_n.contrast(club_l.get_theme_color("font_color"), kit_n.BG) >= 4.5,
+			"The stage paints the pick in white and Fremantle in a colour of its own that reads (%s)" % tag)
 	# A tap skips the beat, over Pick for me too; the board then replays the rival picks.
 	var spot: Vector2 = pick_me_b.get_global_rect().get_center() - stage.global_position if stage_over else stage.size * 0.5
 	var why: String = await Tap.tap_at(stage, spot)
