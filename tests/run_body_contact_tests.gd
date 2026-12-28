@@ -1375,9 +1375,12 @@ func _test_it_is_solid_to_a_third_man() -> void:
 ## the guernsey is round the armholes. They are 8 and 30 mm in each time, the one flesh pressed together and the other a fault
 ## (SKIN), and 1 mm over the top, or over the slab, is out. Under a lined cloth 12 mm over skin they are 20 and 42 mm in, and
 ## halfway between the two 6. By the edge of an armhole (_armpit) 8 and 25 mm under the bare skin are that, and 3 mm off it
-## is out. As this was measured until 28 Dec 2026 three did not come out right: cast in metres the engine's ray goes past the
-## tiny faces and gives the way out through the next side; going on 0.2 mm after a hit it goes past the under side of the slab
-## and gives the way out of that; and 3 mm off an armpit's skin was in him (_depth).
+## is out. Flesh by the cloth's hem never reads less than it is deep (it can read more, by the cloth over it), and 1 mm
+## outside the hem, all of it turned, is out. The last shape is a KNOWN MISS, right only as what the check does: 4 mm
+## inside the hem, 6 under the cloth and over the skin, is in the gap between the two and should be 6, and reads 0
+## (_depth). As this was measured until 28 Dec 2026 three did not come out right: cast in metres the engine's ray goes
+## past the tiny faces and gives the way out through the next side; going on 0.2 mm after a hit it goes past the under
+## side of the slab and gives the way out of that; and 3 mm off an armpit's skin was in him (_depth).
 func _test_the_way_out_of_skin_is_measured_through_every_face() -> void:
 	var box := _box(-0.05, 0.05, 100)
 	var top := Vector3(0.0003, 0.05, 0.0004)
@@ -1388,7 +1391,8 @@ func _test_the_way_out_of_skin_is_measured_through_every_face() -> void:
 		"a slab close over them": [box + _box(0.0501, 0.0541, 1), top, {8: 8, 30: 30, -5: 0}],
 		"a lined cloth": [box.slice(0, 30) + _lined(0.05), top, {8: 8, 30: 30, -1: 0}],
 		"a lined cloth over skin": [box + _lined(0.062), top, {8: 20, 30: 42, -6: 6, -13: 0}],
-		"the edge of an armhole": [_armpit(), pit, {8: 8, 25: 25, -3: 0}]}
+		"the edge of an armhole": [_armpit(), pit, {8: 8, 25: 25, -3: 0}],
+		"known miss, 4 mm inside a loose hem": [box + _lined(0.062), Vector3(0.046, 0.05, 0.0004), {-6: 0}]}
 	for shape: String in shapes:
 		var faces: PackedVector3Array = shapes[shape][0]
 		var skin := {"faces": faces, "lining": _lining_of(faces), "mesh": _to_cast_at(faces, FINE)}
@@ -1398,6 +1402,19 @@ func _test_the_way_out_of_skin_is_measured_through_every_face() -> void:
 			print("  %s: %d mm under the skin is %.1f mm in" % [shape, under, deep])
 			_check(absf(deep - due[under]) < 0.4 and (deep > SKIN * 1000.0) == (due[under] >= 20),
 				"%s: %d mm under the skin is %.1f mm in, not %d" % [shape, under, deep, due[under]])
+	var turned := Basis.from_euler(Vector3(0.0, deg_to_rad(15.0), deg_to_rad(75.0)))
+	var hem: PackedVector3Array = Transform3D(turned, Vector3.ZERO) * (_box(-0.05, 0.05, 1) + _lined(0.062))
+	var off := _depth(turned * Vector3(0.0513, 0.056, 0.0004),
+		{"faces": hem, "lining": _lining_of(hem), "mesh": _to_cast_at(hem, FINE)})
+	_check(off == 0.0, "1 mm outside a loose hem, turned, is out (%.1f mm in)" % (off * 1000.0))
+	var chest: PackedVector3Array = Transform3D(Basis.from_scale(Vector3(2.0, 1.0, 1.0)), Vector3(0.05, 0.0, 0.0)) * _box(-0.05, 0.05, 1)
+	chest = Transform3D(turned, Vector3.ZERO) * (chest + _lined(0.062))
+	var body := {"faces": chest, "lining": _lining_of(chest), "mesh": _to_cast_at(chest, FINE)}
+	for deep: float in [0.008, 0.022]:
+		for from_hem: float in [0.0003, 0.004, 0.01]:
+			var reads := _depth(turned * Vector3(0.05 - from_hem, 0.05 - deep, 0.0004), body)
+			_check(reads > deep - 0.0004, "%.0f mm in the flesh, %.1f mm from a hem, reads %.1f mm" % [deep * 1000.0, from_hem * 1000.0,
+				reads * 1000.0])
 	# (As it was measured before, both the units and the step.)
 	for old: Array in [["tiny faces", 1.0, 0.0002], ["a slab close over them", FINE, 0.02]]:
 		var faces: PackedVector3Array = shapes[old[0]][0]
@@ -1588,10 +1605,12 @@ func _skin_in(other: Dictionary, one: Dictionary, parts: Array, bones: Array) ->
 ## m from `at` to the nearest way out of `skin`, 0 when it is outside. Each way a line goes from it to all sides, the six
 ## straight ones first. A line that meets skin from outside first is a way that is open: what is behind that is not over the
 ## corner (from the armpit a line goes in through bare skin and out through skin and guernsey, one more out than in). The
-## others go out through the skin so often more than in as it is layers (shorts over a thigh) under. It is inside when 7 of
-## the 26 ways are not open: between a loose guernsey and the chest under it only 9 are. The guernsey is one layer
-## of cloth, its outside is his skin there; the ray gives the outside or the lining on it, whichever it meets first, and
-## either is that one layer.
+## others go out through the skin so often more than in as it is layers (shorts over a thigh) under. It is inside when 8 of
+## the 26 ways are not open: beside a hem or an armhole up to 7 are not, with nothing over the corner, and between a loose
+## guernsey and the chest under it only 9. So near a hem or an armhole a corner in the gap between cloth and skin can read 0:
+## 6 mm under the cloth up to 6 mm in from the edge, 9 up to 8, 16 (a cloth 20 mm off the skin) up to 15. One in the flesh
+## there has 13 or more, and is never read as less than it is in the flesh. The guernsey is one layer of cloth, its outside
+## is his skin there; the ray gives the outside or the lining on it, whichever it meets first, and either is that one layer.
 func _depth(at: Vector3, skin: Dictionary, fine := FINE, step := STEP) -> float:
 	var least := INF
 	var inside := 0
@@ -1626,7 +1645,7 @@ func _depth(at: Vector3, skin: Dictionary, fine := FINE, step := STEP) -> float:
 			if under == 0:
 				least = minf(least, hit[0])
 				break
-	return least if inside >= 7 else 0.0
+	return least if inside >= 8 else 0.0
 
 
 ## The 26 ways to the sides, edges and corners of a box, its six sides first.
