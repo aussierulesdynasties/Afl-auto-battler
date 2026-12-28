@@ -3119,6 +3119,11 @@ func _refresh_board(reset_scroll := false) -> void:
 		var reset := Parts.key("Clear filters", "ClearFilters")
 		reset.set_meta("air", UiKit.GAP)
 		reset.pressed.connect(_clear_filters)
+		if not _pc:
+			# A phone's rows stand with no gap between them.
+			var gap := Control.new()
+			gap.custom_minimum_size.y = UiKit.Space.PAD
+			_board_box.add_child(gap)
 		_board_box.add_child(reset)
 	elif shown < rows.size() and not _pc:
 		var more := Parts.key("Show more: %d of %d" % [shown, rows.size()], "MorePlayers")
