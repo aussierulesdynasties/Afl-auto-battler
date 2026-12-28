@@ -7,6 +7,8 @@ extends Control
 ## (MatchKickoff): the pre-match scene, then the setup (game plan, matchups) and
 ## Start. Back, or Android Back, returns to the hub with nothing started.
 
+## The preview with its guernseys at match day's size.
+const DayPreview := preload("res://scripts/ui/match/DayPreview.gd")
 ## The page's widest measure on a wide window.
 const MEASURE := 600.0      # the page keeps a readable measure on a wide window
 ## The least Continue is wide on a PC, as the last button of any sheet there.
@@ -43,7 +45,7 @@ func _ready() -> void:
 	root.name = "PreviewColumn"
 	margin.add_child(root)
 	_wide = _is_wide()
-	_week = WeekPreview.new(self)
+	_week = DayPreview.new(self)
 	root.add_child(UiKit.top_bar("Match preview", true))
 	_page = _week.page()
 	_scroll = UiKit.scroll(_page)
