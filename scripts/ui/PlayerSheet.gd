@@ -888,45 +888,56 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 		why.text = "Hide ›" if list.visible else "Why ›")
 
 
-## How his temperament weighs what happens to him, a row each: what it is, a bar to the
-## right for more and to the left for less, and how much more or less it counts with him,
-## under the temperament that does it. `across`: how wide `list` is when that is room enough for
-## each on one line, the bars taking what the words leave.
-static func _weighs(list: VBoxContainer, p: Dictionary, across := 0.0) -> void:
+## The widest a row of _weighs stands.
+const WEIGHS_W := 400
+
+
+## How his temperament weighs what happens to him, a row each: what it is, and at the right how much
+## more or less it counts with him, under the temperament that does it. The words before the figure,
+## the figure and the words after it each stand in a column, so the figures line up.
+static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
 	var reactions := Temperament.reactions(p)
 	if reactions.is_empty():
 		return
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "TemperamentReactions"
-	box.add_child(UiKit.section("How he takes your calls") if across > 0.0 else UiKit.subhead("How he takes your calls"))
-	var words_w := 0.0
-	if across > 0.0:
-		box.add_theme_constant_override("separation", UiKit.Space.THIN)
-		for r in reactions:
-			words_w = maxf(words_w, ceilf(UiKit.FONT.get_string_size(str(Temperament.reaction_parts(str(r["lever"]), 1.1)[0]),
-					HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x) + 2.0)
-	var said := ""
+	box.add_child(UiKit.subhead("How he takes your calls"))
+	var fs := UiKit.SECONDARY
+	var space := ceilf(UiKit.BOLD.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
+	var rows: Array = []
+	var widths := [0.0, 0.0, 0.0]
 	for r in reactions:
-		if str(r["label"]) != said:
-			said = str(r["label"])
-			box.add_child(UiKit.lbl(said, UiKit.SECONDARY, UiKit.TEXT, true))
-		var row := UiKit.hbox(UiKit.GAP)
-		row.name = "Weighs_" + str(r["lever"])
 		var words := Temperament.reaction_parts(str(r["lever"]), float(r["mult"]))
-		var what := UiKit.lbl(str(words[0]), UiKit.SECONDARY, UiKit.TEXT)
+		var much := str(words[1]).split(" ")
+		if much.size() == 2:
+			much.insert(0, "")   # "25% quicker": nothing before the figure
+		rows.append([str(words[0]), much])
+		for i in 3:
+			widths[i] = maxf(widths[i], ceilf(UiKit.BOLD.get_string_size(much[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x) + 1.0)
+	var said := ""
+	for n in reactions.size():
+		if str(reactions[n]["label"]) != said:
+			said = str(reactions[n]["label"])
+			box.add_child(UiKit.lbl(said, fs, UiKit.TEXT, true))
+		var row := UiKit.hbox(UiKit.Space.COLUMN)
+		row.name = "Weighs_" + str(reactions[n]["lever"])
+		var what := UiKit.lbl(rows[n][0], fs, UiKit.TEXT)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(what)
-		var swing := UiParts.Swing.new(float(r["mult"]))
-		row.add_child(swing)
-		if across > 0.0:
-			what.custom_minimum_size.x = words_w
-			what.size_flags_horizontal = Control.SIZE_FILL
-			swing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var much := UiKit.line(str(words[1]), UiKit.SECONDARY, UiKit.TEXT, true)
-		much.custom_minimum_size.x = float(UiKit.px(104))
+		var much := UiKit.hbox(int(space))
+		for i in 3:
+			var word := UiKit.line(rows[n][1][i], fs, UiKit.TEXT, true)
+			word.custom_minimum_size.x = widths[i]
+			word.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if i == 1 else HORIZONTAL_ALIGNMENT_LEFT
+			much.add_child(word)
 		row.add_child(much)
 		box.add_child(row)
-	list.add_child(box)
+	# On a wide page the figures stay near what they are about, not at its far edge.
+	var near := MarginContainer.new()
+	near.resized.connect(func() -> void:
+		near.add_theme_constant_override("margin_right", int(maxf(0.0, near.size.x - UiKit.px(WEIGHS_W)))))
+	near.add_child(box)
+	list.add_child(near)
 
 
 ## A small heading and its lines, into `list`; nothing when there are none.
