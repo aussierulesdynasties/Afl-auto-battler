@@ -100,6 +100,9 @@ static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	var page := UiKit.vbox(0)
 	page.name = "ProfilePage"
 	page.custom_minimum_size.x = minf(PAGE_W, UiKit.view_width(host))
+	overlay.resized.connect(func() -> void:   # the window can change under an open page
+		if overlay.size.x > 40.0:
+			page.custom_minimum_size.x = minf(PAGE_W, overlay.size.x))
 	page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	safe.add_child(page)
 	var strip := _strip(p, parts)

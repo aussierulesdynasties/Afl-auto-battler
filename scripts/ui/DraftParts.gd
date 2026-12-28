@@ -675,7 +675,8 @@ class Turn extends Control:
 		_kit.custom_minimum_size = Vector2(s, s)
 		_kit.size = Vector2(s, s)
 		_kit.position = Vector2(wide - s * 0.97, _full - s * 0.9) if beside else Vector2((wide - s) * 0.5, _full - s * 0.9)
-		var room := (wide - s * 0.95 if beside else wide) - UiKit.Space.GUTTER * 2.0
+		# Beside the guernsey they stop clear of the cut where it leans in lowest.
+		var room := (wide - s * 0.93 - _full * 0.05 if beside else wide) - UiKit.Space.GUTTER * 2.0
 		var tall := 0.0
 		for one in [[_pick, _full * (0.5 if beside else 0.24)], [_said, _full * (0.17 if beside else 0.08)]]:
 			var l: Label = one[0]
