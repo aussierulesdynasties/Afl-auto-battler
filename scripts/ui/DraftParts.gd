@@ -675,7 +675,8 @@ class Turn extends Control:
 		_kit.custom_minimum_size = Vector2(s, s)
 		_kit.size = Vector2(s, s)
 		_kit.position = Vector2(wide - s * 0.97, _full - s * 0.9) if beside else Vector2((wide - s) * 0.5, _full - s * 0.9)
-		var room := (wide - s * 0.95 if beside else wide) - UiKit.Space.GUTTER * 2.0
+		# Beside the guernsey they stop clear of the cut where it leans in lowest.
+		var room := (wide - s * 0.93 - _full * 0.05 if beside else wide) - UiKit.Space.GUTTER * 2.0
 		var tall := 0.0
 		for one in [[_pick, _full * (0.5 if beside else 0.24)], [_said, _full * (0.17 if beside else 0.08)]]:
 			var l: Label = one[0]
@@ -718,7 +719,7 @@ class Turn extends Control:
 		tw.tween_property(_board, "size:y", _full, DROP).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
 		tw.tween_interval(HOLD)
 		tw.tween_property(_board, "size:y", _low, FOLD).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
-		tw.parallel().tween_property(_board, "modulate:a", 0.0, FOLD * 0.4).set_delay(FOLD * 0.6)
+		tw.parallel().tween_property(_board, "modulate:a", 0.0, FOLD * 0.25).set_delay(FOLD * 0.75)
 		tw.tween_callback(queue_free)
 		# The pick lands as the board does, with the kit's own weight, sound and buzz.
 		UiKit.land(_pick, DROP * 0.8)
