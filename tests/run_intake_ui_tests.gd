@@ -1007,9 +1007,11 @@ func _turn_over() -> void:
 func _check_turn_takes_taps(ui: Control, draft, pick: int, tag: String) -> void:
 	var before: int = draft.pick_history.size()
 	var row_pick := ui.find_child("Pick_*", true, false) as Button
+	var tried: Array = []
 	for b: Button in [row_pick, DraftBoard.pick_for_me_button(self, ui, true)]:
 		if b == null or not b.is_visible_in_tree():
 			continue
+		tried.append(str(b.name))
 		_check(not b.disabled, "%s is live under our turn's board (%s)" % [b.name, tag])
 		for way in ["tap", "key"]:
 			ui.set("_turn_said", -1)
@@ -1035,6 +1037,8 @@ func _check_turn_takes_taps(ui: Control, draft, pick: int, tag: String) -> void:
 			_check(why != "" and draft.pick_history.size() == before and DraftBoard.night_stage(self, ui, true) == null,
 					"A %s on %s during our turn's board drafts nobody (%s)" % [way, b.name, tag])
 			_check(ui.find_child("OurTurn", true, false) == null, "And that %s ends the board (%s)" % [way, tag])
+	print("Our turn's board was tapped over: %s (%s)" % [", ".join(tried), tag])
+	_check(tried.has("PickForMe"), "Our turn's board was tried over a pick button (%s: %s)" % [tag, str(tried)])
 
 
 ## A bid that touched our club (row 214 part C) puts its news over the board
