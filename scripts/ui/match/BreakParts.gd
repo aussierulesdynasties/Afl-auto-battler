@@ -129,6 +129,22 @@ static func grow(root: Control) -> void:
 ## Shares a column's height out evenly between the rows of `box`, so its foot stands level with the sheet's.
 static func spread(box: Control) -> void:
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var rows := 0
 	for row in box.get_children():
-		if row is HBoxContainer and (row as Node).find_child("Bar", true, false) != null:
+		if row is HBoxContainer and not row.is_queued_for_deletion() and (row as Node).find_child("Bar", true, false) != null:
 			(row as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+			rows += 1
+	# Its share of a column it stands in with another goes by its rows, so they are as far apart in both.
+	box.size_flags_stretch_ratio = maxf(1.0, rows)
+
+
+## A line with thumb-high words on it, taking `by` px less of the page above and below: the words keep their
+## whole target, over the air round the line.
+static func tuck(line: Control, by: int) -> MarginContainer:
+	var out := MarginContainer.new()
+	out.name = "%sLine" % line.name
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	out.add_theme_constant_override("margin_top", -by)
+	out.add_theme_constant_override("margin_bottom", -by)
+	out.add_child(line)
+	return out

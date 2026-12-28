@@ -514,6 +514,7 @@ func _open_column(title: String, bars: Control) -> void:
 	_column_bars.add_child(bars)
 	_column_bars.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	BreakParts.spread(bars)
+	_column_bars.size_flags_stretch_ratio = bars.size_flags_stretch_ratio
 	var panel := _feed_scroll.get_parent()
 	panel.add_child(_column_bars)
 	panel.move_child(_column_bars, _feed_scroll.get_index())
@@ -2243,6 +2244,8 @@ func _mount_one_line(c: Dictionary) -> void:
 	for key in order:
 		var words: Array = CALL_LABELS.get(key, [titles[key]]) if str(titles[key]) != TALKS_TITLE else [TALKS_TITLE]
 		var r: CallParts.Tile = CallParts.Tile.new().setup(str(key), words, rows.columns == 2)
+		if q > 1 and not wide and rows.columns == 2:
+			r.least = 46.0
 		tile_of[key] = r
 		rows.add_child(r)
 	var first := {}
@@ -2388,7 +2391,8 @@ func _mount_one_line(c: Dictionary) -> void:
 			page.add_child(hero)
 		# The weather's turn, when it turns at this break, leads the page (row 160).
 		put.call(page, take.call("BreakWeatherTurn"))
-		page.add_child(_quarter_head(q, take.call("BestSoFar"), take.call("BreakStats"), store))
+		var quarter_line := _quarter_head(q, take.call("BestSoFar"), take.call("BreakStats"), store)
+		page.add_child(quarter_line if wide else BreakParts.tuck(quarter_line, UiKit.GAP))
 		put.call(page, facts)
 		if _shows_quarter_bars():
 			var bars := _quarter_duels(q - 1)
@@ -2437,7 +2441,7 @@ func _mount_one_line(c: Dictionary) -> void:
 		line.add_child(calls_head)
 		line.add_child(did_link)
 		calls_line.add_child(line)
-		page.add_child(calls_line)
+		page.add_child(calls_line if wide else BreakParts.tuck(calls_line, UiKit.GAP))
 	else:
 		page.add_child(calls_head)
 	page.add_child(rows)
@@ -3192,16 +3196,18 @@ func _fit_break_facts(facts: Control) -> void:
 			if (ch as Control).visible and not ch.has_meta("rival"):
 				kept += 1
 				drop = ch
+		# What it overruns by, before the text size.
+		var over := ceilf((body.get_combined_minimum_size().y - (sc as Control).size.y) / UiKit.text_scale) + 1.0
 		var hero := _coach_overlay.find_child("BreakMoment", true, false) as BreakParts.LeadBoard if _coach_overlay != null else null
-		if hero != null and hero.tall > LEAD_TALL_PC + 6.0:
-			hero.stand(LEAD_TALL_PC + 6.0)
+		if hero != null and hero.tall > BreakParts.LeadBoard.TWO_LINES:
+			hero.stand(maxf(BreakParts.LeadBoard.TWO_LINES, hero.tall - over))
 		elif kept > 1:
 			drop.visible = false
 		else:
 			# Then the board over the facts stands lower.
 			if hero == null or hero.tall <= LEAD_LOW:
 				return
-			hero.stand(maxf(LEAD_LOW, hero.tall - 24.0))
+			hero.stand(maxf(LEAD_LOW, hero.tall - over))
 		for i in range(2):
 			await get_tree().process_frame
 
