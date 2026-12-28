@@ -11,6 +11,10 @@ class LeadBoard extends ScoreBug.ResultBand:
 	const LINE := 1.18
 	## A board lower than this, in px, is one strip with no guernsey: it would be cut to a collar.
 	const KIT_LEAST := 60.0
+	## A guernsey's height against the board's: its foot is cut off, never the club's letters on it.
+	const KIT_TALL := 1.12
+	## How round the board's top corners are, where it stands across the head of a sheet.
+	var round_top := 0
 	## The board's height now, before the text size.
 	var tall := 0.0
 	## The room the words keep at the left, so they start where the page under them does.
@@ -28,7 +32,7 @@ class LeadBoard extends ScoreBug.ResultBand:
 		var high := custom_minimum_size.y
 		var strip := high < KIT_LEAST
 		var n := maxi(1, _kits.size())
-		var k := 0.0 if strip else roundf(minf(size.y * KIT, size.x * KITS_MOST / (KIT_W * n)))
+		var k := 0.0 if strip else roundf(minf(size.y * KIT_TALL, size.x * KITS_MOST / (KIT_W * n)))
 		_end_w = 0.0 if strip else roundf(k * KIT_W * n + UiKit.Space.CLOSE)
 		for i in _kits.size():
 			var kit: Control = _kits[i]
@@ -56,7 +60,11 @@ class LeadBoard extends ScoreBug.ResultBand:
 
 	## The one flat field.
 	func _paint() -> void:
-		_art.draw_rect(Rect2(Vector2.ZERO, _art.size), _ground)
+		var face := UiKit.style(_ground, 0, 0)
+		face.set_border_width_all(0)
+		face.corner_radius_top_left = round_top
+		face.corner_radius_top_right = round_top
+		_art.draw_style_box(face, Rect2(Vector2.ZERO, _art.size))
 
 
 ## A flat field of `face` round `content`, `pad` clear on every side.
@@ -135,13 +143,15 @@ static func lead(home: String, away: String, points: Array, me: int, h: float) -
 static func head(box: Dictionary, board: Control) -> void:
 	var shell := box["shell"] as PanelContainer
 	var edge := shell.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	edge.content_margin_top = UiKit.SHEET_EDGE
+	edge.content_margin_top = 0.0
+	if board is LeadBoard:
+		(board as LeadBoard).round_top = edge.corner_radius_top_left
 	shell.add_theme_stylebox_override("panel", edge)
 	var across := MarginContainer.new()
 	across.name = "SheetHead"
 	across.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	across.add_theme_constant_override("margin_left", UiKit.SHEET_EDGE - int(edge.content_margin_left))
-	across.add_theme_constant_override("margin_right", UiKit.SHEET_EDGE - int(edge.content_margin_right))
+	across.add_theme_constant_override("margin_left", -int(edge.content_margin_left))
+	across.add_theme_constant_override("margin_right", -int(edge.content_margin_right))
 	across.add_child(board)
 	var outer := box["outer"] as Control
 	outer.add_child(across)
@@ -151,19 +161,19 @@ static func head(box: Dictionary, board: Control) -> void:
 	across.minimum_size_changed.connect(func() -> void: foot.minimum_size_changed.emit())
 
 
-## A sheet of match day's own page is plain, a hairline round it: the only colour on it is the clubs' boards.
-## (To bring the wash of colour at its top back, take out the first two lines.)
+## Makes a sheet another screen builds plain, as match day's own are (UiKit.modal_box's PANEL wash): no wash and
+## no line round it.
 static func plain(box: Dictionary) -> void:
 	var shell := box["shell"] as PanelContainer
 	for painted in shell.draw.get_connections():
 		shell.draw.disconnect(painted["callable"])
 	var edge := shell.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	edge.border_color = UiKit.LINE
+	edge.set_border_width_all(0)
 	shell.add_theme_stylebox_override("panel", edge)
 
 
 ## The quarter's numbers in a phone's width: a name over each column, a line to each club in its ink. `rows` is
-## [[what, home, away], ...]; the last columns are left off where a larger text size has no room for them.
+## [[what, home, away], ...]; where larger text has no room for them all across, the rest stand in a second lot under the first.
 static func figures(clubs: Array, inks: Array, rows: Array, wide: float) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.name = "QuarterDuels"
@@ -171,13 +181,23 @@ static func figures(clubs: Array, inks: Array, rows: Array, wide: float) -> Grid
 	grid.add_theme_constant_override("v_separation", 0)
 	var font := UiKit.FONT
 	var room := wide - maxf(_wide_of(UiKit.BOLD, str(clubs[0]), UiKit.BODY), _wide_of(UiKit.BOLD, str(clubs[1]), UiKit.BODY))
-	var shown := []
+	var across := 0
 	for r: Array in rows:
 		room -= UiKit.Space.PAD + _wide_of(font, str(r[0]), UiKit.SECONDARY)
 		if room < 0.0:
 			break
-		shown.append(r)
-	grid.columns = shown.size() + 1
+		across += 1
+	# Two and two, never three and one.
+	if across < rows.size():
+		across = clampi(across, 1, ceili(rows.size() / 2.0))
+	grid.columns = across + 1
+	for from in range(0, rows.size(), across):
+		_figure_lot(grid, clubs, inks, rows.slice(from, from + across))
+	return grid
+
+
+## One lot of figures(): the names over `shown`, then a line to each club, filled out to the grid's columns.
+static func _figure_lot(grid: GridContainer, clubs: Array, inks: Array, shown: Array) -> void:
 	grid.add_child(UiKit.line("", UiKit.SECONDARY))
 	for r: Array in shown:
 		var head := _at_right(UiKit.line(str(r[0]), UiKit.SECONDARY, UiKit.TEXT), "Head" + str(r[0]).replace(" ", ""))
@@ -185,6 +205,7 @@ static func figures(clubs: Array, inks: Array, rows: Array, wide: float) -> Grid
 		head.custom_minimum_size.y = ceilf(UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY))) + UiKit.Space.CLOSE
 		head.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		grid.add_child(head)
+	_fill_line(grid)
 	for side in [0, 1]:
 		var club := UiKit.line(str(clubs[side]), UiKit.BODY, UiKit.club_name_colour(inks[side]), true)
 		club.name = "QuarterClub_%d" % side
@@ -194,7 +215,13 @@ static func figures(clubs: Array, inks: Array, rows: Array, wide: float) -> Grid
 		for r: Array in shown:
 			grid.add_child(_at_right(UiKit.figure(str(r[side + 1]), UiKit.HEADING),
 					"Quarter%s_%d" % [str(r[0]).replace(" ", ""), side]))
-	return grid
+		_fill_line(grid)
+
+
+## Empty cells to the end of the line `grid` is on.
+static func _fill_line(grid: GridContainer) -> void:
+	while grid.get_child_count() % grid.columns != 0:
+		grid.add_child(Control.new())
 
 
 ## How wide `words` stand in `font` at the role `size`.
