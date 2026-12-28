@@ -684,9 +684,8 @@ func _build() -> void:
 	# One page that scrolls: this week first, then your season, the news and
 	# the whole ladder at its natural height. Nothing is squeezed to fit.
 	var page := UiKit.vbox(UiKit.SECTION)
-	var page_scroll := _edge_to_edge(page) if _narrow() else UiKit.scroll(page)
-	if not _narrow():
-		_root.add_child(page_scroll)
+	var page_scroll := UiKit.scroll(page)
+	_root.add_child(page_scroll)
 	_opposition = null
 	_beside = []
 	_said_on_poster = false
@@ -742,7 +741,7 @@ func _build() -> void:
 		if ladder_hugs and not beside:
 			right.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if beside:
-			var third := UiKit.vbox(UiKit.SECTION if not one_view else UiKit.GAP)
+			var third := UiKit.vbox(UiKit.SECTION if not one_view or UiKit.text_scale <= 1.2 else UiKit.GAP)
 			third.name = "HubThird"
 			third.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			third.size_flags_stretch_ratio = 1.2
@@ -761,8 +760,6 @@ func _build() -> void:
 		# The decision stays in view whatever the week has to say above it: the
 		# poster leads, the facts follow and Play match never drops off the phone.
 		var actions := _week_actions(season)
-		if not _upcoming_match().is_empty():
-			_root.add_child(_match_way())
 		# A night waiting keeps its button even in a week with nothing else to
 		# do (after the Grand Final, a rival board's letter open).
 		if actions.get_child_count() > 0 or AwardsNight.due() or BrownlowNight.due() or ClubNight.due():
@@ -811,34 +808,6 @@ func _build() -> void:
 		UiKit.fit_ladder(table, room - ladder.get_combined_minimum_size().y + table.get_combined_minimum_size().y)
 	# Motion plays once per visit, not on every rebuild after an answer.
 	_settled = true
-
-
-## How wide the lane of a phone's scroll bar is: wider than the page's margin, so the page runs under
-## its clear side and ends level with the buttons under it.
-const BAR_LANE := 20.0
-
-
-## A phone's page in a scroll as wide as the screen, so the week's poster can run to both edges;
-## the page itself keeps its margins. The scroll is on the screen once this returns.
-func _edge_to_edge(page: Control) -> ScrollContainer:
-	var inner := MarginContainer.new()
-	inner.mouse_filter = Control.MOUSE_FILTER_PASS
-	inner.add_theme_constant_override("margin_left", _margin.get_theme_constant("margin_left"))
-	inner.add_theme_constant_override("margin_right", _margin.get_theme_constant("margin_right") - int(BAR_LANE))
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inner.add_child(page)
-	var sc := UiKit.scroll(inner)
-	# The lane is always kept: the page's right edge stands still whether there is more below or not.
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
-	var out := MarginContainer.new()
-	out.name = "HubPage"
-	out.mouse_filter = Control.MOUSE_FILTER_PASS
-	out.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for edge in ["margin_left", "margin_right"]:
-		out.add_theme_constant_override(edge, -_margin.get_theme_constant(edge))
-	out.add_child(sc)
-	_root.add_child(out)
-	return sc
 
 
 ## A new training report opens over the hub once, behind the week's asks and
@@ -919,47 +888,17 @@ func _ladder_section(season: Season, table_width := -1.0) -> Control:
 		series.name = "FinalsOpen"
 		series.pressed.connect(_show_finals)
 		v.add_child(series)
-	var width := _content_width() if _narrow() else _content_width() * 0.45
+	# A phone's page keeps SCROLL_LANE clear for its scroll bar: a table as wide as the
+	# window pushed the whole page past its right margin.
+	var width := _content_width() - SCROLL_LANE if _narrow() else _content_width() * 0.45
 	if table_width > 0.0:
 		width = table_width
-	var table := UiKit.ladder_table(season.ladder_sorted(), GameState.my_club, width, 0, false, season.finalists())
-	v.add_child(table)
-	if _narrow() and not _whole_ladder:
-		_round_our_spot(v, table, season)
+	v.add_child(UiKit.ladder_table(season.ladder_sorted(), GameState.my_club, width, 0, false,
+			season.finalists()))
 	return v
 
 
-## Whether the whole ladder has been opened on a phone, this visit.
-var _whole_ladder := false
-## How many clubs the phone's ladder opens on, ours in the middle where there are clubs both ways.
-const NEAR_US := 5
-
-
-## Opens a phone's ladder on the clubs round our spot, the rest a tap away on "Whole ladder". The
-## finals line shows where it falls between two clubs in view.
-func _round_our_spot(section: Control, table: Control, season: Season) -> void:
-	var rows := table.get_children().filter(func(c): return c is HBoxContainer).slice(1)
-	var ours := maxi(0, GameState.my_position() - 1)
-	var from := clampi(ours - NEAR_US / 2, 0, maxi(0, rows.size() - NEAR_US))
-	for i in rows.size():
-		(rows[i] as Control).visible = i >= from and i < from + NEAR_US
-	var cut := season.finalists()
-	var line := table.get_node_or_null("FinalsLine") as Control
-	if line != null:
-		line.visible = cut >= from and cut <= from + NEAR_US
-	if rows.size() <= NEAR_US:
-		return
-	var more := UiParts.link_row("Whole ladder")
-	more.name = "WholeLadder"
-	more.pressed.connect(func() -> void:
-		_whole_ladder = true
-		more.visible = false
-		for c: Control in table.get_children():
-			c.visible = true)
-	section.add_child(more)
-
-
-## The clear lane a scrolling sheet keeps on its right for the scroll bar.
+## The clear lane a scrolling page keeps on its right for the scroll bar.
 const SCROLL_LANE := 18.0
 
 
@@ -984,24 +923,20 @@ func _standing_card() -> Control:
 	cv.add_child(alm)
 	var plan: Control = null
 	var last := _last_match_button()
-	if not GameState.season.is_season_over() and not GameState.is_sacked():
-		plan = SeasonPlanSheet.line(self, func(): _build())
 	if _one_view():
 		cv.add_theme_constant_override("separation", UiKit.Space.CLOSE)
 		alm.custom_minimum_size.y = UiKit.section_height()
+		if not GameState.season.is_season_over():
+			plan = SeasonPlanSheet.line(self, func(): _build())
 		for row in [plan, last]:
 			if row is UiParts.RowButton:
 				(row as UiParts.RowButton).least = _row_least()
-	var lr := GameState.my_ladder_row()
 	if _said_on_poster:
-		var now := GameState.team_outlook(GameState.my_club)
-		if not now.is_empty():
-			# In one view the ladder beside it has the record.
-			cv.add_child(_later_row(now, "MyTeamOutlook", _record_words(lr) if _has_played(lr) and not _one_view() else ""))
 		for part: Control in [_board_at_risk(), plan, last, _pick_line()]:
 			if part != null:
 				cv.add_child(part)
 		return cv
+	var lr := GameState.my_ladder_row()
 	var board := UiKit.panel(UiKit.PANEL_ALT, UiKit.Space.PAD)
 	cv.add_child(board)
 	var bv := UiKit.vbox(UiKit.GAP)
@@ -1018,7 +953,7 @@ func _standing_card() -> Control:
 	title.name = "SeasonRecord"
 	beside.add_child(title)
 	# At the largest text the five squares need the card's whole width.
-	var played := _has_played(lr)
+	var played := int(lr.get("w", 0)) + int(lr.get("l", 0)) + int(lr.get("d", 0)) > 0
 	# A record with no results to show squares for says nothing more.
 	var form_row := _form_row(form) if str(form["last"]) != "" or not played else null
 	var form_under := UiKit.text_scale > 1.2
@@ -1156,35 +1091,6 @@ func _outlook_row(outlook: Dictionary, node_name: String) -> Control:
 	return row
 
 
-## Whether a club's row on the ladder has a game on it.
-static func _has_played(row: Dictionary) -> bool:
-	return int(row.get("w", 0)) + int(row.get("l", 0)) + int(row.get("d", 0)) > 0
-
-
-## What the poster leaves to say of a club's list: where it is in its cycle and its rating in three
-## years, our season's `record` first when there is one. The whole sentence is the row's tooltip.
-func _later_row(outlook: Dictionary, node_name: String, record := "") -> Control:
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", UiKit.Space.WIDE)
-	row.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
-	row.name = node_name
-	row.tooltip_text = str(outlook["line"])
-	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	var said := [["Phase", str(outlook["category"]), "List", UiKit.TEXT],
-			["Forecast", "%.1f" % float(outlook["forecast"]), "In three years", _later_ink(outlook)]]
-	if record != "":
-		said.push_front(["SeasonRecord", record, "This season", UiKit.TEXT])
-	for fact in said:
-		var pair := UiKit.vbox(0)
-		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var value := UiKit.line(str(fact[1]), UiKit.BODY, fact[3], true)
-		value.name = str(fact[0])
-		pair.add_child(value)
-		pair.add_child(UiKit.line(str(fact[2]), UiKit.FINE, UiKit.MUTED))
-		row.add_child(pair)
-	return row
-
-
 ## A list's rating in three years: good when it rises by half a point or more on today's, bad when it
 ## falls by as much.
 func _later_ink(outlook: Dictionary) -> Color:
@@ -1193,11 +1099,11 @@ func _later_ink(outlook: Dictionary) -> Color:
 	return UiKit.GOOD if later >= now + 0.5 else (UiKit.BAD if later <= now - 0.5 else UiKit.TEXT)
 
 
-## The tale of the tape on the poster (MatchPoster._board), ours first: where the two clubs sit
-## (before a game, where they finished), their last results and their team ratings. A line neither
-## club has anything for is left out. `one`: the club on the left, ours when none is given.
-func _board_rows(opp: String, one := "") -> Array:
-	var codes := [one if one != "" else GameState.my_club, opp]
+## What the poster's board sets side by side (MatchPoster._board), ours first: where the two clubs sit
+## (before a game, where they finished), their last results, their team ratings now and in three
+## years, and where each list is in its cycle. A line neither club has anything for is left out.
+func _board_rows(opp: String) -> Array:
+	var codes := [GameState.my_club, opp]
 	var forms := codes.map(func(c): return str(GameState.club_form_info(c)["last"]))
 	var played := str(forms[0]) + str(forms[1]) != ""
 	var rows := []
@@ -1205,11 +1111,10 @@ func _board_rows(opp: String, one := "") -> Array:
 	for code: String in codes:
 		var at := GameState.club_position(code) if played else GameState.last_finish_of(code)
 		var l := _my_spot(UiKit.SCORE) if played and code == GameState.my_club \
-				else UiKit.figure(GameState.ordinal(at) if at > 0 else "–", UiKit.SCORE, Color.WHITE)
+				else UiKit.figure(GameState.ordinal(at) if at > 0 else "–", UiKit.SCORE, UiKit.club_ink(code, UiKit.PANEL_ALT))
 		if code == opp:
 			l.name = "OppPlace"
-		l.add_theme_color_override("font_color", Color.WHITE)
-		spot.append([_with_percentage(l, code, code == opp) if played else l, at])
+		spot.append([_with_percentage(l, code) if played else l, at])
 	if int(spot[0][1]) + int(spot[1][1]) > 0:
 		rows.append([spot[0][0], "Ladder" if played else "Last year", spot[1][0]])
 	if played:
@@ -1224,28 +1129,28 @@ func _board_rows(opp: String, one := "") -> Array:
 	var lists := codes.map(func(c): return GameState.team_outlook(c))
 	if (lists[0] as Dictionary).is_empty() or (lists[1] as Dictionary).is_empty():
 		return rows
-	var cells := lists.map(func(o: Dictionary) -> Label:
-		var l := UiKit.figure("%.1f" % float(o["rating"]), UiKit.SECTION_HEAD, Color.WHITE)
-		l.name = "Rating"
-		l.tooltip_text = str(o["line"])
-		l.mouse_filter = Control.MOUSE_FILTER_PASS
-		return l)
-	rows.append([cells[0], "Team rating", cells[1]])
+	for what in ["Team rating", "In three years", "List"]:
+		var cells := lists.map(func(o: Dictionary) -> Label:
+			var l := UiKit.line(str(o["category"]), UiKit.BODY, UiKit.TEXT, true) if what == "List" \
+					else UiKit.figure("%.1f" % float(o["rating" if what == "Team rating" else "forecast"]), UiKit.H2,
+							UiKit.TEXT if what == "Team rating" else _later_ink(o))
+			l.name = {"Team rating": "Rating", "In three years": "Forecast", "List": "Phase"}[what]
+			l.tooltip_text = str(o["line"])
+			l.mouse_filter = Control.MOUSE_FILTER_PASS
+			return l)
+		rows.append([cells[0], what, cells[1]])
 	return rows
 
 
-## A place on the ladder, and beside it the percentage that parts clubs level on points: `first`
-## on the poster's right, so the place stands at the edge as the one across from it does.
-func _with_percentage(place: Label, code: String, first := false) -> Control:
+## A place on the ladder, and beside it the percentage that parts clubs level on points.
+func _with_percentage(place: Label, code: String) -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	row.add_child(place)
 	var pct := UiKit.line("%.0f%%" % float((GameState.season.ladder[code] as Dictionary)["pct"]), UiKit.BODY,
-			Color(1, 1, 1, 0.9), true)
+			UiKit.TEXT, true)
 	pct.name = "Percentage"
 	pct.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(pct)
-	if first:
-		row.move_child(pct, 0)
 	return row
 
 
@@ -1678,66 +1583,10 @@ func _league_names() -> Dictionary:
 	return _name_index
 
 
-## The league's front page in small (as NewsFront.mini): one lead story on its club's colour, then
-## the others as quiet lines, each by its club's guernsey; a tap opens the whole page. `fits`: only
-## the stories there is room for.
+## The league's front page in small: the lead story and a few headlines; a
+## tap opens the whole page. `fits`: only the stories there is room for (NewsFront.mini).
 func _news_card(fits := false) -> Control:
-	NewsFront._names = _league_names()
-	var page := NewsFront.front(GameState.news, GameState.my_club)
-	var dated := _news_now() if _news_now() != "" else str(page["dateline"])
-	var card := MarginContainer.new()
-	card.name = "NewsCard"
-	# The whole card is one tap: names in it are inked but open nothing (NameInk).
-	card.set_meta(NameInk.NO_LINKS, true)
-	var tap := Button.new()
-	tap.name = "NewsMore"
-	tap.flat = true
-	tap.focus_mode = Control.FOCUS_NONE
-	tap.custom_minimum_size = Vector2(0, 44)
-	tap.pressed.connect(_show_news)
-	card.add_child(tap)
-	var v := UiKit.vbox(UiKit.GAP)
-	card.add_child(v)
-	# "2027  Round 7", or the round alone where the two don't fit beside the heading.
-	var top := UiKit.section_row("League news", dated, dated.get_slice("  ", 1))
-	var side := top.find_child("Side", true, false) as Label
-	side.name = "Dateline"
-	var more := UiKit.chevron()
-	more.size_flags_vertical = Control.SIZE_SHRINK_END
-	side.get_parent().add_child(more)
-	v.add_child(top)
-	var stories: Container = v
-	if fits:
-		stories = UiParts.FitRows.new(UiKit.Space.PAD)
-		v.add_child(stories)
-		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if not (page["lead"] as Dictionary).is_empty():
-		var lead := UiKit.panel(NewsFront._wash(str(page["lead"]["club"])), UiKit.Space.PAD)
-		lead.add_child(NewsFront._story_block(page["lead"], true, true))
-		stories.add_child(lead)
-		for st in page["secondary"]:
-			stories.add_child(_news_line(st))
-		# Too little room for the lead's own panel: its headline as the others stand.
-		if fits:
-			(stories as UiParts.FitRows).brief(_news_line(page["lead"]))
-	NewsFront._ignore_mouse(v)
-	return card
-
-
-## A story after the lead: its headline by its club's guernsey.
-func _news_line(st: Dictionary) -> Control:
-	var row := UiKit.hbox(UiKit.GAP)
-	row.name = "Story"
-	var crest := UiKit.club_marker(str(st["club"]), 24.0) if str(st["club"]) != "" else Control.new()
-	crest.custom_minimum_size.x = 24.0
-	crest.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(crest)
-	var said := UiKit.lbl(str(st["headline"]), UiKit.BODY, UiKit.TEXT)
-	said.name = "Headline"
-	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(said)
-	return row
+	return NewsFront.mini(GameState.news, GameState.my_club, _show_news, _league_names(), _news_now(), fits)
 
 
 ## The news is dated by the week the coach is in, as the hub's title is
@@ -1854,8 +1703,6 @@ func _week_section(season: Season) -> Control:
 			var home := str(next["home"]) == GameState.my_club
 			facts.append("Next: %s %s" % ["v" if home else "at", GameDB.club_short(str(next["away" if home else "home"]))])
 		_turn(nv, "Bye", facts, "No game for us in %s. The rest of the league plays on." % season.round_name(season.round_index))
-	elif _upcoming_match().is_empty() and not _decider(season).is_empty():
-		_grand_final(nv, _decider(season))
 	elif _upcoming_match().is_empty():
 		match GameState.my_finals_status():
 			"bye":
@@ -1871,9 +1718,12 @@ func _week_section(season: Season) -> Control:
 		var opp: String = mine["away"] if mine["home"] == GameState.my_club else mine["home"]
 		var is_home: bool = mine["home"] == GameState.my_club
 		# The week's hero: the match as a poster (director, 2026-10-08).
-		var final := str(mine.get("label", "")) if season.is_regular_done() else ""
-		nv.add_child(_poster(GameState.my_club, opp, is_home, _where(mine), final))
-		_said_on_poster = true
+		var poster := MatchPoster.new().setup(GameState.my_club, opp, is_home, _where(mine), _narrow(),
+				UiKit.view_height(self) < LOW_WINDOW, _board_rows(opp) if one_view else [])
+		if not _settled:
+			UiKit.reveal(poster)
+		nv.add_child(poster)
+		_said_on_poster = one_view
 		# What the match is, when it is more than a round: straight under its poster, or in one
 		# view at the head of what stands about it (`story`).
 		var story: Array[Control] = []
@@ -1902,11 +1752,23 @@ func _week_section(season: Season) -> Control:
 		if not one_view:
 			for part in story:
 				nv.add_child(part)
-		if not _narrow() and not one_view:
-			nv.add_child(_match_way())
+		nv.add_child(_match_way())
 		asks_at = nv.get_child_count()
-		# Their side on one card with their edge: the facts to plan for, then their list. The poster
-		# says who they are and how the two sides stand. On a phone it closes the week; a wide
+		var their := GameState.club_form_info(opp)
+		# Named: under the poster an unnamed "4th on the ladder" read as yours.
+		# "Form:" like your own line below, so the two read as parallel facts.
+		# Before the opponent's first game the ladder and form say nothing yet:
+		# last year's finish instead (nothing at all in a first season).
+		var standing_text := ""
+		if str(their["last"]) == "":
+			var fin := GameState.last_finish_of(opp)
+			if fin > 0:
+				standing_text = "finished %s last year" % GameState.ordinal(fin)
+		else:
+			standing_text = "%s on the ladder" % GameState.ordinal(GameState.club_position(opp))
+		# Their side on one card with their edge, so whose it is reads before a word
+		# does (T3.R9): who they are and where they sit, their last results, their
+		# list, then the facts to plan for. On a phone it closes the week; a wide
 		# screen stands it over the league's news (_build).
 		var ov := UiKit.vbox(UiKit.Space.CLOSE)
 		ov.name = "Opposition"
@@ -1924,6 +1786,27 @@ func _week_section(season: Season) -> Control:
 		their_block.name = "OppBlock"
 		their_side.add_child(their_block)
 		ov.add_child(their_side)
+		# In one view the poster's board says who they are and how the two sides stand; this card is
+		# the football.
+		if not one_view:
+			var who := HFlowContainer.new()
+			who.add_theme_constant_override("h_separation", UiKit.GAP)
+			who.add_child(UiKit.club_marker(opp, 24.0))
+			var called := UiKit.line(GameDB.club_short(opp), UiKit.NAME,
+					UiKit.club_name_colour(UiKit.club_ink(opp, UiKit.PANEL_ALT)), true)
+			called.name = "OppName"
+			who.add_child(called)
+			if standing_text != "":
+				var standing := UiKit.line(standing_text, UiKit.SECONDARY, UiKit.TEXT, true)
+				standing.name = "OppFormLine"
+				standing.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				who.add_child(standing)
+			their_block.add_child(who)
+			if str(their["last"]) != "":
+				their_block.add_child(_form_row(their))
+			var their_list := GameState.team_outlook(opp)
+			if not their_list.is_empty():
+				their_block.add_child(_outlook_row(their_list, "OppTeamOutlook"))
 		# The football: two or three facts, then anything on our side.
 		var facts := GameState.opponent_facts(opp)
 		var notes := GameState.my_week_notes()
@@ -1952,19 +1835,11 @@ func _week_section(season: Season) -> Control:
 					GameDB.club_name(opp)), _league_names(), UiKit.BODY, UiKit.TEXT)
 			gl.name = "FormerPlayer_%d" % i
 			their_block.add_child(UiParts.point(gl, their_ink))
-		var their_list := GameState.team_outlook(opp)
-		if not their_list.is_empty():
-			their_block.add_child(_later_row(their_list, "OppTeamOutlook"))
-		# What touches our own people, apart from their card: with their milestones, where there are
-		# some to tell.
-		var ours := ms_card
-		if old_club.size() + notes.size() > 0:
-			if ours == null:
-				ours = UiKit.vbox(UiKit.Space.CLOSE)
-				ours.name = "OurSide"
-				ours.add_child(UiKit.section(""))
-				ov.add_child(ours)
-			(ours.get_child(0) as Label).text = "Our side this week"
+		# What touches your own people, apart from their card: with their milestones, where one view
+		# has some to tell.
+		var ours: VBoxContainer = ms_card if one_view and ms_card != null else ov
+		if ours == ms_card and old_club.size() + notes.size() > 0:
+			(ms_card.get_child(0) as Label).text = "Our side this week"
 		for i in range(old_club.size()):
 			var row: Dictionary = old_club[i]
 			var oc := NameInk.label(OldClubLines.line(row, GameDB.player_display_name(row["p"]),
@@ -1987,6 +1862,12 @@ func _week_section(season: Season) -> Control:
 		nv.move_child(ask, asks_at)
 		asks_at += 1
 	if not season.is_season_over():
+		# Where the legs are at, one tap from the season line and the plan (in one view, with
+		# our season: _standing_card).
+		var plan_line := SeasonPlanSheet.line(self, func(): _build()) if not one_view else null
+		if plan_line != null:
+			nv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+			nv.add_child(plan_line)
 		if ms_card != null and one_view:
 			_beside.append(ms_card)
 		elif ms_card != null:
@@ -2003,60 +1884,11 @@ func _week_section(season: Season) -> Control:
 			continue
 		nv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		nv.add_child(_event_card(i))
-	if _upcoming_match().is_empty() and _decider(season).is_empty() and (one_view or season.is_regular_done()):
+	if one_view and _upcoming_match().is_empty():
 		var without := _week_without_us(season)
 		if without != null:
 			nv.add_child(without)
-	if one_view and not _upcoming_match().is_empty():
-		# Over the buttons it belongs to, at the column's foot.
-		nv.add_child(_match_way())
 	return nv
-
-
-## The share of a phone's height the week's poster takes, and the least and the most of it (px).
-const POSTER_TALL := [0.445, 300.0, 420.0]
-## And in a finals week.
-const POSTER_FINAL := [0.49, 330.0, 470.0]
-## How much more of the phone's height it takes where the next card would only start under the edge.
-const POSTER_SPARE := 0.06
-
-
-## A match as the hub's hero: the two clubs, where it is, and the tale of the tape. On a phone it
-## runs to the screen's edges. `final`: which final it is, "" for a round.
-func _poster(one: String, other: String, home: bool, where: String, final := "") -> MatchPoster:
-	var low := UiKit.view_height(self) < LOW_WINDOW
-	var poster := MatchPoster.new().setup(one, other, home, where, _narrow(), low, _board_rows(other, one))
-	if _narrow():
-		var tall: Array = POSTER_TALL if final == "" else POSTER_FINAL
-		poster.stand(clampf(UiKit.view_height(self) * float(tall[0]), tall[1], tall[2]))
-		poster.bleed(_margin.get_theme_constant("margin_left"), _margin.get_theme_constant("margin_right"))
-	if final != "":
-		poster.stake(final, final.begins_with("Grand Final"))
-	if not _settled:
-		poster.arrive()
-	return poster
-
-
-## The Grand Final this week when we are not in it, {} otherwise.
-func _decider(season: Season) -> Dictionary:
-	if season.is_season_over() or not season.is_regular_done():
-		return {}
-	for m in season.finals_week_matches():
-		if str(m["label"]).begins_with("Grand Final") and str(m["home"]) != "" and str(m["away"]) != "" \
-				and not [m["home"], m["away"]].has(GameState.my_club):
-			return m
-	return {}
-
-
-## Grand Final week without us: the two clubs who play it, then where we finished.
-func _grand_final(v: VBoxContainer, m: Dictionary) -> void:
-	v.add_child(_poster(str(m["home"]), str(m["away"]), true, GameDB.ground_shown(GameState.season.finals_venue(m)),
-			str(m["label"])))
-	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	var out := GameState.my_finals_status() == "eliminated"
-	v.add_child(UiKit.lbl("Our finals campaign is over. Play out the series to see who lifts the cup." if out
-			else "We missed the top %d. Play out the finals to see who lifts the cup." % GameState.season.finalists(),
-			UiKit.BODY, UiKit.TEXT))
 
 
 ## A week with no match of ours, said large on our own painted board (`lit` when it didn't go
@@ -2498,12 +2330,9 @@ func _week_jobs_card() -> Control:
 		var about := _week_job_row(_offers_said(offers), false, "", false, _open_offer_sheet.bind(offers[0]))
 		about.name = "WeekJob_approach"
 		v.add_child(about)
-	# Seen in one view, a full week's short jobs stand two to a row, so its poster keeps its size; in
-	# a low window any two do, so both are seen.
+	# Seen in one view, a full week's short jobs stand two to a row, so its poster keeps its size.
 	var down := JOBS_DOWN if UiKit.text_scale <= 1.2 else JOBS_DOWN - 1
-	if not one_view:
-		down = 1
-	var paired := not _narrow() and items.size() + v.get_child_count() > down
+	var paired := one_view and items.size() + v.get_child_count() > down
 	var pair: HBoxContainer = null
 	for it in items:
 		var row := _week_job_row(str(it["text"]), bool(it["done"]), str(it["route"]), false,
@@ -2581,11 +2410,11 @@ func _week_job_row(text: String, done: bool, route: String, big := false, opens 
 	var leads := route != "" or opens.is_valid()
 	b.dress(UiKit.label_ink() if big and not done else Color.TRANSPARENT,
 			UiKit.PANEL_ALT if leads and not done else Color(UiKit.PANEL, 0.6), UiKit.Space.ROOM)
-	b.least = (44.0 if done else 52.0) if not _one_view() else _row_least()
+	b.least = (44.0 if done else 48.0) if not _one_view() else _row_least()
 	b.row.add_child(UiParts.Tick.new(done))
 	# A long job (a big call names a player) takes a second line rather than losing
 	# its end; the row grows to hold it.
-	var t := UiKit.lbl(text, UiKit.NAME if big or _narrow() and not done else UiKit.BODY, UiKit.MUTED if done else UiKit.TEXT, not done)
+	var t := UiKit.lbl(text, UiKit.NAME if big else UiKit.BODY, UiKit.MUTED if done else UiKit.TEXT, not done)
 	t.name = "Text"
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2824,37 +2653,17 @@ func _match_way() -> Control:
 		GameState.set_match_way(key)
 		for b in find_children("PlayMatch", "Button", true, false):
 			(b as Button).text = _play_label()
-	# One switch, the same on a phone and a PC: two halves of one well, the chosen half lifted.
-	var row := UiKit.hbox(0)
-	row.name = "MatchWay"
-	row.draw.connect(func() -> void:
-		row.draw_style_box(UiKit.style(UiKit.INK, 0, UiKit.RADIUS, UiKit.OUTLINE), Rect2(Vector2.ZERO, row.size)))
-	var paint := func(key: String) -> void:
-		for b: Button in row.get_children():
-			_paint_half(b, b.name == "MatchWay_" + key)
-	for way in ways:
-		var b := UiKit.btn(str(way[1]), UiKit.BODY)
-		b.name = "MatchWay_%s" % way[0]
-		b.custom_minimum_size = Vector2(1, 44)
+	if _narrow():
+		return UiKit.choice_grid("MatchWay", ways, GameState.match_way(), 2, pick)
+	# On a PC a switch at the poster's foot: as two cards they read as a second pair of the
+	# buttons under them.
+	var row := UiKit.segmented("MatchWay", ways, GameState.match_way(), pick)
+	for b: Control in row.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.clip_text = true
-		b.pressed.connect(func() -> void:
-			paint.call(str(way[0]))
-			pick.call(str(way[0])))
-		row.add_child(b)
-	paint.call(GameState.match_way())
+		b.size_flags_stretch_ratio = 1.0
+		b.custom_minimum_size.x = 1.0
+		(b as Button).clip_text = true
 	return row
-
-
-## Paints one half of the Watch or Skip switch: lifted with an outline when it is the one chosen,
-## else only its words on the well.
-func _paint_half(b: Button, on: bool) -> void:
-	var sb := UiKit.style(UiKit.SURFACE if on else Color.TRANSPARENT, UiKit.GAP, UiKit.RADIUS, UiKit.TEXT)
-	sb.set_border_width_all(2 if on else 0)
-	for state in ["normal", "hover", "pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(state, sb)
-	for ink in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(ink, UiKit.TEXT if on else UiKit.MUTED)
 
 
 ## The main button's words: Skip chosen says what the match screen's own
@@ -2964,20 +2773,6 @@ func _fit_titles(page: Control, sc: ScrollContainer) -> void:
 				gap.get_parent().remove_child(gap)
 				gap.free()
 	_under_the_edge(page, sc.get_global_rect().end.y - float(sc.scroll_vertical))
-	_fill_the_edge(page)
-
-
-## The room left over the page's foot goes to the poster, up to POSTER_SPARE, rather than standing
-## empty over the buttons.
-func _fill_the_edge(page: Control) -> void:
-	var gap := page.find_child("EdgeGap", true, false) as Control
-	var poster := page.find_child("MatchPoster", true, false) as MatchPoster
-	if gap == null or poster == null or gap.global_position.y < poster.global_position.y or poster.has_meta("grown"):
-		return
-	var more := minf(gap.custom_minimum_size.y, floorf(UiKit.view_height(self) * POSTER_SPARE))
-	poster.set_meta("grown", true)
-	poster.stand(poster.size.y + more)
-	gap.custom_minimum_size.y -= more
 
 
 ## Puts a gap over the first card in `box` that the page's `edge` cuts through its title. True once
@@ -3512,7 +3307,11 @@ func _next_match() -> Dictionary:
 	return {}
 
 
-## A week without a match of ours: seen in one view, in the home and away season the next one we
+## How many lines of the two clubs' standing the next match's poster keeps in a week off.
+const NEXT_ROWS := 3
+
+
+## A week without a match of ours, seen in one view: in the home and away season the next one we
 ## play, as the week's poster would show it; in September the finals played while we watch. Null
 ## when neither is known.
 func _week_without_us(season: Season) -> Control:
@@ -3521,11 +3320,11 @@ func _week_without_us(season: Season) -> Control:
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	var next := _next_match()
-	if not next.is_empty() and _one_view():
+	if not next.is_empty():
 		var opp := str(next["away"] if next["home"] == GameState.my_club else next["home"])
 		v.add_child(UiKit.section_row("Next match", str(next["label"])))
 		v.add_child(MatchPoster.new().setup(GameState.my_club, opp, next["home"] == GameState.my_club,
-				_where(next), false, false, _board_rows(opp)))
+				_where(next), false, false, _board_rows(opp).slice(0, NEXT_ROWS)))
 		_said_on_poster = true
 		return v
 	# A season that is over has no week of finals to show (its finals may keep nothing but that).
@@ -3535,14 +3334,13 @@ func _week_without_us(season: Season) -> Control:
 		v.free()
 		return null
 	v.add_child(UiKit.section_row("This week's finals", ""))
-	# In one view as many as there is room for; a page that scrolls has them all.
-	var rows: Container = UiParts.FitRows.new(UiKit.Space.CLOSE) if _one_view() else UiKit.vbox(UiKit.Space.CLOSE)
+	var rows := UiParts.FitRows.new(UiKit.Space.CLOSE)
 	rows.name = "WeekFinals"
 	v.add_child(rows)
 	for m in played:
 		var ground := GameDB.ground_shown(season.finals_venue(m))
 		rows.add_child(FinalsBracket.board(str(m["label"]) + ("  ·  " + ground if ground != "" else ""),
-				{"home": m["home"], "away": m["away"], "res": {}}, FinalsBracket.Look.LINE, not _narrow()))
+				{"home": m["home"], "away": m["away"], "res": {}}, FinalsBracket.Look.LINE, true))
 	return v
 
 

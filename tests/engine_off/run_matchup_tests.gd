@@ -123,14 +123,14 @@ func _test_hub_tests() -> void:
 			ppl_ok = false
 	_check(ppl_ok, "The people facts are people, not lines")
 	_check(facts.size() == expected.size(), "The hub shows exactly the derived facts")
-	var spot: Label = Hub.opp_place(self, hub, true)
-	_check(spot != null and spot.text == _state.ordinal(_state.club_position(str(nxt["code"]))),
-			"The poster says where they sit (%s)" % (spot.text if spot else "-"))
-	# Each result in its own colour, letters kept: a W reads as a win. The two stand on the
-	# poster, ours on the left.
+	var form: Label = Hub.opp_form_line(self, hub, true)
+	_check(form != null and not form.text.contains("(") and form.text.contains("on the ladder"),
+			"Their standing reads in words (%s)" % (form.text if form else "-"))
+	# Each result in its own colour, letters kept: a W reads as a win. Ours stands on our
+	# season's card and theirs on the opposition's.
 	var kit = load("res://scripts/ui/UiKit.gd")
-	for side in [["ours", 0, _state.my_club], ["theirs", 1, str(nxt["code"])]]:
-		var streak: Node = Hub.poster_form(self, side[1], hub)
+	for side in [["ours", Hub.season_block(self, hub), _state.my_club], ["theirs", Hub.opp_block(self, hub, true), str(nxt["code"])]]:
+		var streak: Node = Hub.form_streak(self, side[1], true) if side[1] != null else null
 		var letters := ""
 		var coloured := true
 		for pill in (streak.get_children() if streak != null else []):
@@ -149,13 +149,6 @@ func _test_hub_tests() -> void:
 	_check(_button(actions, "Pick the side") != null, "The side is one tap away from the matchup")
 	var ladder: Control = Hub.ladder_section(self, hub, true)
 	var clubs: int = _state.season.ladder.size()
-	# A phone opens on the clubs round ours; the rest are a tap away, on the page itself.
-	var near := Hub.whole_ladder(self, hub, true)
-	_check(near != null and ladder != null and ladder.size.y < clubs * 16, "The ladder opens round our spot, the whole of it one tap away")
-	if near != null:
-		near.emit_signal("pressed")
-		await _settle()
-		_check(not near.is_visible_in_tree(), "Opened, the ladder has nothing more to open")
 	_check(ladder != null and ladder.size.y >= clubs * 16, "The ladder gets its full height (%.0f px for %d clubs)" % [ladder.size.y if ladder else 0.0, clubs])
 	var footer: Control = Hub.footer(self, hub, true)
 	var viewport := Rect2(Vector2.ZERO, Vector2(root.size))

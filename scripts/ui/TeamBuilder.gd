@@ -662,19 +662,20 @@ func _fill_pin() -> void:
 	# His own card on the oval keeps the names a screen looks him up by.
 	for n: Node in [row] + row.find_children("*%s" % _picked, "", true, false):
 		n.name = "Pin_" + str(n.name)
-	if _row_h > 0.0:
-		row.least = _row_h / UiKit.text_scale
 	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_pin.add_child(row)
 	_fit_pin()
 
 
-## As wide as the first column under it, so his figure stands over theirs.
+## As wide as the first column under it, so his figure stands over theirs, and as tall as a row of it.
 func _fit_pin() -> void:
 	if not is_instance_valid(_pin) or not is_instance_valid(_grid) or _pin.get_child_count() == 0 or _grid.size.x <= 1.0:
 		return
 	var apart := float(UiKit.Space.CLOSE)
-	(_pin.get_child(0) as Control).custom_minimum_size.x = floorf((_grid.size.x + apart) / maxi(1, _grid.columns) - apart)
+	var row := _pin.get_child(0) as UiParts.RowButton
+	if _row_h > 0.0:
+		row.least = _row_h / UiKit.text_scale
+	row.custom_minimum_size.x = floorf((_grid.size.x + apart) / maxi(1, _grid.columns) - apart)
 
 
 ## What a hand does to a player here: a finger taps him, a mouse clicks.
@@ -1079,6 +1080,7 @@ func _size_rows() -> bool:
 func _fit_rows() -> void:
 	if _size_rows():
 		_fill_grid.call_deferred()
+		_fit_pin.call_deferred()
 
 
 ## A player not picked: his guernsey number, his name and where he plays, why he can't play, his age,
@@ -1102,9 +1104,14 @@ func _row(id: String) -> UiParts.RowButton:
 	var lead := NameLine.new(full, tag if beside else "", UiKit.NAME if _tall_row() else UiKit.BODY)
 	lead.who.name = "Name_" + id
 	var state := _row_state(p, id)
-	if _board():
-		# How he stands (out, or flying in the twos) is on the line of his name.
-		var first := UiKit.hbox(UiKit.GAP)
+	if _board() and not list_rows:
+		# How he stands (out, or flying in the twos) is on the line of his name where both fit whole,
+		# else on one of its own.
+		var first := HFlowContainer.new()
+		first.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		first.add_theme_constant_override("h_separation", UiKit.GAP)
+		first.add_theme_constant_override("v_separation", 0)
+		lead.custom_minimum_size.x = lead.least()
 		first.add_child(lead)
 		if state != null:
 			state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1147,7 +1154,7 @@ func _row(id: String) -> UiParts.RowButton:
 		for t: Dictionary in PlayerProfile.top_attributes(p):
 			best.append("%s %s" % [str(t["label"]), str(t["value"])])
 		says.append(" · ".join(best))
-		b.inset(UiKit.Space.ROOM, UiKit.GAP, 1)
+		b.inset(UiKit.Space.ROOM, UiKit.GAP, 1 if list_rows or not _board() else 4)
 	else:
 		b.under(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
 		# Every name at the same height across the two columns, whatever stands under it.
@@ -1219,7 +1226,7 @@ func _row_figure(p: Dictionary, id: String) -> Control:
 	if _slim:
 		var f := Figure.new()
 		if turned:
-			f.show_number(said, c["colour"], str(FIGURE_NODES[figure]) + id)
+			f.show_number(said, UiKit.GOOD if _board() and figure == "fatigue" and said == "0" else c["colour"], str(FIGURE_NODES[figure]) + id)
 		else:
 			f.show_number(str(ovr), UiKit.HEAD if UiKit.lit_rating(ovr) else UiKit.TEXT, "Ovr_" + id,
 					"/%d" % pot(p) if _shows_condition() else "", "Pot_" + id)
@@ -1341,7 +1348,8 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	var tired := _shows_condition() and Workload.value(p) >= Workload.NEEDS_BREAK
 	var out := _shows_condition() and not Ratings.available(p)
 	var shown := _board_figure(p, id)
-	var lit := figure == "rating" and UiKit.lit_rating(int(Rating.ovr(p))) and not out
+	# In the hand he is outlined in the lit card's own colour, so his card goes dark for the line to show.
+	var lit := figure == "rating" and UiKit.lit_rating(int(Rating.ovr(p))) and not out and id != _picked
 	var face := UiKit.PANEL_ALT
 	if lit:
 		face = UiKit.TEXT
@@ -2282,6 +2290,13 @@ class NameLine extends Control:
 		custom_minimum_size.y = ceilf(UiKit.BOLD.get_height(UiKit.px(fs)))
 		resized.connect(lay)
 
+	## The width his surname and where he plays ask for, both whole.
+	func least() -> float:
+		var w := Plate.wide(UiKit.BOLD, _forms[-1], _fs)
+		if not _tags.is_empty():
+			w += UiKit.GAP + Plate.wide(UiKit.FONT, _tags[-1], UiKit.SECONDARY)
+		return ceilf(w) + 1.0
+
 	## Sets his name as large and as whole as the line holds beside where he plays.
 	func lay() -> void:
 		if size.x <= 1.0:
@@ -2306,9 +2321,11 @@ class NameLine extends Control:
 		Plate.set_type(who, fs)
 		who.text = form
 		who.size = who.get_combined_minimum_size()
-		who.scale.x = minf(1.0, room / maxf(1.0, who.size.x))
+		# Measured from the words: a label's own size lags a change of type.
+		var long := Plate.wide(UiKit.BOLD, form, fs)
+		who.scale.x = minf(1.0, room / maxf(1.0, long))
 		if where != null:
-			where.position = Vector2(who.size.x * who.scale.x + UiKit.GAP,
+			where.position = Vector2(long * who.scale.x + UiKit.GAP,
 					UiKit.BOLD.get_ascent(UiKit.px(fs)) - UiKit.FONT.get_ascent(UiKit.px(UiKit.SECONDARY)))
 
 

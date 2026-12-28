@@ -17,14 +17,6 @@ var _fade := 0.55
 ## How far the backdrop has settled after arriving.
 var _settle := 1.0   # 0 arriving -> 1 at rest (live())
 
-## How far right of the middle the two clubs meet (px): a poster that runs on to the screen's edges
-## has more room on one side.
-var _aside := 0.0
-## Whether something else stands behind, and only a line of each club's colour is drawn (quiet).
-var _quiet := false
-## Whether a gold line runs along the head and the foot: a final.
-var _gold := false
-
 static var _glow: GradientTexture2D
 
 
@@ -40,25 +32,6 @@ func setup(left: String, right: String, fade := 0.55, open := 0.0) -> ClubDuel:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	resized.connect(queue_redraw)
 	return self
-
-
-## Moves where the two clubs meet `px` right of the middle.
-func aside(px: float) -> void:
-	_aside = px
-	queue_redraw()
-
-
-## Dresses the backdrop for a final: a gold line along its head and its foot.
-func gold() -> void:
-	_gold = true
-	queue_redraw()
-
-
-## Leaves what stands behind to be seen: no colours, light or fade, only a line in each club's
-## colour along the foot of its own side.
-func quiet(on: bool) -> void:
-	_quiet = on
-	queue_redraw()
 
 
 ## Living, on match day (director, 2026-10-11): on arrival the light slides
@@ -115,13 +88,8 @@ static func _show(c: Color) -> Color:
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	var cut := w * 0.5 + _aside
+	var cut := w * 0.5
 	var slant := minf(h * 0.28, 40.0)
-	if _quiet:
-		draw_rect(Rect2(0.0, h - EDGE, cut, EDGE), _inks[0])
-		draw_rect(Rect2(cut, h - EDGE, w - cut, EDGE), _inks[1])
-		_gild(EDGE)
-		return
 	_half(0, cut, slant)
 	_half(1, cut, slant)
 	# Mown turf: broad diagonal bands, barely there.
@@ -144,29 +112,6 @@ func _draw() -> void:
 		draw_polygon(PackedVector2Array([Vector2(0, h * 0.5), Vector2(w, h * 0.5), Vector2(w, h), Vector2(0, h)]),
 				PackedColorArray([a, a, b, b]))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10), false, 1.0)
-	if _gold:
-		# The final's name stands along the head, gold on dark whatever the two clubs' colours are.
-		var lid := Color(0, 0, 0, HEAD_INK)
-		var clear := Color(0, 0, 0, 0.0)
-		draw_rect(Rect2(0.0, 0.0, w, h * 0.13), lid)
-		draw_polygon(PackedVector2Array([Vector2(0, h * 0.13), Vector2(w, h * 0.13), Vector2(w, h * 0.34), Vector2(0, h * 0.34)]),
-				PackedColorArray([lid, lid, clear, clear]))
-	_gild()
-
-
-## How dark a final's head is behind its name.
-const HEAD_INK := 0.66
-## How thick a final's gold lines are.
-const GILT := 4.0
-## How thick each club's line is along the foot when something else stands behind.
-const EDGE := 6.0
-
-
-## The gold line along the head, and along the foot `up` px off it (gold()).
-func _gild(up := 0.0) -> void:
-	if _gold:
-		draw_rect(Rect2(0.0, 0.0, size.x, GILT), UiKit.HEAD)
-		draw_rect(Rect2(0.0, size.y - GILT - up, size.x, GILT), UiKit.HEAD)
 
 
 ## Draws one half (0 left, 1 right), the split leaning `slant` px each side of `cut`,
