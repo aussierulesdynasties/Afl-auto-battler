@@ -606,21 +606,23 @@ class Band extends HBoxContainer:
 					Vector2(r - lean, foot), Vector2(l - lean, foot)]), ink)
 
 
-## Our turn, said once: our painted board drops over the top of the page with the pick on it as large
-## as it goes, holds long enough to read, and folds up into the band, while the page under it stands
-## in the dark. It takes no tap: the page is live all the while.
+## Our turn, said once: our painted board drops over the whole window with the pick on it as large as
+## it goes and our guernsey under it, holds long enough to read, and folds up into the band. It takes
+## no tap and asks for none.
 class Turn extends Control:
 	## Seconds it takes to drop, how long it holds, and how long it takes to fold away.
-	const DROP := 0.16
-	const HOLD := 0.65
-	const FOLD := 0.22
-	## How dark the page is behind it, and how thick the board's painted foot is.
-	const DARK := 0.78
+	const DROP := 0.18
+	const HOLD := 0.62
+	const FOLD := 0.24
+	## How thick the board's painted foot is, and the width from which its parts stand side by side.
 	const FOOT := 5.0
+	const WIDE := 480.0
+	## On a phone: how far down the cut runs, and how far it falls from the right edge to the left.
+	const CUT_AT := 0.47
+	const CUT_FALL := 0.13
 	var _face := Color.BLACK
 	var _stripe := Color.WHITE
-	## The dark over the page, and the board, which cuts off what stands past its foot.
-	var _dark := ColorRect.new()
+	## The board, which cuts off what stands past its foot.
 	var _board := Control.new()
 	var _kit: Control
 	var _pick: Label
@@ -628,6 +630,8 @@ class Turn extends Control:
 	## How tall it is dropped, and folded.
 	var _full := 0.0
 	var _low := 0.0
+	## The width it was last laid out for.
+	var _laid := 0.0
 
 	func _init(club: String, pick: int, full: float, low: float) -> void:
 		name = "OurTurn"
@@ -636,16 +640,13 @@ class Turn extends Control:
 		_low = low
 		_face = Band.painted(club)
 		_stripe = ScoreBug.other_colour(club, _face)
-		_dark.color = Color(UiKit.BG, DARK)
 		_board.name = "TurnBoard"
 		_board.clip_contents = true
-		for one: Control in [_dark, _board]:
-			one.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			add_child(one)
-		_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_board)
 		_board.draw.connect(_paint)
 		_board.resized.connect(_place)
-		_kit = UiKit.club_marker(club, full * 1.12)
+		_kit = UiKit.club_marker(club, 400.0)
 		_board.add_child(_kit)
 		_pick = _painted("Pick %d" % pick)
 		_said = _painted("We're on the clock")
@@ -661,34 +662,51 @@ class Turn extends Control:
 		_board.add_child(l)
 		return l
 
-	## The guernsey at the far end, cut off by the board's foot; the pick as large as the rest holds.
+	## The guernsey at the far end (under the words on a phone), cut off by the board's foot; the
+	## pick as large as the rest holds.
 	func _place() -> void:
+		_board.queue_redraw()
 		var wide := _board.size.x
-		if wide <= 1.0:
+		if wide <= 1.0 or wide == _laid:
 			return
-		var s := minf(_full * 1.05, wide * 0.46)
+		_laid = wide
+		var beside := wide >= WIDE
+		var s := minf(_full * 1.02, wide * 0.44) if beside else minf(wide * 1.14, _full * 0.56)
 		_kit.custom_minimum_size = Vector2(s, s)
 		_kit.size = Vector2(s, s)
-		_kit.position = Vector2(wide - s * 0.94, _full - s * 0.9)
-		var room := wide - s * 0.9 - UiKit.Space.GUTTER * 2.0
+		_kit.position = Vector2(wide - s * 0.97, _full - s * 0.9) if beside else Vector2((wide - s) * 0.5, _full - s * 0.9)
+		var room := (wide - s * 0.95 if beside else wide) - UiKit.Space.GUTTER * 2.0
 		var tall := 0.0
-		for one in [[_pick, _full * 0.56], [_said, _full * 0.22]]:
+		for one in [[_pick, _full * (0.5 if beside else 0.24)], [_said, _full * (0.17 if beside else 0.08)]]:
 			var l: Label = one[0]
 			var long := UiKit.DISPLAY.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100.0
 			UiKit.set_font_size(l, floori(minf(float(one[1]), room / long)), "font_size", true)
 			l.reset_size()
-			l.position = Vector2(UiKit.Space.GUTTER, tall)
+			l.position = Vector2(UiKit.Space.GUTTER if beside else roundf((wide - l.size.x) * 0.5), tall)
 			tall += l.size.y * 0.86
-		# The two of them in the middle of the board.
+		# The two of them in the middle of their part of the board.
+		var part := _full if beside else _full * (CUT_AT - CUT_FALL * 0.5)
 		for l: Label in [_pick, _said]:
-			l.position.y += roundf((_full - tall) * 0.5)
-		_board.queue_redraw()
+			l.position.y += roundf((part - tall) * 0.5)
+			l.pivot_offset = l.size * 0.5
 
 	func _paint() -> void:
+		var w := _board.size.x
 		_board.draw_rect(Rect2(Vector2.ZERO, _board.size), _face)
-		Band.cut(_board, _board.size.x - _kit.size.x * 0.92, 0.0, _board.size.y, _board.size.x, _face, _stripe)
-		# The painted edge along its foot.
-		_board.draw_rect(Rect2(0, _board.size.y - FOOT, _board.size.x, FOOT), _stripe)
+		if w >= WIDE:
+			Band.cut(_board, w - _kit.size.x * 0.93, 0.0, _full, w, _face, _stripe, _full * 0.16)
+		else:
+			var far := _full * CUT_AT
+			var fall := w * CUT_FALL
+			_board.draw_colored_polygon(PackedVector2Array([Vector2(0, far + fall), Vector2(w, far - fall),
+					Vector2(w, _full), Vector2(0, _full)]), _face.darkened(0.42))
+			for band in [[0.0, 9.0], [15.0, 3.0]]:
+				var y := far - float(band[0])
+				var up := y - float(band[1])
+				_board.draw_colored_polygon(PackedVector2Array([Vector2(0, up + fall), Vector2(w, up - fall),
+						Vector2(w, y - fall), Vector2(0, y + fall)]), _stripe)
+		# The painted edge along its foot, seen as it drops and folds.
+		_board.draw_rect(Rect2(0, _board.size.y - FOOT, w, FOOT), _stripe)
 
 	## Plays it once; with motion off it never shows.
 	func play() -> void:
@@ -696,15 +714,83 @@ class Turn extends Control:
 			queue_free()
 			return
 		_board.size = Vector2(size.x, _low)
-		_dark.modulate.a = 0.0
 		var tw := create_tween()
 		tw.tween_property(_board, "size:y", _full, DROP).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
-		tw.parallel().tween_property(_dark, "modulate:a", 1.0, DROP)
 		tw.tween_interval(HOLD)
 		tw.tween_property(_board, "size:y", _low, FOLD).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
-		tw.parallel().tween_property(_dark, "modulate:a", 0.0, FOLD)
-		tw.parallel().tween_property(_board, "modulate:a", 0.0, FOLD * 0.5).set_delay(FOLD * 0.5)
+		tw.parallel().tween_property(_board, "modulate:a", 0.0, FOLD * 0.4).set_delay(FOLD * 0.6)
 		tw.tween_callback(queue_free)
+		# The pick lands as the board does, with the kit's own weight, sound and buzz.
+		UiKit.land(_pick, DROP * 0.8)
+
+
+## The head of a prospect's page on a PC: a board painted in his position's colour across the top of
+## the page, his name and his reads on it, his position in large letters past the slanted cut (both of
+## them, one over the other, for a man who plays two).
+class Head extends PanelContainer:
+	## How wide the end past the cut is, and how far the cut leans.
+	const FAR := 86.0
+	const LEAN := 26.0
+	var _face := Color.BLACK
+	var _ink := Color.WHITE
+	var _tags := PackedStringArray()
+	## How far it runs past its own box, to the page's edges.
+	var _bleed := 0.0
+
+	func _init(p: Dictionary, bleed: float) -> void:
+		name = "HeadBoard"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_bleed = bleed
+		_ink = role_ink(p)
+		_face = ScoreBug.deep(_ink)
+		_tags = Ratings.role_tag(p).split("/", false)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = _face
+		sb.corner_radius_top_left = UiKit.RADIUS
+		sb.corner_radius_top_right = UiKit.RADIUS
+		sb.expand_margin_left = bleed
+		sb.expand_margin_right = bleed
+		sb.expand_margin_top = bleed
+		sb.content_margin_bottom = UiKit.Space.CLOSE
+		sb.content_margin_right = FAR - bleed + LEAN * 0.5 + 12.0
+		add_theme_stylebox_override("panel", sb)
+
+	## Everything written on it in what reads there, and `name_l`, his name, as large as one line of a
+	## page `wide` px across holds up to `most` px (on two lines where that would be small).
+	func paint(name_l: Label, most: float, wide: float) -> void:
+		for l: Label in find_children("*", "Label", true, false):
+			ScoreBug.paint_on(l, _face)
+		var room := wide - _bleed - FAR - LEAN * 0.5 - 14.0
+		var one := UiKit.DISPLAY.get_string_size(name_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100.0
+		UiKit.set_font_size(name_l, clampi(floori(room / one), 24, int(most)), "font_size", true)
+		name_l.add_theme_constant_override("line_spacing", -6)
+
+	func _draw() -> void:
+		var right := size.x + _bleed
+		var top := -_bleed
+		var at := right - FAR
+		var lean := LEAN * 0.5
+		var r := float(UiKit.RADIUS)
+		var end := PackedVector2Array([Vector2(at + lean, top)])
+		for i in 5:
+			end.append(Vector2(right - r, top + r) + Vector2.from_angle(-PI * 0.5 + PI * 0.125 * i) * r)
+		end.append_array([Vector2(right, size.y), Vector2(at - lean, size.y)])
+		draw_colored_polygon(end, _face.darkened(0.45))
+		for band in [[0.0, 5.0], [9.0, 2.0]]:
+			var x := at - float(band[0])
+			var l := x - float(band[1])
+			draw_colored_polygon(PackedVector2Array([Vector2(l + lean, top), Vector2(x + lean, top),
+					Vector2(x - lean, size.y), Vector2(l - lean, size.y)]), _ink.lightened(0.25))
+		# His position, as large as the end holds.
+		var room := FAR - LEAN * 0.5 - 10.0
+		var fs := 46
+		for t in _tags:
+			fs = mini(fs, floori(room * 100.0 / UiKit.DISPLAY.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x))
+		var mid := (top + size.y) * 0.5 - fs * 0.5 * (_tags.size() - 1)
+		for i in _tags.size():
+			var long := UiKit.DISPLAY.get_string_size(_tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			draw_string(UiKit.DISPLAY, Vector2(right - 6.0 - room * 0.5 - long * 0.5, mid + fs * 0.36 + fs * i), _tags[i],
+					HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _ink.lightened(0.25))
 
 
 ## What our scouts make of a man, at the right of his row: his OVR and his POT, each in its own

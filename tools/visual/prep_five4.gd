@@ -4,6 +4,7 @@ extends RefCounted
 ##   run/<name>                    the same with Team selection's action
 ##   worn/<name>                   he is worn out, unhappy and out of form
 ##   out/<name>                    he is out three weeks
+##   kid/one                       the first draft prospect, with no club
 ##   close                         the profile goes
 static func run(walk: SceneTree, state: String) -> void:
 	var what := state.get_slice("/", 0)
@@ -20,6 +21,12 @@ static func run(walk: SceneTree, state: String) -> void:
 		for p in gs.season.lists[code]:
 			if db.player_display_name(p) == who:
 				man = p
+	if what == "kid":
+		var kids: Array = gs._open_class(gs.season_year)
+		if kids.is_empty():
+			kids = load("res://scripts/sim/Prospects.gd").generate_class(gs.season_year + 1)
+		man = kids[0]
+		print("KID ", man.get("club"), " ", man.get("name"))
 	if man.is_empty():
 		print("MISSING man ", who)
 		return
