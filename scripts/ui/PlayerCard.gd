@@ -156,7 +156,8 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	rise.add_child(shell)
 	var room := _wide_size(Vector2(UiKit.view_width(host), UiKit.view_height(host)))
 	var hold := {}
-	var record := _record(p)
+	var record := _record(p, floorf((room.x - UiKit.Space.COLUMN * 2.0 - UiKit.Space.GUTTER) * MAN) - UiKit.SCROLL_RAIL,
+			UiKit.RATING if room.y >= TALL * UiKit.text_scale else UiKit.NUMBER)
 	var fit := func() -> void:
 		var at := _wide_size(overlay.size if overlay.size.x > 40.0 else Vector2(UiKit.view_width(host), UiKit.view_height(host)))
 		if record != null and not hold.is_empty():
@@ -240,7 +241,7 @@ static func _needs(shell: Control, hold: Dictionary) -> float:
 	return ceilf(shell.get_combined_minimum_size().y - (hold["cols"] as Control).get_combined_minimum_size().y + most) + 2.0
 
 
-## Whether his career in short (`record`) stands under the man in a sheet `most` tall with no scroll.
+## Whether his season or career in short (`record`) stands under the man in a sheet `most` tall with no scroll.
 static func _record_fits(shell: Control, hold: Dictionary, record: Control, most: float) -> bool:
 	var one: Array = hold["pairs"][0]
 	var need := shell.get_combined_minimum_size().y - (hold["cols"] as Control).get_combined_minimum_size().y \
@@ -691,9 +692,33 @@ static func _season(p: Dictionary, parts: Dictionary) -> Control:
 	return v
 
 
+## Under his condition on a wide sheet, `room` wide with figures at `fs`: his season's figures, four at
+## most in one row; before he has any, his career in short. Null with neither. All of both stands on
+## its own page.
+static func _record(p: Dictionary, room: float, fs: int) -> Control:
+	var said := PlayerSheet._season_said(p)
+	if (said["figures"] as Array).is_empty():
+		return _career_short(p, fs)
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.name = "ProfileRecord"
+	v.add_child(UiKit.section_row(said["title"], said["side"]))
+	var strip := UiParts.stat_strip((said["figures"] as Array).slice(0, 4), fs)
+	v.add_child(strip)
+	# Each word on one line, the longer ones taking more of the row, where the row holds them all.
+	var words := strip.find_children("Caption", "Label", true, false)
+	var widths := words.map(func(c: Label) -> float: return ceilf(c.get_theme_font("font").get_string_size(
+			c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x) + 2.0)
+	if widths.reduce(func(a, b): return a + b, 0.0) + UiKit.GAP * 2.0 + UiKit.Space.CLOSE * (words.size() - 1) <= room:
+		for i in words.size():
+			(words[i] as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
+			(words[i] as Label).custom_minimum_size.x = widths[i]
+			((words[i] as Label).get_parent() as Control).size_flags_stretch_ratio = widths[i]
+	return v
+
+
 ## His career in short: his senior games and goals and the season he began, null before his first
-## game or when part of it is not on record. The rest stands on its own page.
-static func _record(p: Dictionary) -> Control:
+## game or when part of it is not on record.
+static func _career_short(p: Dictionary, fs: int) -> Control:
 	var c := Career.of(p)
 	var stints: Array = c.get("stints", [])
 	var games := GameState.games_played(p)
@@ -705,7 +730,7 @@ static func _record(p: Dictionary) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "ProfileRecord"
 	v.add_child(UiKit.section_row("Career", "Since %d" % int(stints[0][1]) if not stints.is_empty() else ""))
-	v.add_child(UiParts.stat_strip([[games, "game" if games == 1 else "games"], [goals, "goal" if goals == 1 else "goals"]], UiKit.RATING))
+	v.add_child(UiParts.stat_strip([[games, "game" if games == 1 else "games"], [goals, "goal" if goals == 1 else "goals"]], fs))
 	return v
 
 
