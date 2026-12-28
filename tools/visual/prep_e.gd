@@ -68,6 +68,9 @@ static func run(walk: SceneTree, state: String) -> void:
 		"fullest": _fullest(walk, p.size() > 1 and p[1] == "cover")
 		"fit": await _fit(walk, p[1] if p.size() > 1 else "")
 		"board": await _board(walk, p[1])
+		"autopick":
+			walk.scene._apply_strategy("best")
+			await _wait(walk, 30)
 		"chem": _chem(walk, int(p[1]), float(p[2]) if p.size() > 2 else 70.0)
 		"resort":
 			# Every list of rows that fit (UiParts.FitRows) says what it holds, then looks at its rows again: a probe.
