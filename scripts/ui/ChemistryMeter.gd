@@ -19,6 +19,9 @@ const FADE_H := 132.0
 const PCT_W := 40.0
 ## A bar tall enough to carry its figure, and the least fill the figure fits inside.
 const FIGURE_H := 22.0
+## The meter's height on Team selection (px), and its bar's under the figure.
+const METER_H := 44.0
+const THIN_BAR := 4.0
 ## The space between the figure and the fill's end (px).
 const FIGURE_PAD := 6.0
 ## The least fill share that carries its figure inside; below it the figure stands on the track.
@@ -76,6 +79,8 @@ static func _set_figure(fill: Control, share: float) -> void:
 	if fig == null:
 		return
 	fig.text = "%d%%" % percent(share)
+	if fig.has_meta("over"):
+		return
 	var inside := share >= FIGURE_INSIDE
 	fig.add_theme_color_override("font_color", UiKit.ink_on((fill as ColorRect).color) if inside else UiKit.TEXT)
 	fig.anchor_left = 1.0
@@ -113,22 +118,50 @@ static func _share() -> float:
 	return TeamFamiliarity.chemistry(GameState.familiarity_side())
 
 
-## The meter: thumb-sized, the whole strip is the target.
+## The figure over its own thin bar, no wider than "100%": the size it takes beside a switch.
+static func small_bar(share: float, fill_name: String) -> Control:
+	var fig := UiKit.line("", UiKit.BODY, UiKit.TEXT, true)
+	fig.name = "ChemistryFigure"
+	fig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fig.set_meta("over", true)
+	var fs := UiKit.px(UiKit.BODY)
+	var w := ceilf(UiKit.BOLD.get_string_size("100%", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) + 2.0
+	var line_h := ceilf(UiKit.BOLD.get_height(fs))
+	var holder := bar(share, UiKit.TEXT, line_h + THIN_BAR, fill_name)
+	holder.custom_minimum_size.x = w
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	for part: Control in [holder.get_child(0), holder.get_child(1)]:
+		part.anchor_top = 1.0
+		part.offset_top = -THIN_BAR
+	holder.get_child(1).add_child(fig)
+	fig.position = Vector2(0.0, -line_h)
+	fig.size = Vector2(w, line_h)
+	_set_figure(holder.get_child(1), share)
+	return holder
+
+
+## The meter: thumb-sized, the whole strip is the target. It keeps to the end of the line it is on,
+## quieter than the switch beside it.
 static func meter(on_tap: Callable) -> Button:
 	var b := Button.new()
 	b.name = "ChemistryMeter"
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 48)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var row := UiKit.hbox(UiKit.Space.ROOM)
+	b.tooltip_text = "Team Chemistry"
+	b.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.add_child(UiKit.line("Team Chemistry", UiKit.BODY, UiKit.TEXT, true))
+	row.add_child(UiKit.line("Chemistry", UiKit.BODY, UiKit.TEXT))
 	var share := _share()
-	row.add_child(figure_bar(share, _ink(), "ChemistryFill"))
+	row.add_child(small_bar(share, "ChemistryFill"))
 	row.add_child(UiKit.chevron(UiKit.TEXT))
+	# As wide as what is on it, once it is there to measure.
+	var fit := func() -> void: b.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, METER_H)
+	row.minimum_size_changed.connect(fit)
+	b.ready.connect(fit)
+	fit.call()
 	b.set_meta("share", share)
 	b.pressed.connect(on_tap)
 	return b
