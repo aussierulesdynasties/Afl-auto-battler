@@ -496,10 +496,11 @@ func _make_rest() -> void:
 		_rest_says = head.find_child("Side", true, false) as Label
 		rest.add_child(head)
 	elif bench_host != null:
-		# A stage named "Not picked" already: how many of them, at the end of the filter's line.
+		# A stage named "Not picked" already: how many of them, after the filter.
 		_rest_says = UiKit.line(_rest_words(), UiKit.SECONDARY, UiKit.TEXT)
 		_rest_says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		controls.add_child(_rest_says)
+		controls.move_child(_rest_says, 1)
 	rest.add_child(controls)
 	if _narrow:
 		# Under the filter, seen when the list is pulled up (director, 2026-11-25).
@@ -610,7 +611,7 @@ func _place_tag(b: Button, tag: Label) -> void:
 	var words := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
 	tag.size = tag.get_combined_minimum_size()
 	tag.position = Vector2(minf((b.size.x + words) * 0.5 + UiKit.Space.CLOSE, b.size.x - tag.size.x),
-			(b.size.y - UiKit.Space.TIGHT - tag.size.y) * 0.5)
+			(b.size.y - tag.size.y) * 0.5)
 
 
 ## Counts the men in the side whose fatigue, morale or form shows red.
@@ -785,17 +786,15 @@ func _picked_bar() -> Control:
 	var who := UiKit.vbox(0)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	var nm := UiKit.person_line(GameDB.player_display_name(p))
-	nm.name = "PickedName"
 	if _board():
-		var first := UiKit.hbox(UiKit.GAP)
-		first.add_child(NameLink.tappable(nm, pid))
-		var stands := UiKit.line("%s %d/%d" % [Ratings.role_tag(p), int(Rating.ovr(p)), pot(p)], UiKit.SECONDARY, UiKit.TEXT)
-		stands.name = "PickedStands"
-		stands.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		first.add_child(stands)
-		who.add_child(first)
+		var figures := "%d/%d" % [int(Rating.ovr(p)), pot(p)]
+		var lead := NameLine.new(GameDB.player_display_name(p), "%s %s" % [Ratings.role_tag(p), figures], UiKit.NAME, figures)
+		lead.who.name = "PickedName"
+		NameLink.tappable(lead.who, pid)
+		who.add_child(lead)
 	else:
+		var nm := UiKit.person_line(GameDB.player_display_name(p))
+		nm.name = "PickedName"
 		who.add_child(NameLink.tappable(nm, pid))
 	var says := PackedStringArray()
 	if not is_instance_valid(_lane_box):
@@ -2438,13 +2437,13 @@ class NameLine extends Control:
 	## His name; where he plays (null where another line says it).
 	var who: Label
 	var where: Label
-	## Where he plays in full, then his first position and how many more ("RUCK +3").
+	## Where he plays in full, then his first position and how many more ("RUCK +3"), or `less`.
 	var _tags: PackedStringArray
 	## His name in full, by an initial, and by surname; and the size it is set at.
 	var _forms: PackedStringArray
 	var _fs: int
 
-	func _init(full: String, tag: String, fs: int) -> void:
+	func _init(full: String, tag: String, fs: int, less := "") -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_forms = UiKit.name_forms(full)
@@ -2453,7 +2452,9 @@ class NameLine extends Control:
 		add_child(who)
 		if tag != "":
 			_tags = PackedStringArray([tag])
-			if tag.count("/") > 1:
+			if less != "":
+				_tags.append(less)
+			elif tag.count("/") > 1:
 				_tags.append("%s +%d" % [tag.get_slice("/", 0), tag.count("/")])
 			where = UiKit.line(tag, UiKit.SECONDARY, UiKit.TEXT)
 			where.name = "Position"
@@ -2857,7 +2858,9 @@ class Board extends Plate:
 	## The sizes his figure may take, largest first.
 	const FIGURE_STEPS := [UiKit.NUMBER, UiKit.HEADING, UiKit.NAME, UiKit.BODY]
 	## Times the text size: a card narrower than this has its figure under where he plays, not beside it.
-	const ONE_LINE := 84.0
+	const ONE_LINE := 76.0
+	## The least of his line's own width the figure leaves where he plays.
+	const LEAST := 0.76
 	## The clear space between two lines of capitals.
 	const APART := 3.0
 	## One line under his name however narrow, and no potential: the list's strip.
@@ -2874,7 +2877,7 @@ class Board extends Plate:
 
 	## The least width a name at `fs` asks for, before the text size.
 	static func least_for(fs: int) -> float:
-		return 92.0 if fs == UiKit.NAME else 78.0 if fs == UiKit.BODY else 0.0
+		return 92.0 if fs == UiKit.NAME else 74.0 if fs == UiKit.BODY else 0.0
 
 	## Flat on the turf: no shade under it.
 	func lift() -> void:
@@ -2934,7 +2937,7 @@ class Board extends Plate:
 			return
 		var over := stacks(size.x) and not brief
 		var line := ceilf(UiKit.px(UiKit.FINE) * CAP)
-		var least := 0.0 if over else wide(UiKit.FONT, "RUCK", UiKit.FINE) + PAD * 2.0
+		var least := 0.0 if over else wide(UiKit.FONT, "RUCK", UiKit.FINE) * LEAST + UiKit.Space.CLOSE
 		var fs: int = FIGURE_STEPS[-1]
 		for step: int in FIGURE_STEPS:
 			if UiKit.px(step) * CAP + (line + APART if over else 0.0) + APART <= box.y \
@@ -2945,10 +2948,10 @@ class Board extends Plate:
 		var room := box.x - PAD * 2.0
 		if over:
 			var top := floorf((box.y - line - APART - deep) * 0.5)
-			_stand_where(room, top * 2.0 + line, false)
-			_stand_number(fs, PAD + Figure.across(number, after, fs), box.y - top)
+			_stand_where(room, top * 2.0 + line - UiKit.Space.HAIR, false)
+			_stand_number(fs, PAD + Figure.across(number, after, fs), box.y - top - UiKit.Space.HAIR)
 		else:
-			_stand_where(room - PAD * 2.0 - Figure.across(number, after, fs), box.y, true)
+			_stand_where(room - UiKit.Space.CLOSE - Figure.across(number, after, fs), box.y, true)
 			_stand_number(fs, box.x - PAD, (box.y + deep) * 0.5)
 
 	## Stands where he plays in the middle of `tall`, `room` wide: on one line, or where it is too long
