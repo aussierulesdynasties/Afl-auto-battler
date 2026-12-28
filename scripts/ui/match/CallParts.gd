@@ -377,6 +377,26 @@ class Tile extends UiParts.RowButton:
 	var _changed: Label
 	var _go: Control
 	var _look := []
+	var _ink := UiKit.MUTED
+
+	## An answer of more letters than this is set at reading size, so it stays on its lines.
+	const SHORT := 17
+	## The tick that stands in place of the icon on a call changed at this break.
+	const TICK := '<path d="M20 6 9 17l-5-5" />'
+
+	## The call's pick now, the largest words on the tile; the players it names in their clubs' ink (`names`).
+	func say(answer: String, names: Dictionary) -> void:
+		var fs := UiKit.NAME if answer.length() <= SHORT else UiKit.BODY
+		for role in ["normal_font_size", "bold_font_size"]:
+			UiKit.set_font_size(_answer, fs, role)
+		NameInk.set_line(_answer, answer, names)
+
+	## Ticks the call when its pick is not what it was when the break began.
+	func mark(on: bool) -> void:
+		if _changed.visible == on:
+			return
+		_changed.visible = on
+		_set_pic(_ink)
 
 	## Sets the tile up for the call `key`, labelled `what` (its forms, longest first), with its icon
 	## unless `pic` is off.
@@ -390,13 +410,13 @@ class Tile extends UiParts.RowButton:
 		_pic = new_icon(key, 18 if low else 26)
 		_pic.visible = pic
 		row.add_child(_pic)
-		_label = UiKit.fit_line(PackedStringArray(what), UiKit.SECONDARY, UiKit.TEXT, true)
+		_label = UiKit.fit_line(PackedStringArray(what), UiKit.SECONDARY, UiKit.TEXT)
 		_label.name = "RowLabel"
 		_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_changed = UiKit.line("changed", UiKit.FINE, UiKit.label_ink(UiKit.SURFACE))
 		_changed.name = "RowChanged"
 		_changed.visible = false
-		_answer = NameInk.rich(UiKit.BODY, UiKit.TEXT)
+		_answer = NameInk.rich(UiKit.NAME, UiKit.TEXT, true)
 		_answer.name = "RowAnswer"
 		_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if low:
@@ -444,15 +464,20 @@ class Tile extends UiParts.RowButton:
 		_look = [away, open]
 		var club := UiKit.my_club()
 		var ink := UiKit.club_ink(club, UiKit.SURFACE if open else UiKit.PANEL_ALT) if club != "" else UiKit.TEXT
-		dress(ink if away else Color.TRANSPARENT, UiKit.SURFACE if open else UiKit.AUTO_COLOUR,
+		# A call still where it starts is a quiet line on the page; one set away from it stands on our colour.
+		var face := UiKit.SURFACE if open else (UiKit.tinted("card", ink) if away else UiKit.AUTO_COLOUR)
+		dress(Color.TRANSPARENT, face,
 				UiKit.GAP if _low else UiKit.Space.ROOM)
 		# The words start at the same place with the edge and without it.
 		inset(UiKit.Space.PAD if _low else UiKit.Space.LOOSE, UiKit.GAP if _low else UiKit.Space.ROOM,
 				UiKit.Space.CLOSE)
-		_answer.add_theme_font_override("normal_font", UiKit.BOLD if away else UiKit.FONT)
 		_set_pic(ink if away else (UiKit.TEXT if open else UiKit.MUTED))
 
 	func _set_pic(ink: Color) -> void:
+		_ink = ink
+		if _changed.visible:
+			_pic.texture = StakeIcons.draw("call:tick", TICK, UiKit.px(int(_pic.get_meta("size"))), UiKit.TEXT, 3.0)
+			return
 		var shape := str(OF.get(str(_pic.get_meta("what")), OF["none"]))
 		_pic.texture = StakeIcons.draw(shape if StakeIcons.LUCIDE.has(shape) else "call:" + shape,
 				str(StakeIcons.LUCIDE.get(shape, SHAPES.get(shape, ""))), UiKit.px(int(_pic.get_meta("size"))), ink, 2.0)
@@ -468,6 +493,8 @@ class TileGrid extends Container:
 	const GROW := 20.0
 	## How many stand across.
 	var columns := 2
+	## Whether the first tile has the whole width to itself.
+	var lead := false
 
 	func _init() -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -479,7 +506,7 @@ class TileGrid extends Container:
 		for c in get_children():
 			if not (c is Control) or not (c as Control).visible or c.is_queued_for_deletion():
 				continue
-			if out.is_empty() or (out[-1] as Array).size() >= columns:
+			if out.is_empty() or (out[-1] as Array).size() >= columns or (lead and out.size() == 1):
 				out.append([])
 			(out[-1] as Array).append(c)
 		return out
