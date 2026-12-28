@@ -3213,9 +3213,23 @@ class Board extends Plate:
 		words.scale.x = minf(1.0, room / maxf(1.0, words.size.x))
 		words.position = Vector2(right - words.size.x * words.scale.x, base - words.get_theme_font("font").get_ascent(UiKit.px(UiKit.FINE)))
 
+	## The figures' font at `size_px` with no room kept under its line, where digits have nothing, so
+	## a figure's box ends inside his card as its ink does.
+	static func _footless(size_px: int) -> Font:
+		if not _fonts.has(size_px):
+			var out := FontVariation.new()
+			out.base_font = UiKit.DISPLAY
+			out.spacing_bottom = -int(floorf(UiKit.DISPLAY.get_descent(size_px)))
+			_fonts[size_px] = out
+		return _fonts[size_px]
+
+	## Those fonts by size, made once.
+	static var _fonts := {}
+
 	## Stands his figure at `fs` on the line `base`, ending at `right`, and its plate round it.
 	func _stand_number(fs: int, right: float, base: float) -> void:
 		set_type(number, fs)
+		number.add_theme_font_override("font", _footless(UiKit.px(fs)))
 		Figure.stand(number, after, fs, right, base)
 		if lit != null:
 			number.position.x -= Figure.LIT_PAD
