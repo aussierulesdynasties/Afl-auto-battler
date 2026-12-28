@@ -773,7 +773,8 @@ func _picked_bar() -> Control:
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	if _board():
 		var figures := "%d/%d" % [int(Rating.ovr(p)), pot(p)]
-		var lead := NameLine.new(GameDB.player_display_name(p), "%s %s" % [Ratings.role_tag(p), figures], UiKit.NAME, figures)
+		var lead := NameLine.new(GameDB.player_display_name(p), "%s %s" % [Ratings.role_tag(p), figures], UiKit.NAME,
+				"%s %s" % [Plate.letters(Ratings.role_tag(p)), figures])
 		lead.who.name = "PickedName"
 		NameLink.tappable(lead.who, pid)
 		who.add_child(lead)
@@ -971,8 +972,10 @@ func _slim_lane(up: bool) -> void:
 		_lane.set_meta("tall", _lane.custom_minimum_size.y)
 		_lane.custom_minimum_size.y = 0.0
 		_lane.add_theme_constant_override("margin_top", UiKit.Space.CLOSE)
+		_lane.add_theme_constant_override("margin_bottom", UiKit.GAP)
 	else:
 		_lane.add_theme_constant_override("margin_top", 0)
+		_lane.add_theme_constant_override("margin_bottom", 0)
 		_lane.custom_minimum_size.y = float(_lane.get_meta("tall"))
 		_lane.remove_meta("slim")
 
@@ -2471,7 +2474,7 @@ class NameLine extends Control:
 	## His name; where he plays (null where another line says it).
 	var who: Label
 	var where: Label
-	## Where he plays in full, then his first position and how many more ("RUCK +3"), or `less`.
+	## Where he plays in full, then a letter for each position ("R/F/M/D"), or `less`.
 	var _tags: PackedStringArray
 	## His name in full, by an initial, and by surname; and the size it is set at.
 	var _forms: PackedStringArray
@@ -2489,7 +2492,7 @@ class NameLine extends Control:
 			if less != "":
 				_tags.append(less)
 			elif tag.count("/") > 1:
-				_tags.append("%s +%d" % [tag.get_slice("/", 0), tag.count("/")])
+				_tags.append(Plate.letters(tag))
 			where = UiKit.line(tag, UiKit.SECONDARY, UiKit.TEXT)
 			where.name = "Position"
 			add_child(where)
@@ -2708,6 +2711,10 @@ class Plate extends Button:
 	## How tall a plate is that has one line under its name.
 	static func tall_note(fs: int) -> float:
 		return maxf(44.0, strip_h(fs) + ceilf(UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY))) + 8.0)
+
+	## A letter for each position, his main one first: "MID/DEF/FWD" is "M/D/F".
+	static func letters(tag: String) -> String:
+		return "/".join(Array(tag.split("/")).map(func(one: String) -> String: return one.left(1)))
 
 	## How wide `what` is in `font` at `fs`.
 	static func wide(font: Font, what: String, fs: int) -> float:
@@ -3027,27 +3034,28 @@ class Board extends Plate:
 		words.position = Vector2(PAD, (tall - ink_h) * 0.5 - (font.get_ascent(px) - cap))
 
 	## The first way to say where he plays that is whole in `room`, and its size: in full on one line
-	## (`roomy`: larger if it can be), in full on `two`, or his first position and how many more
-	## ("DEF +2"); his whole list is the card's tooltip and his held line.
+	## (`roomy`: larger if it can be), in full on `two`, or a letter for each ("M/D/F").
 	func _way_in(font: Font, room: float, roomy: bool, two: bool) -> Array:
 		var full := str(words.get_meta("plain"))
-		var first := full.get_slice("/", 0)
+		var short := letters(full)
 		var ways: Array = [[full, UiKit.FINE]]
 		if roomy:
 			ways.push_front([full, UiKit.BODY])
 		var over := roomy and two
 		if over:
 			ways.append([_broken(font, full, UiKit.FINE), UiKit.FINE])
-		if full.count("/") > 1:
-			ways.append(["%s +%d" % [first, full.count("/")], UiKit.FINE])
+			if full.count("/") == 1:
+				ways.append([full.replace("/", "\n"), UiKit.FINE])
+		if full.contains("/"):
+			if roomy:
+				ways.append([short, UiKit.BODY])
+			ways.append([short, UiKit.FINE])
 			if over:
-				ways.append(["%s\n+%d" % [first, full.count("/")], UiKit.FINE])
-		elif over:
-			ways.append([full.replace("/", "\n"), UiKit.FINE])
+				ways.append([_broken(font, short, UiKit.FINE), UiKit.FINE])
 		for way: Array in ways:
 			if Array(str(way[0]).split("\n")).all(func(part: String) -> bool: return wide(font, part, int(way[1])) <= room):
 				return way
-		return [first, UiKit.FINE]
+		return [short if full.contains("/") else full, UiKit.FINE]
 
 	## `full` in two lines, broken after the slash that leaves the longer of them shortest.
 	static func _broken(font: Font, full: String, fs: int) -> String:
