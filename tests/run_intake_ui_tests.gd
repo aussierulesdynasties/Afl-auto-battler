@@ -1318,11 +1318,10 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			and DraftBoard.night_stage(self, ui, true) != null,
 			"A tap on Pick for me during the stage picks no one (%s)" % tag)
 	var kit_n = load("res://scripts/ui/UiKit.gd")
-	# The stage is one flat field of the club's own colour, with the pick and the club read on it.
-	var field: Color = load("res://scripts/ui/DraftParts.gd").Band.painted("FRE")
-	_check(pick_l != null and kit_n.contrast(pick_l.get_theme_color("font_color"), field) >= 4.5
-			and club_l != null and kit_n.contrast(club_l.get_theme_color("font_color"), field) >= 4.5,
-			"The pick and Fremantle both read on the club's colour (%s)" % tag)
+	_check(pick_l != null and pick_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
+			and club_l != null and not club_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
+			and kit_n.contrast(club_l.get_theme_color("font_color"), kit_n.BG) >= 4.5,
+			"The stage paints the pick in white and Fremantle in a colour of its own that reads (%s)" % tag)
 	# A tap skips the beat, over Pick for me too; the board then replays the rival picks.
 	var spot: Vector2 = pick_me_b.get_global_rect().get_center() - stage.global_position if stage_over else stage.size * 0.5
 	var why: String = await Tap.tap_at(stage, spot)
