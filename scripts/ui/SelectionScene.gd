@@ -239,6 +239,12 @@ func _build() -> void:
 			right.resized.connect(fit)
 			fit.call_deferred()
 			right.add_child(_list_host)
+			# A line closes the list, and the week's news stands under it.
+			var rule := ColorRect.new()
+			rule.color = UiKit.OUTLINE
+			rule.custom_minimum_size.y = 1.0
+			rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			right.add_child(rule)
 			right.add_child(week)
 			cols.add_child(right)
 	else:
@@ -350,8 +356,9 @@ func _side_page(auto: bool) -> Control:
 	if not _settled:
 		ChemistryMeter.arrive(meter)
 	var tabs: Control = page.get_node_or_null("OvalView")
-	# (A larger text size, Settings, has no room for both on a phone's line.)
-	if tabs != null and (_wide or UiKit.text_scale <= 1.0):
+	# A larger text size, Settings, keeps both on a phone's line where the opponent's name is short enough.
+	if tabs != null and (_wide or UiKit.text_scale <= 1.0 or tabs.get_combined_minimum_size().x + UiKit.Space.PAD
+			+ meter.get_combined_minimum_size().x <= UiKit.view_width(self) - _margin_x()):
 		var top := UiKit.hbox(UiKit.Space.PAD)
 		top.name = "SideTop"
 		tabs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

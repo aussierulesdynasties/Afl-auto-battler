@@ -10,7 +10,7 @@ static func run(t: SceneTree, arg: String) -> void:
 	for i in 200:
 		await t.process_frame
 		var turn := s.find_child("OurTurn", true, false) as Control
-		if turn != null and turn.size.y >= float(turn.get("_full")) - 0.5:
+		if turn != null and (turn.get("_board") as Control).size.y >= float(turn.get("_full")) - 0.5:
 			break
 	for tw in t.get_processed_tweens():
 		tw.kill()
