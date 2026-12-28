@@ -12,6 +12,8 @@ class LeadBoard extends ScoreBug.ResultBand:
 	const BIG := [84, 72, 60, UiKit.HERO, UiKit.RATING, UiKit.TITLE, UiKit.HEADING]
 	## How tall painted letters stand against their type size.
 	const LINE := 1.18
+	## A board lower than this, in px, is one strip with no guernsey: it would be cut to a collar.
+	const KIT_LEAST := 60.0
 	## The board's height now, before the text size.
 	var tall := 0.0
 
@@ -21,11 +23,20 @@ class LeadBoard extends ScoreBug.ResultBand:
 		custom_minimum_size.y = UiKit.px(h)
 		_fit()
 
-	## The guernsey as the band places it; the words as large as the room beside it and the height take.
+	## The guernsey as the band places it, or none on a strip; the words as large as the room beside it and the
+	## height take.
 	func _fit() -> void:
 		super()
-		var room := size.x - UiKit.Space.LOOSE - _end_w - SLANT / 2.0 - STRIPE - UiKit.Space.TIGHT
-		var high := custom_minimum_size.y - 2.0 * UiKit.Space.THIN
+		var strip := custom_minimum_size.y < KIT_LEAST
+		for kit: CanvasItem in _kits:
+			kit.visible = not strip
+		if strip:
+			# The cut and its stripe stand past the board's end, out of the picture.
+			_end_w = -2.0 * SLANT
+			_pad.add_theme_constant_override("margin_right", UiKit.Space.LOOSE)
+		var room := size.x - 2.0 * UiKit.Space.LOOSE if strip \
+				else size.x - UiKit.Space.LOOSE - _end_w - SLANT / 2.0 - STRIPE - UiKit.Space.TIGHT
+		var high := custom_minimum_size.y - 2.0 * (UiKit.Space.HAIR if strip else UiKit.Space.THIN)
 		var fs: int = BIG[-1]
 		for s: int in BIG:
 			if UiKit.px(s) * LINE <= high and UiKit.DISPLAY.get_string_size(_verdict.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(s)).x <= room:
@@ -46,6 +57,11 @@ static func standing(points: Array, me: int) -> String:
 	return "%s by %d" % ["Up" if gap > 0 else "Down", absi(gap)]
 
 
+## Dims our guernsey on a board that says we are behind, or lost.
+static func dim_kit(board: Control) -> void:
+	(board.find_child("VerdictKit", true, false) as CanvasItem).modulate = Color(BEHIND_KIT, BEHIND_KIT, BEHIND_KIT)
+
+
 ## The board that says it, `h` high, always under our own guernsey: painted in our colour in front, dark with
 ## the guernsey dimmed behind, dark when it is level.
 static func lead(home: String, away: String, points: Array, me: int, h: float) -> LeadBoard:
@@ -64,7 +80,7 @@ static func lead(home: String, away: String, points: Array, me: int, h: float) -
 			face if gap > 0 else UiKit.INK, ScoreBug.other_colour(ours, face), words, under)
 	out.name = "BreakMoment"
 	if gap < 0:
-		(out.find_child("VerdictKit", true, false) as CanvasItem).modulate = Color(BEHIND_KIT, BEHIND_KIT, BEHIND_KIT)
+		dim_kit(out)
 	for side in ["margin_top", "margin_bottom"]:
 		(under.get_parent().get_parent() as MarginContainer).add_theme_constant_override(side, UiKit.Space.THIN)
 	out.stand(h)
