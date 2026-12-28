@@ -117,6 +117,7 @@ func _test_profile_relations() -> void:
 			"The opinion line is his whole opinion, live marks included (%s, %d)" % [words.text if words else "-", shown])
 	var why: Button = Sheets.trust_why(self, sheet, true)
 	var list: Control = Sheets.trust_reasons(self, sheet, true)
+	await Sheets.turn_profile(self, "club", sheet)
 	var tap: String = await Tap.tap(why) if why != null else "missing"
 	await _settle()
 	_check(tap == "" and list != null and list.visible and why.size.y >= 44, "A real tap on Why opens the breakdown (%s)" % tap)

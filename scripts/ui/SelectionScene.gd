@@ -27,6 +27,8 @@ const WEEK_W_MAX := 600.0
 ## the interchange goes to the top of the right-hand column (director,
 ## 2026-11-25: "A · ground across"). Wider windows keep the interchange under the oval.
 const ACROSS_BELOW := 1000.0
+## Whose the side is until your first move.
+const AUTO_SAYS := "Auto-pick names our side until you move someone."
 ## The oval's column width when the interchange goes across (px).
 const ACROSS_OVAL_W := 586.0
 
@@ -112,6 +114,7 @@ func _build() -> void:
 	var pick := MenuButton.new()
 	pick.name = "AutoPick"
 	pick.text = "Auto-pick"
+	pick.tooltip_text = AUTO_SAYS if GameState.my_selection().is_empty() else ""
 	pick.flat = false
 	UiKit.style_button(pick, UiKit.BODY)
 	pick.custom_minimum_size = Vector2(0, 44)
@@ -236,6 +239,12 @@ func _build() -> void:
 			right.resized.connect(fit)
 			fit.call_deferred()
 			right.add_child(_list_host)
+			# A line closes the list, and the week's news stands under it.
+			var rule := ColorRect.new()
+			rule.color = UiKit.OUTLINE
+			rule.custom_minimum_size.y = 1.0
+			rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			right.add_child(rule)
 			right.add_child(week)
 			cols.add_child(right)
 	else:
@@ -295,7 +304,8 @@ func _scroller(page: Control, node_name: String) -> ScrollContainer:
 ## The side: the oval you can look at theirs on, your 18 and the bench, and the players not picked.
 ## What acts on the side stands in the foot.
 func _side_page(auto: bool) -> Control:
-	var page := UiKit.vbox(UiKit.GAP)
+	# Whose side it is and its chemistry are the quiet line right over the row that turns the cards.
+	var page := UiKit.vbox(UiKit.Space.TIGHT)
 	page.name = "SidePage"
 	var nxt := GameState.my_next_opponent()
 	if not nxt.is_empty():
@@ -321,6 +331,7 @@ func _side_page(auto: bool) -> Control:
 		var proj := UiKit.lbl("Projected: %s as they would line up this week. They name their side on match day. They kick the other way." % GameDB.club_name(opp_code),
 				UiKit.SECONDARY, UiKit.TEXT)
 		proj.name = "OppProjected"
+		page.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		page.add_child(proj)
 		page.add_child(builder)
 		var their: Dictionary = GameState.opponent_side(opp_code)
@@ -336,7 +347,8 @@ func _side_page(auto: bool) -> Control:
 	builder.note_host = _foot.find_child("StageNote", true, false) as Control
 	builder.start_note = _notice
 	builder.memory_note = str(_memory[1]) if str(_memory[0]) == _notice else ""
-	builder.hint_extra = "Auto-pick names our side until you move someone." if auto else ""
+	# A small window's foot has two lines for its note: Auto-pick's own key says it there.
+	builder.hint_extra = AUTO_SAYS if auto and _bench_host == null else ""
 	# Team Chemistry (row 125), read at a glance above the oval; a tap says
 	# why. It shares the line of the Our team / opponent switch, so the
 	# height it used goes to the players not picked.
@@ -344,17 +356,14 @@ func _side_page(auto: bool) -> Control:
 	if not _settled:
 		ChemistryMeter.arrive(meter)
 	var tabs: Control = page.get_node_or_null("OvalView")
-	# (A larger text size, Settings, has no room for both on a phone's line.)
-	if tabs != null and (_wide or UiKit.text_scale <= 1.0):
+	# A larger text size, Settings, keeps both on a phone's line where the opponent's name is short enough.
+	if tabs != null and (_wide or UiKit.text_scale <= 1.0 or tabs.get_combined_minimum_size().x + UiKit.Space.PAD
+			+ meter.get_combined_minimum_size().x <= UiKit.view_width(self) - _margin_x()):
 		var top := UiKit.hbox(UiKit.Space.PAD)
 		top.name = "SideTop"
 		tabs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		page.remove_child(tabs)
 		top.add_child(tabs)
-		if _wide:
-			# Beside a wide oval the bar is a meter, not a rule across the page.
-			meter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			meter.custom_minimum_size.x = 360
 		top.add_child(meter)
 		page.add_child(top)
 	else:

@@ -18,10 +18,12 @@ is {}). READ.json holds what was read off the film by eye and measured on it, in
              way it leaves is read just after that instead
   "kick"     for a kick at "kick_s" in "moments": the boot, "foot_l" or "foot_r"; the way it leaves is read just after.
              A ball that stays on the boot a while is off it at "off_s"
+  "handball" for a handball at "handball_s" in "moments", at the end of a hold: the hand whose fist hits it, "hand_l" or
+             "hand_r"; the way it leaves is read just after
   "seen_s"   the film shows the ball only from then on: it has no place before that
   "contacts" for two men or more: the limbs that hold, press or climb, let through what they are on while they are on it
              (the "free" rows at the top of scripts/ui/match/Oval3DBodies.gd); "who" and "on" are the names in --man
-Writes the clips into a .glb of their own, and NAME's entry into the .json: "moments", "touch" and "kick", and
+Writes the clips into a .glb of their own, and NAME's entry into the .json: "moments", "touch", "kick" and "handball", and
   "men"            each man's clip, and where his hips are and the way they face at its start and end
   "comes"          the ball at "at": its place, the way it is going ("yaw_deg", "down_deg") and how fast (m/s)
   "leaves"         the same just after a tap or a kick
@@ -122,6 +124,9 @@ def main():
         entry.update(touch=read["touch"], leaves=going(ball, gone, fps, over, after=True))
     if "kick" in read:
         entry.update(kick=read["kick"], leaves=going(ball, read["moments"]["kick_s"] * fps, fps, over, after=True))
+    if "handball" in read:
+        entry.update(handball=read["handball"],
+                     leaves=going(ball, read["moments"]["handball_s"] * fps, fps, over, after=True))
     if "hands" in read:
         first = round(read["hands"][0][0] * fps)
         held.update(from_s=round(first / fps, 4), hands=read["hands"])
