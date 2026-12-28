@@ -2948,8 +2948,8 @@ class Board extends Plate:
 		var room := box.x - PAD * 2.0
 		if over:
 			var top := floorf((box.y - line - APART - deep) * 0.5)
-			_stand_where(room, top * 2.0 + line, false)
-			_stand_number(fs, PAD + Figure.across(number, after, fs), box.y - top)
+			_stand_where(room, top * 2.0 + line - UiKit.Space.HAIR, false)
+			_stand_number(fs, PAD + Figure.across(number, after, fs), box.y - top - UiKit.Space.HAIR)
 		else:
 			_stand_where(room - UiKit.Space.CLOSE - Figure.across(number, after, fs), box.y, true)
 			_stand_number(fs, box.x - PAD, (box.y + deep) * 0.5)

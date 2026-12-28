@@ -1,6 +1,9 @@
 extends RefCounted
 ## Draft night, our turn said: the board dropped, held for the picture. "turn/12" with the pick's number.
 static func run(t: SceneTree, arg: String) -> void:
+	if arg == "touch":
+		load("res://scripts/core/ScreenLayout.gd").force_touch = true
+		return
 	if not arg.begins_with("turn"):
 		await load("res://tools/visual/prep_c.gd").run(t, arg)
 		return
