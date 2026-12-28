@@ -8,6 +8,25 @@ extends RefCounted
 ##   close                         the profile goes
 static func run(walk: SceneTree, state: String) -> void:
 	var what := state.get_slice("/", 0)
+	var said = walk.root.find_child("TraitInfo", true, false)
+	if said != null:
+		said.free()
+	if what == "tap":   # a real press and release on the plate of that DNA
+		var plate = walk.root.find_child("DNA_" + state.get_slice("/", 1), true, false)
+		if plate == null:
+			print("MISSING plate ", state)
+			return
+		for down in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = down
+			ev.position = plate.get_global_rect().get_center()
+			ev.global_position = ev.position
+			walk.root.push_input(ev, true)
+			await walk.process_frame
+		for i in 30:
+			await walk.process_frame
+		return
 	var old = walk.root.find_child("PlayerProfile", true, false)
 	if old != null:
 		old.free()
@@ -30,6 +49,9 @@ static func run(walk: SceneTree, state: String) -> void:
 	if man.is_empty():
 		print("MISSING man ", who)
 		return
+	# ui_walk gives the first of the list three pretend games, which ends his record of best games: put back.
+	if man.get("highs") is Dictionary:
+		man["highs"]["full"] = true
 	if what == "worn":
 		man["workload"] = 82.0
 		man["morale"] = 31

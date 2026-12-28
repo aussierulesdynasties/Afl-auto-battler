@@ -156,6 +156,7 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	rise.add_child(shell)
 	var room := _wide_size(Vector2(UiKit.view_width(host), UiKit.view_height(host)))
 	var hold := {}
+	var record := _record(p)
 	var fit := func() -> void:
 		var at := _wide_size(overlay.size if overlay.size.x > 40.0 else Vector2(UiKit.view_width(host), UiKit.view_height(host)))
 		if record != null and not hold.is_empty():
@@ -185,7 +186,6 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	var pages := {"ratings": _ratings(p, host, floorf(across * (1.0 - MAN)) - UiKit.SCROLL_RAIL), "club": _life(p, host)}
 	if pages["ratings"] == null:
 		_best(left, p)
-	var record := _record(p)
 	if record != null:
 		left.add_child(record)
 	var slide := UiKit.scroll(left)
@@ -536,7 +536,7 @@ static func _dna(v: VBoxContainer, p: Dictionary, paired: bool, wide: bool) -> v
 					row.set_meta("small", true)
 				box.add_child(row)
 			var half: bool = small and row.has_meta("small")
-			row.add_child(DnaPlate.new().setup(p, list[i], i == 0, half))
+			row.add_child(DnaPlate.new().setup(p, list[i], i == 0, half, _say_wake))
 		v.add_child(box)
 	var others := PlayerDNA.other_traits(p)
 	if others.is_empty():
@@ -900,8 +900,9 @@ class DnaPlate extends PanelContainer:
 	var _sheen := Control.new()
 
 	## Builds the plate of `d`, one of `p`'s DNA. `shines`: it takes the sheen when it is a top
-	## tier. `half`: it shares a phone's row, its tier under its name.
-	func setup(p: Dictionary, d: Dictionary, shines: bool, half: bool) -> DnaPlate:
+	## tier. `half`: it shares a phone's row, its tier under its name. `say_wake` adds what wakes a
+	## dormant one to the sheet a tap opens.
+	func setup(p: Dictionary, d: Dictionary, shines: bool, half: bool, say_wake: Callable) -> DnaPlate:
 		var tier := PlayerDNA.tier_of(d)
 		var title := PlayerDNA.name_of(d)
 		name = "DNA_" + title.replace(" ", "")
@@ -958,7 +959,7 @@ class DnaPlate extends PanelContainer:
 		if wakes != "":
 			gui_input.connect(func(ev: InputEvent) -> void:
 				if ev is InputEventMouseButton and not ev.is_pressed():
-					_say_wake(self, wakes))
+					say_wake.call(self, wakes))
 		if _whole and shines:
 			_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_sheen.draw.connect(_paint_light)
