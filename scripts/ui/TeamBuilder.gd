@@ -388,6 +388,10 @@ func _make_pitch() -> Control:
 	return _pitch
 
 
+## The clear space between two interchange cards.
+var _bench_gap: int = UiKit.Space.CLOSE
+
+
 ## The interchange: its word, and its plates in one row (or in threes where the page is narrow).
 func _make_bench() -> void:
 	_word = UiKit.hbox(0)
@@ -403,9 +407,11 @@ func _make_bench() -> void:
 	if bench_host != null or _narrow or not (_wide or (stacked and UiKit.text_scale <= 1.0)):
 		# In a narrow phone's list one row of five leaves the players not picked their room.
 		_bench.columns = 5 if _narrow and _board() and UiKit.text_scale <= 1.0 else 3
-	_bench.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+	# Five across a narrow phone's list need every pixel for their figures.
+	_bench_gap = UiKit.Space.THIN if _narrow and _bench.columns == 5 else UiKit.Space.CLOSE
+	_bench.add_theme_constant_override("h_separation", _bench_gap)
 	_bench.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
-	var guess := (UiKit.view_width(self) - 24.0) / _bench.columns - UiKit.Space.CLOSE
+	var guess := (UiKit.view_width(self) - 24.0) / _bench.columns - _bench_gap
 	_bench_h = _bench_tall(maxf(1.0, guess))
 	_bench.resized.connect(_fit_bench)
 	for i in range(_bench_spots()):
@@ -846,11 +852,13 @@ func lift_full() -> float:
 		return 0.0
 	var top := _pitch.global_position.y
 	var to_half := _slot.global_position.y - (top + _pitch.size.y * 0.5)
-	return maxf(0.0, minf(maxf(to_half, _over_rows() + ROWS_SEEN * UiKit.text_scale), _slot.global_position.y - top))
+	return maxf(0.0, minf(maxf(to_half, _over_rows() + (ROWS_SEEN if _narrow else ROWS_LEAST) * UiKit.text_scale), _slot.global_position.y - top))
 
 
-## The least of the players not picked that the raised list shows: five rows.
+## The least of the players not picked that a narrow phone's raised list shows: five rows. A wider one
+## stops at the oval's middle, so the man picked up stays in sight.
 const ROWS_SEEN := 250.0
+const ROWS_LEAST := 190.0
 
 
 ## How much of the raised list stands between its lane and its first player.
@@ -1372,7 +1380,9 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	elif shown[1] == UiKit.GOOD and figure != "fatigue":
 		face = UiKit.PANEL_ALT.lerp(UiKit.GOOD, 0.2)
 	b.wear(face)
-	b.show_name(GameDB.card_surname(p), face)
+	var club := UiKit.plate_fill(UiKit.club_ink(str(p.get("club", GameState.my_club)), UiKit.PANEL_ALT))
+	# His name stands on his club's colour too, unless his card's face is saying something about him.
+	b.show_name(GameDB.card_surname(p), Board.deep(club) if face == UiKit.PANEL_ALT else face)
 	var line := str(place.get_slice(":", 0))
 	var says := PackedStringArray([GameDB.player_display_name(p)])
 	if _trial_note(id) != "":
@@ -1386,7 +1396,7 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 		says.append("Plays " + Ratings.role_tag(p))
 	else:
 		var num := int(p.get("num", 0))
-		b.show_block(str(num) if num > 0 else "", UiKit.plate_fill(UiKit.club_ink(str(p.get("club", GameState.my_club)), UiKit.PANEL_ALT)), "Num_" + id)
+		b.show_block(str(num) if num > 0 else "", club, "Num_" + id)
 	b.show_number(str(shown[0]), b.ink if figure == "rating" or not _shows_condition() else shown[1], str(shown[2]), str(shown[3]), "Pot_" + id)
 	if bool(shown[4]):
 		b.number.set_meta("form_cold", true)
@@ -2021,7 +2031,7 @@ func _bench_tall(w: float) -> float:
 func _fit_bench() -> void:
 	if not is_instance_valid(_bench) or _bench.size.x <= 1.0:
 		return
-	var w := (_bench.size.x + UiKit.Space.CLOSE) / _bench.columns - UiKit.Space.CLOSE
+	var w := (_bench.size.x + _bench_gap) / _bench.columns - _bench_gap
 	_bench_fs = mini(_bench_most(w), _name_fs)
 	_bench_h = _bench_tall(w)
 	for c in _bench.get_children():
@@ -2766,8 +2776,12 @@ class Battery extends Control:
 class Block extends Control:
 	## How far its top leans past its foot.
 	const LEAN := 8.0
-	## The clear space either side of what it says.
+	## The clear space either side of what it says, and on a card too narrow for that.
 	const AIR := 5.0
+	const AIR_TIGHT := 2.5
+	var air := AIR
+	## The narrowest card that keeps the full space.
+	const ROOM := 66.0
 	## The sizes what it says may take, largest first.
 	const STEPS := [UiKit.NAME, UiKit.BODY, UiKit.SECONDARY]
 	## What it says, how large, and its colour.
@@ -2792,7 +2806,7 @@ class Block extends Control:
 	## How wide it is with its words at `at_fs`: never less than two figures.
 	func across(at_fs: int) -> float:
 		var least := Plate.wide(UiKit.BOLD, "00", at_fs)
-		return ceilf(maxf(least, Plate.wide(UiKit.BOLD, words.text, at_fs))) + AIR * 2.0 + LEAN * 0.5
+		return ceilf(maxf(least, Plate.wide(UiKit.BOLD, words.text, at_fs))) + air * 2.0 + LEAN * 0.5
 
 	## Stands its words in its middle, clear of the slant.
 	func settle() -> void:
@@ -2853,9 +2867,23 @@ class Board extends Plate:
 			sb.shadow_size = 7
 			sb.shadow_offset = Vector2.ZERO
 
-	## His name straight on the card's face.
-	func show_name(what: String, _colour: Color) -> void:
-		_strip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	## His club's colour as his name stands on it: darkened until the name reads and the block still leads.
+	static func deep(colour: Color) -> Color:
+		var c := colour.darkened(0.38)
+		while UiKit.contrast(UiKit.TEXT, c) < 6.0 and c.get_luminance() > 0.01:
+			c = c.darkened(0.08)
+		return c
+
+	## His name across the top, on `colour`, or straight on the card's face where that is the same.
+	func show_name(what: String, colour: Color) -> void:
+		if colour == ground:
+			_strip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		else:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = colour
+			sb.corner_radius_top_left = 4
+			sb.corner_radius_top_right = 4
+			_strip.add_theme_stylebox_override("panel", sb)
 		who = UiKit.line(what, name_fs, ink, true)
 		who.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_flat(who)
@@ -2894,12 +2922,13 @@ class Board extends Plate:
 		if number == null or block.words == null:
 			return
 		block.position = Vector2.ZERO
+		block.air = Block.AIR if box.x >= Block.ROOM else Block.AIR_TIGHT
 		# The block is as large as leaves his figure its full size; both give way together after that.
 		var fs: int = FIGURE_STEPS[-1]
 		block.fs = Block.STEPS[-1]
 		for step: int in FIGURE_STEPS:
 			var fits := Block.STEPS.filter(func(b: int) -> bool:
-				return b < step and block.across(b) + Figure.across(number, after, step) + PAD * 1.5 <= box.x)
+				return b < step and block.across(b) + Figure.across(number, after, step) + PAD * (1.5 if block.air == Block.AIR else 0.75) <= box.x)
 			if not fits.is_empty():
 				fs = step
 				block.fs = fits[0]
@@ -2907,4 +2936,4 @@ class Board extends Plate:
 		block.size = Vector2(block.across(block.fs), box.y)
 		block.settle()
 		set_type(number, fs)
-		Figure.stand(number, after, fs, box.x - PAD, (box.y + UiKit.px(fs) * CAP) * 0.5 - 1.0)
+		Figure.stand(number, after, fs, box.x - (PAD if block.air == Block.AIR else PAD * 0.75), (box.y + UiKit.px(fs) * CAP) * 0.5 - 1.0)
