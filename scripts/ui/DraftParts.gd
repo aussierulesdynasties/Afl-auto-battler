@@ -414,15 +414,10 @@ class Night extends AwardWinnerVignette:
 			_poses(ARMS_START, [["idle", "front", 0], ["leap", "front", 1], ["leap", "front", 2],
 					["leap", "front", 3], ["celebrate", "front", 0]], hip, scale)
 
-	## The flat field, and the ground he stands on: his shadow, or he would float.
+	## The flat field.
 	func _draw_field() -> void:
-		if (_colours[0] as Array).is_empty():
-			return
-		var face := Band.painted(club)
-		_behind.draw_rect(Rect2(Vector2.ZERO, size), face)
-		_behind.draw_set_transform(_boots(), 0.0, Vector2(1.0, 0.18))
-		_behind.draw_circle(Vector2.ZERO, tall * 0.2, face.darkened(0.3))
-		_behind.draw_set_transform(Vector2.ZERO)
+		if not (_colours[0] as Array).is_empty():
+			_behind.draw_rect(Rect2(Vector2.ZERO, size), Band.painted(club))
 
 
 ## The same field with the club's guernsey on it, where match scenes are switched off.
