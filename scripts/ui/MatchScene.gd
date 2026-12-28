@@ -1519,7 +1519,7 @@ const BAND_KIT_PC := 96.0
 const BAND_DAY_W := 380.0
 ## How tall the board with the margin stands at a break: on a phone, on a PC, and where there is little height.
 const LEAD_TALL := 96.0
-const LEAD_TALL_PC := 84.0
+const LEAD_TALL_PC := 80.0
 const LEAD_LOW := 44.0
 ## The height it keeps on a phone until the quarter's lesser facts have given up their places.
 const LEAD_KEPT := 76.0
@@ -3375,8 +3375,18 @@ func _calls_record(kind: String) -> Control:
 	var inks := UiKit.club_ink_pair(str(_res["home"]), str(_res["away"]))
 	var v := UiKit.vbox(UiKit.Space.THIN)
 	v.name = "CallsRecord_" + kind
-	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	v.add_child(UiKit.subhead("Calls so far"))
+	# A PC's talks are four cards deep: their record runs on beside its own name, not a line a quarter.
+	var tight := _pc_break and kind == "pep"
+	var into: Container = v
+	if tight:
+		into = HFlowContainer.new()
+		into.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+		into.add_theme_constant_override("v_separation", UiKit.Space.HAIR)
+		into.add_child(UiKit.line("Calls so far", UiKit.SECONDARY, UiKit.HEAD, true))
+		v.add_child(into)
+	else:
+		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+		v.add_child(UiKit.subhead("Calls so far"))
 	for e in hist:
 		var plans: Array = e["plans"]
 		var side_words := func(side: int) -> String:
@@ -3384,7 +3394,7 @@ func _calls_record(kind: String) -> Control:
 				return CoachReport.plan_label(str((plans[side] as Dictionary).get("gameplan", "balanced")), side == _my_side)
 			return CoachReport.pep_label(str((plans[side] as Dictionary).get("pep", "steady")))
 		var sides: Array = [_my_side, 1 - _my_side] if kind == "gameplan" else [_my_side]
-		var line := UiKit.hbox(UiKit.Space.ROOM)
+		var line := UiKit.hbox(UiKit.Space.TIGHT if tight else UiKit.Space.ROOM)
 		line.name = "CallsRecordRow_Q%d" % int(e["quarter"])
 		var qn := UiKit.line("Q%d" % int(e["quarter"]), UiKit.SECONDARY, UiKit.TEXT, true)
 		qn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -3394,6 +3404,13 @@ func _calls_record(kind: String) -> Control:
 		row.add_theme_constant_override("v_separation", UiKit.Space.HAIR)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(row)
+		if tight:
+			# Only our own talks are listed, so the club's name says nothing here.
+			line.remove_child(row)
+			row.free()
+			line.add_child(UiKit.line(str(side_words.call(_my_side)), UiKit.SECONDARY, UiKit.TEXT))
+			into.add_child(line)
+			continue
 		for i in range(sides.size()):
 			var side: int = sides[i]
 			var code := str((sim_squad_code(side)))
