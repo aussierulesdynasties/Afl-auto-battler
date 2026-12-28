@@ -1,0 +1,248 @@
+# THE BOUNDARY RIDER (special comments). Warm, professional, just the facts, then what they mean for the match or the season.
+# Shape: who, what can be seen, what the club says, what it means. She never guesses a diagnosis and never says how bad it looks.
+# mood: warm (most reports), steady (injuries). slot name> = the player's name plays first, on its own, then her line.
+
+## hello | warm | - | Opening | After the caller's welcome
+Hello from the boundary. Both teams have had a full warm-up.
+Thanks. It's a good spot down here, and I can hear everything.
+Hello, everyone. I've been down in front of the benches, and it's been busy.
+
+## weather_wet | warm | - | Wet conditions | Opening or a lull, wet
+It's wetter at ground level than it looks from up there.
+The ball's coming in soaked every time it crosses the line.
+
+## weather_windy | warm | - | Windy conditions | Opening or a lull, windy
+The wind's stronger down here than it looks. You notice it at the point post.
+
+## weather_hot | warm | - | Hot conditions | Opening or a lull, hot
+It's hot at ground level. There's plenty of water going out.
+
+## crowd | warm | - | The crowd | Second half (one recording for each five thousand)
+The official crowd is just over {crowd}.
+
+## crowd_full | warm | - | Full house | Ground at or near capacity
+It's a full house here. There isn't an empty seat that I can see.
+
+## debut | warm | name> | Debut | Opening or his first touch. His first senior game
+Is playing his first game today.
+Makes his debut today, and he'll remember all of it.
+Is on debut. I hope his family got good seats.
+
+## debut_goal | warm | name> | First goal | First career goal
+Has his first goal in AFL football, and his teammates have found him.
+Kicks his first. Somebody will need to go and find that ball.
+
+## games_mile | warm | name> | Games milestone | Opening, his milestone game (one for each milestone)
+Is playing his {games} game.
+
+## games_mile_more | warm | - | Milestone, a little more | After the milestone line
+His teammates let him run out on his own.
+That's a lot of weeks of turning up.
+That's a lot of early mornings and a lot of bruises.
+
+## goals_mile | warm | name> | Goals milestone | He reaches it (one for each milestone)
+Has just kicked his {goals} goal.
+
+## goals_near | warm | name> | Close to a goals milestone | Opening, three goals or fewer away
+Is close to a goals milestone. He could get there today.
+
+## one_club | warm | name> | A first against his old side | First match against his former club
+Is up against his old club for the first time since he left.
+Will know a few of the faces down the other end.
+
+## back_from_injury | warm | name> | Back from injury | First match after a long absence
+Is back after a long time out.
+Has had a long wait to get back. It's good to see him out there.
+
+## father | warm | name> | Father played | Son of a past player, his father's club
+Is playing for the club his father played for.
+
+## brothers | warm | name> | Brothers | Brothers on opposite sides
+Has a brother out there as well, in the other team's colours.
+
+## brothers_same | warm | name> | Brothers, same side | Brothers on the same side
+Has his brother in the same team. They've played together since the backyard.
+
+## captain | warm | name> | The captain | The captain has led a good quarter
+Has been the loudest voice on the ground this quarter, as a captain should be. You can hear him from here.
+
+## form_win | warm | club> | Winning run | Opening (three to twelve in a row)
+Have won their last {streak}.
+
+## form_loss | warm | club> | Losing run | Opening (three to twelve in a row)
+Have lost their last {streak}.
+
+## form_break | warm | club> | A run ends | Final siren, losing run broken
+Have ended a hard few weeks. The relief on the bench is easy to see.
+
+## last_meeting_won | warm | club> | Last meeting | Opening
+Won the last time these two met.
+
+## last_meeting_close | warm | - | Last meeting was close | Opening
+Their last meeting was decided by less than two goals.
+
+## ladder_now | warm | club> | Where they sit | Opening or half time (one for each position)
+Started the day {place} on the ladder.
+
+## ladder_win | warm | club> | What a win does | Third quarter or later (one for each position)
+Would go to {place} with a win.
+
+## ladder_six | warm | - | The top six | Match affects the top six
+The top six get the first week of finals off. That's what is at stake here.
+
+## ladder_four | warm | - | The top four | Match affects the top four
+A top four finish means a second chance in September.
+
+## ladder_ten | warm | - | The top ten | Match affects tenth place
+Tenth is the last spot in the finals, and it's still in play.
+
+## ladder_wild | warm | - | Wildcard places | Match affects seventh to tenth
+Seventh to tenth go into the wildcard round. Seventh and eighth get to host.
+
+## ladder_percentage | warm | club> | Percentage | Teams level on points
+Are level on points with the side above them, so percentage matters today.
+
+## ladder_out | warm | club> | Season over | Loser can't make finals
+Can't make the finals if they lose this.
+
+## ladder_bottom | warm | - | Down the ladder | Two sides out of finals
+Neither side can play finals now. There are players here with contracts to earn.
+
+## inj_seen | steady | name> | Hurt, first look | Injury, straight away
+Has come off slowly, and he's with the trainers.
+Is down on the bench with the doctor.
+Came off holding himself carefully. We'll see what the doctors say.
+Has gone straight to the medical staff.
+
+## inj_part | steady | - | Where he's hurt | Injury (one recording for each body part)
+They're looking at his {part}.
+
+## inj_rooms | steady | name> | Down to the rooms | Injury, being assessed
+Has gone down to the rooms with the doctor.
+Has headed down the race. The club will let us know.
+
+## inj_test | steady | name> | Fitness test | Injury, may return
+Is running along the boundary with the physio. They want to see him change direction.
+
+## inj_concussion | steady | name> | Concussion test | Head knock, being assessed
+Has gone off for a concussion test. The earliest we'd see him is fifteen minutes.
+
+## inj_concussion_out | steady | name> | Concussion confirmed | Failed the test
+Won't be back today. He'll go into the concussion protocols, and that's at least twelve days.
+
+## inj_concussion_ok | steady | name> | Passed the test | Cleared to return
+Has passed his concussion test, and he's available to come back on.
+
+## inj_back | steady | name> | He's coming back | Returns to play
+Is right to go, and he's heading back out.
+Has been strapped up, and he'll keep playing.
+
+## inj_out | steady | name> | Out of the match | Ruled out
+Has been ruled out for the rest of the match.
+Won't be back. The club has confirmed that.
+Is finished for the day.
+
+## inj_kind | steady | - | What it is | After the club confirms (one recording for each injury)
+The club says it's {injury}.
+
+## inj_weeks | steady | - | How long | After the match, once the game has set it (one to twelve weeks)
+The early word is {weeks}.
+
+## inj_season | steady | - | Season over | Season-ending injury
+The club believes his season is over.
+
+## inj_bench | steady | - | One man short | A side is down a player
+That leaves them a man short on the bench, so everyone else plays longer minutes.
+
+## inj_bench_two | steady | - | Two men short | A side is down two players
+They're down two now. That's a lot of running for the rest of them.
+
+## bench_star | warm | name> | A star on the bench | Top player resting
+Is having a rest on the bench.
+Is on the bench with a drink. He'll be back out shortly.
+
+## tired | warm | club> | Tired legs | One side's legs well down, last quarter
+Have some very tired players coming to the bench.
+Look to be feeling it. There are plenty of hands on hips out there.
+
+## huddle_down | warm | club> | The huddle, behind | At a break, side is behind by four goals or more
+Are in a quiet huddle. They know where they stand.
+Have a few heads down, and the senior players have noticed.
+
+## huddle_up | warm | club> | The huddle, in front | At a break, side is in front
+Are in a calm huddle. They look like a side in front.
+Have plenty of voices going in the huddle, and all of them happy.
+
+## coach_move | warm | club> | The coach makes a move | A match-up or role changed at a break
+Have changed their match-ups. We'll see who goes where when they line up.
+
+## reports_none | warm | - | No injuries | Half time, nobody hurt
+No injuries to report from either side, which is always good to say.
+
+## prem_context | warm | club> | A long wait | Grand Final, a club with a long drought
+Have people here who have waited most of their lives for this.
+
+## prem_after | warm | - | After the Grand Final | Premiers decided
+There are tears down here, and nobody's hiding them.
+The players are heading for the fence to find their families.
+
+## final_warm | warm | - | After the match | Final siren, unless it's a draw
+Both sides are shaking hands. That was a hard game to play in.
+The winners are off to sing the song. I'll try to stay out of the way.
+
+## final_draw | warm | - | After a draw | A draw
+Nobody down here quite knows what to do. They're shaking hands and looking at the scoreboard.
+
+## toss_back | warm | - | Back to the call | After a longer report. Used rarely
+I'll keep you posted.
+More when I have it.
+
+## name_unknown | warm | - | A name that isn't recorded | Used in place of a surname
+One of the home players
+One of the visiting players
+
+## town_from | warm | name>town | Where he's from | Opening or a milestone, when the game knows his home town
+Grew up in
+Has plenty watching back home in
+
+## coach_name | warm | club>coach | The coach | At a break, for a side coached by somebody other than you
+Are coached by
+Have a busy coaches' box, led by
+
+## occ_anzac | warm | - | ANZAC Day | Opening
+There are veterans here today as guests, and both teams lined up for the ceremony together.
+
+## occ_anzac_eve | warm | - | ANZAC Eve | Opening
+Both teams lined up together for the ceremony. It was very quiet down here.
+
+## occ_dreamtime | warm | - | Dreamtime at the 'G | Opening
+Both sides are wearing their Indigenous jumpers tonight, and the ceremony had everyone on their feet.
+
+## occ_kings | warm | - | King's Birthday | Opening, 2015 on
+There are blue beanies all the way along the fence, for the fight against motor neurone disease.
+
+## occ_easter | warm | - | Easter Monday | Opening
+There are a lot of families in for Easter Monday.
+
+## occ_derby | warm | - | A derby | Opening, any derby or Showdown
+Supporters of both clubs are sitting side by side along the boundary, and so far they're being polite.
+
+## occ_wildcard | warm | - | Wildcard final | Opening
+The winner goes through to an elimination final next week. The loser is on holidays.
+
+## occ_semi | warm | - | Semi final | Opening
+The winner of this semi final goes into a prelim against a side that's had the week off.
+
+## occ_prelim | warm | - | Preliminary final | Opening
+You can feel this one from down here. The winners will be in the Grand Final parade.
+
+## occ_grand | warm | - | Grand Final | Opening
+The cup's down here on a stand, and I noticed the players looking anywhere but at it.
+The big dance. It's been building down here since the gates opened.
+
+## year_words | warm | - | The football year | Draft night, Trade Period, Pre-Season
+Welcome to the National Draft. There are some nervous families in the room.
+The Trade Period is under way, and the phones haven't stopped.
+Pre-Season training is under way.
+The Rookie Draft is about to begin.
+He's been called out, and his family's all over him.
