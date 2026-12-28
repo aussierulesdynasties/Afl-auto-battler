@@ -1512,7 +1512,7 @@ const BAND_DAY_W := 380.0
 const LEAD_TALL := 96.0
 const LEAD_TALL_PC := 80.0
 const LEAD_LOW := 44.0
-## The lowest the board goes on a phone, where its facts and all six calls would otherwise need a scroll.
+## The lowest the board goes, where its facts and all six calls would otherwise need a scroll.
 const LEAD_LEAST := 36.0
 ## A phone at a larger text size: one line this tall, whatever the size, so the calls keep the room.
 const LEAD_LINE := 48.0
@@ -2377,8 +2377,7 @@ func _mount_one_line(c: Dictionary) -> void:
 		var page_sc := UiKit.scroll(page)
 		page_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		cols.add_child(page_sc)
-		# A low window's halves are even once there is a quarter to read, so its facts take fewer lines.
-		page_sc.size_flags_stretch_ratio = BREAK_LEFT if tall or q == 1 else BREAK_RIGHT
+		page_sc.size_flags_stretch_ratio = BREAK_LEFT
 		# The calls take the height the page has to spare (TileGrid).
 		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		# The open call's own side of the sheet, a hairline between it and the tiles.
@@ -3273,7 +3272,11 @@ func _shows_call_for(line: String) -> bool:
 func _fit_break_facts(facts: Control) -> void:
 	for i in range(2):
 		await get_tree().process_frame
+	if not is_instance_valid(facts):
+		return
 	var tight := false
+	var page := _coach_overlay.find_child("BreakPage", true, false) as Control if _coach_overlay != null else null
+	var page_sc := page.get_parent() as Control if page != null else null
 	while is_instance_valid(facts):
 		var over := _break_over(facts)
 		if over <= 0.0:
@@ -3288,6 +3291,9 @@ func _fit_break_facts(facts: Control) -> void:
 		elif not tight:
 			tight = true
 			_close_up(facts)
+		elif _pc_break and page_sc != null and page_sc.size_flags_stretch_ratio < BREAK_RIGHT:
+			# The two halves of the sheet even, so the facts take fewer lines.
+			page_sc.size_flags_stretch_ratio = BREAK_RIGHT
 		elif hero.tall > least:
 			hero.stand(maxf(least, hero.tall - over))
 		else:
