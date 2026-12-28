@@ -346,8 +346,14 @@ func _test_summary(size: Vector2i) -> void:
 	if box == null:
 		return
 	var rec := GameState.last_match_story()
-	var hl: Label = Match.match_hero(_tree, box, true)
-	_check(hl != null and hl.text == str(rec["hero_name"]), "%s: the hero is named" % tag)
+	# On his own row of the best players where he has one, else in the story's block.
+	var hl: Label = Match.match_hero(_tree, ft, true)
+	var row: Node = hl
+	while row != null and not str(row.name).begins_with("BestRow_"):
+		row = row.get_parent()
+	_check(hl != null and (hl.text == str(rec["hero_name"]) if row == null
+			else str(row.name) == "BestRow_" + str(rec["hero_id"]) and hl.text.begins_with("Hero of the match")),
+			"%s: the hero is named" % tag)
 	var why: Node = Match.why_reasons(_tree, ft, true)
 	_check(why != null and why.get_child_count() == (rec["reasons"] as Array).size(), "%s: the reasons are listed" % tag)
 	var factors: Control = Match.match_factors(_tree, ft, true)
@@ -639,7 +645,7 @@ func _check_once(r: Dictionary, tag: String) -> void:
 	for side in [0, 1]:
 		for p in MatchNotes.standouts_by_votes(r, side, 3, votes):
 			rows[str(p["id"])] = str(p["line"])
-	for pair in [[Match.match_hero_line(_tree, ft, true), st["hero"]],
+	for pair in [[Match.match_hero_line(_tree, ft, true), st["hero"]], [Match.match_hero(_tree, ft, true), st["hero"]],
 			[Match.match_my_best(_tree, ft, true), MatchStory.my_best(r, me) if int(st["margin"]) < 0 else {}]]:
 		var node: Node = pair[0]
 		var who: Dictionary = pair[1]

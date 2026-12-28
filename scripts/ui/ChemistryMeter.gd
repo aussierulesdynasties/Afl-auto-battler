@@ -168,7 +168,7 @@ static func open(host: Control, on_close := Callable()) -> Control:
 	var ink := _ink()
 	var men := TeamFamiliarity.new_club_men(side)
 	var others := side.filter(func(p: Dictionary) -> bool: return TeamFamiliarity.value(p) < TeamFamiliarity.FULL and not men.has(p))
-	var box := UiKit.modal_box(host, SHEET_W, 0.0)
+	var box := UiKit.modal_box(host, SHEET_W, 0.0, UiKit.PANEL)
 	var overlay: Control = box["overlay"]
 	overlay.name = "ChemistrySheet"
 	UiKit.close_on_outside_tap(box, on_close)
