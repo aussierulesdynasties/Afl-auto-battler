@@ -346,10 +346,10 @@ func _in_margin(ground: Control) -> Control:
 
 
 ## What each figure is, and what its colours say of a man, in the words his profile uses.
-static var LENS_KEY := {
-	"fatigue": [["Load in his legs,", "out of 100"], [[PlayerCondition.MID, "Carrying a load"], [UiKit.BAD, "Needs a break"]]],
-	"morale": [["His mood,", "out of 100"], [[UiKit.GOOD, "Flying"], [UiKit.BAD, "Unhappy"]]],
-	"form": [["Rating a game,", "last 3 games"], [[UiKit.GOOD, "Above his season"], [UiKit.BAD, "Below his season"]]],
+const LENS_KEY := {
+	"fatigue": [["Load in his legs,", "0 is fresh"], ["Carrying a load", "Needs a break"]],
+	"morale": [["His mood,", "out of 100"], ["Flying", "Unhappy"]],
+	"form": [["Rating a game,", "last 3 games"], ["Above season", "Below season"]],
 }
 
 
@@ -370,8 +370,8 @@ func _draw_key() -> void:
 		var out := _edge_at(base + 2.0)
 		var says := str(key[0][i])
 		_key_words(says, left, base, out.x - left, UiKit.TEXT)
-		var colour: Color = key[1][i][0]
-		var word := str(key[1][i][1])
+		var colour: Color = UiKit.BAD if i == 1 else PlayerCondition.MID if figure == "fatigue" else UiKit.GOOD
+		var word := str(key[1][i])
 		var dot := ceilf(fs * 0.6)
 		var room := right - out.y - dot - UiKit.Space.TIGHT
 		var w := minf(room, UiKit.FONT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
@@ -753,7 +753,7 @@ func _fill_strip() -> void:
 
 
 ## How tall that row is.
-const STRIP_H := 40
+const STRIP_H := 36
 
 
 ## Stands the held man of the side at the head of the players not picked, his figure over theirs.
@@ -1498,13 +1498,12 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	var shown := _board_figure(p, id)
 	var face := UiKit.PANEL_ALT
 	if out or shown[1] == UiKit.BAD or (figure == "rating" and tired):
-		face = UiKit.PANEL_ALT.lerp(UiKit.BAD, 0.26)
+		face = UiKit.PANEL_ALT.lerp(UiKit.BAD, 0.3)
 	elif shown[1] == UiKit.GOOD and figure != "fatigue":
-		face = UiKit.PANEL_ALT.lerp(UiKit.GOOD, 0.2)
+		face = UiKit.PANEL_ALT.lerp(UiKit.GOOD, 0.24)
 	b.wear(face)
 	var club := UiKit.plate_fill(UiKit.club_ink(str(p.get("club", GameState.my_club)), UiKit.PANEL_ALT))
-	# His name stands on his club's colour too, unless his card's face is saying something about him.
-	b.show_name(GameDB.card_surname(p), Board.deep(club) if face == UiKit.PANEL_ALT else face)
+	b.show_name(GameDB.card_surname(p), Board.deep(club))
 	var line := str(place.get_slice(":", 0))
 	# Outside his own line his number's block and where he plays turn gold.
 	var away := line != "BENCH" and not Ratings.plays_role(p, "MID" if line == "WING" else line)
@@ -1521,8 +1520,6 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	if away:
 		says.append("Plays " + Ratings.role_tag(p))
 	var tag := Ratings.role_tag(p)
-	if tag.count("/") > 1:
-		tag = "%s +%d" % [tag.get_slice("/", 0), tag.count("/")]
 	b.show_where(tag, "Sub_" + id, away)
 	b.show_number(str(shown[0]), shown[1], str(shown[2]), str(shown[3]), "Pot_" + id)
 	if figure == "rating" and UiKit.lit_rating(int(Rating.ovr(p))):
@@ -3120,6 +3117,8 @@ class Board extends Plate:
 	## Sets it as one line under his name: his figure alone, no potential.
 	func go_brief() -> void:
 		brief = true
+		if words.text.count("/") > 1:
+			words.text = words.text.get_slice("/", 0) + "/..."   # all of them stand on his own card
 		if after != null:
 			_facts.remove_child(after)
 			after.queue_free()
@@ -3160,10 +3159,20 @@ class Board extends Plate:
 				block.fs = fits[0]
 				break
 		block.size = Vector2(block.across(block.fs), box.y)
-		block.settle()
 		var top := floorf((box.y - tag - APART - UiKit.px(fs) * CAP) * 0.5)
-		_stand_where(box.x - edge, top + tag, box.x - block.size.x - edge)
+		var room := box.x - block.size.x - edge
+		if room < words.get_combined_minimum_size().x * WHERE_LEAST:
+			# A man of three or four lines: they take the card's whole width, his block the row under them.
+			block.position.y = top + tag + APART - 1.0
+			block.size.y = box.y - block.position.y
+			block.fs = mini(block.fs, UiKit.SECONDARY)
+			room = box.x - edge * 2.0
+		block.settle()
+		_stand_where(box.x - edge, top + tag, room)
 		_stand_number(fs, box.x - edge, box.y - top)
+
+	## The narrowest where he plays is drawn beside his block, as a share of its own width.
+	const WHERE_LEAST := 0.72
 
 	## The strip's one line: where he plays at the left, his figure at the right.
 	func _lay_brief(box: Vector2) -> void:

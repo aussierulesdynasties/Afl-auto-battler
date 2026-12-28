@@ -117,17 +117,28 @@ static func grow(root: Control) -> void:
 ## How tall a row of a PC's numbers stands, before the text size.
 const ROW_H := 30.0
 ## The room the number's name has at the left of its row.
-const NAME_W := 90.0
+const NAME_W := 84.0
+
+
+## The line that keeps the quarter's pair of numbers and the match's apart; in the heads it only holds its place.
+static func _divider(drawn: bool) -> Control:
+	var line := ColorRect.new()
+	line.name = "PairLine"
+	line.color = UiKit.LINE if drawn else Color.TRANSPARENT
+	line.custom_minimum_size.x = 1.0
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return line
 
 
 ## One number of a PC's column: its name, then the quarter's and the match's, each side against the other.
-## `quarter` and `match_now` are each [home words, away words, home, away].
+## `quarter` and `match_now` are each [home words, away words, home, away]; an empty `quarter` leaves the match's
+## alone on the row.
 static func number_row(key: String, what: String, quarter: Array, match_now: Array, inks: Array) -> HBoxContainer:
 	var row := UiKit.hbox(UiKit.Space.PAD)
 	row.name = "LiveRow_" + key
 	row.custom_minimum_size.y = UiKit.px(ROW_H)
 	row.add_child(_name_cell(what))
-	for cell: Array in [["Quarter", quarter], ["", match_now]]:
+	for cell: Array in [["Quarter", quarter], ["", match_now]] if not quarter.is_empty() else [["", match_now]]:
 		var of: Array = cell[1]
 		var pair := UiKit.hbox(UiKit.Space.CLOSE)
 		pair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -141,16 +152,21 @@ static func number_row(key: String, what: String, quarter: Array, match_now: Arr
 		bar.set_duel(float(of[2]), float(of[3]), inks)
 		bar.custom_minimum_size.y = 6.0
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		# At a larger text size two pairs leave a bar no length worth reading: the figures stand alone.
+		bar.modulate.a = 1.0 if UiKit.text_scale <= 1.15 or quarter.is_empty() else 0.0
 		for l: Label in [home, away]:
 			l.custom_minimum_size.x = UiKit.px(MatchStatsView.DUEL_FIGURE_W - 10)
 			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		for part: Control in [home, bar, away]:
 			pair.add_child(part)
+		if str(cell[0]) == "" and not quarter.is_empty():
+			row.add_child(_divider(true))
 		row.add_child(pair)
 	return row
 
 
-## The heads of number_row's two pairs of columns, `first` and `second`, each over both clubs' names.
+## The heads of number_row's two pairs of columns, `first` and `second`, each over both clubs' names; with
+## no `first` there is the one pair.
 static func number_heads(first: String, second: Label, clubs: Array, inks: Array) -> VBoxContainer:
 	var out := UiKit.vbox(0)
 	out.name = "LiveStatsHead"
@@ -158,11 +174,16 @@ static func number_heads(first: String, second: Label, clubs: Array, inks: Array
 	var under := UiKit.hbox(UiKit.Space.PAD)
 	over.add_child(_name_cell(""))
 	under.add_child(_name_cell(""))
-	var one := UiKit.line(first, UiKit.BODY, UiKit.HEAD, true)
-	one.name = "LiveQuarterWhen"
-	for l: Label in [one, second]:
+	var heads: Array[Label] = [second]
+	if first != "":
+		heads.push_front(UiKit.line(first, UiKit.BODY, UiKit.HEAD, true))
+		heads[0].name = "LiveQuarterWhen"
+	for l: Label in heads:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if l == second and first != "":
+			over.add_child(_divider(false))
+			under.add_child(_divider(false))
 		over.add_child(l)
 		var pair := UiKit.hbox(UiKit.Space.TIGHT)
 		pair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
