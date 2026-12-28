@@ -1364,8 +1364,9 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		await create_timer(0.75).timeout
 		_check(DraftBoard.night_stage(self, ui, true) == null and status.text != "Pick %d: %s" % [int(first_rival["pick"]), _db.club_name(str(first_rival["club"]))],
 				"The rival picks fill in one by one, with no stage (%s: %s)" % [tag, status.text])
-		# A tap on the board finishes the replay at once.
-		await Tap.tap(board)
+		# A tap on the board finishes the replay at once. On the clock's own words: the last picks
+		# under them open the pick log as well.
+		await Tap.tap_at(board, status.get_global_rect().get_center() - board.global_position, false)
 		await _settle()
 		_check(not ui.call("replaying") and status.text == "Pick %d: Fremantle" % next_mine
 				and _line_text(yours) == "We're on the clock",

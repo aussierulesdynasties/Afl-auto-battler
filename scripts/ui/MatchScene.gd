@@ -3282,7 +3282,7 @@ func _fit_break_facts(facts: Control) -> void:
 		# At larger text the board is one line already and the page may scroll: its gaps keep it readable.
 		if hero == null or (UiKit.text_scale > 1.15 and not _pc_break):
 			return
-		var least := LEAD_LOW if _pc_break else LEAD_LEAST
+		var least := LEAD_LEAST
 		if hero.tall > BreakParts.LeadBoard.KIT_LEAST:
 			hero.stand(maxf(BreakParts.LeadBoard.KIT_LEAST, hero.tall - over))
 		elif not tight:
@@ -5605,8 +5605,8 @@ func _singled_line(n: Array) -> Label:
 	return l
 
 
-## The match story on the Summary: the hero and what he did where the list of best players leaves him out, the turning point, why it was won or lost, and how
-## it went. Read from MatchStory; it never changes the result.
+## The match story on the Summary: the hero and what he did where the list of best players leaves him out, the
+## turning point, why it was won or lost, and how it went. Read from MatchStory; it never changes the result.
 func _ft_story(page: Container, me: int) -> void:
 	var st := MatchStory.build(_res, me)
 	if st.is_empty():
