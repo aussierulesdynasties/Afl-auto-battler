@@ -38,6 +38,7 @@ def check_font_size_one_place(root):
 ## lines, so a new line that happens to contain one still has to be read and counted.
 COLOUR_CUES = {
     "ChemistryMeter.gd": [["UiKit.BAD if points > 0 else UiKit.TEXT", "the words beside the figure say it is worse", 1]],
+    "CultureSection.gd": [["(UiKit.GOOD if up else UiKit.BAD)", "the arrow points up or down and the words beside it say rose or fell", 1]],
     "DealParts.gd": [["return UiKit.GOOD if yes else UiKit.BAD", "the mark beside their answer, which says it in words", 1]],
     "DepartmentMoney.gd": [
         ["return UiKit.BAD", "the tax's block and dot sit beside its row, which says Tax and the amount", 1],

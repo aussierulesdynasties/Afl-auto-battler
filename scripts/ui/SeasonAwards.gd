@@ -523,7 +523,7 @@ static func _brownlow_reveal(at: Array, overlay: Control, aw: Dictionary, rows: 
 		for s in story:
 			# A pick keeps its number on its line.
 			var line := _words(str((s as Dictionary)["text"]).replace(" pick ", " pick\u00a0"), UiKit.TEXT, fs)
-			StatsSide.balance(line, across - 4.0 - UiKit.Space.CLOSE, fs)
+			StatsSide.balance(line, across - 2.0 * UiKit.Space.ROOM, fs)
 			told.add_child(line)
 		if wide and side == at[1]:
 			side.add_child(UiKit.section("His career"))

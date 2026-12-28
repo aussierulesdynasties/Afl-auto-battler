@@ -154,6 +154,7 @@ const HOOKS := {
 	"scripts/ui/UiKit.gd::SectionLabel._notification": "screen: a heading opens with a rule when something stands over it",
 	"scripts/ui/UiKit.gd::SectionRule._notification": "screen: the same rule, over a heading's whole row",
 	"scripts/ui/UiParts.gd::FitRows._notification": "screen: as many rows as fit its height",
+	"scripts/ui/UiParts.gd::NumberPlate._notification": "screen: a number in a row stands on its club's plate",
 	"scripts/ui/WordPress.gd::_input": "screen: long press for a word's rule",
 	"scripts/ui/match/BenchDrawer.gd::_input": "screen: drawer drag",
 	"scripts/ui/match/CallParts.gd::TileGrid._notification": "screen: tiles laid out at its width",

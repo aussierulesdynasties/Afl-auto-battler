@@ -208,19 +208,22 @@ func _rack(area: Vector2) -> GridContainer:
 	var codes: Array = StateJob.standalone(_league)
 	codes.sort_custom(func(a, b): return GameDB.club_name(str(a)) < GameDB.club_name(str(b)))
 	var cell := (area.x - 2.0 * (UiKit.Space.COLUMN if area.x >= WIDE else UiKit.Space.ROOM)) / grid.columns - 2.0 * UiKit.Space.TIGHT
+	# A wide page says both facts on one line, where the longest of them fits its cell with air either side.
+	var one_line := area.x >= WIDE and _widest(codes.map(func(c): return "  ·  ".join(_facts(str(c)))),
+			UiKit.SECONDARY, UiKit.FONT) <= cell - UiKit.Space.COLUMN
 	for i in codes.size():
 		var at := i % grid.columns
 		# A name too long for its cell takes a second line, and then every name in its row has the room of two.
 		var row := codes.slice(i - at, i - at + grid.columns)
 		var lines := 2 if row.any(func(c): return _widest([GameDB.club_name(str(c))], UiKit.BODY) > cell) else 1
-		grid.add_child(_cell(str(codes[i]), at == 0, at == grid.columns - 1 or i == codes.size() - 1, lines, area.x >= WIDE))
+		grid.add_child(_cell(str(codes[i]), at == 0, at == grid.columns - 1 or i == codes.size() - 1, lines, one_line))
 	return grid
 
 
 ## A club on the line: its guernsey, its name in its own ink, and its last finish and its list's
-## rank, side by side on a `wide` page. `first` and `last`: at an end of its row, where the line runs
+## rank, side by side when `one_line`. `first` and `last`: at an end of its row, where the line runs
 ## on. `lines`: how many its name has room for.
-func _cell(code: String, first: bool, last: bool, lines: int, wide: bool) -> Button:
+func _cell(code: String, first: bool, last: bool, lines: int, one_line: bool) -> Button:
 	var b := UiKit.btn("", UiKit.BODY)
 	b.name = "StatePick_" + code
 	b.focus_mode = Control.FOCUS_NONE
@@ -245,9 +248,9 @@ func _cell(code: String, first: bool, last: bool, lines: int, wide: bool) -> But
 	said.custom_minimum_size.y = ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.BODY)) + LINE_AIR) * lines
 	said.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	words.add_child(said)
-	var facts := [_finish_short(code), _rank_line(int(_ranks_of(_league).get(code, 0)))].filter(func(w): return w != "")
-	if wide:
-		facts = ["  ·  ".join(PackedStringArray(facts))]
+	var facts := _facts(code)
+	if one_line:
+		facts = PackedStringArray(["  ·  ".join(facts)])
 	for i in facts.size():
 		var fact := UiKit.line(str(facts[i]), UiKit.SECONDARY, UiKit.TEXT)
 		fact.name = ["Finish", "ListRank"][i]
@@ -259,6 +262,11 @@ func _cell(code: String, first: bool, last: bool, lines: int, wide: bool) -> But
 	UiKit.feel(b, "tick")
 	_cells[code] = b
 	return b
+
+
+## What a cell says of a club under its name: its last finish and its list's rank, those there are.
+func _facts(code: String) -> PackedStringArray:
+	return PackedStringArray([_finish_short(code), _rank_line(int(_ranks_of(_league).get(code, 0)))].filter(func(w): return w != ""))
 
 
 ## A cell's insides let a tap through to the cell.

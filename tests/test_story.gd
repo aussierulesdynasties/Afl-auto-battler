@@ -3356,7 +3356,7 @@ func _test_every_line_has_a_size() -> void:
 	var sore := GameState.story_card("health_pulled_up_sore", p)
 	var play := " ".join(StoryEngine.stakes_lines(sore["options"][1]["effects"], sore["facts"]))
 	var pct := roundi(Injuries.chance(_with(p, "sore")) * 100.0)
-	_check(play.contains("about a %d%% chance he is injured" % pct), "Playing him sore states his own chance of injury (%d%%: %s)" % [pct, play])
+	_check(play.contains("%d%% chance he is injured" % pct), "Playing him sore states his own chance of injury (%d%%: %s)" % [pct, play])
 
 
 func _with(p: Dictionary, flag: String) -> Dictionary:

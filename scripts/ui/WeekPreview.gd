@@ -599,18 +599,28 @@ func show_report(code: String) -> void:
 	_overlay = box["overlay"]
 	_overlay.name = "AssistantReportSheet"
 	var v: VBoxContainer = box["body"]
-	var whose := UiKit.hbox(UiKit.Space.CLOSE)
+	# Whose report it is stays over the page while the page scrolls.
+	var whose := UiKit.hbox(UiKit.Space.PAD)
 	whose.name = "ReportClub"
-	whose.add_child(UiKit.club_marker(code, 22.0))
-	whose.add_child(UiKit.fit_line(PackedStringArray([GameDB.club_name(code), GameDB.club_short(code)]), UiKit.NAME,
+	var kit := UiKit.club_marker(code, 48.0)
+	kit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	whose.add_child(kit)
+	var names := UiKit.vbox(0)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_child(UiKit.sheet_title("Assistant's report"))
+	names.add_child(UiKit.fit_line(PackedStringArray([GameDB.club_name(code), GameDB.club_short(code)]), UiKit.NAME,
 			UiKit.club_name_colour(ink), true))
-	v.add_child(whose)
-	v.add_child(UiKit.sheet_title("Assistant's report"))
+	whose.add_child(names)
+	var outer: Node = box["outer"]
+	outer.add_child(whose)
+	outer.move_child(whose, 0)
 	var parts := GameState.opponent_report(code)
-	for part in parts:
-		v.add_child(UiKit.section(str(part[0])))
+	for i in parts.size():
+		var part: Array = parts[i]
+		var men := str(part[0]) == "Who matters"
+		v.add_child(UiKit.section(str(part[0])) if i > 0 else UiKit.subhead(str(part[0])))
 		for t in part[1]:
-			v.add_child(_fact(str(t), code, ink, str(part[0]) == "Who matters"))
+			v.add_child(_man_fact(str(t), code, ink) if men else _fact(str(t), ink))
 	if parts.is_empty():
 		v.add_child(UiKit.lbl("Too early to say much about them: they have barely played."))
 	var close := UiKit.btn("Close", UiKit.NAME)
@@ -619,24 +629,40 @@ func show_report(code: String) -> void:
 	box["footer"].add_child(close)
 
 
-## One fact of the report: what it says first in bold, the rest under it. A fact about one of
-## their men (`man`) has his guernsey number before it, any other a point in their ink.
-func _fact(text: String, code: String, ink: Color, man: bool) -> Control:
+## One fact of the report as a point in their ink: what it says first in bold, the rest under it.
+func _fact(text: String, ink: Color) -> Control:
 	var said := _first_sentence(text)
 	var words := UiKit.vbox(0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_child(_para(said[0], UiKit.TEXT, said[1] != "" and not man))
+	words.add_child(_para(said[0], UiKit.TEXT, said[1] != ""))
 	if said[1] != "":
 		words.add_child(_para(said[1]))
-	var number := _number_in(text, code) if man else 0
-	if number <= 0:
-		return UiParts.point(words, ink)
-	var h := UiKit.hbox(UiKit.GAP)
-	var g := UiParts.guernsey(number, ink)
-	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	h.add_child(g)
-	h.add_child(words)
-	return h
+	return UiParts.point(words, ink)
+
+
+## A fact about one of their men as his row: his number, his name and under it what is said of him. The row
+## opens his profile. A fact that names nobody is a point like any other.
+func _man_fact(text: String, code: String, ink: Color) -> Control:
+	var p := _man_in(text, code)
+	if p.is_empty():
+		return _fact(text, ink)
+	var b := UiParts.player_row(p, code, "")
+	var who := b.find_child("Who", true, false) as Control
+	var says := UiKit.lbl(_less_his_name(text, GameDB.player_display_name(p)), UiKit.SECONDARY, UiKit.TEXT)
+	says.name = "ManFact"
+	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	says.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	who.add_child(says)
+	b.pressed.connect(func() -> void: NameLink.open(host, str(p.get("id", ""))))
+	return b
+
+
+## `text` without the name it opens with, for a line under that name ("Is a tagger" as "A tagger").
+func _less_his_name(text: String, called: String) -> String:
+	if not text.begins_with(called + " "):
+		return text
+	var rest := text.substr(called.length() + 1).trim_prefix("is ")
+	return rest.left(1).to_upper() + rest.substr(1)
 
 
 ## `text` as its first sentence and all that follows it ("" for a single sentence). An initial's
@@ -651,16 +677,16 @@ func _first_sentence(text: String) -> PackedStringArray:
 	return PackedStringArray([text, ""])
 
 
-## The guernsey number of the first of `code`'s players that `text` names, or 0.
-func _number_in(text: String, code: String) -> int:
+## The first of `code`'s players that `text` names, or {}.
+func _man_in(text: String, code: String) -> Dictionary:
 	var first := text.length()
-	var number := 0
+	var man := {}
 	for p: Dictionary in GameState.season.lists.get(code, []):
 		var at := text.find(GameDB.player_display_name(p))
 		if at >= 0 and at < first:
 			first = at
-			number = int(p.get("num", 0))
-	return number
+			man = p
+	return man
 
 
 ## Close the report; true if one was open (Back).

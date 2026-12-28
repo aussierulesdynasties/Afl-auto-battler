@@ -1237,19 +1237,12 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			and _night_forbidden(rec_says) == "",
 			"Then the recruiter's one line, with no grade in it (%s: %s)" % [tag, rec_says])
 	var vignette: Control = DraftBoard.night_vignette(self, stage, true)
-	_check(vignette != null and vignette.get_script() == load("res://scripts/ui/match/AwardWinnerVignette.gd")
+	_check(vignette != null and vignette.get_script().get_base_script() == load("res://scripts/ui/match/AwardWinnerVignette.gd")
 			and vignette.get("club") == "FRE" and vignette.get("medal") == false,
 			"He is on the award stage in Fremantle's guernsey, with no medal (%s)" % tag)
-	# Where the stage sits: PC beside the pick log; phone under the board.
+	# The stage has the whole window: no other pick is read beside his.
 	var sr := stage.get_global_rect()
-	var activity: Control = DraftBoard.activity(self, ui, true)
-	if size.x >= 760:
-		_check(activity != null and not sr.intersects(activity.get_global_rect().grow(-1)) and sr.end.y <= size.y + 1,
-				"PC: the stage and the pick log share the width (%s)" % tag)
-	else:
-		_check(board != null and sr.position.y >= board.get_global_rect().end.y - 1 and viewport.grow(1).encloses(sr),
-				"Phone: the stage sits under the board, on screen, no scrolling (%s)" % tag)
-	_check(board != null and board.is_visible_in_tree(), "The board stays in view during the beat (%s)" % tag)
+	_check(sr.grow(1).encloses(viewport) and viewport.grow(1).encloses(sr), "The stage has the whole window (%s: %s)" % [tag, sr])
 	_check(ui.call("replaying") and status.text == "Pick %d: Fremantle" % mine_no and not yours.is_visible_in_tree(),
 			"While the stage reads your pick the board stays on it and holds the rivals' picks back (%s: %s)" % [tag, status.text])
 	var strip_now: Control = DraftBoard.recent_picks(self, ui, true)

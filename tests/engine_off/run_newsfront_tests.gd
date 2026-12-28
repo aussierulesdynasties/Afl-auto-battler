@@ -216,7 +216,11 @@ func _test_page() -> void:
 		if not earlier:
 			old_on_front += 1
 	_check(old_lines >= 1 and old_on_front == 0, "An older round's story is only under Earlier (%d lines, %d on the front)" % [old_lines, old_on_front])
-	_check(blob.contains("Our club"), "Our own item is marked as ours")
+	# The lead says whose it is with its crest and club name, a smaller story with the tag.
+	var lead_said: Array = []
+	_texts(Hub.lead_story(self, body, true), lead_said)
+	_check(blob.contains("Our club") or "\n".join(lead_said).contains(_db.club_name("MEL")),
+			"Our own item is marked as ours")
 	_check(Hub.lead_story(self, body, true) != null and Hub.secondary_stories(self, body, true) != null, "Lead and secondary stories are there")
 	var firsts := 0
 	for t in texts:

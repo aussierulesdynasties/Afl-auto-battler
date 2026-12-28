@@ -27,6 +27,8 @@ static func fitted(p: Dictionary) -> Label:
 	var ways := PackedStringArray()
 	for form in UiKit.name_forms(who):
 		ways.append(PlaysLike.LABEL + str(form))
+	# A long surname in the narrowest row at a large text size.
+	ways.append("Like " + ways[-1].trim_prefix(PlaysLike.LABEL))
 	var l := UiKit.fit_line(ways, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "PlaysLike_" + str(p.get("id", ""))
 	return l

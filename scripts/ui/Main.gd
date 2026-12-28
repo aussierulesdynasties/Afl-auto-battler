@@ -1011,6 +1011,7 @@ func _show_step(id: String) -> void:
 	UiKit.style_button(_start_btn, UiKit.NAME if more else UiKit.H2, not more)
 	# Before the last page the way on is Next; going straight to the clubs is a word beside it.
 	_start_btn.flat = more
+	_paint_next()
 	if more:
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
 			_start_btn.add_theme_stylebox_override(state, UiKit.style(Color.TRANSPARENT, UiKit.GAP, 0, Color.TRANSPARENT))
@@ -1427,6 +1428,24 @@ func _refresh_start() -> void:
 		return
 	_start_btn.text = _start_words()
 	_start_btn.disabled = not GameDB.loaded
+	_paint_next()
+
+
+## The filled buttons at the foot step back to an outline while Your goal has none picked: Next on the
+## challenge's page, and the button to your club wherever it is the main one. A tap still does what it did.
+func _paint_next() -> void:
+	if is_instance_valid(_next_btn):
+		_paint_way(_next_btn, UiKit.NAME, _step == "challenge" and _goal_missing())
+	if is_instance_valid(_start_btn) and not _start_btn.flat:
+		_paint_way(_start_btn, UiKit.H2, _goal_missing())
+
+
+## Paints a way on at `fs`: filled, or an outline while it `waits`.
+static func _paint_way(b: Button, fs: int, waits: bool) -> void:
+	UiKit.style_button(b, fs, not waits)
+	if waits:
+		b.add_theme_stylebox_override("normal", b.get_theme_stylebox("disabled"))
+		b.add_theme_color_override("font_color", UiKit.MUTED)
 
 
 ## Brings the goals into view once they are laid out. `ask` brightens them, for the button that

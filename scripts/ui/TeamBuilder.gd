@@ -1032,17 +1032,13 @@ func _row(id: String) -> UiParts.RowButton:
 	return b
 
 
-## A held player's row: lifted, outlined in the text colour, his number readable on the lighter face.
+## A held player's row: lifted, outlined in the text colour.
 static func _outline(b: Button) -> void:
-	var num := b.find_child("Guernsey", true, false) as Label
-	if num != null:
-		num.add_theme_color_override("font_color", UiKit.label_ink(UiKit.SURFACE))
 	for state in ["normal", "hover"]:
 		var sb := b.get_theme_stylebox(state).duplicate() as StyleBoxFlat
 		sb.bg_color = UiKit.SURFACE
 		sb.border_color = UiKit.TEXT
 		sb.set_border_width_all(2)
-		sb.border_width_left = 4
 		b.add_theme_stylebox_override(state, sb)
 
 
@@ -2130,9 +2126,13 @@ class Plate extends Button:
 		who.theme_changed.connect(lay)
 
 	## Says where he plays, in the longest of `what` that fits. Its whole words stay in meta "plain":
-	## a note of two facts is broken between them where it needs two lines.
+	## a note of two facts is broken between them where it needs two lines. A man of three positions or
+	## more says his first alone where they don't all fit, so his rating keeps its place and size.
 	func show_words(what: PackedStringArray, node_name: String, ink: Color) -> void:
-		forms = what
+		forms = what.duplicate()
+		if what[0].count("/") > 1:
+			for full in what:
+				forms.append(full.get_slice("/", 0))
 		words = UiKit.line(what[0], UiKit.FINE, ink)
 		words.name = node_name
 		words.set_meta("plain", what[0])

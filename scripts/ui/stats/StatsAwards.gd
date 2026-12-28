@@ -269,7 +269,7 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 				(rest if rest != null else v).add_child(c)
 	if rest != null and not bool(_open.get(node, false)):
 		rest.hide()
-		var all := UiKit.btn("Show the top %d" % shown, UiKit.BODY)
+		var all := UiKit.text_action("Show the top %d" % shown, UiKit.BODY)
 		all.name = node + "All"
 		all.custom_minimum_size.y = 44
 		all.pressed.connect(func():
@@ -544,7 +544,7 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 	said.name = "AANamed"
 	if not awarded:
 		said.name = "AAProjected"
-		said.text = "Projected: picked today, from players with %d or more %s. The real team is named at season's end." \
+		said.text = "Picked today, from players with %d or more %s. The real team is named at season's end." \
 				% [min_games, "game" if min_games == 1 else "games"]
 	StatsSide.keep_company(said, UiKit.BODY)
 	words.add_child(said)

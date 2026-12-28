@@ -194,6 +194,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 	elif kind == "board":
 		s.merge({"club": my_club, "weight": 75, "mine": true, "standfirst": "From our board."}, true)
 		return s
+	elif kind in ["club", "captaincy", "achievement"] and not rivals_named(text, my_club).is_empty():
+		# The same kinds carry the rest of the league too: a line about other clubs is theirs.
+		var theirs := rivals_named(text, my_club)
+		s.merge({"club": str(theirs[0]) if theirs.size() == 1 else "", "weight": 30}, true)
+		return s
 	elif kind in ["club", "captaincy", "coaching", "achievement"]:
 		# Your own club's business, told as yours.
 		s.merge({"group": _YOURS, "club": my_club, "weight": 30, "mine": true}, true)
@@ -222,6 +227,27 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 				"standfirst": "The player you created."}, true)
 		return _mine(s, my_club)
 	return s
+
+
+## The other clubs a line is about, by code: those it names, when it neither names ours nor speaks for
+## us ("our", "we"). Empty when the line is ours.
+static func rivals_named(text: String, my_club: String) -> Array:
+	if my_club == "" or _re("ours", "(?i)\\b(we|us|our|you|your)\\b").search(text) != null:
+		return []
+	code_of("")
+	# The longest names first, each taken out once found: "North Melbourne" is not Melbourne.
+	var names := _codes.keys()
+	names.sort_custom(func(a, b): return str(a).length() > str(b).length())
+	var left := text
+	var out := []
+	for n in names:
+		if str(n) == "" or not left.contains(str(n)):
+			continue
+		if str(_codes[n]) == my_club:
+			return []
+		out.append(str(_codes[n]))
+		left = left.replace(str(n), "")
+	return out
 
 
 ## Marks a story about your club as yours and raises its weight by 8.
@@ -383,35 +409,37 @@ static func _yours_tag() -> Label:
 	return t
 
 
-## A story with the club's bar down its side; big=true for the lead.
+## A story on its club's card; big=true for the lead, whose caller draws the card.
 ## `short`: the hub's card, where a multi-beat story shows its first beat only.
-static func _story_block(st: Dictionary, big: bool, short := false) -> Control:
+## `bare`: the words alone, for where there is no room for a card.
+static func _story_block(st: Dictionary, big: bool, short := false, bare := false) -> Control:
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "Lead" if big else "Story"
 	# The lead sits on its club's tinted panel (_wash); its club ink reads there.
 	var surface := _wash(str(st["club"])) if big and str(st["club"]) != "" else UiKit.AUTO_COLOUR
-	if bool(st["mine"]):
+	# The lead's crest and club name say whose it is, and so does a rival's own card.
+	if bool(st["mine"]) and not big and str(st["club"]) in ["", GameState.my_club]:
 		v.add_child(_yours_tag())
 	if str(st["club"]) != "" and big:
 		var head := UiKit.hbox(UiKit.GAP)
 		head.add_child(UiKit.club_marker(str(st["club"]), 34.0))
 		head.add_child(UiKit.line(GameDB.club_name(str(st["club"])), UiKit.NAME, _ink(str(st["club"]), surface), true))
 		v.add_child(head)
-	v.add_child(_headline(st, UiKit.H1 if big else UiKit.NAME, surface))
+	# On the hub the lead stays under the page's own section heads.
+	v.add_child(_headline(st, (UiKit.HEADING if short else UiKit.H1) if big else UiKit.NAME, surface))
 	var stand := str(st.get("short", "")) if short and str(st.get("short", "")) != "" else str(st["standfirst"])
 	if stand != "":
 		v.add_child(NameInk.label(stand, _names, UiKit.SECONDARY if big else UiKit.SMALL, UiKit.TEXT))
-	if str(st["club"]) == "":
+	if str(st["club"]) == "" or big or bare:
 		return v
 	return UiKit.club_section_body(str(st["club"]), v, UiKit.club_ink(str(st["club"])))
 
 
 ## A brief: its title, a rule and its rows (first goals in columns, three across when wide).
 static func _brief_block(b: Dictionary, wide: bool) -> Control:
-	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "Brief_" + str(b["key"])
-	v.add_child(UiKit.lbl(str(b["title"]), UiKit.NAME, UiKit.TEXT, true))
-	v.add_child(UiKit.rule())
+	v.add_child(UiKit.section(str(b["title"])))
 	if str(b["key"]) == _FIRST_GOAL:
 		# Names and clubs in columns, so fifteen of them read as a list, not a column.
 		var g := GridContainer.new()
@@ -447,7 +475,8 @@ static func _brief_row(st: Dictionary, key: String) -> Control:
 	if str(st["name"]) != "":
 		l = UiKit.lbl(t, UiKit.SECONDARY, _ink(club), true)
 	else:
-		l = NameInk.label(t, _names, UiKit.SECONDARY, UiKit.TEXT)
+		# With a line under it, it is that story's headline.
+		l = NameInk.label(t, _names, UiKit.SECONDARY, UiKit.TEXT, str(st["standfirst"]) != "")
 	row.add_child(l)
 	if str(st["standfirst"]) != "" and key != _FIRST_GOAL:
 		row.add_child(NameInk.label(str(st["standfirst"]), _names, UiKit.SMALL, UiKit.TEXT))
@@ -484,8 +513,13 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 	side.name = "SecondaryStories"
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for st in page["secondary"]:
+		var block := _story_block(st, false)
+		if str(st["club"]) != "":
+			side.add_child(block)
+			continue
+		# A story about no one club has no card of its own.
 		var card := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
-		card.add_child(_story_block(st, false))
+		card.add_child(block)
 		side.add_child(card)
 	var long_one: Control = null
 	var blocks := []
@@ -493,9 +527,9 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		var blk := _brief_block(b, wide)
 		blk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if wide and str(b["key"]) == _FIRST_GOAL:
-			long_one = blk  # the long list takes the whole row, under the rest
+			long_one = blk  # the long list goes where there is room for it
 		else:
-			blocks.append(blk)
+			blocks.append([blk, _depth(b["entries"])])
 	if wide:
 		# Two columns that each end where their own stories end: the lead and
 		# some briefs on the left, the secondary stories and the rest on the right.
@@ -512,8 +546,23 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		left.add_child(lead_panel)
 		if not page["secondary"].is_empty():
 			right.add_child(side)
-		for i in range(blocks.size()):
-			(left if i % 2 == 0 else right).add_child(blocks[i])
+		# Each brief goes under the shorter column, so neither ends far above the other.
+		var deep := [LEAD_DEPTH, 0.0]
+		for st in page["secondary"]:
+			deep[1] += STORY_DEPTH
+		for b in blocks:
+			var at := 0 if deep[0] <= deep[1] else 1
+			(left if at == 0 else right).add_child(b[0])
+			deep[at] += float(b[1])
+		# A list of first goals that fits beside the longer column fills the shorter one's foot, two
+		# across; a longer one takes the whole row under both.
+		if long_one != null:
+			var goals := (long_one.get_child(1) as GridContainer)
+			var short := 0 if deep[0] <= deep[1] else 1
+			if absf(deep[0] - deep[1]) >= HEAD_DEPTH + ceilf(goals.get_child_count() / 2.0) - 1.0:
+				goals.columns = 2
+				(left if short == 0 else right).add_child(long_one)
+				long_one = null
 		cols.add_child(left)
 		if right.get_child_count() > 0:
 			cols.add_child(right)
@@ -526,8 +575,8 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		body.add_child(lead_panel)
 		if not page["secondary"].is_empty():
 			body.add_child(side)
-		for blk in blocks:
-			body.add_child(blk)
+		for b in blocks:
+			body.add_child(b[0])
 	# Earlier rounds: the same grouping, as plain lines under a dateline.
 	var older := rounds(older_items(items))
 	if not older.is_empty():
@@ -537,6 +586,22 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 			body.add_child(UiKit.lbl(str(pg["dateline"]), UiKit.SECONDARY, UiKit.EMPH, true))
 			for st in all_stories(pg):
 				body.add_child(_earlier_line(st))
+
+
+## About how deep the page's parts stand on a wide screen, in lines: the lead, another story's card
+## and a brief's heading with the space over it. They only choose a column (fill).
+const LEAD_DEPTH := 6.0
+const STORY_DEPTH := 4.5
+const HEAD_DEPTH := 3.0
+
+
+## About how deep a brief of `entries` stands, in lines: its heading, then a line for each and two
+## more for one with something under its headline.
+static func _depth(entries: Array) -> float:
+	var out := HEAD_DEPTH
+	for st in entries:
+		out += 3.0 if str(st["standfirst"]) != "" else 1.5
+	return out
 
 
 ## The items before the latest round's.
@@ -607,7 +672,7 @@ static func mini(items: Array, my_club: String, on_open: Callable, names := {}, 
 			stories.add_child(_story_block(st, false, true))
 		# Too little room for the lead's own panel: its headline as the others stand.
 		if fits:
-			(stories as UiParts.FitRows).brief(_story_block(page["lead"], false, true))
+			(stories as UiParts.FitRows).brief(_story_block(page["lead"], false, true, true))
 	_ignore_mouse(v)
 	return card
 

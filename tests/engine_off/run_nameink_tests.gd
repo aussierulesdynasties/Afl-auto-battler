@@ -211,7 +211,7 @@ func _test_tinted_ink() -> void:
 	var clubs: Array = _db.club_order
 	_check(clubs.size() >= 18, "Every club is in the loop (%d)" % clubs.size())
 	var kinds: Array = UK.TINT_SHARE.keys()
-	_check(kinds.size() == 3, "Three tinted panel kinds: the news lead, a training card, a sheet's wash")
+	_check(kinds.size() == 4, "Four tinted panel kinds: the news lead, a training card, a row, a sheet's wash")
 	for kind in kinds:
 		var worst := 99.0
 		var worst_pair := ""
@@ -243,8 +243,12 @@ func _test_tinted_ink() -> void:
 			"The news lead's panel is the shared story tint")
 	var row: Button = load("res://scripts/ui/UiParts.gd").player_row(_db.club_list("CAR")[0], "CAR", "", "", UK.TEXT)
 	var card := row.get_theme_stylebox("normal") as StyleBoxFlat
-	_check(card.bg_color.is_equal_approx(UK.PANEL_ALT) and card.border_color.is_equal_approx(UK.club_ink("CAR", UK.PANEL_ALT)),
-			"A training card stands on the kit's shared card surface, with his club's edge")
+	var number := row.find_child("Guernsey", true, false) as Label
+	_check(card.bg_color.is_equal_approx(UK.PANEL_ALT) and number.get("ink").is_equal_approx(UK.club_ink("CAR", UK.PANEL_ALT)),
+			"A training card stands on the kit's shared card surface, his number on his club's plate")
+	for code in _db.clubs:
+		var plate: Color = UK.plate_fill(UK.club_ink(str(code), UK.PANEL_ALT))
+		_check(UK.contrast(plate, UK.primary_label(plate)) >= 4.5, "%s: a number reads on its plate" % code)
 	row.free()
 
 
@@ -279,9 +283,8 @@ func _test_match_screen() -> void:
 	var goal: Control = m.call("_goal_row", {"side": 0, "name": an, "goals": [1, 0], "behinds": [0, 0]}, "Q1 3'")
 	feed.add_child(goal)
 	var head := goal.find_child("GoalHead", true, false) as Label
-	var edge := goal.find_child("GoalEdge", true, false) as ColorRect
-	_check(head != null and edge != null and head.text.contains(an.get_slice(" ", an.get_slice_count(" ") - 1))
-			and head.get_theme_color("font_color").is_equal_approx(UK.club_name_colour(edge.color)),
+	_check(head != null and goal.has_meta("ink") and head.text.contains(an.get_slice(" ", an.get_slice_count(" ") - 1))
+			and head.get_theme_color("font_color").is_equal_approx(UK.club_name_colour(goal.get_meta("ink"))),
 			"A goal row's scorer is in the row's colour, his club's")
 	m.queue_free()
 	await _settle()

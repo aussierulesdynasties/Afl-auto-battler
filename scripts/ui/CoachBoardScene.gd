@@ -228,6 +228,7 @@ func _watch(c: Dictionary) -> Button:
 			UiKit.set_selected(w, true)
 		else:
 			UiKit.style_button(w, UiKit.SECONDARY, false)
+			UiKit.edged(w)
 			var tick := w.get_node_or_null("ChoiceTick") as Control
 			if tick != null:
 				tick.visible = false
@@ -271,7 +272,8 @@ func _card(c: Dictionary, room: float) -> Control:
 	p.name = "BoardRow_" + cid
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", UiKit.card_box(_edge(c), 0))
+	# The light wash of a row, so the buttons on it still read as buttons.
+	p.add_theme_stylebox_override("panel", UiKit.card_box(_edge(c), 0, UiKit.tinted("row", _edge(c))))
 	var v := UiKit.vbox(0)
 	p.add_child(v)
 	v.add_child(Parts.keyed(_open_row(c), words, UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.GAP))
@@ -341,7 +343,7 @@ func _ways(c: Dictionary) -> VBoxContainer:
 
 ## One of those buttons.
 func _way(node: String, words: String, go: Callable) -> Button:
-	var b := UiKit.btn(words, UiKit.SECONDARY)
+	var b := UiKit.edged(UiKit.btn(words, UiKit.SECONDARY))
 	b.name = node
 	b.custom_minimum_size = Vector2(0, 36 if _wide else 44)
 	# The table's column holds its width whatever a key says: larger text wraps there.

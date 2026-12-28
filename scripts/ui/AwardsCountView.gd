@@ -828,8 +828,6 @@ func _stop_plate(line: Dictionary) -> Control:
 	plate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var face := StyleBoxFlat.new()
 	face.bg_color = UiKit.PANEL.lerp(ink, StatsSide.MINE)
-	face.border_color = ink
-	face.border_width_left = StatsSide.EDGE
 	face.set_content_margin_all(UiKit.Space.TIGHT)
 	face.content_margin_left = StatsSide.EDGE + UiKit.Space.CLOSE
 	plate.add_theme_stylebox_override("panel", face)

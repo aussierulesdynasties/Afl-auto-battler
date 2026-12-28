@@ -37,6 +37,14 @@ const FORM := 5
 const SHEET_TALL := 0.86
 const SHEET_REST := 156.0
 
+## The icons of the foot's words the AFL hub has no icon for: a ladder's rows with the first marked, a
+## newspaper, and the cup its season review wears (NavIcons), on the same 24-unit grid.
+const NAV_SHAPES := {
+	"Ladder": '<path d="M10 5h11" /> <path d="M10 12h11" /> <path d="M10 19h11" /> <path d="M4 7V3L3 4" /> <path d="M3 12h2" /> <path d="M3 19h2" />',
+	"News": '<rect x="3" y="4" width="18" height="16" rx="1.5" /> <path d="M7 8h10" /> <path d="M7 12h4v4H7z" /> <path d="M14.5 12H17" /> <path d="M14.5 16H17" />',
+	"Record": NavIcons.SHAPES["trophy"],
+}
+
 ## The page's column, rebuilt by _build.
 var _root: VBoxContainer
 ## The view sheet open over the hub (Ladder, List, News, Record), or null.
@@ -543,6 +551,8 @@ func _letter_card() -> Control:
 		ScreenTransition.run(_offseason_line(), func():
 			StateJob.accept_letter(GameState)
 			_saved_then_next())))
+	for b: Button in row.get_children():
+		UiKit.edged(b)
 	v.add_child(row)
 	return card
 
@@ -569,7 +579,10 @@ func _job(v: VBoxContainer, o: Dictionary, goal: String) -> void:
 	if said != "" and rates == null:
 		v.add_child(_line("Their list: " + said, "JobList"))
 	if str(o.get("goal", "")) != "":
-		var row := UiKit.hbox(UiKit.Space.PAD)
+		# The goal stands beside the plate, or under it where the card is too narrow for its heading.
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+		row.add_theme_constant_override("v_separation", UiKit.Space.ROOM)
 		if figures.size() == 1:
 			var place := UiKit.plate(str(figures[0][0]), "of %d" % int(o["clubs"]))
 			place.name = "JobFinish"
@@ -577,6 +590,7 @@ func _job(v: VBoxContainer, o: Dictionary, goal: String) -> void:
 		var g := UiKit.vbox(0)
 		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		g.custom_minimum_size.x = ceilf(UiKit.BOLD.get_string_size(goal, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x) + 2.0
 		g.add_child(UiKit.lbl(goal, UiKit.SECONDARY, UiKit.HEAD, true))
 		var words := str(o["goal"])
 		var big := UiKit.lbl(words.left(1).to_upper() + words.substr(1), UiKit.NAME, UiKit.TEXT, true)
@@ -641,10 +655,11 @@ func _offer(o: Dictionary) -> Control:
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
-	col.add_child(_button("Take the job", "StateTakeOffer_" + code, func():
+	var take := _button("Take the job", "StateTakeOffer_" + code, func():
 		ScreenTransition.run(_offseason_line(), func():
 			StateJob.take_offer(GameState, code)
-			_saved_then_next())))
+			_saved_then_next()))
+	col.add_child(UiKit.edged(take))
 	return card
 
 
@@ -765,7 +780,27 @@ func _action(phase: String, wk: Dictionary) -> Control:
 			b = _button("Main menu", "StateHubMenu", func(): Router.to_main_menu(false), true)
 	if b != null:
 		b.custom_minimum_size = Vector2(0, 52)
+		_in_our_colour(b)
 	return b
+
+
+## The page's main button in his club's own colour, as an AFL club's hub has it: the kit knows the AFL
+## clubs' colours for one, a state club's comes from here.
+func _in_our_colour(b: Button) -> void:
+	var fill := UiKit.primary_fill(_our_colour())
+	for state in {"normal": 0.0, "hover": 0.08, "pressed": -0.12, "hover_pressed": -0.12}:
+		var face := UiKit.style(fill, UiKit.GAP, UiKit.RADIUS)
+		face.set_border_width_all(0)
+		if state != "normal":
+			face.bg_color = fill.lightened(0.08) if state == "hover" else fill.darkened(0.12)
+		b.add_theme_stylebox_override(state, face)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, UiKit.primary_label(fill))
+
+
+## His club's ink on the page.
+func _our_colour() -> Color:
+	return UiKit.club_ink(StateJob.club(GameState))
 
 
 ## A step of the career under the loading cover: "week" plays one AFL week (his
@@ -829,12 +864,29 @@ func _foot() -> Control:
 		b.pressed.connect(spec[2])
 		row.add_child(b)
 	var bar := UiKit.nav_bar(row)
-	# One word under an icon among three without reads as a fault: all of them, or none.
-	if row.get_children().any(func(b: Button) -> bool: return b.icon == null):
-		for b: Button in row.get_children():
-			b.icon = null
-			UiKit.nav_word(b)
+	for b: Button in row.get_children():
+		if NAV_SHAPES.has(b.text):
+			_nav_icon(b)
+	var face := bar.get_theme_stylebox("panel") as StyleBoxFlat
+	face.border_color = _our_colour()
 	return bar
+
+
+## The icon over a word the AFL hub's foot does not have, as big as and set like the ones it does.
+func _nav_icon(b: Button) -> void:
+	var tall := UiKit.px(UiKit.NAV_ICON)
+	b.icon = StakeIcons.draw("nav:state " + b.text, str(NAV_SHAPES[b.text]), tall, UiKit.TEXT)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("icon_max_width", tall)
+	b.add_theme_constant_override("h_separation", UiKit.Space.SLIM)
+	for state in ["normal", "hover", "disabled", "pressed", "hover_pressed"]:
+		var sb := b.get_theme_stylebox(state).duplicate() as StyleBox
+		sb.content_margin_top += roundi(3.0 * UiKit.text_scale)
+		b.add_theme_stylebox_override(state, sb)
+	for s in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		b.add_theme_color_override(s, Color.WHITE)
 
 
 ## His league's ladder, the finals line drawn, his row in his colours.
@@ -843,8 +895,26 @@ func _ladder(width: float) -> Control:
 	v.name = "StateLadder"
 	var s := StateJob.season_of(GameState)
 	v.add_child(UiKit.section("%s ladder" % StateJob.league(GameState)))
-	v.add_child(UiKit.ladder_table(s.ladder_sorted(), StateJob.club(GameState), width, 0, false, s.finalists()))
+	var table := UiKit.ladder_table(s.ladder_sorted(), StateJob.club(GameState), width, 0, false, s.finalists())
+	if s.ladder.values().all(func(r: Dictionary) -> bool: return int(r.get("w", 0)) + int(r.get("l", 0)) + int(r.get("d", 0)) == 0):
+		_no_percentage(table)
+	v.add_child(table)
 	return v
+
+
+## Takes the percentage column off a ladder nobody has played on yet: it would be 0 for every club.
+## Its room goes to the row's clear end, so the ladder keeps its width.
+func _no_percentage(table: Control) -> void:
+	var rows := table.get_children().filter(func(c: Node) -> bool: return c is HBoxContainer)
+	for i in rows.size():
+		# From the row's end: the clear end, the points, the percentage.
+		var cell := (rows[i] as Node).get_child(-3) as Label
+		if i == 0 and (cell == null or cell.text != "%"):
+			return
+		cell.visible = false
+		var end := (rows[i] as Node).get_child(-1) as Control
+		end.custom_minimum_size.x += cell.get_combined_minimum_size().x \
+				+ (rows[i] as Control).get_theme_constant("separation")
 
 
 ## Every AFL club's players by name, so a name in the news wears his club's colour (NameInk).
@@ -855,7 +925,11 @@ func _names() -> Dictionary:
 ## The news in small, as on the main hub: the lead story and a few headlines, or as many as the
 ## window has room for (`fits`); a tap opens it all.
 func _news_card(fits := false) -> Control:
-	return NewsFront.mini(GameState.news, StateJob.club(GameState), _open_news, _names(), "", fits)
+	var card := NewsFront.mini(GameState.news, StateJob.club(GameState), _open_news, _names(), "", fits)
+	# A headline, not a banner: his news is a sentence, and at the front page's size it filled the column.
+	for l: Control in card.find_children("Headline", "", true, false):
+		UiKit.set_font_size(l, UiKit.NAME, "normal_font_size" if l is RichTextLabel else "font_size")
+	return card
 
 
 ## A view over the hub with its title ("" when what it holds has its own) and a Close, `max_w`
@@ -863,7 +937,7 @@ func _news_card(fits := false) -> Control:
 func _open_sheet(title: String, node_name: String, max_w := 620.0) -> VBoxContainer:
 	if _sheet != null and is_instance_valid(_sheet):
 		_sheet.queue_free()
-	var box := UiKit.modal_box(self, max_w, UiKit.view_height(self) * SHEET_TALL)
+	var box := UiKit.modal_box(self, max_w, UiKit.view_height(self) * SHEET_TALL, _our_colour())
 	var overlay: Control = box["overlay"]
 	overlay.name = node_name
 	_sheet = overlay

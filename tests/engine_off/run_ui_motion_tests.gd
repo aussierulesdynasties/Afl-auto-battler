@@ -560,8 +560,9 @@ func _test_round_list() -> void:
 	for c in list.get_children():
 		if str(c.name).begins_with("ResultGame_"):
 			games.append(c)
-	_check(games.size() == _state.last_results.size(),
-			"One unit per game: %d of %d" % [games.size(), _state.last_results.size()])
+	# Your own game stands over the list on its own board, so the list holds every other.
+	_check(games.size() == _state.last_results.size() - 1,
+			"One unit per other game: %d of %d" % [games.size(), _state.last_results.size() - 1])
 	# Each unit holds exactly the two clubs of one game, styled by the result.
 	var pairs := {}
 	for r in _state.last_results:
@@ -607,12 +608,13 @@ func _test_round_list() -> void:
 		var before := (games[i - 1] as Control).get_global_rect()
 		apart = apart and games[i] is PanelContainer and not before.grow(3.0).intersects((games[i] as Control).get_global_rect())
 	_check(apart, "Each game is its own card, with air round it")
-	# Your game first, edged in your colour; no other game is edged.
-	var edges_ok: bool = games.size() > 1 and bool(games[0].get_meta("mine", false)) and _edge_of(games[0]) > 0
-	for i in range(1, games.size()):
-		if bool(games[i].get_meta("mine", false)) or _edge_of(games[i]) > 0:
+	# Your game first, large on its board; no game under it is yours or tinted.
+	var board: Control = Hub.my_board(self, sheet, true)
+	var edges_ok: bool = board != null and board.get_global_rect().end.y <= (games[0] as Control).get_global_rect().position.y
+	for game in games:
+		if bool(game.get_meta("mine", false)) or _tinted(game):
 			edges_ok = false
-	_check(edges_ok, "Your game comes first, edged in your club's colour, and only yours")
+	_check(edges_ok, "Your game comes first, on its own board, and no other is marked as yours")
 	# The score sits by the code, not across the sheet: two cards stand side by side on a phone.
 	var wide_card := (games[1] as Control).size.x
 	_check(wide_card < 200.0, "A club's score is within its own small card (%.0f px wide)" % wide_card)
@@ -645,9 +647,9 @@ func _test_round_list() -> void:
 	await _settle()
 
 
-## How deep a game card's edge in its club's colour is; 0 without one.
-func _edge_of(card: Control) -> int:
-	return (card.get_theme_stylebox("panel") as StyleBoxFlat).border_width_left
+## Whether a game card's face is tinted in a club's colour.
+func _tinted(card: Control) -> bool:
+	return not (card.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.is_equal_approx(_uk.PANEL_ALT)
 
 
 ## Reduced motion keeps the screen still (Settings: "no fades, counting numbers,

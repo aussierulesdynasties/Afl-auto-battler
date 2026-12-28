@@ -102,7 +102,8 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 	dept.name = "SeasonPlanDepartment"
 	body.add_child(dept)
 
-	var close := UiKit.btn("Close", UiKit.NAME)
+	# The only way on once the plan is locked; beside Confirm it is the quiet one.
+	var close := UiKit.text_action("Close", UiKit.NAME) if open_now else UiKit.btn("Close", UiKit.NAME)
 	close.name = "SeasonPlanClose"
 	close.pressed.connect(done)
 	if not open_now:

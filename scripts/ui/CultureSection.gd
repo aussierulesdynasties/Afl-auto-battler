@@ -182,39 +182,69 @@ static func _strand_card(d: Dictionary, club: String) -> PanelContainer:
 	return card
 
 
-## Every culture event of the strands in data, one row each, newest year first: the
-## year, then what happened and which strand it moved. Two to a row when `wide`.
-static func _dated_list(data: Array, wide: bool) -> GridContainer:
+## Every culture event of the strands in data under its year, the newest year first: which
+## strand it moved and which way, then what happened. Two to a row when `wide`.
+static func _dated_list(data: Array, wide: bool) -> VBoxContainer:
 	var items := []
 	for d in data:
 		# One row per event, in its own year (not a repeat folded into the newest).
 		for r in Culture.reasons(_gs().relations, _gs().my_club, str(d["id"])):
-			items.append({"y": int(r.get("y", 0)), "text": Culture.event_text(str(d["label"]), r)})
+			items.append({"y": int(r.get("y", 0)), "up": int(r.get("d", 0)) > 0, "id": str(d["id"]),
+					"label": str(d["label"]), "text": Culture.event_text(str(d["label"]), r)})
 	var order := range(items.size())
 	order.sort_custom(func(a, b): return int(items[a]["y"]) > int(items[b]["y"]) \
 			or (int(items[a]["y"]) == int(items[b]["y"]) and a < b))
-	var v := GridContainer.new()
+	var v := UiKit.vbox(UiKit.Space.PAD)
 	v.name = "CultureReasons"
-	v.columns = 2 if wide else 1
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("h_separation", UiKit.Space.WIDER)
-	v.add_theme_constant_override("v_separation", UiKit.GAP)
 	if items.is_empty():
-		# A grid gives a line only the width it asks for, and a wrapping line asks for none.
-		var none := UiKit.lbl("Nothing has moved it yet.", UiKit.BODY, UiKit.TEXT)
-		none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_child(none)
+		v.add_child(UiKit.lbl("Nothing has moved it yet.", UiKit.BODY, UiKit.TEXT))
+	var year := -1
+	var grid: GridContainer = null
 	for i in order:
 		var it: Dictionary = items[i]
-		var row := UiKit.hbox(UiKit.Space.PAD)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var yr := UiKit.line(str(it["y"]), UiKit.BODY, UiKit.label_ink(), true)
-		yr.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		row.add_child(yr)
-		var what := UiKit.lbl(str(it["text"]), UiKit.BODY, UiKit.TEXT)
-		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# Level with its year where the row beside it is the taller.
-		what.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		row.add_child(what)
-		v.add_child(row)
+		if int(it["y"]) != year:
+			year = int(it["y"])
+			var yr := UiKit.subhead(str(year))
+			yr.name = "CultureYear_%d" % year
+			v.add_child(yr)
+			grid = GridContainer.new()
+			grid.columns = 2 if wide else 1
+			grid.add_theme_constant_override("h_separation", UiKit.Space.WIDER)
+			grid.add_theme_constant_override("v_separation", UiKit.Space.PAD)
+			v.add_child(grid)
+		grid.add_child(_event(it))
 	return v
+
+
+## One event: an arrow for the way it moved, the strand it moved in bold, and what happened
+## under it. The arrow is green or red for Standards and Togetherness; Ambition is neither good
+## nor bad, so its arrow is plain.
+static func _event(it: Dictionary) -> HBoxContainer:
+	var up := bool(it["up"])
+	var moved := "%s %s" % [it["label"], "rose" if up else "fell"]
+	var ink := UiKit.TEXT if str(it["id"]) == "ambition" else (UiKit.GOOD if up else UiKit.BAD)
+	var row := UiKit.hbox(UiKit.GAP)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var mark := UiKit.line("▲" if up else "▼", UiKit.BODY, ink, true)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(mark)
+	var words := UiKit.vbox(0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	words.add_child(UiKit.line(moved, UiKit.BODY, UiKit.TEXT, true))
+	words.add_child(UiKit.lbl(_plain_case(str(it["text"]).trim_suffix(" %s." % moved)), UiKit.BODY, UiKit.TEXT))
+	return row
+
+
+## A reason with a group of players named in it as a sentence names them: the event is written
+## with a capital on every word ("A Group Of Senior Players").
+static func _plain_case(text: String) -> String:
+	for kind in Factions.kinds():
+		var group := str(Factions.kind_cfg(str(kind)).get("group_word", ""))
+		var at := text.findn(group) if group != "" else -1
+		if at < 0:
+			continue
+		var from := at + group.length()
+		text = text.substr(0, at + 1) + group.substr(1) + text.substr(from).to_lower()
+	return text
