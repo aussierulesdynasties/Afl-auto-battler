@@ -79,7 +79,7 @@ match screen, told what the picture has shown, never read back by the match.
 
 **Past seasons**
 
-- **FR-025** In a Legacy career, an occasion or finals line shall play only if that season's own fixture and finals format has
+- **FR-034** In a Legacy career, an occasion or finals line shall play only if that season's own fixture and finals format has
   it: Queen's Birthday to 2022, no wildcard before 2026. The caller calls what the match shows, so a ball-up is a ball-up in any year.
 
 **The player's control**
