@@ -1690,6 +1690,9 @@ func _set_aside(c: Control, turned: bool) -> Board:
 func _turn_over(old: Board, card: Control, share: float) -> void:
 	if old == null:
 		return
+	if not UiKit.motion_on():
+		old.queue_free()
+		return
 	var late := maxf(0.001, share * TURN_LINES)
 	var shut := old.create_tween()
 	shut.tween_interval(late)
@@ -3177,7 +3180,7 @@ class Board extends Plate:
 		block.size = Vector2(block.across(block.fs), box.y)
 		var top := floorf((box.y - tag - APART - UiKit.px(fs) * CAP) * 0.5)
 		var room := box.x - block.size.x - edge
-		if room < words.get_combined_minimum_size().x * WHERE_LEAST:
+		if room < words.get_combined_minimum_size().x * (WHERE_LEAST if words.text.count("/") < 2 else WHERE_MANY):
 			# A man of three or four lines: they take the card's whole width, his block the row under them.
 			block.position.y = top + tag + APART - 1.0
 			block.size.y = box.y - block.position.y
@@ -3189,6 +3192,8 @@ class Board extends Plate:
 
 	## The narrowest where he plays is drawn beside his block, as a share of its own width.
 	const WHERE_LEAST := 0.66
+	## The same for a man of three or four lines, whose longer words are harder to read narrow.
+	const WHERE_MANY := 0.85
 
 	## The strip's one line: where he plays at the left, his figure at the right.
 	func _lay_brief(box: Vector2) -> void:
@@ -3208,9 +3213,23 @@ class Board extends Plate:
 		words.scale.x = minf(1.0, room / maxf(1.0, words.size.x))
 		words.position = Vector2(right - words.size.x * words.scale.x, base - words.get_theme_font("font").get_ascent(UiKit.px(UiKit.FINE)))
 
+	## The figures' font at `size_px` with no room kept under its line, where digits have nothing, so
+	## a figure's box ends inside his card as its ink does.
+	static func _footless(size_px: int) -> Font:
+		if not _fonts.has(size_px):
+			var out := FontVariation.new()
+			out.base_font = UiKit.DISPLAY
+			out.spacing_bottom = -int(floorf(UiKit.DISPLAY.get_descent(size_px)))
+			_fonts[size_px] = out
+		return _fonts[size_px]
+
+	## Those fonts by size, made once.
+	static var _fonts := {}
+
 	## Stands his figure at `fs` on the line `base`, ending at `right`, and its plate round it.
 	func _stand_number(fs: int, right: float, base: float) -> void:
 		set_type(number, fs)
+		number.add_theme_font_override("font", _footless(UiKit.px(fs)))
 		Figure.stand(number, after, fs, right, base)
 		if lit != null:
 			number.position.x -= Figure.LIT_PAD
