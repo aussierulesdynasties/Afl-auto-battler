@@ -91,8 +91,11 @@ const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper
 ## a second ruck contest, tapped away in front (director 26 Dec 2026: "Bulldogs ruck 2 looking siick"), and a third, arms
 ## locked from the start, tapped away to his left (director 27 Dec 2026: "beautiful this is game ready"), a boundary
 ## throw-in, two rucks running to it (director 27 Dec 2026: "good. game ready"), a man breaking out of a hold low, picking the
-## ball up in traffic and handballing (director 27 Dec 2026: "yep good"), and a ruck who
-## wrestles his man, grabs the ball out of the ruck, turns and snaps (director 28 Dec 2026: "Yes, put it in").
+## ball up in traffic and handballing (director 27 Dec 2026: "yep good"), a ruck who
+## wrestles his man, grabs the ball out of the ruck, turns and snaps (director 28 Dec 2026: "Yes, put it in"), a hold and a push
+## off (director 27 Dec 2026: "Yes, once the hands grip"), a knock-on and a block that lets a teammate take the ball, three men
+## (director 27 Dec 2026: "Yes, once his head is fixed"), and a tackle from behind that spills the ball, a ruck tap a midfielder
+## takes on the run and handballs, and a spin out of traffic (all three director 28 Dec 2026: "Yes, put it in").
 ## On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest.
 const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"],
 		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"],
@@ -114,6 +117,11 @@ const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_
 				"loose_ball_break_out_01_third"],
 		"res://assets/oval3d/loose_ball_ruck_grab_snap_01.glb": ["loose_ball_ruck_grab_snap_01_taker", "loose_ball_ruck_grab_snap_01_other",
 				"loose_ball_ruck_grab_snap_01_chaser"],
+		"res://assets/oval3d/loose_ball_push_off_01.glb": ["loose_ball_push_off_01_pusher", "loose_ball_push_off_01_held"],
+		"res://assets/oval3d/loose_ball_block_01.glb": ["loose_ball_block_01_taker", "loose_ball_block_01_blocker", "loose_ball_block_01_rival"],
+		"res://assets/oval3d/loose_ball_tackle_spill_01.glb": ["loose_ball_tackle_spill_01_carrier", "loose_ball_tackle_spill_01_tackler"],
+		"res://assets/oval3d/loose_ball_ruck_tap_run_01.glb": ["loose_ball_ruck_tap_run_01_tapper", "loose_ball_ruck_tap_run_01_other", "loose_ball_ruck_tap_run_01_taker"],
+		"res://assets/oval3d/loose_ball_spin_out_01.glb": ["loose_ball_spin_out_01_spinner", "loose_ball_spin_out_01_other"],
 		"res://assets/oval3d/loose_ball_hold_kick_01.glb": ["loose_ball_hold_kick_01_kicker", "loose_ball_hold_kick_01_holder"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
