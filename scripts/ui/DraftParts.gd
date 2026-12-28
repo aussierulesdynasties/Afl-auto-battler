@@ -364,39 +364,503 @@ class Slot extends PanelContainer:
 			draw_dashed_line(corners[i], corners[(i + 1) % 4], Color(UiKit.TEXT, 0.4), 1.5, 6.0)
 
 
-## Draft night's stage: the awards night's own, with one curtain in the drafting club's colour
-## across the whole of it, so the room is his new club's.
+## Draft night's stage, the whole window of it: one curtain in the drafting club's colour that falls
+## away into the dark, one light from the rig, and him in it, near us, his boots in the pool it
+## throws. Nothing else stands there. The words are the screen's own, over it.
 class Night extends AwardWinnerVignette:
-	## How many folds the curtain hangs in, across the stage.
-	const FOLDS := 18
+	## How many folds the curtain hangs in, across the window.
+	const FOLDS := 22
 	## A club colour darker than this has its curtain lighter than its guernsey, not darker.
 	const DARK_CLUB := 0.16
+	## Where he stands across the window and where his boots are down it, each 0 to 1, and how tall
+	## he is with his arms down, in px. The screen sets these (stand).
+	var spot := Vector2(0.5, 0.72)
+	var tall := 300.0
+	## What hangs behind him and what lies in front of his boots.
+	var _behind := Control.new()
+	var _before := Control.new()
+	## How far he walks on, in his own heights, and the seconds the light takes to come up.
+	const WALK := 0.75
+	const LIGHT_UP := 0.35
+
+	func _init() -> void:
+		for one: Control in [_behind, _before]:
+			one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			one.set_anchors_preset(Control.PRESET_FULL_RECT)
+			add_child(one)
+		_behind.show_behind_parent = true
+		_behind.draw.connect(_draw_house)
+		_before.draw.connect(_draw_front)
+
+	## Stands him at `at` (each way 0 to 1), `h` px tall.
+	func stand(at: Vector2, h: float) -> void:
+		spot = at
+		tall = h
+		queue_redraw()
 
 	## The curtain's colour: the club's first, set apart from the guernsey in front of it.
 	func cloth() -> Color:
-		var lead: Color = (_colours[0] as Array)[0]
-		return lead.lightened(0.2) if lead.get_luminance() < DARK_CLUB else lead.darkened(0.45)
+		return cloth_of(_colours[0])
 
-	## The curtain in folds, its hem on the boards and a pelmet over it, then the stage's lit edge.
-	func _draw_room(w: float, h: float, cols: Array, stage_y: float) -> void:
-		var c := cloth()
-		draw_rect(Rect2(-w * 0.3, -h * 0.3, w * 1.6, h * 1.6), Color(0.05, 0.045, 0.06))
-		var fold := w * 1.6 / FOLDS
-		var lit := c.lightened(0.07)
-		var deep := c.darkened(0.42)
-		for i in FOLDS:
-			var x := -w * 0.3 + i * fold
-			for half in [[x, deep, lit], [x + fold * 0.5, lit, deep]]:
-				var from: float = half[0]
-				var to := from + fold * 0.5
-				var a: Color = half[1]
-				var b: Color = half[2]
-				draw_polygon(PackedVector2Array([Vector2(from, -h * 0.3), Vector2(to, -h * 0.3), Vector2(to, stage_y), Vector2(from, stage_y)]),
-						PackedColorArray([a.darkened(0.5), b.darkened(0.5), b, a]))
-		var trim: Color = cols[mini(1, cols.size() - 1)]
-		draw_rect(Rect2(-w * 0.3, stage_y - h * 0.032, w * 1.6, h * 0.006), trim.darkened(0.25))
-		draw_rect(Rect2(-w * 0.3, stage_y - h * 0.02, w * 1.6, h * 0.06), Color(0.2, 0.17, 0.15))
-		draw_rect(Rect2(-w * 0.3, stage_y + h * 0.04, w * 1.6, 2.0), Color(0.75, 0.62, 0.42, 0.7))
+	## The same for a club's colours, without a stage.
+	static func cloth_of(cols: Array) -> Color:
+		var lead: Color = cols[0]
+		return lead.lightened(0.16) if lead.get_luminance() < DARK_CLUB else lead.darkened(0.38)
+
+	## Where his boots are now: walking on, easing to a stop on his mark.
+	func _boots() -> Vector2:
+		var k := clampf(_t / WALK_END, 0.0, 1.0)
+		var on := 1.0 - (1.0 - k) * (1.0 - k)
+		var mark := size * spot
+		return Vector2(mark.x - tall * WALK * (1.0 - on), mark.y)
+
+	func _draw() -> void:
+		_behind.queue_redraw()
+		_before.queue_redraw()
+		if size.x <= 0.0 or size.y <= 0.0 or (_colours[0] as Array).is_empty():
+			return
+		_view = Transform2D.IDENTITY
+		var scale := tall / FIGURE_PX
+		var boots := _boots()
+		var hip := Vector2(boots.x, boots.y - 38.0 * scale)
+		var steps := maxi(2, roundi(tall * WALK / (PX_PER_M * scale) / STEP_M))
+		if _t < WALK_END:
+			var gone := (boots.x - (size.x * spot.x - tall * WALK)) / maxf(1.0, tall * WALK)
+			_figure(hip, scale, 0, "walk", "front_r", int(gone * steps * 4.0) % 8, 0, _look)
+		elif _t < ARMS_START:
+			_poses(PLANT_END, [["walk", "front_r", (steps * 4) % 8], ["idle", "front", 0]], hip, scale)
+		else:
+			_poses(ARMS_START, [["idle", "front", 0], ["leap", "front", 1], ["leap", "front", 2],
+					["leap", "front", 3], ["celebrate", "front", 0]], hip, scale)
+
+	## The curtain, the light on it and the boards.
+	func _draw_house() -> void:
+		var cols: Array = _colours[0]
+		if cols.is_empty():
+			return
+		var lit := smoothstep(0.0, LIGHT_UP, _t)
+		house(_behind, cols, _boots(), tall, lit)
+
+	## Paints the empty stage on `on` for a club's colours: the light falls at `mark`, for a man
+	## `h` px tall, `lit` (0 to 1) of the way up.
+	static func house(on: Control, cols: Array, mark: Vector2, h: float, lit := 1.0) -> void:
+		var w := on.size.x
+		var down := on.size.y
+		var c := cloth_of(cols)
+		on.draw_rect(Rect2(Vector2.ZERO, on.size), Color(0.03, 0.027, 0.04))
+		var fold := w / FOLDS
+		for i in FOLDS * 2:
+			var from := i * fold * 0.5
+			var to := from + fold * 0.5
+			var shades := []
+			for x: float in [from, to]:
+				# In the light near him, gone at the sides; every second edge is the back of a fold.
+				var near := 1.0 - smoothstep(h * 0.12, h * 1.25, absf(x - mark.x))
+				var crest := 1.0 if (roundi(x / (fold * 0.5)) % 2) == 1 else 0.52
+				shades.append(c * Color(1, 1, 1) * (0.16 + 0.84 * near * (0.35 + 0.65 * lit)) * crest)
+			for pair in [[0.0, mark.y - h * 0.62, 0.30, 1.0], [mark.y - h * 0.62, mark.y, 1.0, 0.72]]:
+				var top := maxf(0.0, float(pair[0]))
+				var foot := maxf(top, float(pair[1]))
+				var cs := PackedColorArray()
+				for one in [[0, 2], [1, 2], [1, 3], [0, 3]]:
+					var shade: Color = shades[one[0]] * float(pair[one[1]])
+					shade.a = 1.0
+					cs.append(shade)
+				on.draw_polygon(PackedVector2Array([Vector2(from, top), Vector2(to, top), Vector2(to, foot), Vector2(from, foot)]), cs)
+		_glow(on, Vector2(mark.x, mark.y - h * 0.55), Vector2(h * 0.85, h * 0.95), Color(1.0, 0.95, 0.85, 0.30 * lit))
+		# The beam, soft at both its edges.
+		var src := Vector2(mark.x - h * 0.45, -h * 0.35)
+		for half in [-1.0, 1.0]:
+			on.draw_polygon(PackedVector2Array([src, src + Vector2(half * h * 0.16, 0), mark + Vector2(half * h * 0.5, 0), mark]),
+					PackedColorArray([Color(1, 0.96, 0.86, 0.17 * lit), Color(1, 0.96, 0.86, 0.0),
+					Color(1, 0.96, 0.86, 0.0), Color(1, 0.96, 0.86, 0.10 * lit)]))
+		# The boards, and the pool of light on them.
+		var boards := c.lerp(Color(0.16, 0.13, 0.12), 0.72)
+		boards.a = 1.0
+		on.draw_polygon(PackedVector2Array([Vector2(0, mark.y - h * 0.03), Vector2(w, mark.y - h * 0.03), Vector2(w, down), Vector2(0, down)]),
+				PackedColorArray([boards.darkened(0.35), boards.darkened(0.35), boards.darkened(0.88), boards.darkened(0.88)]))
+		_glow(on, mark, Vector2(h * 0.62, h * 0.13), Color(1.0, 0.94, 0.82, 0.62 * lit))
+
+	## A soft round light on `on`, bright in the middle and gone at its rim.
+	static func _glow(on: Control, at: Vector2, reach: Vector2, ink: Color) -> void:
+		const RINGS := [[0.0, 1.0], [0.25, 0.80], [0.5, 0.42], [0.75, 0.13], [1.0, 0.0]]
+		const SIDES := 40
+		for r in RINGS.size() - 1:
+			for i in SIDES:
+				var a := Vector2.from_angle(TAU * i / SIDES) * reach
+				var b := Vector2.from_angle(TAU * (i + 1) / SIDES) * reach
+				var inner := Color(ink, ink.a * float(RINGS[r][1]))
+				var outer := Color(ink, ink.a * float(RINGS[r + 1][1]))
+				var near := float(RINGS[r][0])
+				var far := float(RINGS[r + 1][0])
+				if near == 0.0:
+					on.draw_polygon(PackedVector2Array([at, at + a * far, at + b * far]), PackedColorArray([inner, outer, outer]))
+				else:
+					on.draw_polygon(PackedVector2Array([at + a * near, at + a * far, at + b * far, at + b * near]),
+							PackedColorArray([inner, outer, outer, inner]))
+
+	## The dark in front of the stage, over his boots, that the words under him stand on.
+	func _draw_front() -> void:
+		var y := size.y * spot.y
+		if size.y - y < tall * 0.2:
+			return
+		var dark := Color(0.03, 0.027, 0.04)
+		_before.draw_polygon(PackedVector2Array([Vector2(0, y + tall * 0.03), Vector2(size.x, y + tall * 0.03),
+				Vector2(size.x, y + tall * 0.2), Vector2(0, y + tall * 0.2)]),
+				PackedColorArray([Color(dark, 0.0), Color(dark, 0.0), Color(dark, 0.78), Color(dark, 0.78)]))
+		_before.draw_rect(Rect2(0, y + tall * 0.2, size.x, size.y), Color(dark, 0.78))
+
+
+## The empty stage with the club's guernsey hung in the light, where match scenes are switched off.
+class Hung extends Control:
+	var _club := ""
+	var _spot := Vector2(0.5, 0.72)
+	var _tall := 300.0
+	var _kit: Control
+
+	func _init(club: String) -> void:
+		_club = club
+		name = "BigGuernsey"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_kit = UiKit.club_marker(club, 200.0)
+		add_child(_kit)
+		resized.connect(_place)
+
+	## Hangs it where a man `h` px tall would stand at `at` (each way 0 to 1).
+	func stand(at: Vector2, h: float) -> void:
+		_spot = at
+		_tall = h
+		_place()
+
+	func _place() -> void:
+		var s := floorf(minf(_tall * 0.92, size.x * 0.92))
+		_kit.custom_minimum_size = Vector2(s, s)
+		_kit.size = Vector2(s, s)
+		_kit.position = (size * _spot - Vector2(s * 0.5, s + _tall * 0.08)).floor()
+		queue_redraw()
+
+	func _draw() -> void:
+		Night.house(self, GameDB.club_marker_colours(_club), size * _spot, _tall)
+
+
+## The top of the draft board: a band across the window, up to its very top. While a rival is on the
+## clock it is a quiet panel in his club's tint; when it is our turn it is our painted board, cut on
+## the slant with our other colour along the cut.
+class Band extends HBoxContainer:
+	## How far the cut leans over the band's height, and how wide the stripe along it is, in px.
+	const SLANT := 22.0
+	const STRIPE := 6.0
+	## The painted face (our turn) or the quiet ground.
+	var face := UiKit.PANEL
+	## The stripe's colour; clear while it is not our turn.
+	var stripe := Color.TRANSPARENT
+	## How far the band runs past its own box, to the window's left, top and right edges.
+	var bleed := Vector3.ZERO
+	## What stands past the cut (the way into the Combine), or null.
+	var past: Control
+	## How far this one's cut leans, and how far it stands off what is past it.
+	var slant := SLANT
+	var lead := float(UiKit.Space.PAD)
+
+	func _init() -> void:
+		name = "DraftTop"
+		sort_children.connect(queue_redraw)
+
+	## Room kept clear for the cut and its stripes at the end of what is written on the band.
+	func keep_clear() -> void:
+		var gap := Control.new()
+		gap.name = "CutRoom"
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gap.custom_minimum_size.x = maxf(0.0, lead + STRIPE + 7.0 + slant / 2.0 - get_theme_constant("separation"))
+		add_child(gap)
+
+	## Paints it for `code`: our board when `ours`, else a tint of the club's colour.
+	func dress(code: String, ours: bool) -> void:
+		face = painted(code) if ours else UiKit.tinted("card", UiKit.club_wash(code))
+		stripe = ScoreBug.other_colour(code, face) if ours else Color.TRANSPARENT
+		queue_redraw()
+
+	## The colour our board is painted.
+	static func painted(code: String) -> Color:
+		return ScoreBug.deep(UiKit.club_ink(code))
+
+	func _draw() -> void:
+		var top := -bleed.y
+		var right := size.x + bleed.z
+		draw_rect(Rect2(-bleed.x, top, right + bleed.x, size.y - top), face)
+		if stripe.a <= 0.0:
+			return
+		var at := (past.position.x if past != null else size.x) - lead
+		cut(self, at, top, size.y, right, face, stripe, slant)
+
+	## The slanted cut on `on` at `at`: the far side of it darker, the stripe and its fine line along it.
+	static func cut(on: CanvasItem, at: float, top: float, foot: float, right: float, ground: Color, ink: Color,
+			slanted := SLANT) -> void:
+		var lean := slanted / 2.0
+		on.draw_colored_polygon(PackedVector2Array([Vector2(at + lean, top), Vector2(right, top), Vector2(right, foot),
+				Vector2(at - lean, foot)]), ground.darkened(0.42))
+		for band in [[0.0, STRIPE], [STRIPE + 4.0, 2.0]]:
+			var r := at - float(band[0])
+			var l := r - float(band[1])
+			on.draw_colored_polygon(PackedVector2Array([Vector2(l + lean, top), Vector2(r + lean, top),
+					Vector2(r - lean, foot), Vector2(l - lean, foot)]), ink)
+
+
+## Our turn, said once: our painted board drops over the whole window with the pick on it as large as
+## it goes and our guernsey under it, holds long enough to read, and folds up into the band. While it
+## is up no tap, click or key reaches the page it hides; the first one ends it early.
+class Turn extends Control:
+	## Seconds it takes to drop, how long it holds, and how long it takes to fold away.
+	const DROP := 0.18
+	const HOLD := 0.62
+	const FOLD := 0.24
+	## How thick the board's painted foot is, and the width from which its parts stand side by side.
+	const FOOT := 5.0
+	const WIDE := 480.0
+	## On a phone: how far down the cut runs, and how far it falls from the right edge to the left.
+	const CUT_AT := 0.47
+	const CUT_FALL := 0.13
+	var _face := Color.BLACK
+	var _stripe := Color.WHITE
+	## The board, which cuts off what stands past its foot.
+	var _board := Control.new()
+	var _kit: Control
+	var _pick: Label
+	var _said: Label
+	## How tall it is dropped, and folded.
+	var _full := 0.0
+	var _low := 0.0
+	## The width it was last laid out for.
+	var _laid := 0.0
+	## The longest it waits, ended early, for the finger that ended it to lift (seconds).
+	const LIFT := 0.5
+	## Its drop, hold and fold; whether it was ended early; and the presses it took, till they lift.
+	var _show: Tween
+	var _ended := false
+	var _held := {}
+
+	func _init(club: String, pick: int, full: float, low: float) -> void:
+		name = "OurTurn"
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_full = full
+		_low = low
+		_face = Band.painted(club)
+		_stripe = ScoreBug.other_colour(club, _face)
+		_board.name = "TurnBoard"
+		_board.clip_contents = true
+		_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_board)
+		_board.draw.connect(_paint)
+		_board.resized.connect(_place)
+		_kit = UiKit.club_marker(club, 400.0)
+		_board.add_child(_kit)
+		_pick = _painted("Pick %d" % pick)
+		_said = _painted("We're on the clock")
+		resized.connect(func() -> void: _board.size.x = size.x)
+
+	## A line painted on the board.
+	func _painted(words: String) -> Label:
+		var l := UiKit.line(words, UiKit.HERO)
+		l.add_theme_font_override("font", UiKit.DISPLAY)
+		UiKit.shade(l, UiKit.HERO)
+		ScoreBug.paint_on(l, _face)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_board.add_child(l)
+		return l
+
+	## The guernsey at the far end (under the words on a phone), cut off by the board's foot; the
+	## pick as large as the rest holds.
+	func _place() -> void:
+		_board.queue_redraw()
+		var wide := _board.size.x
+		if wide <= 1.0 or wide == _laid:
+			return
+		_laid = wide
+		var beside := wide >= WIDE
+		var s := minf(_full * 1.02, wide * 0.44) if beside else minf(wide * 1.14, _full * 0.56)
+		_kit.custom_minimum_size = Vector2(s, s)
+		_kit.size = Vector2(s, s)
+		_kit.position = Vector2(wide - s * 0.97, _full - s * 0.9) if beside else Vector2((wide - s) * 0.5, _full - s * 0.9)
+		# Beside the guernsey they stop clear of the cut where it leans in lowest.
+		var room := (wide - s * 0.93 - _full * 0.05 if beside else wide) - UiKit.Space.GUTTER * 2.0
+		var tall := 0.0
+		for one in [[_pick, _full * (0.5 if beside else 0.24)], [_said, _full * (0.17 if beside else 0.08)]]:
+			var l: Label = one[0]
+			var long := UiKit.DISPLAY.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100.0
+			UiKit.set_font_size(l, floori(minf(float(one[1]), room / long)), "font_size", true)
+			l.reset_size()
+			l.position = Vector2(UiKit.Space.GUTTER if beside else roundf((wide - l.size.x) * 0.5), tall)
+			tall += l.size.y * 0.86
+		# The two of them in the middle of their part of the board.
+		var part := _full if beside else _full * (CUT_AT - CUT_FALL * 0.5)
+		for l: Label in [_pick, _said]:
+			l.position.y += roundf((part - tall) * 0.5)
+			l.pivot_offset = l.size * 0.5
+
+	func _paint() -> void:
+		var w := _board.size.x
+		_board.draw_rect(Rect2(Vector2.ZERO, _board.size), _face)
+		if w >= WIDE:
+			Band.cut(_board, w - _kit.size.x * 0.93, 0.0, _full, w, _face, _stripe, _full * 0.16)
+		else:
+			var far := _full * CUT_AT
+			var fall := w * CUT_FALL
+			_board.draw_colored_polygon(PackedVector2Array([Vector2(0, far + fall), Vector2(w, far - fall),
+					Vector2(w, _full), Vector2(0, _full)]), _face.darkened(0.42))
+			for band in [[0.0, 9.0], [15.0, 3.0]]:
+				var y := far - float(band[0])
+				var up := y - float(band[1])
+				_board.draw_colored_polygon(PackedVector2Array([Vector2(0, up + fall), Vector2(w, up - fall),
+						Vector2(w, y - fall), Vector2(0, y + fall)]), _stripe)
+		# The painted edge along its foot, seen as it drops and folds; down, it runs off the window.
+		if _board.size.y < _full - 0.5:
+			_board.draw_rect(Rect2(0, _board.size.y - FOOT, w, FOOT), _stripe)
+
+	## Plays it once; with motion off it never shows.
+	func play() -> void:
+		if not UiKit.motion_on():
+			queue_free()
+			return
+		_board.size = Vector2(size.x, _low)
+		var tw := create_tween()
+		_show = tw
+		tw.tween_property(_board, "size:y", _full, DROP).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+		tw.tween_interval(HOLD)
+		tw.tween_property(_board, "size:y", _low, FOLD).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
+		tw.parallel().tween_property(_board, "modulate:a", 0.0, FOLD * 0.25).set_delay(FOLD * 0.75)
+		tw.tween_callback(queue_free)
+		# The pick lands as the board does, with the kit's own weight, sound and buzz.
+		UiKit.land(_pick, DROP * 0.8)
+
+	## Every press goes no further than this, with its lift: a finger's touch comes as a click too,
+	## and neither may land on a button the board hides. A press begun before the board came keeps its lift.
+	func _input(e: InputEvent) -> void:
+		var which := ""
+		if e is InputEventScreenTouch:
+			which = "touch%d" % (e as InputEventScreenTouch).index
+		elif e is InputEventMouseButton:
+			which = "mouse%d" % (e as InputEventMouseButton).button_index
+		elif e is InputEventKey:
+			which = "key%d" % (e as InputEventKey).physical_keycode
+		elif e is InputEventJoypadButton:
+			which = "pad%d" % (e as InputEventJoypadButton).button_index
+		if which == "":
+			return
+		if e.is_pressed():
+			get_viewport().set_input_as_handled()
+			if not e.is_echo():
+				_held[which] = true
+				end()
+		elif _held.erase(which):
+			get_viewport().set_input_as_handled()
+			if _held.is_empty():
+				queue_free()
+
+	## Ends it early: the band shows at once, and this goes when the press that ended it lifts.
+	func end() -> void:
+		if _ended:
+			return
+		_ended = true
+		if _show != null:
+			_show.kill()
+		_board.hide()
+		get_tree().create_timer(LIFT).timeout.connect(queue_free)
+
+
+## The head of a prospect's page on a PC: a board painted in his position's colour across the top of
+## the page, his name and his reads on it, his position in large letters past the slanted cut (both of
+## them, one over the other, for a man who plays two).
+class Head extends PanelContainer:
+	## How wide the end past the cut is, and how far the cut leans.
+	const FAR := 86.0
+	const LEAN := 26.0
+	var _face := Color.BLACK
+	var _ink := Color.WHITE
+	var _tags := PackedStringArray()
+	## How far it runs past its own box, to the page's edges.
+	var _bleed := 0.0
+
+	func _init(tag: String, ink: Color, bleed: float) -> void:
+		name = "HeadBoard"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_bleed = bleed
+		_ink = ink
+		_face = ScoreBug.deep(_ink)
+		_tags = tag.split("/", false)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = _face
+		sb.corner_radius_top_left = UiKit.RADIUS
+		sb.corner_radius_top_right = UiKit.RADIUS
+		sb.expand_margin_left = bleed
+		sb.expand_margin_right = bleed
+		sb.expand_margin_top = bleed
+		sb.content_margin_bottom = UiKit.Space.CLOSE
+		sb.content_margin_right = FAR - bleed + LEAN * 0.5 + 12.0
+		add_theme_stylebox_override("panel", sb)
+
+	## Everything written on it in what reads there, and `name_l`, his name, as large as one line of a
+	## page `wide` px across holds up to `most` px (on two lines where that would be small).
+	func paint(name_l: Label, most: float, wide: float) -> void:
+		for l: Label in find_children("*", "Label", true, false):
+			ScoreBug.paint_on(l, _face)
+		var room := wide - _bleed - FAR - LEAN * 0.5 - 14.0
+		var one := UiKit.DISPLAY.get_string_size(name_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100.0
+		UiKit.set_font_size(name_l, clampi(floori(room / one), 24, int(most)), "font_size", true)
+		name_l.add_theme_constant_override("line_spacing", -6)
+
+	func _draw() -> void:
+		var right := size.x + _bleed
+		var top := -_bleed
+		var at := right - FAR
+		var lean := LEAN * 0.5
+		var r := float(UiKit.RADIUS)
+		var end := PackedVector2Array([Vector2(at + lean, top)])
+		for i in 5:
+			end.append(Vector2(right - r, top + r) + Vector2.from_angle(-PI * 0.5 + PI * 0.125 * i) * r)
+		end.append_array([Vector2(right, size.y), Vector2(at - lean, size.y)])
+		draw_colored_polygon(end, _face.darkened(0.45))
+		for band in [[0.0, 5.0], [9.0, 2.0]]:
+			var x := at - float(band[0])
+			var l := x - float(band[1])
+			draw_colored_polygon(PackedVector2Array([Vector2(l + lean, top), Vector2(x + lean, top),
+					Vector2(x - lean, size.y), Vector2(l - lean, size.y)]), _ink.lightened(0.25))
+		# His position, as large as the end holds.
+		var room := FAR - LEAN * 0.5 - 10.0
+		var fs := 46
+		for t in _tags:
+			fs = mini(fs, floori(room * 100.0 / UiKit.DISPLAY.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x))
+		var mid := (top + size.y) * 0.5 - fs * 0.5 * (_tags.size() - 1)
+		for i in _tags.size():
+			var long := UiKit.DISPLAY.get_string_size(_tags[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			draw_string(UiKit.DISPLAY, Vector2(right - 6.0 - room * 0.5 - long * 0.5, mid + fs * 0.36 + fs * i), _tags[i],
+					HORIZONTAL_ALIGNMENT_LEFT, -1, fs, _ink.lightened(0.25))
+
+
+## What our scouts make of a man, at the right of his row: his OVR and his POT, each in its own
+## column so they line up down the list. `stack`: one over the other with its own caption, where the
+## row is narrow.
+class Reads extends VBoxContainer:
+	## A column's width at the text size 1.
+	const COLUMN := 47
+
+	func _init(ovr: String, pot: String, fs := UiKit.HEADING, wide := 0, stack := false) -> void:
+		name = "Reads"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var both: BoxContainer = UiKit.vbox(0) if stack else UiKit.hbox(UiKit.Space.TIGHT if wide == 0 else UiKit.GAP)
+		add_child(both)
+		for one in [[ovr, "OVR"], [pot, "POT"]]:
+			var l := UiKit.figure(one[0], UiKit.NAME if stack else fs)
+			l.name = one[1]
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			l.custom_minimum_size.x = UiKit.px(wide if wide > 0 else COLUMN)
+			if not stack:
+				both.add_child(l)
+				continue
+			var h := UiKit.hbox(UiKit.Space.TIGHT)
+			h.add_child(l)
+			h.add_child(UiKit.line(one[1], UiKit.FINE, UiKit.MUTED))
+			both.add_child(h)
 
 
 ## A whole class's results in one test, as the crowd on a terrace: a block for every
