@@ -773,7 +773,8 @@ func _picked_bar() -> Control:
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	if _board():
 		var figures := "%d/%d" % [int(Rating.ovr(p)), pot(p)]
-		var lead := NameLine.new(GameDB.player_display_name(p), "%s %s" % [Ratings.role_tag(p), figures], UiKit.NAME, figures)
+		var lead := NameLine.new(GameDB.player_display_name(p), "%s %s" % [Ratings.role_tag(p), figures], UiKit.NAME,
+				"%s %s" % [Plate.letters(Ratings.role_tag(p)), figures])
 		lead.who.name = "PickedName"
 		NameLink.tappable(lead.who, pid)
 		who.add_child(lead)
@@ -971,8 +972,10 @@ func _slim_lane(up: bool) -> void:
 		_lane.set_meta("tall", _lane.custom_minimum_size.y)
 		_lane.custom_minimum_size.y = 0.0
 		_lane.add_theme_constant_override("margin_top", UiKit.Space.CLOSE)
+		_lane.add_theme_constant_override("margin_bottom", UiKit.GAP)
 	else:
 		_lane.add_theme_constant_override("margin_top", 0)
+		_lane.add_theme_constant_override("margin_bottom", 0)
 		_lane.custom_minimum_size.y = float(_lane.get_meta("tall"))
 		_lane.remove_meta("slim")
 
@@ -1186,12 +1189,13 @@ func _row(id: String) -> UiParts.RowButton:
 		facts.insert(0, tag)
 	if _board():
 		# How he stands (out, or flying in the twos) leads who he is, and none of it is left out: what one
-		# line can't hold goes on the next. Then as many of his best attributes as fit.
+		# line can't hold goes on the next. Then his best attributes: all three on a phone, on two lines
+		# where they need them (director, 2026-11-10), as many as fit on a PC.
 		who.add_theme_constant_override("separation", 0)
 		who.add_child(FactFlow.new(state, facts, UiKit.MUTED.lerp(UiKit.TEXT, 0.45)))
 		var best := PlayerSheet.top_three(p, UiKit.SECONDARY, true)
 		best.add_theme_constant_override("h_separation", UiKit.GAP)
-		who.add_child(OneLine.new(best))
+		who.add_child(OneLine.new(best) if list_rows else best)
 	elif _slim:
 		var under := UiKit.hbox(UiKit.GAP)
 		if state != null:
@@ -1218,7 +1222,7 @@ func _row(id: String) -> UiParts.RowButton:
 		for t: Dictionary in PlayerProfile.top_attributes(p):
 			best.append("%s %s" % [str(t["label"]), str(t["value"])])
 		says.append(" · ".join(best))
-		b.inset(UiKit.Space.ROOM, UiKit.GAP, 1 if list_rows or not _board() else 4)
+		b.inset(UiKit.Space.ROOM, UiKit.GAP, UiKit.Space.THIN if _board() else 1)
 	else:
 		b.under(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
 		# Every name at the same height across the two columns, whatever stands under it.
@@ -1439,7 +1443,7 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	else:
 		# Gold on a man outside his own line.
 		b.show_where(tag, "Sub_" + id, UiKit.HEAD if away else UiKit.MUTED.lerp(UiKit.TEXT, 0.45), away)
-		if away:
+		if away or tag.count("/") > 1:
 			says.append("Plays " + tag)
 	b.show_number(str(shown[0]), shown[1], str(shown[2]), str(shown[3]), "Pot_" + id)
 	if bool(shown[4]):
@@ -2385,7 +2389,8 @@ class Figure extends Control:
 			then.position = Vector2(right - then.size.x, base - UiKit.FONT.get_ascent(UiKit.px(AFTER_FS)))
 
 
-## A row of facts kept to one line: as many of them, from the first, as it holds whole.
+## A row of facts kept to one line: as many of them, from the first, as it holds whole. The first two
+## always show, the second on a line of its own where it must.
 class OneLine extends Control:
 	## What it holds.
 	var _what: Container
@@ -2402,13 +2407,16 @@ class OneLine extends Control:
 		var gap := _what.get_theme_constant("h_separation")
 		var need := 0.0
 		var tall := 0.0
+		var lines := 1.0
 		for c: Control in _what.get_children():
 			var box := c.get_combined_minimum_size()
 			tall = maxf(tall, box.y)
-			c.visible = c.get_index() == 0 or need + box.x <= size.x
+			c.visible = c.get_index() < 2 or need + box.x <= size.x
+			if c.get_index() == 1 and need + box.x > size.x:
+				lines = 2.0
 			need += box.x + gap
-		custom_minimum_size.y = tall
-		_what.size = Vector2(maxf(size.x, 1.0), tall)
+		custom_minimum_size.y = tall * lines
+		_what.size = Vector2(maxf(size.x, 1.0), tall * lines)
 
 
 ## Who a man is, a fact at a time: how he stands first, in its own colour, then the rest, each whole
@@ -2466,7 +2474,7 @@ class NameLine extends Control:
 	## His name; where he plays (null where another line says it).
 	var who: Label
 	var where: Label
-	## Where he plays in full, then his first position and how many more ("RUCK +3"), or `less`.
+	## Where he plays in full, then a letter for each position ("R/F/M/D"), or `less`.
 	var _tags: PackedStringArray
 	## His name in full, by an initial, and by surname; and the size it is set at.
 	var _forms: PackedStringArray
@@ -2484,7 +2492,7 @@ class NameLine extends Control:
 			if less != "":
 				_tags.append(less)
 			elif tag.count("/") > 1:
-				_tags.append("%s +%d" % [tag.get_slice("/", 0), tag.count("/")])
+				_tags.append(Plate.letters(tag))
 			where = UiKit.line(tag, UiKit.SECONDARY, UiKit.TEXT)
 			where.name = "Position"
 			add_child(where)
@@ -2703,6 +2711,10 @@ class Plate extends Button:
 	## How tall a plate is that has one line under its name.
 	static func tall_note(fs: int) -> float:
 		return maxf(44.0, strip_h(fs) + ceilf(UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY))) + 8.0)
+
+	## A letter for each position, his main one first: "MID/DEF/FWD" is "M/D/F".
+	static func letters(tag: String) -> String:
+		return "/".join(Array(tag.split("/")).map(func(one: String) -> String: return one.left(1)))
 
 	## How wide `what` is in `font` at `fs`.
 	static func wide(font: Font, what: String, fs: int) -> float:
@@ -3005,11 +3017,12 @@ class Board extends Plate:
 	## Stands where he plays in the middle of `tall`, `room` wide, in the longest way that fits.
 	func _stand_where(room: float, tall: float, broken: bool) -> void:
 		var font: Font = UiKit.BOLD if words.get_meta("heavy") else UiKit.FONT
-		var way := _way_in(font, room, broken, UiKit.px(UiKit.FINE) * CAP * 2.0 + APART <= tall)
+		var way := _way_in(font, room, broken, UiKit.px(UiKit.FINE) * CAP * 2.0 + UiKit.Space.HAIR <= tall)
 		var fs := int(way[1])
 		var px := UiKit.px(fs)
 		var cap := px * CAP
-		var step := ceilf(cap + APART)
+		# Two lines close up on a low card.
+		var step := floorf(cap + minf(APART, tall - cap * 2.0))
 		words.text = str(way[0])
 		set_type(words, fs)
 		font = _footless(font, px)
@@ -3021,27 +3034,28 @@ class Board extends Plate:
 		words.position = Vector2(PAD, (tall - ink_h) * 0.5 - (font.get_ascent(px) - cap))
 
 	## The first way to say where he plays that is whole in `room`, and its size: in full on one line
-	## (`roomy`: larger if it can be), in full on `two`, or his first position and how many more
-	## ("DEF +2"); his whole list is the card's tooltip and his held line.
+	## (`roomy`: larger if it can be), in full on `two`, or a letter for each ("M/D/F").
 	func _way_in(font: Font, room: float, roomy: bool, two: bool) -> Array:
 		var full := str(words.get_meta("plain"))
-		var first := full.get_slice("/", 0)
+		var short := letters(full)
 		var ways: Array = [[full, UiKit.FINE]]
 		if roomy:
 			ways.push_front([full, UiKit.BODY])
 		var over := roomy and two
 		if over:
 			ways.append([_broken(font, full, UiKit.FINE), UiKit.FINE])
-		if full.count("/") > 1:
-			ways.append(["%s +%d" % [first, full.count("/")], UiKit.FINE])
+			if full.count("/") == 1:
+				ways.append([full.replace("/", "\n"), UiKit.FINE])
+		if full.contains("/"):
+			if roomy:
+				ways.append([short, UiKit.BODY])
+			ways.append([short, UiKit.FINE])
 			if over:
-				ways.append(["%s\n+%d" % [first, full.count("/")], UiKit.FINE])
-		elif over:
-			ways.append([full.replace("/", "\n"), UiKit.FINE])
+				ways.append([_broken(font, short, UiKit.FINE), UiKit.FINE])
 		for way: Array in ways:
 			if Array(str(way[0]).split("\n")).all(func(part: String) -> bool: return wide(font, part, int(way[1])) <= room):
 				return way
-		return [first, UiKit.FINE]
+		return [short if full.contains("/") else full, UiKit.FINE]
 
 	## `full` in two lines, broken after the slash that leaves the longer of them shortest.
 	static func _broken(font: Font, full: String, fs: int) -> String:
