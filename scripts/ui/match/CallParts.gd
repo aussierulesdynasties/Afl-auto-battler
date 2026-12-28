@@ -451,6 +451,14 @@ class Tile extends UiParts.RowButton:
 	func label_width() -> float:
 		return ceilf(UiKit.FONT.get_string_size((_label as UiKit.FitLine).choices[0], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x) + 1.0
 
+	## Whether the answer stands beside the label.
+	func in_line() -> bool:
+		return _form == Form.LINE
+
+	## How wide the label stands now.
+	func label_stands() -> float:
+		return _label.custom_minimum_size.x
+
 	## Stands the label `w` wide.
 	func stand_label(w: float) -> void:
 		_label.custom_minimum_size.x = w

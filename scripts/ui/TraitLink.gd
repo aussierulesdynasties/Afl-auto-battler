@@ -172,7 +172,9 @@ static func open(from: Node, key: String) -> Control:
 		if c.name == SHEET_NAME:
 			c.queue_free()
 			c.name = "TraitInfoClosing"
-	var box := UiKit.modal_box(host, 480.0, 0.0)
+	# A plain sheet: washed in its own colour there is no wash, and no line round it.
+	var box := UiKit.modal_box(host, 480.0, 0.0, UiKit.PANEL)
+	((box["shell"] as Control).get_theme_stylebox("panel") as StyleBoxFlat).set_border_width_all(0)
 	var overlay: Control = box["overlay"]
 	overlay.name = SHEET_NAME
 	overlay.set_meta("trait_link", true)
@@ -183,11 +185,13 @@ static func open(from: Node, key: String) -> Control:
 	var ink := UiKit.BAD if Traits.is_bad(key) else UiKit.AUTO_COLOUR
 	if not dna.is_empty():
 		ink = UiKit.DNA_TIER_INK.get(str(dna[1]), UiKit.MUTED)
-	var said := UiParts.meaning(box["body"], str(rows[0]), str(rows[1]), rows.slice(2), ink)
+	var said := UiParts.meaning(box["body"], str(rows[0]), str(rows[1]), rows.slice(2, 3), ink)
 	(said[0] as Label).name = "TraitTitle"
 	(said[2] as Label).name = "TraitEffect"
-	for i in range(3, said.size()):
-		(said[i] as Label).name = "TraitRule%d" % (i - 3)
+	for i in range(3, rows.size()):   # a paragraph each, at the same left edge
+		var rule := UiKit.lbl(str(rows[i]), UiKit.BODY, UiKit.TEXT)
+		rule.name = "TraitRule%d" % (i - 3)
+		(box["body"] as Container).add_child(rule)
 	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "TraitClose"
 	close.pressed.connect(func() -> void: overlay.queue_free())
