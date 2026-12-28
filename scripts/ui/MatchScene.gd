@@ -2530,9 +2530,9 @@ func _lead_tall() -> float:
 
 
 ## A PC's open call fills the height it has: the choices it offers stand taller, and the speech's gate reads
-## larger.
+## larger. Tag keeps its own heights: a man picked there must move nothing under him.
 func _stretch_calls(bodies: Dictionary) -> void:
-	for key in ["tag", "sit", "pt"]:
+	for key in ["sit", "pt"]:
 		var body := bodies.get(key) as Control
 		if body == null:
 			continue
