@@ -2247,6 +2247,11 @@ static func plate_fill(ink: Color) -> Color:
 	var key := ink.to_html(false)
 	if not _plate_fills.has(key):
 		var out := Color(ink, 1.0)
+		# St Kilda's name ink is its red lifted so far that a solid block of it is pink.
+		for on in [PANEL_ALT, PANEL, BG]:
+			if CLUB_INKS.has("STK") and out.is_equal_approx(club_ink("STK", on)):
+				out = Color(GameDB.club_marker_colours("STK")[0], 1.0)
+				break
 		if not is_yellow(out) and out.ok_hsl_s > 0.2:
 			var guard := 0
 			while contrast(Color.WHITE, out) < PLATE_FLOOR and guard < 200:
