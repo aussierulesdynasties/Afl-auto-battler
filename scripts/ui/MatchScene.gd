@@ -2218,8 +2218,10 @@ func _mount_one_line(c: Dictionary) -> void:
 		fact = UiKit.lbl(fact_text, UiKit.BODY, UiKit.TEXT)
 		fact.name = "TagFact"
 	var plan_parts := [take.call("PlanPicker", true), take.call("PlanNote"), _calls_record("gameplan")]
-	if wide and UiKit.view_height(self) < TALL_BREAK_H * UiKit.text_scale:
-		plan_parts = [_plans_beside(plan_parts)]
+	if wide:
+		# A low window has the calls so far beside the plans too, so the drawing keeps its room.
+		var side_by := 3 if UiKit.view_height(self) < TALL_BREAK_H * UiKit.text_scale else 2
+		plan_parts = [_plans_beside(plan_parts.slice(0, side_by))] + plan_parts.slice(side_by)
 	body.call("plan", plan_parts)
 	body.call("pep", [take.call("PepPicker", true), _calls_record("pep")])
 	# Who goes to him stands last, so it comes and goes with the tag and moves nothing.
@@ -2375,7 +2377,8 @@ func _mount_one_line(c: Dictionary) -> void:
 		var page_sc := UiKit.scroll(page)
 		page_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		cols.add_child(page_sc)
-		page_sc.size_flags_stretch_ratio = BREAK_LEFT
+		# A low window's halves are even once there is a quarter to read, so its facts take fewer lines.
+		page_sc.size_flags_stretch_ratio = BREAK_LEFT if tall or q == 1 else BREAK_RIGHT
 		# The calls take the height the page has to spare (TileGrid).
 		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		# The open call's own side of the sheet, a hairline between it and the tiles.
@@ -2544,7 +2547,7 @@ func _mount_one_line(c: Dictionary) -> void:
 	overlay.set_meta("one_line", true)
 
 
-## A low PC window's game plan: the five plans at the left (`parts[0]`), what the picked one means (the rest)
+## A PC's game plan: the five plans at the left (`parts[0]`), what the picked one means (the rest)
 ## beside them.
 func _plans_beside(parts: Array) -> HBoxContainer:
 	var out := UiKit.hbox(UiKit.Space.COLUMN)
@@ -5593,8 +5596,10 @@ func _singled_out(me: int) -> Dictionary:
 
 ## One line of _singled_out() on his row, `n` its name and its words.
 func _singled_line(n: Array) -> Label:
-	var words := Array(n[1] as PackedStringArray).filter(func(w): return str(w) != "")
-	var l := UiKit.lbl("  ·  ".join(PackedStringArray(words)), UiKit.SECONDARY, UiKit.TEXT, true)
+	var words := PackedStringArray()
+	for w in (n[1] as PackedStringArray):
+		words.append_array(w.split(", ", false))
+	var l := ScoreBug.FactLines.new().setup(words, UiKit.SECONDARY, UiKit.TEXT, true)
 	l.name = str(n[0])
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
@@ -6143,7 +6148,7 @@ func _best_row(p: Dictionary, side: int, ink: Color, name_ink: Color, line: Labe
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var n: Label = UiKit.fit_line(PackedStringArray([str(p["name"])]), UiKit.TITLE, name_ink) if first \
+	var n: Label = UiKit.fit_line(UiKit.name_forms(str(p["name"])), UiKit.TITLE, name_ink) if first \
 			else UiKit.lbl(str(p["name"]), UiKit.NAME, name_ink, true)
 	if first:
 		# On one line, a size down where his votes leave it less.
@@ -6226,7 +6231,7 @@ func _ft_best_players(page: Container, singled: Dictionary) -> Control:
 				did, _votes_figure(votes, str(r["id"])), best_box.get_child_count() == 0)
 		var named: Array = singled.get(str(r["id"]), [])
 		for n in named:
-			(row.find_child("StandoutLine", true, false) as Control).get_parent().add_child(_singled_line(n))
+			did.get_parent().add_child(_singled_line(n))
 		best_box.add_child(row)
 	part.add_child(best_box)
 	return part
