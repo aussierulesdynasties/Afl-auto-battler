@@ -167,7 +167,7 @@ def stand():
 
 def seats():
     out = {}
-    red = [(40.0, 52.0), (62.0, 68.0)]
+    red = []      # every seat is teal: photos 01, 02, 03, 23, 24 and 40 show no red one
     aisles = [6.0, 18.5, 31.0, 43.5, 56.0, 68.5, 81.0]
     for r in range(NROW):
         d = D_ROW0 + r * TREAD + 0.38

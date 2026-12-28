@@ -240,7 +240,7 @@ static func _head_wide(words: Array) -> float:
 ## The quarter-by-quarter scoreboard, the AFL way: each club's goals and
 ## behinds at every break, running. Each quarter's column is one button;
 ## tapping it says that quarter's scores and goalkickers, again clears it. Its four columns
-## stand from the first bounce, those still to come with their name alone. `joined`: the score at the head of
+## stand from the first bounce, those still to come as plain words with a dash a side, no box. `joined`: the score at the head of
 ## each row.
 func _quarter_strip(joined: bool) -> Control:
 	var h := UiKit.hbox(UiKit.Space.TIGHT)
@@ -265,16 +265,17 @@ func _quarter_strip(joined: bool) -> Control:
 		var name_l := _strip_cell(_period(i), false, CELL_H)
 		col.add_child(name_l)
 		if i >= _periods:
-			# Still to be played: its place on the board, and nothing on it.
+			# Still to be played: its place on the board, and nothing to press.
 			name_l.add_theme_color_override("font_color", UiKit.FAINT)
 			for side in [0, 1]:
-				col.add_child(_strip_cell("", false, row_h))
-			var blank := Panel.new()
+				var dash := _strip_cell("-", false, row_h)
+				dash.add_theme_color_override("font_color", UiKit.FAINT)
+				col.add_child(dash)
+			var blank := Control.new()
 			blank.name = "QuarterToCome_%d" % (i + 1)
 			blank.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			blank.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			blank.custom_minimum_size = Vector2(least, tall)
-			blank.add_theme_stylebox_override("panel", UiKit.style(Color.TRANSPARENT, 0, 4, Color(UiKit.LINE, 0.6)))
 			blank.add_child(col)
 			h.add_child(blank)
 			continue
@@ -582,6 +583,9 @@ class Worm extends Control:
 		_box = box
 		if box.compact:
 			CHART_H = 68.0
+		elif not box.show_score and box._periods >= 4:
+			# A phone's sheet with the whole match on it.
+			CHART_H = 150.0
 		# No lanes of marks where the match kept none.
 		_lanes = 0.0 if box._scores.is_empty() else 2.0 * LANE_H
 		custom_minimum_size = Vector2(0, CHART_H + _lanes + PAD * 2.0)
@@ -714,14 +718,16 @@ class Worm extends Control:
 			draw_rect(Rect2(a.x, minf(a.y, mid), b.x - a.x, absf(a.y - mid)), UiKit.row_wash(c, 0.3))
 		draw_line(a, b, c, 2.0, true)
 
-	## Whose half is whose, written in the chart's two left corners in each club's ink.
+	## Whose half is whose, written in the chart's two left corners in each club's ink, on a dark edge
+	## that keeps the words clear of a line running behind them.
 	func _sides(top: float, bottom: float, col: Array) -> void:
 		var fs := UiKit.px(UiKit.FINE)
 		for side in [0, 1]:
 			var at := Vector2(PAD, top + UiKit.FONT.get_ascent(fs)) if side == 0 \
 					else Vector2(PAD, bottom - UiKit.FONT.get_descent(fs))
-			draw_string(UiKit.FONT, at, "%s ahead" % GameDB.club_short(_box._codes[side]), HORIZONTAL_ALIGNMENT_LEFT,
-					-1, fs, UiKit.club_name_colour(col[side]))
+			var said := "%s ahead" % GameDB.club_short(_box._codes[side])
+			draw_string_outline(UiKit.FONT, at, said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, UiKit.BG)
+			draw_string(UiKit.FONT, at, said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.club_name_colour(col[side]))
 
 	## A tap, taken once a frame: in a lane, picks that side's nearest score within 22 px; anywhere else, the
 	## quarter under it.

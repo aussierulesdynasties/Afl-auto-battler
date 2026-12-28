@@ -179,10 +179,21 @@ func _size_sheet() -> void:
 	_room.scene_bottom = _frame.size.y - _sheet_shown
 
 
-## A painted title with your club's guernsey before it.
-func _title(text: String) -> void:
+## How much of a guernsey's square stands empty on each side of it.
+const CREST_AIR := 0.2
+
+
+## A painted title with your club's guernsey before it, the guernsey's own edge in line with the page's.
+func _title(text: String, crest := 40.0) -> void:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
-	h.add_child(UiKit.club_marker(GameState.coach_club(), 40.0))
+	var held := Control.new()
+	held.custom_minimum_size = Vector2(crest * (1.0 - CREST_AIR * 2.0), crest)
+	held.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var badge := UiKit.club_marker(GameState.coach_club(), crest)
+	badge.position.x = -crest * CREST_AIR
+	badge.size = Vector2(crest, crest)
+	held.add_child(badge)
+	h.add_child(held)
 	var t := UiKit.sheet_title(text)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -293,12 +304,16 @@ func _beaten() -> String:
 	return "a long list of names"
 
 
+## How tall the club's guernsey stands by the reveal's heading.
+const REVEAL_CREST := 96.0
+
+
 ## Finishes the interview and names his two archetypes, each with what it gains and what it costs
 ## (side by side on a wide screen), then Continue.
 func _reveal() -> void:
 	var arch := GameState.finish_interview(_picks)
 	_turn_page()
-	_title("The kind of coach you are")
+	_title("The kind of coach you are", REVEAL_CREST)
 	var both := BoxContainer.new()
 	both.vertical = not _wide
 	both.add_theme_constant_override("separation", UiKit.Space.PAD if _wide else UiKit.GAP)
@@ -332,7 +347,7 @@ func _archetype(id: String, set_key: String) -> PanelContainer:
 	var top := HFlowContainer.new()
 	top.add_theme_constant_override("h_separation", UiKit.Space.ROOM)
 	top.add_theme_constant_override("v_separation", 0)
-	var head := UiKit.heading(str(Archetypes.NAME.get(id, id)), UiKit.SECTION_HEAD)
+	var head := UiKit.heading(str(Archetypes.NAME.get(id, id)), UiKit.TITLE)
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.name = "Archetype_" + set_key
 	top.add_child(head)
@@ -415,6 +430,8 @@ func handle_back() -> bool:
 class SheetFace extends StyleBox:
 	## The gap between two lengths.
 	const CUT := 4.0
+	## How deep its marks are.
+	const DEEP := 4
 	## The question being asked (0 first; -1 for none), how many there are, and the edge's colour.
 	var step := -1
 	var steps := 1
@@ -424,7 +441,7 @@ class SheetFace extends StyleBox:
 		step = at
 		steps = of if at >= 0 else 1
 		ink = edge
-		content_margin_top = UiKit.SHEET_EDGE
+		content_margin_top = DEEP
 		for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_BOTTOM]:
 			set_content_margin(side, 0)
 
@@ -432,5 +449,5 @@ class SheetFace extends StyleBox:
 		RenderingServer.canvas_item_add_rect(item, rect, UiKit.PANEL)
 		var long := (rect.size.x - CUT * float(steps - 1)) / float(steps)
 		for k in steps:
-			var at := Rect2(rect.position + Vector2(float(k) * (long + CUT), 0), Vector2(long, UiKit.SHEET_EDGE))
+			var at := Rect2(rect.position + Vector2(float(k) * (long + CUT), 0), Vector2(long, DEEP))
 			RenderingServer.canvas_item_add_rect(item, at, ink if k <= maxi(step, 0) else UiKit.LINE)

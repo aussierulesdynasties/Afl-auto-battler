@@ -990,6 +990,55 @@ func _press(b: Button, what: String) -> void:
 func _settle() -> void:
 	for i in range(5):
 		await process_frame
+	await _turn_over()
+
+
+## Our turn's board on draft night takes every tap while it is up: a coach waits it out.
+func _turn_over() -> void:
+	if not load("res://scripts/ui/Feel.gd").test_motion:
+		return
+	var late := Time.get_ticks_msec() + 5000
+	while root.find_child("OurTurn", true, false) != null and Time.get_ticks_msec() < late:
+		await process_frame
+
+
+## Our turn's board hides the page for a second: a finger where a pick button is under it, or a key
+## with that button in focus, drafts no one and ends the board; the page is live again after it.
+func _check_turn_takes_taps(ui: Control, draft, pick: int, tag: String) -> void:
+	var before: int = draft.pick_history.size()
+	var row_pick := ui.find_child("Pick_*", true, false) as Button
+	var tried: Array = []
+	for b: Button in [row_pick, DraftBoard.pick_for_me_button(self, ui, true)]:
+		if b == null or not b.is_visible_in_tree():
+			continue
+		tried.append(str(b.name))
+		_check(not b.disabled, "%s is live under our turn's board (%s)" % [b.name, tag])
+		for way in ["tap", "key"]:
+			ui.set("_turn_said", -1)
+			ui.call("_say_our_turn", pick)
+			for i in range(3):
+				await process_frame
+			_check(ui.find_child("OurTurn", true, false) != null, "Our turn's board is up (%s)" % tag)
+			var why := "a key"
+			if way == "tap":
+				why = await Tap.tap(b)
+			else:
+				b.grab_focus()
+				for down in [true, false]:
+					var key := InputEventKey.new()
+					key.keycode = KEY_ENTER
+					key.physical_keycode = KEY_ENTER
+					key.pressed = down
+					Input.parse_input_event(key)
+					Input.flush_buffered_events()
+					await process_frame
+			for i in range(3):
+				await process_frame
+			_check(why != "" and draft.pick_history.size() == before and DraftBoard.night_stage(self, ui, true) == null,
+					"A %s on %s during our turn's board drafts nobody (%s)" % [way, b.name, tag])
+			_check(ui.find_child("OurTurn", true, false) == null, "And that %s ends the board (%s)" % [way, tag])
+	print("Our turn's board was tapped over: %s (%s)" % [", ".join(tried), tag])
+	_check(tried.has("PickForMe"), "Our turn's board was tried over a pick button (%s: %s)" % [tag, str(tried)])
 
 
 ## A bid that touched our club (row 214 part C) puts its news over the board
@@ -1143,6 +1192,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			"The board has Fremantle on the clock in words (%s: %s)" % [tag, status.text if status else "-"])
 	_check(yours != null and yours.is_visible_in_tree() and _line_text(yours) == "We're on the clock",
 			"The board shows your pick (%s: %s)" % [tag, yours.text if yours else "-"])
+	await _check_turn_takes_taps(ui, draft, mine_no, tag)
 	# A rivals' trade struck on the night takes a row of the strip like a pick.
 	var recent: Array = DraftBoard.recent_pick_rows(self, ui, true) \
 			+ DraftBoard.recent_trade_rows(self, ui, true)
@@ -1160,8 +1210,9 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 				and not DraftBoard.history_picks(self, log_box, true).is_empty(),
 				"PC: the pick log beside the pool lists the picks, with no strip (%s: %d)" % [tag, recent.size()])
 	else:
-		var rows_want := mini(3 if size.y >= 780 or size.x >= 760 else 2, events)
-		_check(recent.size() == rows_want, "The last picks are under it: three, two on a shorter screen (%s: %d)" % [tag, recent.size()])
+		# The last pick before the coming picks, and the latest trade on a line of its own.
+		var rows_want := mini(1, draft.pick_history.size()) + mini(1, events - draft.pick_history.size())
+		_check(recent.size() == rows_want, "The last pick and the latest trade are under it (%s: %d, want %d)" % [tag, recent.size(), rows_want])
 	if pc:
 		pass   # checked above
 	elif size.x >= 760:
@@ -1226,7 +1277,8 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var from_l: Label = DraftBoard.beat(self, "From", stage, true)
 	var pick_l: Label = DraftBoard.beat(self, "Pick", stage, true)
 	var rec_l: Label = DraftBoard.beat(self, "Recruiter", stage, true)
-	_check(pick_l != null and pick_l.text == "Pick %d: Fremantle" % mine_no and name_l != null
+	var club_l: Label = DraftBoard.beat(self, "Club", stage, true)
+	_check(pick_l != null and pick_l.text == "Pick %d" % mine_no and club_l != null and club_l.text == "Fremantle" and name_l != null
 			and name_l.text == _db.player_display_name(target) and from_l != null
 			and from_l.text.replace("\u00a0", " ") == "%s, %s" % [dn.from_words(target), dn.position_words(target)],
 			"It says his name, where he is from and his position (%s: %s / %s)" % [tag,
@@ -1237,19 +1289,12 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			and _night_forbidden(rec_says) == "",
 			"Then the recruiter's one line, with no grade in it (%s: %s)" % [tag, rec_says])
 	var vignette: Control = DraftBoard.night_vignette(self, stage, true)
-	_check(vignette != null and vignette.get_script() == load("res://scripts/ui/match/AwardWinnerVignette.gd")
+	_check(vignette != null and vignette.get_script().get_base_script() == load("res://scripts/ui/match/AwardWinnerVignette.gd")
 			and vignette.get("club") == "FRE" and vignette.get("medal") == false,
 			"He is on the award stage in Fremantle's guernsey, with no medal (%s)" % tag)
-	# Where the stage sits: PC beside the pick log; phone under the board.
+	# The stage has the whole window: no other pick is read beside his.
 	var sr := stage.get_global_rect()
-	var activity: Control = DraftBoard.activity(self, ui, true)
-	if size.x >= 760:
-		_check(activity != null and not sr.intersects(activity.get_global_rect().grow(-1)) and sr.end.y <= size.y + 1,
-				"PC: the stage and the pick log share the width (%s)" % tag)
-	else:
-		_check(board != null and sr.position.y >= board.get_global_rect().end.y - 1 and viewport.grow(1).encloses(sr),
-				"Phone: the stage sits under the board, on screen, no scrolling (%s)" % tag)
-	_check(board != null and board.is_visible_in_tree(), "The board stays in view during the beat (%s)" % tag)
+	_check(sr.grow(1).encloses(viewport) and viewport.grow(1).encloses(sr), "The stage has the whole window (%s: %s)" % [tag, sr])
 	_check(ui.call("replaying") and status.text == "Pick %d: Fremantle" % mine_no and not yours.is_visible_in_tree(),
 			"While the stage reads your pick the board stays on it and holds the rivals' picks back (%s: %s)" % [tag, status.text])
 	var strip_now: Control = DraftBoard.recent_picks(self, ui, true)
@@ -1273,9 +1318,10 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			and DraftBoard.night_stage(self, ui, true) != null,
 			"A tap on Pick for me during the stage picks no one (%s)" % tag)
 	var kit_n = load("res://scripts/ui/UiKit.gd")
-	var board_ink: Color = kit_n.club_name_colour(kit_n.club_ink("FRE"))
-	_check(pick_l != null and pick_l.get_theme_color("font_color").is_equal_approx(board_ink),
-			"The stage writes Fremantle in the same ink as the board (%s)" % tag)
+	_check(pick_l != null and pick_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
+			and club_l != null and not club_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
+			and kit_n.contrast(club_l.get_theme_color("font_color"), kit_n.BG) >= 4.5,
+			"The stage paints the pick in white and Fremantle in a colour of its own that reads (%s)" % tag)
 	# A tap skips the beat, over Pick for me too; the board then replays the rival picks.
 	var spot: Vector2 = pick_me_b.get_global_rect().get_center() - stage.global_position if stage_over else stage.size * 0.5
 	var why: String = await Tap.tap_at(stage, spot)

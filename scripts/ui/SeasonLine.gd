@@ -133,7 +133,8 @@ class Sample extends Control:
 
 
 ## A plan's own shape over a year, small, for the plan's card: level legs as a hairline,
-## the finals shaded, and the plan's line over them. Which plan peaks when, at a glance.
+## the finals shaded, and the plan's line over them. Which plan peaks when, at a glance. With the
+## room for words it names the level line, the finals and the months.
 class Shape extends Control:
 	## The plan drawn (Conditioning.PLANS).
 	var plan := ""
@@ -149,15 +150,36 @@ class Shape extends Control:
 		if size.x < 20.0:
 			return
 		var rec := {"changes": [[0, plan]]}
+		var fine := UiKit.px(UiKit.FINE)
+		var says := size.x >= 170.0 and size.y >= 60.0
+		var tall := size.y - (fine + 6.0 if says else 0.0)
 		var at := func(w: float, c: float) -> Vector2:
-			return Vector2(size.x * w / float(Conditioning.LAST_WEEK), 2.0 + (size.y - 4.0) * (1.0 - c) / 1.6)
+			return Vector2(size.x * w / float(Conditioning.LAST_WEEK), 2.0 + (tall - 4.0) * (1.0 - c) / 1.6)
 		var fx: float = at.call(Conditioning.FINALS_FIRST - 0.5, 0.0).x
-		draw_rect(Rect2(fx, 0, size.x - fx, size.y), Color(UiKit.TEXT, 0.12))
+		draw_rect(Rect2(fx, 0, size.x - fx, tall), Color(UiKit.TEXT, 0.12))
+		if says:
+			_name_parts(fx, at.call(0.0, 0.0).y, tall, fine)
 		draw_line(at.call(0.0, 0.0), at.call(float(Conditioning.LAST_WEEK), 0.0), UiKit.OUTLINE, 1.0)
 		var line := PackedVector2Array()
 		for w in range(Conditioning.LAST_WEEK + 1):
 			line.append(at.call(float(w), Conditioning.planned(rec, w)))
 		draw_polyline(line, UiKit.label_ink(), 2.5, true)
+
+	## The words on it: the level line at `level`, the finals from `fx` on, and the months
+	## under the plot, `tall` high.
+	func _name_parts(fx: float, level: float, tall: float, fine: int) -> void:
+		draw_string(UiKit.FONT, Vector2(2, level - 4.0), "Usual legs", HORIZONTAL_ALIGNMENT_LEFT, -1, fine, UiKit.MUTED)
+		var word := UiKit.FONT.get_string_size("Finals", HORIZONTAL_ALIGNMENT_LEFT, -1, fine).x
+		draw_string(UiKit.FONT, Vector2(minf(fx + 3.0, size.x - word), level - 4.0), "Finals", HORIZONTAL_ALIGNMENT_LEFT, -1, fine, UiKit.TEXT)
+		var free_at := 0.0
+		for m in Conditioning.MONTH_STARTS:
+			var x := size.x * maxf(0.0, float(m[0]) - 0.5) / float(Conditioning.LAST_WEEK)
+			var label := str(m[1]).substr(0, 3)
+			var wide := UiKit.FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fine).x
+			if x < free_at or x + wide > size.x:
+				continue
+			draw_string(UiKit.FONT, Vector2(x, tall + fine + 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fine, UiKit.MUTED)
+			free_at = x + wide + 8.0
 
 
 ## Draws the points as a dashed line, dashed by distance along it.

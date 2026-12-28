@@ -453,14 +453,59 @@ func _team_block(d: Dictionary, w: float) -> Control:
 	v.add_theme_constant_override("separation", UiKit.Space.PAD)
 	var lines: Array = d.get("lines", [])
 	var ours := str(d.get("ours_line", ""))
-	var fs := UiKit.NAME
+	var tall := INF
 	if wide():
-		var tall := UiKit.view_height(self) - FRAME_H * UiKit.text_scale
+		tall = UiKit.view_height(self) - FRAME_H * UiKit.text_scale
 		if ours != "":
 			tall -= ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))) + UiKit.Space.PAD
-		fs = AwardBeat.team_size(lines, Vector2(w, tall), UiKit.Space.PAD)
+	var fs := _pair_size(lines, w, tall)
 	for ln in lines:
-		v.add_child(AwardBeat.team_line(str(ln[0]), ln[1], w, 0.0, false, fs))
+		v.add_child(_pair_line(str(ln[0]), ln[1], w, fs))
 	if ours != "":
 		v.add_child(UiKit.lbl(ours, UiKit.NAME, StatsSide.mine_ink(), true))
+	return v
+
+
+## The sizes the results sheet's team is set at, the largest first.
+const PAIR_FS := [UiKit.HEADING, UiKit.NAME, UiKit.BODY, UiKit.SECONDARY]
+
+
+## The largest size at which every man of `lines` stands in half of `w` px and the team in `tall`.
+func _pair_size(lines: Array, w: float, tall: float) -> int:
+	var half := (w - UiKit.Space.PAD) / 2.0
+	for fs: int in PAIR_FS:
+		if fs > UiKit.NAME and not wide():
+			continue
+		var row := maxf(ceilf(UiKit.BOLD.get_height(UiKit.px(fs))), float(UiKit.px(fs + 4)))
+		var used := UiKit.Space.PAD * float(lines.size() - 1)
+		var fits := true
+		for ln in lines:
+			used += (row + UiKit.Space.SLIM) * (1.0 + ceilf((ln[1] as Array).size() / 2.0))
+			for r in ln[1]:
+				fits = fits and AwardBeat._man_wide(r, false, fs, AwardBeat._role(r, false, fs, half)) <= half
+		if fits and used <= tall:
+			return fs
+	return PAIR_FS[-1]
+
+
+## One line of the team under its name, its men two across in columns that stand in the same place on
+## every line; one under the other where the text is too big for two.
+func _pair_line(heading: String, men: Array, w: float, fs: int) -> Control:
+	var v := UiKit.vbox(UiKit.Space.SLIM)
+	v.name = "TeamLine_" + heading.replace(" ", "")
+	v.add_child(UiKit.lbl(heading, fs, UiKit.HEAD, true))
+	var half := floorf((w - UiKit.Space.PAD) / 2.0)
+	var pairs := men.all(func(r: Dictionary) -> bool:
+		return AwardBeat._man_wide(r, false, fs, AwardBeat._role(r, false, fs, half)) <= half)
+	var grid := GridContainer.new()
+	grid.name = "Names"
+	grid.columns = 2 if pairs else 1
+	grid.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
+	for r in men:
+		var place := UiKit.hbox(0)
+		place.custom_minimum_size.x = half if pairs else 0.0
+		place.add_child(AwardBeat._team_man(r, false, fs, half if pairs else w))
+		grid.add_child(place)
+	v.add_child(grid)
 	return v

@@ -57,7 +57,7 @@ const MOWING := {
 	"jiangwan": [CHECKER, 12.0, "couch"], "hands": [ACROSS, 10.0, "couch"],
 	"blacktown": [ACROSS, 12.0, "couch"], "summit": [ACROSS, 10.0, "rye"], "macpoint": [DIAMONDS, 12.0, "rye"],
 	"adelaide": [CHECKER, 12.0, "rye"], "gabba": [ACROSS, 12.0, "couch"],
-	"traeger": [ACROSS, 10.0, "couch"],
+	"traeger": [ACROSS, 10.0, "couch"], "victoria_park": [ACROSS, 10.0, "rye"],
 }
 ## How each grass shifts the day's turf colours (multiplied in, so weather and light still set them).
 const GRASS_TINT := {
@@ -348,7 +348,13 @@ func apply(p_weather: String, p_slot: String) -> void:
 		apron = VignetteWeather.grass(turf_w, [VignetteGround.APRON], turf_slot)[0]
 	if ground in APRON_AS_TURF:
 		apron = (g[0] as Color).lerp(g[1], 0.5)
-	mat.set_shader_parameter("apron_col", apron * _tint)
+	apron *= _tint
+	# the shader takes a share of the field's colour toward grey and leaves the apron alone: greener past the line than
+	# inside it (GMHBA 117, 193, 55 against 144, 202, 81). The MCG's look is approved as it stands.
+	if ground in APRON_AS_TURF and ground != "mcg":
+		var grey := apron.r * 0.3 + apron.g * 0.59 + apron.b * 0.11
+		apron = Color(grey, grey, grey).lerp(apron, _num(_turf_param("saturation"), 0.72))
+	mat.set_shader_parameter("apron_col", apron)
 	var worn: Color = VignetteGround.WORN[1]
 	mat.set_shader_parameter("worn_col", VignetteWeather.daylit(Color(worn.r, worn.g, worn.b), turf_slot))
 	mat.set_shader_parameter("wet", 1.0 if wet else 0.0)
@@ -810,9 +816,9 @@ func _towers() -> Oval3DTowers:
 ## Sets the ground's towers k of the way up (0 off, 1 a night game), when it has them.
 func _set_towers(k: float) -> void:
 	_tower_level = k
-	var t := _towers()
-	if t != null:
-		t.set_level(k)
+	var t = oval.get("towers")
+	if t is Oval3DTowers:   # a ground lit from its roof has no towers, but its lamps glow (RING_LAMPS)
+		(t as Oval3DTowers).set_level(k)
 
 
 ## The night's light from the ground's own towers (Oval3DTowers): they light the ground and throw
@@ -923,7 +929,8 @@ const WET_STRIPE_CONTRAST := 0.1
 const STRIPE_FIT := {"optus": {"day": 2.5, "twilight": 2.5, "night": 0.4}, "mcg": {"day": 2.5, "twilight": 2.5}}
 ## Grounds whose grass past the boundary is the field's own green (the MCG: photos 03, 10 and 11 show one colour from the
 ## line to the fence; the shared apron drew a darker ring there, 22 Dec 2026).
-const APRON_AS_TURF := ["mcg"]
+const APRON_AS_TURF := ["mcg", "victoria_park", "engie", "gmhba", "sky", "waca", "football_park", "subiaco", "waverley_park", "bruce",
+	"jiangwan", "accor", "marrara"]
 ## A dry ground's turf colour in each look, fitted to its photos from their own spots (oval3d_ground.gdshader turf_fit:
 ## a multiplier on red, green and blue with the brightness kept; slots VignetteKickoff's). Turf medians, sRGB red/green
 ## and blue/green, game before -> photo: MCG day 0.71, 0.39 -> 0.86, 0.57 (photo R1, taken 35 min after sunset under the
@@ -991,7 +998,7 @@ func _indoor() -> void:
 	# the lamps hang under the roof: it takes none of their light (GroundModels.ROOF_LAYER)
 	sun.light_cull_mask = 0xFFFFF & ~GroundModels.ROOF_LAYER
 	fill.light_cull_mask = 0xFFFFF & ~GroundModels.ROOF_LAYER
-	_set_towers(0.0)
+	_set_towers(1.0)   # under a shut roof the lamps are on at any hour (photos of 1 July 2022 and 26 May 2024)
 
 
 ## Every layer throws the sun's shadow (the light's own default).
@@ -1264,16 +1271,38 @@ const NIGHT_LIGHT := {"optus": Vector3(0.853, 1.048, 0.992)}
 const NIGHT_PITCH := {"optus": -75.0}
 ## The seating bowl under a translucent roof (its seats, and the model's materials named in "mats") takes the light the
 ## lit membrane above it gives off, as a share of what lights the membrane: by day the sun through the fabric
-## (`through`), after dark the floodlit bowl off its underside ("night", linear: photo 3a's cool grey-white). Only higher than "from" m,
+## (`through`), after dark the floodlit bowl off its underside ("night", linear). Only higher than "from" m,
 ## the tier open to the membrane (Optus: the middle tier's seats end at 19.7 m, the upper tier's start at 20; the middle
 ## tier sits under the upper one, and lit as well it washed out pale pink). The engine lights
 ## a seat from the sky and the sun alone, so in the roof's shadow the upper tier read near black (Optus from photo 3a's
 ## spot by day, upper tier to sunlit turf 0.017; the 2021 and 2025 day photos from high up show every row, 0.15 to 0.30).
 ## "day" fitted from photo 2a's spot: sunlit turf is 3.16x the upper tier there; 1.5 gave 3.88x, 1.9 gives 3.13x, and
 ## the middle and lower tiers (below "from") don't move (12 Dec 2026).
+## "night" fitted from photo 04's spot (25 Dec 2026): the top tier's empty seats are plain grey there and in photo 3a, 0.6 to
+## 0.75 of the bottom tier's, and ours were 0.25 of them and blue; the light is bluish because the night's film is warm.
+## "part": the share a thing takes that hangs out in the open (the speaker boxes, photos 1a and 2a; the letters, 1c).
 const ROOF_FILL := {"optus": {"from": 19.85, "mats": ["seats", "terrace", "riser", "aisle", "aisle_step",
-		"aisle_step_up", "optus_tread"],
-		"day": 1.9, "night": Vector3(0.168, 0.279, 0.552)}}
+		"aisle_step_up", "optus_tread", "strut", "optus_strut", "portal_white", "portal_inside", "deck",
+		"sign_teal", "gantry_lamp", "optus_pod"],
+		"day": 1.9, "night": Vector3(1.157, 1.849, 2.2), "part": {"optus_pod": 0.38, "sign_teal": 0.43}}}
+## How far a ground's lit membrane glows by each panel's tilt to the sun (the stand shader's through_tilt): 0 the same
+## all over (the Gabba's sheet, tuned flat), 1 as the sun falls on the fabric's top. Under 1: the sky's light comes
+## through too, from every way at once. Optus 0.3: photo 2a at full resolution shows each vault panel evenly lit across
+## the bay; at 0.8 every barrel striped light and dark along its length (render v2, 11 Dec 2026).
+const THROUGH_TILT := {"optus": 0.3}
+## After dark the floodlit field lights a membrane's underside from below (linear, a face square to the bowl), from a
+## point this far under the field's middle; with it the night leaves out the sun's glow through the fabric (the night's
+## main light stands in for the towers, not a sun). Photo 3a (Optus, 22 May 2026 night): the underside a cool grey-white,
+## each pillow lit by its tilt to the bowl (its median sRGB about 107, 109, 112). A ground not listed keeps the sun's glow at night.
+## Optus's fabric paint was refitted to photo 2a's day underside (vault item, 11 Dec 2026: 184, 168, 136 to 136, 117, 96),
+## so its night light moved by the inverse linear ratio and the night look stays as fitted (0.28, 0.465, 0.92 before).
+## Again on 13 Dec (Build 2, the fabric's true colour from photo 2022: the bay texture's mean 135, 116, 95 to 132, 129,
+## 115, linear x0.952, 1.255, 1.494): 0.545, 1.024, 1.936 before.
+const UNDER_NIGHT := {"optus": Vector3(0.572, 0.816, 1.296)}
+const UNDER_FROM := Vector3(0.0, -60.0, 0.0)
+## The membrane's street side after dark (parts named membrane_lit_*_rim and _street): lamps on the top walkway shine
+## straight up at it (photos 3c and 3d, Optus: a bright white ring over a black wall), this many times the bowl's light.
+const RIM_NIGHT := 2.2
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).
 const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
@@ -1296,6 +1325,18 @@ var mirror: Oval3DMirror
 ## front (Marvel's Stadium Square glass, tools/grounds/marvel/landmarks.py: its two glass sheets reach 159 m from the
 ## middle of the field, measured on the loaded model), which is no office.
 const WINDOWS_FROM := {"marvel": 162.0}
+## Glass, the open strip over it and the roof's fascia, drawn from outside only (their faces look out): from inside the
+## bowl the sky shows through them under the roof, as through the real glass (Optus, photo 2a: sky under the roof's arches).
+const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1, "sign_a": 1, "bronze": 1, "steel_out": 1, "white_out": 1, "optus_wingglass": 2},
+	"marvel": {"in_dark_rim": 1}}
+## Clear glass with open sky behind it, by ground and material: the share of that sky it lets through. Optus's
+## balustrade on the upper tier's top edge (photo 2a: the strip, posts and all, reads 0.78-0.80 of the open sky under
+## the arches beside it; drawn as plain glass it read navy 57/88/113, 0.52x the photo's 142/163/176, and left out it
+## showed the bare sky, 1.39x). The share is in linear light: at 0.69 the strip read 0.90-0.96 of the game's own sky
+## beside it on screen, so 0.85 less on screen, ~0.70 in linear: 0.47. The open wall beside each big screen is the same
+## glass (photo 2a: sky and mullions through it), so it starts at the same share.
+## Teal (25 Dec): the strip beside the open sky in 2a at full size, per channel in linear light, 0.69 / 0.80 / 0.80 of it.
+const CLEAR_GLASS := {"optus": {"optus_bandglass": Vector3(0.48, 0.56, 0.56), "optus_wingglass": Vector3(0.48, 0.56, 0.56)}}
 
 
 ## Gives a ground model's surfaces the stands' light (called once the model is built). Surfaces the
@@ -1327,6 +1368,8 @@ func light_stands(model: Node) -> void:
 			var windows := outside and mi.has_meta("windows")   # an office block's glass (GroundModels.WINDOWED)
 			# a sheet drawn twice, inside and out (GroundModels.SHELL "both"): 1 its inside face only, 2 its outside
 			var faces := int((mi.get_meta("faces", {}) as Dictionary).get(m.resource_name, 0))
+			if faces == 0:
+				faces = int((ONE_SIDED.get(ground, {}) as Dictionary).get(m.resource_name, 0))
 			var key: Array = [m, roof, outside, windows, faces]
 			if not seen.has(key):
 				var own := ShaderMaterial.new()
@@ -1362,6 +1405,7 @@ func light_stands(model: Node) -> void:
 						and absf(m.roughness - 0.35) < 0.005):
 					own.set_shader_parameter("glass", true)
 					own.set_meta("glass", true)
+					own.set_shader_parameter("clear", (CLEAR_GLASS.get(ground, {}) as Dictionary).get(m.resource_name, Vector3.ZERO))
 				own.set_shader_parameter("night_tint", GroundModels.night_tint(m.resource_name))
 				own.set_shader_parameter("lit_room", float(GroundModels.LIT_ROOMS.get(m.resource_name, 0.0)))
 				own.set_shader_parameter("lamps", float(GroundModels.DAY_LAMPS.get(m.resource_name, 0.0)) if fill else 0.0)
@@ -1370,6 +1414,9 @@ func light_stands(model: Node) -> void:
 					own.set_shader_parameter("field_glass", GroundModels.FIELD_GLASS.get(m.resource_name, Vector3.ZERO))
 					own.set_shader_parameter("field_glass_lean", GroundModels.FIELD_GLASS_LEAN)
 					own.set_shader_parameter("open_deck", float(GroundModels.OPEN_DECKS.get(m.resource_name, 0.0)))
+				var glow: Color = GroundModels.NIGHT_GLOW.get(m.resource_name, Color.BLACK)
+				own.set_shader_parameter("night_glow", Vector3(glow.r, glow.g, glow.b))
+				own.set_shader_parameter("sign_glow", float(GroundModels.NIGHT_SIGNS.get(m.resource_name, 0.0)))
 				own.set_shader_parameter("lit_windows", windows)
 				own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
 				own.set_shader_parameter("full_fix", m.resource_name in (GroundModels.FULL_FIX.get(ground, []) as Array))
@@ -2085,14 +2132,26 @@ func _light_stands() -> void:
 		m.set_shader_parameter("occ_level", occ[2] if occ_on else Vector3.ZERO)
 		var sky_lit := env.ambient_light_source == Environment.AMBIENT_SOURCE_SKY
 		m.set_shader_parameter("ref_scale", 1.0 / e_amb if e_amb > 0.001 and sky_lit else 0.0)
-		# A lit membrane (the Gabba's roof, from below) is not a grey underside: the sun comes through it,
-		# so it reads bright cream as the 2019 photo sphere shows. It keeps the grey correction (without it
-		# the grass's green bounce tinted the cream olive).
-		if m.resource_name.begins_with("membrane_lit"):
-			var sun_e := sun.light_energy if sun != null and sun.visible else 0.0
-			m.set_shader_parameter("through", Vector3.ONE * MEMBRANE_THROUGH * sun_e)
-	_roof_fill()
+	_membrane_sun()
 	_bake_light()
+
+
+## A lit membrane (the Gabba's roof, from below) is not a grey underside: the sun comes through it, so it reads bright
+## cream as the 2019 photo sphere shows. It keeps the grey correction (without it the grass's green bounce tinted the
+## cream olive). Set on every look drawn: the sun moves with the clock.
+func _membrane_sun() -> void:
+	var sun_e := sun.light_energy if sun != null and sun.visible else 0.0
+	var to_sun := sun.global_transform.basis.z.normalized() if sun != null and sun.is_inside_tree() else Vector3.UP
+	for m in _stand_mats:
+		if m.resource_name.begins_with("membrane_lit"):
+			var night := slot == VignetteKickoff.NIGHT and UNDER_NIGHT.has(ground)
+			m.set_shader_parameter("through", Vector3.ZERO if night else Vector3.ONE * MEMBRANE_THROUGH * sun_e)
+			var street := m.resource_name.ends_with("_rim") or m.resource_name.ends_with("_street")
+			m.set_shader_parameter("under_light", UNDER_NIGHT[ground] * (RIM_NIGHT if street else 1.0) if night else Vector3.ZERO)
+			m.set_shader_parameter("under_from", Vector3(0.0, -9000.0, 0.0) if street else UNDER_FROM)
+			m.set_shader_parameter("sun_to", to_sun)
+			m.set_shader_parameter("through_tilt", float(THROUGH_TILT.get(ground, 0.0)))
+	_roof_fill()
 
 
 ## The seating bowl under a translucent roof (ROOF_FILL), lit by the membrane above it. Set on every look drawn: the sun
@@ -2109,7 +2168,7 @@ func _roof_fill() -> void:
 		m.set_shader_parameter("roof_fill", lit)
 	for m in _stand_mats:
 		if (fill_at["mats"] as Array).has(m.resource_name):
-			m.set_shader_parameter("roof_fill", lit)
+			m.set_shader_parameter("roof_fill", lit * float((fill_at["part"] as Dictionary).get(m.resource_name, 1.0)))
 			m.set_shader_parameter("roof_from", float(fill_at["from"]))
 
 
@@ -2742,7 +2801,7 @@ func _write(a: Dictionary, b: Dictionary, t: float, alt: float) -> void:
 		_light_stands()   # the drawn look's own light on the stands (it calls _glass_sky and _bake_light)
 	else:
 		_glass_sky()
-		_roof_fill()
+		_membrane_sun()
 		_bake_light()
 	_windows(windows_at(alt))
 

@@ -236,6 +236,16 @@ static func foot_of(part: Node) -> Node:
 	return part
 
 
+## Turns the open profile to one of its tabs ("ratings", "season", "club", "career"), so what stands
+## on it can be tapped. Nothing when the profile has no such tab.
+static func turn_profile(t: SceneTree, key: String, under: Node = null) -> void:
+	var tab := S.find(t, "ProfileTab_" + key, under, true) as Button
+	if tab != null:
+		tab.pressed.emit()
+		await t.process_frame
+		await t.process_frame
+
+
 static func trust_words(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TrustWords", under, hidden)
 
@@ -279,6 +289,11 @@ static func remembered(t: SceneTree, i := -1, under: Node = null, hidden := fals
 
 static func career_story(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "CareerStory", under, hidden)
+
+
+## His highest honour's line, set large beside its medal above his story; null when he has none.
+static func career_honour(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CareerHonour", under, hidden)
 
 
 static func career_story_box(t: SceneTree, under: Node = null, hidden := false) -> Control:

@@ -47,6 +47,7 @@ ALLOW = {
 
     "scripts/ui/FirstVisitIntro.gd": [1, "auto-pick", "kept: names the Auto-pick button (director, 2026-11-12)"],
     "scripts/ui/SelectionScene.gd": [5, "auto-pick", "kept: the Auto-pick button and the lines that name it (director, 2026-11-12)"],
+    "scripts/ui/match/LeafSprays.gd": [1, "projection", "shader code (PROJECTION_MATRIX), never shown"],
 }
 
 ## The stats and menus pass (copy voice pass 10, row 139): per file, the rewritten lines and the
@@ -138,7 +139,7 @@ HUB_NEW = [
     "Pick the side in Team. Set how we play in Coaching.",
     "The week's open jobs sit here. Tap one to go to it; it ticks when done.",
     "The list is a guide, never a gate. Play match or Sim the week, jobs left or not.",
-    "Our %d list is set.", "Start the season", "No game for us in %s.",
+    "Our list is set", "Start the season", "No game for us in %s.",
     "We have a week off while the rest of the series plays on.",
     "Our finals campaign is over. Play out the series to see who lifts the cup.",
     "\"Season over\"", "We missed the top %d. Play out the finals to see who lifts the cup.",
@@ -353,8 +354,8 @@ CONTRACTS_PASS = {
         "of your %d offers", "make your best 23", "\"Best financial offer", "offer: they are", "(a bench spot",
         "\"he signs with you", "on your cap for"]],
     "scripts/ui/DraftTradeSheet.gd": [[
-        "The draft waits while we deal.", "\"We give\"", "\"We get\"", "Nothing yet. Add one of our picks below.",
-        "Nothing yet. Add one of their picks below.", "\"Our picks\"", "\"Offers for our pick\"",
+        "The draft waits while we deal.", "\"We give\"", "\"We get\"", "Add one of our picks",
+        "Add one of their picks", "\"Our picks\"", "\"Offers for our pick\"",
     ], ["while you deal", "\"You give\"", "\"You get\"", "\"Nothing yet:", "\"Your picks\"", "Offers for your pick"]],
     "scripts/ui/StaffScene.gd": [[
         "\"Our club\"", "You broke %s to him. Our offers are %d%% less likely to land",

@@ -194,7 +194,8 @@ func _test_training_grid() -> void:
 		if r.position.x < -0.5 or r.end.x > 390.5 or r.size.x < 300.0 or r.size.y < 60.0:
 			inside = false
 		var face := card.get_theme_stylebox("normal") as StyleBoxFlat
-		if face.border_width_left >= 3 and face.border_color.is_equal_approx(ui_kit.club_ink("FRE", ui_kit.PANEL_ALT)):
+		var plate := Training.card_part(self, "Guernsey", card, true) as Label
+		if plate != null and (plate.get("ink") as Color).is_equal_approx(ui_kit.club_ink("FRE", ui_kit.PANEL_ALT)):
 			club_bar += 1
 		elif face.border_color.is_equal_approx(ui_kit.TEXT):
 			outlined += 1
@@ -210,7 +211,7 @@ func _test_training_grid() -> void:
 					and lab.get_theme_font("font").get_string_size(lab.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lab.get_theme_font_size("font_size")).x > lab.size.x + 0.5:
 				whole_words = "%s: %s" % [card.name, lab.text]
 			var fs := lab.get_theme_font_size("font_size")
-			if fs < (11 if lab.text in ["OVR", "POT"] else 13) and small == "":
+			if fs < (11 if lab.text in ["OVR", "POT"] else 14) and small == "":
 				small = "%s at %d" % [lab.text, fs]
 			if lab.text != lab.text.to_lower() and lab.text == lab.text.to_upper() and lab.text.length() > 3 and shouting == "":
 				shouting = lab.text

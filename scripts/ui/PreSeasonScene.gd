@@ -514,8 +514,8 @@ const PAPERS_FRAME := 204.0
 ## own colour (ours on a wash of it), and under them its power-ranking blurb (its practice move
 ## the last sentence), every player in it in his club's colour. A PC runs it down side-by-side
 ## columns, so all of it is in view: the heading is the first column's own, as in a paper, and
-## words that run past the window stand a little closer. `from` and `count` pick a part of it
-## (count 0 = all).
+## words that run past the window stand a little closer. A phone lists the places, our words
+## open and another club's a tap away. `from` and `count` pick a part of it (count 0 = all).
 func _papers_ladder(from := 0, count := 0) -> Control:
 	var wide := _wide()
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
@@ -546,7 +546,9 @@ func _papers_ladder(from := 0, count := 0) -> Control:
 	var whys := []
 	for i in range(from, last):
 		var code := str(order[i])
-		rows.append(_papers_row(i, code, str(blurbs.get(code, GameState.papers_move_line(code))), names))
+		var why := str(blurbs.get(code, GameState.papers_move_line(code)))
+		rows.append(_papers_row(i, code, why, names) if wide or code == GameState.my_club or why == ""
+				else _papers_opens(i, code, why, names))
 		var said := (rows[-1] as Control).find_child("PapersBlurb_%d" % i, true, false) as Control
 		# As it is set: a name is never broken over two lines.
 		whys.append("" if said == null else ((said as RichTextLabel).get_parsed_text() if said is RichTextLabel else NameInk.plain(said)))
@@ -626,6 +628,42 @@ func _papers_split(whys: Array, columns: int, alone: bool, air: float) -> Array:
 const PAPERS_MARK := 20.0
 
 
+## Another club on a phone: its place, guernsey and name on one line, its words opened and shut
+## under them by a tap.
+func _papers_opens(i: int, code: String, why: String, names: Dictionary) -> UiParts.RowButton:
+	var b := UiParts.RowButton.new()
+	b.name = "PapersOpen_%d" % i
+	b.dress(Color.TRANSPARENT, Color.TRANSPARENT, 0)
+	b.row.name = "PapersRow_%d" % i
+	b.row.add_theme_constant_override("separation", UiKit.GAP)
+	var pos := UiKit.figure(str(i + 1), UiKit.NUMBER)
+	pos.custom_minimum_size.x = UiKit.px(28)
+	pos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.row.add_child(pos)
+	var mark := UiKit.club_marker(code, 28.0)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.row.add_child(mark)
+	var nm := UiKit.lbl(GameDB.club_name(code), UiKit.NAME, UiKit.club_name_colour(UiKit.club_ink(code)), true)
+	nm.name = "PapersClub_%d" % i
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.row.add_child(nm)
+	var turn := UiKit.chevron()
+	b.row.add_child(turn)
+	var note := NameInk.label(why, names, UiKit.SECONDARY, UiKit.TEXT)
+	note.name = "PapersBlurb_%d" % i
+	note.visible = false
+	b.under(note)
+	b.pressed.connect(func():
+		note.visible = not note.visible
+		turn.pivot_offset = turn.size / 2.0
+		turn.rotation = PI / 2.0 if note.visible else 0.0)
+	UiKit.feel(b, "tick")
+	return b
+
+
 ## One club on the papers' ladder ("PapersRow_<i>"): its place, guernsey and name, and `why`.
 ## On a PC the words run the column's full width under them; on a phone they stand beside.
 func _papers_row(i: int, code: String, why: String, names: Dictionary) -> BoxContainer:
@@ -635,7 +673,7 @@ func _papers_row(i: int, code: String, why: String, names: Dictionary) -> BoxCon
 	pos.custom_minimum_size.x = UiKit.px(24 if wide else 28)
 	pos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	head.add_child(pos)
-	var mark := UiKit.club_marker(code, PAPERS_MARK if wide else 36.0)
+	var mark := UiKit.club_marker(code, PAPERS_MARK if wide else 28.0)
 	head.add_child(mark)
 	var nm := UiKit.lbl(GameDB.club_name(code), UiKit.NAME, UiKit.club_name_colour(UiKit.club_ink(code)), true)
 	nm.name = "PapersClub_%d" % i
@@ -795,21 +833,7 @@ func _practice_setup() -> Control:
 	v.name = "PracticeSetup"
 	var opp := GameState.practice_opponent()
 	var fixture := UiKit.vbox(UiKit.Space.CLOSE)
-	fixture.add_child(UiKit.section("The match"))
-	for side in [[GameState.my_club, "PracticeHome", "Home"], [opp, "PracticeAway", "Away"]]:
-		var teams := UiKit.hbox(UiKit.Space.ROOM)
-		teams.add_child(UiKit.club_marker(str(side[0]), 28.0))
-		var nm := UiKit.lbl(GameDB.club_name(str(side[0])), UiKit.NAME, UiKit.club_name_colour(UiKit.club_ink(str(side[0]))), true)
-		nm.name = str(side[1])
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		teams.add_child(nm)
-		var where := UiKit.lbl(str(side[2]), UiKit.SECONDARY, UiKit.TEXT)
-		where.autowrap_mode = TextServer.AUTOWRAP_OFF
-		where.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		teams.add_child(where)
-		fixture.add_child(teams)
+	fixture.add_child(_practice_duel(opp))
 	var at_home := UiKit.lbl("Both clubs trial prospects of their own. Our listed players carry %d%% of a normal match's injury risk. A trialled prospect cannot be hurt." % roundi(float(PreSeason.tune("practice_injury_rate")) * 100.0),
 			UiKit.SECONDARY, UiKit.TEXT)
 	at_home.name = "PracticeRisk"
@@ -890,6 +914,37 @@ func _practice_setup() -> Control:
 	return v
 
 
+## The two clubs of the practice match, each on its own colours in its guernsey: ours at the
+## left at home, `opp` at the right.
+func _practice_duel(opp: String) -> Control:
+	var low := _wide() and _low()
+	var board := PanelContainer.new()
+	board.name = "PracticeDuel"
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.clip_contents = true
+	board.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	board.add_child(ClubDuel.new().setup(GameState.my_club, opp))
+	var sides := UiKit.hbox(UiKit.Space.APART)
+	board.add_child(sides)
+	for side in [[GameState.my_club, "PracticeHome", "Home"], [opp, "PracticeAway", "Away"]]:
+		var one := UiKit.vbox(0)
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		one.add_child(UiKit.spacer(UiKit.GAP))
+		var worn := UiParts.worn(str(side[0]), 0, 56.0 if low else 88.0)
+		worn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		one.add_child(worn)
+		var nm := UiKit.fit_line(PackedStringArray([GameDB.club_name(str(side[0])), GameDB.club_short(str(side[0]))]), UiKit.H1, Color.WHITE, true)
+		nm.name = str(side[1])
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		one.add_child(nm)
+		var where := UiKit.line(str(side[2]), UiKit.SECONDARY, Color.WHITE)
+		where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		one.add_child(where)
+		one.add_child(UiKit.spacer(UiKit.GAP))
+		sides.add_child(one)
+	return board
+
+
 ## Repaints the trial buttons, the count and the cost line.
 func _refresh_trial() -> void:
 	var invites: Array = GameState.practice_invites()
@@ -949,6 +1004,7 @@ const STAGE_LEAST := 112.0
 ## changes nothing they are measured by.
 static func _spare_stage(column: VBoxContainer) -> Control:
 	var stage := UiParts.ClubStage.new(GameState.my_club, false)
+	_quieten(stage)
 	var fit := func() -> void:
 		var left := column.size.y
 		for c: Control in column.get_children():
@@ -958,6 +1014,14 @@ static func _spare_stage(column: VBoxContainer) -> Control:
 	column.resized.connect(fit)
 	column.minimum_size_changed.connect(fit)
 	return stage
+
+
+## Our stripes as two shades of our own colour, so the guernsey is the bright thing on them.
+static func _quieten(stage: UiParts.ClubStage) -> void:
+	var fill := UiKit.plate_fill(UiKit.club_ink(GameState.my_club))
+	var cloth := (stage.get_node("Stripes") as CanvasItem).material as ShaderMaterial
+	cloth.set_shader_parameter("col_a", UiKit.PANEL.lerp(fill, 0.5))
+	cloth.set_shader_parameter("col_b", UiKit.PANEL.lerp(fill, 0.3))
 
 
 ## How well we know each game plan, side by side, under a low window's card where the card
@@ -1790,22 +1854,15 @@ func _plan_card(key: String, on: bool, level: int, beside: bool) -> Control:
 		top.add_child(UiKit.spacer(0))
 		v.add_child(top)
 	elif beside:
-		var top := UiKit.hbox(UiKit.Space.COLUMN)
-		var words := UiKit.vbox(UiKit.Space.TIGHT)
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		words.add_child(called)
-		words.add_child(blocks)
-		top.add_child(words)
-		top.add_child(SeasonLine.Shape.new(key))
-		# Clear of the ticked corner.
-		top.add_child(UiKit.spacer(0))
-		v.add_child(top)
+		# A phone: the year at the card's full width, so its months and the finals can be named.
+		v.add_child(called)
+		v.add_child(SeasonLine.Shape.new(key, Vector2(0, UiKit.px(72))))
+		v.add_child(blocks)
 	else:
 		v.add_child(called)
 		# The year drawn takes what the window has over the words, and larger words leave it less.
 		v.add_child(SeasonLine.Shape.new(key, Vector2(0,
-				clampf(UiKit.view_height(self) - 572.0 - 280.0 * (UiKit.text_scale - 1.0), 64.0, 240.0))))
+				clampf(UiKit.view_height(self) - 562.0 - 280.0 * (UiKit.text_scale - 1.0), 64.0, 240.0))))
 		v.add_child(blocks)
 	if weeks.get_parent() == null:
 		v.add_child(weeks)
@@ -2142,6 +2199,8 @@ func _action_card(a: String, on: bool, open: bool) -> Control:
 	face.row.add_child(v)
 	if _tall():
 		_roomy(v)
+		UiKit.set_font_size(called, UiKit.SECTION_HEAD)
+		icon.custom_minimum_size = Vector2(32, 32)
 	NewsFront._ignore_mouse(v)
 	return holder
 
@@ -2248,7 +2307,7 @@ func _drill_picker() -> Control:
 
 
 ## The width a game plan's name takes beside how well we know it.
-const KNOWN_NAME_W := 126.0
+const KNOWN_NAME_W := 116.0
 ## The width of the last column: how well we know the plan by Round 1.
 const AFTER_W := 60.0
 
@@ -2293,6 +2352,7 @@ func _known_head(left := 0, right := 0) -> MarginContainer:
 	for i in 3:
 		var l := UiKit.line(PreSeason.fluency_short(float(i)), UiKit.FINE, UiKit.TEXT)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Each over its block, the outer two at the ends so the three stay apart in a narrow sheet.
 		l.horizontal_alignment = [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_RIGHT][i]
 		words.add_child(l)
 	if _drills_move():
@@ -2363,11 +2423,12 @@ func _known_line(plan: String, alone := false) -> BoxContainer:
 	return both
 
 
-## How well the side knows a plan, as a line from low to high (PreSeason's fluency, 0 to 2):
-## filled to where we are now, and on, lighter, to where the drilling set has us by Round 1.
+## How well the side knows a plan, as three blocks, low, medium and high (PreSeason's fluency, 0
+## to 2): filled to where we are now, and on, lighter, to where the drilling set has us by Round 1.
 class Known extends Control:
-	## The knob's radius.
-	const KNOB := 6.0
+	## A block's height, and the gap to the next.
+	const BLOCK_H := 12.0
+	const GAP := 3.0
 	## Where we are now, and by Round 1.
 	var now := 0.0
 	var after := 0.0
@@ -2380,21 +2441,16 @@ class Known extends Control:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	## Where a fluency stands along the line.
-	func _x(f: float) -> float:
-		return KNOB + (size.x - 2.0 * KNOB) * clampf(f / 2.0, 0.0, 1.0)
-
 	func _draw() -> void:
-		var y := roundf(size.y / 2.0)
-		draw_rect(Rect2(_x(0.0), y - 2, _x(2.0) - _x(0.0), 4), Color(UiKit.TEXT, 0.18))
-		for f in [0.0, 1.0, 2.0]:
-			draw_rect(Rect2(_x(f) - 1, y - 6, 2, 12), Color(UiKit.TEXT, 0.45))
-		draw_rect(Rect2(_x(0.0), y - 2, _x(now) - _x(0.0), 4), UiKit.label_ink())
-		if after > now:
-			draw_rect(Rect2(_x(now), y - 2, _x(after) - _x(now), 4), Color(UiKit.label_ink(), 0.55))
-			draw_circle(Vector2(_x(after), y), KNOB, UiKit.PANEL_ALT)
-			draw_arc(Vector2(_x(after), y), KNOB - 1.0, 0.0, TAU, 24, UiKit.TEXT, 2.0, true)
-		draw_circle(Vector2(_x(now), y), KNOB, UiKit.TEXT)
+		var y := roundf((size.y - BLOCK_H) / 2.0)
+		var wide := (size.x - 2.0 * GAP) / 3.0
+		for i in 3:
+			var x := i * (wide + GAP)
+			draw_rect(Rect2(x, y, wide, BLOCK_H), Color(UiKit.TEXT, 0.16))
+			# Low is one block full, medium two, high all three.
+			if after > now:
+				draw_rect(Rect2(x, y, wide * clampf(after + 1.0 - i, 0.0, 1.0), BLOCK_H), Color(UiKit.label_ink(), 0.5))
+			draw_rect(Rect2(x, y, wide * clampf(now + 1.0 - i, 0.0, 1.0), BLOCK_H), UiKit.label_ink())
 
 
 ## The line under the group tabs: who the drills shown are for, and whether the groups split.
@@ -2459,9 +2515,15 @@ func _trial_section() -> Control:
 	var trial: Dictionary = GameState.preseason_trial()
 	var best: Array = trial.get("best", [])
 	var worst: Array = trial.get("worst", [])
+	var page := UiKit.vbox(UiKit.GAP if _wide() else UiKit.Space.ROOM)
+	page.name = "TimeTrial"
+	if not best.is_empty():
+		page.add_child(_trial_winner(str(best[0])))
 	var both: BoxContainer = UiKit.hbox(UiKit.Space.COLUMN) if _wide() else UiKit.vbox(UiKit.Space.ROOM)
-	both.name = "TimeTrial"
-	for part in [["First five home", best, "TrialBest_%d", 1.3],
+	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(both)
+	var next := best.slice(1)
+	for part in [["Next four home" if next.size() == 4 else "Next home", next, "TrialBest_%d", 1.3],
 			["Last three home" if worst.size() == 3 else "Last home", worst, "TrialWorst_%d", 1.0]]:
 		var ids: Array = part[1]
 		if ids.is_empty():   # a list too short for a tail: no heading over no names
@@ -2474,15 +2536,42 @@ func _trial_section() -> Control:
 		p.add_child(v)
 		v.add_child(UiKit.section(str(part[0])))
 		for i in ids.size():
-			var runner := _runner(str(ids[i]), str(i + 1) if ids == best else "", str(part[2]) % i)
+			var place := i + 2 if part[1] == next else 0
+			var runner := _runner(str(ids[i]), str(place) if place > 0 else "", str(part[2]) % (i + 1 if place > 0 else i))
 			if _wide():
 				runner.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			v.add_child(runner)
-		if _wide() and ids.size() < best.size():
-			var stage := UiParts.ClubStage.new(GameState.my_club, false)
-			stage.size_flags_stretch_ratio = float(best.size() - ids.size())
-			v.add_child(stage)
-	return both
+	return page
+
+
+## The first man home: his place and his name painted large on our colour, his guernsey at the
+## end. A tap opens his profile.
+func _trial_winner(id: String) -> Control:
+	var p: Dictionary = GameState.list_player(id)
+	if p.is_empty():
+		return _runner(id, "1", "TrialBest_0")
+	var low := _wide() and _low()
+	var row := UiParts.RowButton.new()
+	row.name = "TrialBest_0"
+	row.least = 56.0 if low else 96.0
+	var ink := UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT)
+	row.dress(ink, UiKit.PANEL_ALT.lerp(UiKit.plate_fill(ink), 0.45), UiKit.Space.COLUMN)
+	var place := UiKit.figure("1", UiKit.RATING if low else UiKit.HERO)
+	place.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.row.add_child(place)
+	var words := UiKit.vbox(0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(UiKit.line("First home", UiKit.SECONDARY if low else UiKit.BODY, UiKit.TEXT, true))
+	words.add_child(UiKit.person_line(GameDB.player_display_name(p), UiKit.H2 if low else UiKit.H1, UiKit.TEXT))
+	if not low:
+		words.add_child(UiKit.fit_line(PackedStringArray(["%s · %d years old" % [Roles.label(p), int(p.get("age", 0))], Roles.label(p)]), UiKit.BODY))
+	row.row.add_child(words)
+	row.row.add_child(UiParts.worn(GameState.my_club, int(p.get("num", 0)), 48.0 if low else 80.0))
+	row.row.add_child(UiKit.chevron())
+	NewsFront._ignore_mouse(row.row)
+	row.pressed.connect(func(): PlayerSheet.open(self, p))
+	return row
 
 
 ## One runner: his place (the first five), then him as a row that opens his profile.

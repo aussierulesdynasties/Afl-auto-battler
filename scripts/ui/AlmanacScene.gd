@@ -536,7 +536,7 @@ func _league_set(e: Dictionary) -> Array:
 					"at": GameState._break_name(int(it.get("at", 1))), "who": GameState.award_name(it)})
 			stands[_opening(str(now[n]))] = [club, str(int(it.get("value", 0))), str(r[1]), "%s,\u00a0%d" % [who, year]]
 		n += 1
-	return (e.get("records", []) as Array).map(func(s): return stands.get(_opening(str(s)), ["", "", str(s), ""]))
+	return (e.get("records", []) as Array).map(func(s): return stands.get(_opening(str(s)), _from_words(str(s))))
 
 
 ## The club records the season set, as _league_set() has the league's.
@@ -545,7 +545,27 @@ func _club_set(e: Dictionary, club: String) -> Array:
 	for row in Almanac.club_record_rows(GameState, club):
 		if int(row.get("year", 0)) == int(e.get("year", 0)):
 			stands[str(Almanac.CLUB_RECORD_NAMES[row["key"]])] = _club_record(club, row)
-	return (e.get("club_records_broken", []) as Array).map(func(s): return stands.get(_opening(str(s)), ["", "", str(s), ""]))
+	return (e.get("club_records_broken", []) as Array).map(func(s): return stands.get(_opening(str(s)), _from_words(str(s))))
+
+
+## A record kept only as its sentence, as _kept() takes it: its figure, what it is, and the rest of
+## what the page says. A sentence with no figure in it stands as it was written.
+func _from_words(said: String) -> Array:
+	var what := _opening(said)
+	var rest := said.substr(what.length() + 1).strip_edges()
+	var year := ""
+	if rest.ends_with(")"):
+		var at := rest.rfind("(")
+		year = rest.substr(at + 1).trim_suffix(")")
+		rest = rest.left(at).strip_edges()
+	var figure := RegEx.create_from_string("(^| — | by | from )(\\d+)( points)?").search(rest)
+	if figure == null or what == said:
+		return ["", "", said, ""]
+	if figure.get_string(1) != " from ":
+		# Said once: the figure at the side is not said again in the words.
+		rest = (rest.left(figure.get_start()) + rest.substr(figure.get_end())).trim_prefix(",").strip_edges()
+	var tail := PackedStringArray([rest, year]) if rest != "" else PackedStringArray([year])
+	return ["", figure.get_string(2), what, ("  ·  " if year.contains(" ") else ", ").join(tail)]
 
 
 ## The words a record's sentence opens with, which name the record: "Biggest win".
@@ -561,7 +581,7 @@ func _club_record(club: String, row: Dictionary) -> Array:
 	return [club, str(int(row.get("value", 0))), str(Almanac.CLUB_RECORD_NAMES[row["key"]]), who + "  ·  " + when if who != "" else when]
 
 
-## Records under a small heading, a row each named `node`; null without any.
+## Records under a small heading, a row each named `node`, on the season's own card; null without any.
 func _record_rows(what: String, node: String, rows: Array) -> Control:
 	if rows.is_empty():
 		return null
@@ -571,7 +591,7 @@ func _record_rows(what: String, node: String, rows: Array) -> Control:
 	list.name = "Rows"
 	v.add_child(list)
 	for r in rows:
-		list.add_child(_kept(node, r, list.get_child_count() % 2 == 0, "188"))
+		list.add_child(_kept(node, r, false, "188"))
 	return v
 
 
@@ -674,7 +694,7 @@ func _waiting(room: float, wide: bool) -> Control:
 	flags.set_meta("shelf", not wide)
 	shelf.add_child(flags)
 	var frame_tall := low if wide else flag_tall
-	var framed := ClubTrophies.empty_place(ClubTrophies.shown("", frame_tall, club, 0, ""), frame_tall, "Club legends", "WaitingLegends")
+	var framed := ClubTrophies.empty_place(ClubTrophies.shown("", frame_tall, "", 0, ""), frame_tall, "Club legends", "WaitingLegends")
 	var medals := []
 	for m in [["club_bnf", BestAndFairest.award_name(club)], ["leading_goalkicker_medal", "Leading goalkicker"],
 			["league_bnf_medal", "Brownlow Medal"]]:

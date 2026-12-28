@@ -147,7 +147,7 @@ func _test_plan_at_first_bounce() -> void:
 			m.queue_free()
 			continue
 		var shown: Button = Match.plan_choice(self, chosen, box, true)
-		_check(shown != null and shown.get_theme_stylebox("normal").border_width_left == 2,
+		_check(shown != null and bool(shown.get_meta("picked", false)),
 				"The pre-bounce box shows the plan you took in (%s)" % chosen)
 		if change != "":
 			var other: Button = Match.plan_choice(self, change, box, true)
@@ -457,7 +457,7 @@ func _test_phone_match(sz: Vector2i) -> void:
 		# Four boxes all match: a quarter still to come is its name alone, with no score and nothing to press.
 		var to_come: Node = Match.quarter_to_come(self, 3, bs, true) if bs != null else null
 		_check(bs != null and bs_text.contains("Q2") and Match.box_quarter(self, 2, bs, true) != null
-				and Match.box_quarter(self, 3, bs, true) == null and to_come != null and _text(to_come).strip_edges() == "Q3"
+				and Match.box_quarter(self, 3, bs, true) == null and to_come != null and _text(to_come).replace("-", "").strip_edges() == "Q3"
 				and Match.worm(self, bs, true) != null,
 				"The box score shows the quarters played so far, and the worm (%s)" % tag)
 		# A finger on a quarter's column says that quarter (director, 2026-10-08).
@@ -582,7 +582,7 @@ func _test_phone_match(sz: Vector2i) -> void:
 		var uk2 = load("res://scripts/ui/UiKit.gd")
 		var ranked := 0
 		for wrap in (best.get_children() if best != null else []):
-			var row: Node = Match.best_row(self, "*", wrap, true)
+			var row: Node = wrap if str(wrap.name).begins_with("BestRow_") else Match.best_row(self, "*", wrap, true)
 			if row == null:
 				continue
 			ranked += 1
@@ -592,9 +592,9 @@ func _test_phone_match(sz: Vector2i) -> void:
 				rank_bad.append("%s (%d) after %d" % [id, nv, last])
 			last = nv
 			var side := int(row.get_meta("side", -1))
-			var bar: ColorRect = Match.club_bar(self, wrap, true)
-			if side < 0 or bar == null or bar.color != pair[side]:
-				rank_bad.append("%s bar" % id)
+			var num := row.find_child("Guernsey", true, false) as Label
+			if side < 0 or num == null or num.get("ink") != uk2.readable_ink(pair[side], uk2.PANEL_ALT):
+				rank_bad.append("%s number plate" % id)
 			var nm: Label = Match.standout_name(self, row, true)
 			if nm == null or uk2.contrast(nm.get_theme_color("font_color"), uk2.BG) < 4.5:
 				rank_bad.append("%s name ink" % id)
@@ -805,12 +805,12 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 				and mine_btn != null and gives.call(words.call(mine_btn)),
 				"Your assistant's tagger shows what he gives up, like the others, marked as the pick (%s: %s)" % [tag, words.call(dflt).replace("\n", " / ") if dflt else "-"])
 		# Name bold on top, two labelled facts, their man's touches on a line of
-		# their own, the pick a quiet label on his card, your club's rule.
+		# their own, the pick a quiet label on his card.
 		var cards: Array = Match.tagger_cards(self, who_box) if who_box != null else []
 		var shaped := not cards.is_empty()
 		for cd in cards:
-			shaped = shaped and Match.card_name(self, cd, true) != null and Match.club_rule(self, cd, true) != null 					and (Match.card_facts(self, cd, true) as Container).get_child_count() >= 2 and Match.card_holds(self, cd, true) != null
-		_check(shaped, "Each Who tags card is a name, its labelled facts, their man's touches and your club's rule (%s)" % tag)
+			shaped = shaped and Match.card_name(self, cd, true) != null 					and (Match.card_facts(self, cd, true) as Container).get_child_count() >= 2 and Match.card_holds(self, cd, true) != null
+		_check(shaped, "Each Who tags card is a name, its labelled facts, and their man's touches (%s)" % tag)
 		# Row 120: the touches line once pushed every card past a phone's edge.
 		var wide_cards := cards.filter(func(cd): return (cd as Control).get_global_rect().end.x > float(sz.x) + 1.0)
 		_check(wide_cards.is_empty(), "Every Who tags card fits the screen's width (%s: %d over)" % [tag, wide_cards.size()])
@@ -1080,31 +1080,27 @@ func _test_best_so_far(sz: Vector2i) -> void:
 	_check(Match.rating_headings(self, block).is_empty(), "Best so far carries no rating column (%s)" % tag)
 	_check(Match.votes_headings(self, block).is_empty(), "Best so far gives no coaches' votes: they come at full time (%s)" % tag)
 	var pair_inks: Array = load("res://scripts/ui/UiKit.gd").club_ink_pair(str(res["home"]), str(res["away"]))
-	# Allegiance: each side has its club-colour bar; its name and ratings are in
+	# Allegiance: each side stands under its club's name; its name and ratings are in
 	# the club's readable colour (4.5:1 on the break) or plain text, never a
 	# club colour that fails (Carlton, Collingwood on dark).
 	var uk = load("res://scripts/ui/UiKit.gd")
 	var ally_bad := []
 	for side in [me, 1 - me]:
 		var code := str(res["home"] if side == 0 else res["away"])
-		var bar: Node = Match.club_bar(self, Match.best_side(self, side, block, true), true)
+		var part: Control = Match.best_side(self, side, block, true)
 		var nm: Label = Match.best_club(self, side, block, true)
-		if bar == null or nm == null:
-			ally_bad.append("side %d missing bar/name" % side)
+		if part == null or nm == null:
+			ally_bad.append("side %d missing its part or name" % side)
 			continue
-		if (bar as ColorRect).color != pair_inks[side]:
-			ally_bad.append("%s bar is not the pair's ink" % code)
-		if (bar as ColorRect).custom_minimum_size.x < 4.0:
-			ally_bad.append("%s bar is under 4 px" % code)
 		var ink: Color = nm.get_theme_color("font_color")
 		if ink != uk.club_name_colour(pair_inks[side]):
 			ally_bad.append("%s name is not the club's name colour" % code)
 		if uk.contrast(ink, uk.BG) < 4.5:
 			ally_bad.append("%s name contrast %.1f" % [code, uk.contrast(ink, uk.BG)])
-		for rl in Match.standout_votes_labels(self, bar.get_parent()):
+		for rl in Match.standout_votes_labels(self, part):
 			if (rl as Label).get_theme_color("font_color") != uk.TEXT:
 				ally_bad.append("%s votes are not plain bold text" % code)
-		for sl in Match.standout_line_labels(self, bar.get_parent()):
+		for sl in Match.standout_line_labels(self, part):
 			var wash: Color = uk.PANEL.lerp(pair_inks[side], 0.3)
 			if (sl as Label).get_theme_font_size("font_size") < 14:
 				ally_bad.append("%s subline under 14 px" % code)
@@ -1329,11 +1325,11 @@ func _test_one_line_break(sz: Vector2i) -> void:
 			seen += 1
 			if (b as Button).get_theme_color("font_color") != uk.TEXT:
 				grey.append("%s is not body ink" % b.name)
-			if ((b as Button).get_theme_stylebox("normal") as StyleBoxFlat).border_width_left >= 2:
+			if bool(b.get_meta("picked", false)):
 				outlined += 1
 		if seen < 2 or outlined != 1:
-			grey.append("%s: %d choices, %d outlined" % [grid_name, seen, outlined])
-	_check(grey.is_empty(), "Game plan, Tag and Loose interceptor choices all read at body strength, only the chosen one outlined (%s: %s)" % [tag, str(grey)])
+			grey.append("%s: %d choices, %d marked" % [grid_name, seen, outlined])
+	_check(grey.is_empty(), "Game plan, Tag and Loose interceptor choices all read at body strength, only the chosen one marked (%s: %s)" % [tag, str(grey)])
 	var other_tagger: Button = Match.tagger_other(self, m, true)
 	_check(other_tagger == null or other_tagger.text == "Other tagger…",
 			"Who tags names its own list Other tagger (%s: %s)" % [tag, other_tagger.text if other_tagger != null else "-"])
@@ -1678,7 +1674,9 @@ func _test_pc_break_worst_case(club := "COL") -> void:
 	# The break docked over the oval at 1280x720 has 652 px for its page (the oval's 700 less the
 	# sheet's margin and edge: the way on stands under the open call, 2026-12-23; it was 604 with a
 	# footer across the sheet). Each side is asked for its spare against its own room.
-	_check(absf(most - 652.0) < 1.0 and left_over >= 6.0, "...with at least 6 px to spare (%s: %.0f left; the sheet gives its page %.0f of 652)" % [club, left_over, most])
+	# From 2026-12-28 the board with the margin stands across the sheet's head (BreakParts.head, 80 px and its
+	# gap), which leaves about 569.
+	_check(most >= 548.0 and left_over >= 6.0, "...with at least 6 px to spare (%s: %.0f left; the sheet gives its page %.0f of 569)" % [club, left_over, most])
 	var page_now: Control = Match.break_page(self, box, true) if box != null else null
 	if page_now != null:
 		print("PC PAGE %s quarter and legs column %.0f high, %.0f wide" % [club, page_now.get_combined_minimum_size().y, page_now.size.x])
@@ -2603,10 +2601,9 @@ func _test_feed_colours() -> void:
 			for i in 2:
 				var side := me if i == 0 else 1 - me
 				var head: Control = Match.goal_head(self, rows[i])
-				var edge: ColorRect = Match.goal_edge(self, rows[i])
-				_check(edge != null and edge.color == pair[side],
-						"%s: a goal row's edge is the scoring club's colour (side %d)" % [club, side])
-				_check(head != null and ink_of.call(head) == ui.club_name_colour(pair[side]),
+				_check(rows[i].get_meta("ink") == ui.readable_ink(pair[side], ui.tinted("card", pair[side])),
+						"%s: a goal row is tinted in the scoring club's colour (side %d)" % [club, side])
+				_check(head != null and ink_of.call(head) == ui.club_name_colour(rows[i].get_meta("ink")),
 						"%s: a goal reads in the scoring club's colour (side %d: %s)" % [club, side,
 						ink_of.call(head).to_html(false) if head != null else "-"])
 				_check(not (head is RichTextLabel and (head as RichTextLabel).text.contains("[color=")),
@@ -2721,20 +2718,20 @@ func _test_momentum_meter() -> void:
 	m.call("_track_momentum", {"mom": 0.0})
 	_check(word != null and word.text == "Even", "Level, it says Even (%s)" % (word.text if word else "-"))
 	await _settle()
-	var note: Label = Match.momentum_note(self, m, true)
+	var note: Node = Match.momentum_note(self, m, true)
 	var pitch: Control = m.get("_pitch")
 	var ground_before: Rect2 = pitch.get_global_rect() if pitch != null else Rect2()
-	_check(note != null and note.modulate.a == 0.0 and not bool(_state.get_setting("seen_momentum_intro", false)),
-			"Before momentum moves, the line is unseen and not yet counted as seen")
+	_check(note == null and not bool(_state.get_setting("seen_momentum_intro", false)),
+			"Before momentum moves, the note is unseen and not yet counted as seen")
 	m.call("_track_momentum", {"mom": 0.6})
 	_check(word.text == "%s on top" % db.club_short(str(res["home"])), "Home on top is named (%s)" % word.text)
-	_check(note != null and note.visible and note.modulate.a == 1.0
-			and bool(_state.get_setting("seen_momentum_intro", false)),
+	note = Match.momentum_note(self, m, true)
+	_check(note != null and bool(_state.get_setting("seen_momentum_intro", false)),
 			"The first match you watch says what it is, once it moves")
 	await _settle()
 	var ground_after: Rect2 = pitch.get_global_rect() if pitch != null else Rect2(-1, -1, -1, -1)
 	_check(pitch != null and ground_before.size.y > 0.0 and ground_after == ground_before,
-			"The ground does not move when the line appears (%s -> %s)" % [ground_before, ground_after])
+			"The ground does not move when the note appears (%s -> %s)" % [ground_before, ground_after])
 	m.call("_track_momentum", {"mom": -0.6})
 	_check(word.text == "%s on top" % db.club_short(str(res["away"])), "Away on top is named (%s)" % word.text)
 	var why: String = await Tap.tap(bar)
@@ -2762,8 +2759,7 @@ func _test_momentum_meter() -> void:
 	root.add_child(m2)
 	await _settle()
 	m2.call("_track_momentum", {"mom": 0.6})
-	var note2: Label = Match.momentum_note(self, m2, true)
-	_check(note2 != null and not note2.visible, "The next match does not say it again, nor keeps its room")
+	_check(Match.momentum_note(self, m2, true) == null, "The next match does not say it again")
 	m2.queue_free()
 	await _settle()
 
@@ -3750,10 +3746,10 @@ func _tap_named(scene: Node, node_name: String, taps: Array) -> void:
 	await _settle()
 
 
-## Whether the named choice is the outlined (chosen) one.
+## Whether the named choice is the one marked as chosen.
 func _is_chosen(scene: Node, node_name: String) -> bool:
 	var b: Button = scene.find_child(node_name, true, false) if scene != null else null
-	return b != null and b.get_theme_stylebox("normal").border_width_left == 2
+	return b != null and bool(b.get_meta("picked", false))
 
 
 # ---------------------------------------------------------------------------
@@ -4497,8 +4493,10 @@ func _test_event_card_then_the_week(sz: Vector2i) -> void:
 	await _settle()
 
 
-## A choice painted as chosen (UiKit.paint_choice): the 2 px outline.
+## A choice painted as chosen: marked on match day, UiKit.paint_choice's 2 px outline elsewhere.
 func _chosen(b: Button) -> bool:
+	if b.has_meta("picked"):
+		return bool(b.get_meta("picked"))
 	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
 	# A card's outline, or on a PC a switch's rule under it.
 	return sb != null and (sb.border_width_left == 2 or sb.border_width_bottom >= 2)

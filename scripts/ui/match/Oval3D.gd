@@ -34,6 +34,12 @@ const MOBILITY := ["jog", "idle"] + Oval3DAnim.GAITS
 ## raw files, so it is private (tools/epic_assets.sh); without
 ## it a man at speed runs the run loop alone (Oval3DAnim.FAST).
 const SPRINT_GLB := "res://assets/oval3d/sprint_clips.glb"
+## A flat out sprint without the ball, read off footage (director 27 Dec 2026: "the sprint is also good"; tools/oval3d/film_run.py):
+## the run as filmed, played once, its hips carrying the travel, and its one-stride loop on the spot. Their metres and speed are
+## in film_runs.json. Beside the pack's sprint, not in its place; nothing in a match plays them yet. Private as the others.
+const FILM_RUN_GLB := "res://assets/oval3d/sprint_flat_out_clips.glb"
+const FILM_RUN := "sprint_flat_out"
+const FILM_RUN_STRIDE := "sprint_flat_out_stride"
 ## The starts, stops and 90 and 180 degree turns from the same pack (director 2026-12-04), played once
 ## each while the man's token runs the clip's own ground path (MatchMotion.MOVES_JSON, beside it).
 ## Private like the rest of the pack; without it nobody plays a move.
@@ -81,7 +87,11 @@ const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper
 ## a loose ball picked up, turned with and snapped off the left boot, and two men with no ball, one waiting at a contest and
 ## one watching a high ball in (director 25 Dec 2026: "All anims look good btw"), a ruck contest at a ball-up, won off the
 ## fingertips so that the ball drops at their feet (director 26 Dec 2026: "Bulldogs ruck looks good"; the centre-bounce
-## contest is RUCK_CONTEST_RES), and Jeff Farmer's mark over a pack, four men (director 26 Dec 2026: "Pack mark amazing").
+## contest is RUCK_CONTEST_RES), Jeff Farmer's mark over a pack, four men (director 26 Dec 2026: "Pack mark amazing"),
+## a second ruck contest, tapped away in front (director 26 Dec 2026: "Bulldogs ruck 2 looking siick"), and a third, arms
+## locked from the start, tapped away to his left (director 27 Dec 2026: "beautiful this is game ready"), a boundary
+## throw-in, two rucks running to it (director 27 Dec 2026: "good. game ready"), and a man breaking out of a hold low,
+## picking the ball up in traffic and handballing (director 27 Dec 2026: "yep good").
 ## On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest.
 const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"],
 		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"],
@@ -95,7 +105,13 @@ const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_
 		"res://assets/oval3d/loose_ball_watch_01.glb": ["loose_ball_watch_01"],
 		"res://assets/oval3d/loose_ball_ruck_fingertips_01.glb": ["loose_ball_ruck_fingertips_01_tapper", "loose_ball_ruck_fingertips_01_other"],
 		"res://assets/oval3d/loose_ball_pack_mark_01.glb": ["loose_ball_pack_mark_01_marker", "loose_ball_pack_mark_01_teammate",
-				"loose_ball_pack_mark_01_holder", "loose_ball_pack_mark_01_late"]}
+				"loose_ball_pack_mark_01_holder", "loose_ball_pack_mark_01_late"],
+		"res://assets/oval3d/loose_ball_ruck_front_01.glb": ["loose_ball_ruck_front_01_tapper", "loose_ball_ruck_front_01_other"],
+		"res://assets/oval3d/loose_ball_ruck_left_01.glb": ["loose_ball_ruck_left_01_tapper", "loose_ball_ruck_left_01_other"],
+		"res://assets/oval3d/loose_ball_ruck_throw_in_01.glb": ["loose_ball_ruck_throw_in_01_tapper", "loose_ball_ruck_throw_in_01_other"],
+		"res://assets/oval3d/loose_ball_break_out_01.glb": ["loose_ball_break_out_01_breaker", "loose_ball_break_out_01_holder",
+				"loose_ball_break_out_01_third"],
+		"res://assets/oval3d/loose_ball_hold_kick_01.glb": ["loose_ball_hold_kick_01_kicker", "loose_ball_hold_kick_01_holder"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
 const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
@@ -1328,6 +1344,10 @@ const SKIRT_DROP := 0.3
 ## "grass under a grandstand reads as a hole"). The MCG's model meets its fence within 2 m (its turf's
 ## apron ends 1.9 m past it, measured from the match camera); the cut showed the skirt 4.5 to 6.6 m out.
 const SKIRT_GRASS := {"mcg": 3.0}
+## Where the skirt ends at a ground whose yard lies lower than the field right behind the fence: at North Hobart the
+## asphalt is 1.6 to 3 m down, and the skirt lay over it as dark green patches (1992 aerial, 26 Dec 2026).
+## The Gabba's ways out through its lower deck go down under the stand right behind its fence (26 Dec 2026).
+const SKIRT_END := {"north_hobart": 0.6, "gabba": 1.6}
 ## The floor under a stand: the MCG's dark blue-grey treads beside it, as the match camera sees them (fitted once in the
 ## day frame: the band read (25, 48, 38) at (0.13, 0.14, 0.15), the treads beside it (22, 33, 45)).
 const SKIRT_UNDER := Color(0.098, 0.062, 0.218)
@@ -1337,7 +1357,7 @@ const SKIRT_UNDER := Color(0.098, 0.062, 0.218)
 ## no ground drawn between the turf's edge and its wall, and the sky under the world showed through
 ## as a white strip at the foot of the fence. A ring of the turf's apron, from just inside the
 ## match's fence to SKIRT_OUT past it, lies under the model's ground and fills that gap with grass
-## (at a ground in SKIRT_GRASS, grass to there and the stand's floor beyond).
+## (at a ground in SKIRT_GRASS, grass to there and the stand's floor beyond; in SKIRT_END, only that far).
 func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 	var f := GroundModels.match_fence()
 	var n := 180 if shape.is_empty() else 720
@@ -1348,7 +1368,10 @@ func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 		if shape.is_empty():
 			return Vector3(u.x * f.x * 0.97, 0.0, u.z * f.y * 0.97) if o < 0.0 else Vector3(u.x * (f.x + o), 0.0, u.z * (f.y + o))
 		return u * (MatchMotion.series_r(shape, a) + (-2.0 if o < 0.0 else o))
-	var band := func(o0: float, o1: float) -> ArrayMesh:
+	# up: wound to face the sky. The grass faced the ground, so the renderer turned its normal down and it drew near black,
+	# worst under lights (GMHBA at night, 26 Dec 2026). The MCG's look is approved as it stands, and the floor under a
+	# stand keeps the winding its colour was fitted with.
+	var band := func(o0: float, o1: float, up: bool) -> ArrayMesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st.set_normal(Vector3.UP)
@@ -1356,13 +1379,14 @@ func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 			var a0 := TAU * i / n
 			var a1 := TAU * (i + 1) / n
 			var p := [edge.call(a0, o0), edge.call(a1, o0), edge.call(a1, o1), edge.call(a0, o1)]
-			for k in [0, 1, 2, 0, 2, 3]:
+			for k in ([0, 2, 1, 0, 3, 2] if up else [0, 1, 2, 0, 2, 3]):
 				st.add_vertex(p[k])
 		return st.commit()
-	var grass := minf(float(SKIRT_GRASS.get(slug, SKIRT_OUT)), SKIRT_OUT)
+	var out := float(SKIRT_END.get(slug, SKIRT_OUT))
+	var grass := minf(float(SKIRT_GRASS.get(slug, out)), out)
 	var mi := MeshInstance3D.new()
 	mi.name = "ApronSkirt"
-	mi.mesh = band.call(-1.0, grass)
+	mi.mesh = band.call(-1.0, grass, slug != "mcg")
 	mi.position.y = -SKIRT_DROP
 	var sm := _turf_mat.duplicate() as ShaderMaterial
 	sm.set_shader_parameter("fence_clip", Vector2.ZERO)
@@ -1370,10 +1394,10 @@ func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 	mi.material_override = sm
 	add_child(mi)
 	turf.follow(sm)
-	if grass < SKIRT_OUT:
+	if grass < out:
 		var under := MeshInstance3D.new()
 		under.name = "ApronSkirtUnder"
-		under.mesh = band.call(grass, SKIRT_OUT)
+		under.mesh = band.call(grass, out, false)
 		under.position.y = -SKIRT_DROP
 		var um := StandardMaterial3D.new()
 		um.albedo_color = SKIRT_UNDER
@@ -3662,7 +3686,9 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	var out := {}
 	for file in [[loops_glb, ["jog", "carry", "idle"]], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]], [carry_glb, ["carry", Oval3DAnim.CARRY_FAST]]]:
 		_read_loops(str(file[0]), file[1], key, out)
+	_read_loops(FILM_RUN_GLB, [FILM_RUN_STRIDE], key, out)
 	# The moves play once each, never looping.
+	_read_loops(FILM_RUN_GLB, [FILM_RUN], key, out, false)
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
 	_read_loops(RUCK_CONTEST_RES, RUCK_CONTEST, key, out, false)

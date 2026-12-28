@@ -266,9 +266,9 @@ func _least(c: Array, fs: int) -> float:
 	return ceilf(maxf(float(c[2]) * UiKit.px(fs) / UiKit.SECONDARY, UiKit.mark_w(str(c[1]), fs) + 2.0 * UiKit.Space.SLIM))
 
 
-## What a row holds before a name: his number and the space after it.
+## What a row holds before a name: his number, the room its plate keeps clear and the space after it.
 func _lead() -> float:
-	return UiKit.px(roundi(UiKit.NAME * 1.3)) + 2.0 * UiKit.Space.SLIM + UiKit.Space.TIGHT
+	return UiKit.px(roundi(UiKit.NAME * 1.3)) + UiParts.NumberPlate.held(UiKit.Space.SLIM) + 2.0 * UiKit.Space.SLIM + UiKit.Space.TIGHT
 
 
 ## The shown club's players by match rating, or by the sort column (highest first, ties by rating).

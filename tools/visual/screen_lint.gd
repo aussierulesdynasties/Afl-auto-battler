@@ -7,7 +7,7 @@ extends SceneTree
 ## --setup names a script with `static func lint_setup(tree: SceneTree, scene: Node) -> void` (runs after the
 ## screen is up, to open a sheet or pick a tab). --fixture adds a deliberate 40 px button, two 11 px lines and
 ## a pair of disagreeing counts to the screen, to prove the lint catches them.
-## Checks: (1) tap targets under 44 px at phone width, (2) text under 13 px, (3) the same fact drawn twice
+## Checks: (1) tap targets under 44 px at phone width, (2) text under 14 px, (3) the same fact drawn twice
 ## and counts that disagree, (4) text contrast under 4.5:1, (5) banned copy from scripts/core/CopyRules.gd
 ## (the copy voice, style guide §5.1; "!" is allowed in the match feed, whose nodes are named *Feed*). With a sheet
 ## open only the sheet is read: the page dimmed behind it takes no tap and says nothing new. Contrast method: headless
@@ -17,7 +17,7 @@ extends SceneTree
 ## Exit code 1 when any FIX is found. Never touches a real save.
 
 const MIN_TAP := 44.0
-const MIN_FONT := 13
+const MIN_FONT := 14
 const MIN_CONTRAST := 4.5
 const STOP_WORDS := ["there", "their", "about", "which", "other", "these", "those", "round", "total"]
 

@@ -686,8 +686,7 @@ func _test_projected_row(ui: Control) -> void:
 	var view: Dictionary = draft.user_view(p)
 	var scouting = load("res://scripts/sim/DraftScouting.gd")
 	_check(row != null and bool(view["scouted"]) and line.contains("projected")
-			and line.contains(scouting.range_text(view["potential"]) + " | POT")
-			and line.contains(scouting.range_text(Ovr.of(view)) + " | OVR"),
+			and line.contains(scouting.range_text(Ovr.of(view)) + " | " + scouting.range_text(view["potential"])),
 			"A League Draft projected prospect's row shows a scouted range (%s)" % line)
 	p.erase("projected")
 	p.erase("draft_team")
@@ -1206,9 +1205,11 @@ func _test_stage() -> void:
 					"%s: the guernsey is the club on the clock's own (%s)" % [tag, on_clock])
 			var cr: Rect2 = (crest as Control).get_global_rect() if crest != null else Rect2()
 			var sr := hung.get_global_rect()
-			_check(crest != null and absf(cr.end.y - sr.end.y) <= 0.5 and absf(cr.get_center().x - sr.get_center().x) <= 1.0
+			# It is painted on the band: the band's foot cuts it off, below its chest.
+			_check(crest != null and cr.end.y >= sr.end.y - 0.5 and cr.end.y - sr.end.y <= cr.size.y * 0.4
+					and hung.clip_contents and absf(cr.get_center().x - sr.get_center().x) <= 1.0
 					and cr.position.y >= sr.position.y,
-					"%s: the guernsey stands on the stage's foot, on its centre line, where it hung" % tag)
+					"%s: the guernsey runs off the band's foot, on its centre line, whole at the top" % tag)
 			var header: Control = stage.get_parent()
 			var whole := header.get_global_rect().grow(0.5).encloses(stage.get_global_rect()) \
 					and Rect2(Vector2.ZERO, Vector2(sz)).encloses(stage.get_global_rect())
@@ -1375,6 +1376,10 @@ func _test_league_draft_stays_instant() -> void:
 	var draft = _state.draft
 	var at: int = draft.pick_history.size()
 	var pick_me: Button = DraftBoard.pick_for_me_button(self, ui, true)
+	# Our turn's board takes every tap while it is up: a coach waits it out.
+	var late := Time.get_ticks_msec() + 5000
+	while ui.find_child("OurTurn", true, false) != null and Time.get_ticks_msec() < late:
+		await process_frame
 	if pick_me != null:
 		var why: String = await Tap.tap(pick_me)
 		_check(why == "", "A finger's tap reaches Pick for me in the League Draft (%s)" % why)

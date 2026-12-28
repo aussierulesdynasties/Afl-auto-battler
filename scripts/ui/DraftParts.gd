@@ -343,6 +343,372 @@ class Figures extends Container:
 			update_minimum_size()
 
 
+## A place in a deal with nothing in it yet: a dashed outline round what goes there.
+class Slot extends PanelContainer:
+	func _init(words: String) -> void:
+		name = "EmptySlot"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size.y = 56.0
+		var box := StyleBoxEmpty.new()
+		box.set_content_margin_all(UiKit.GAP)
+		add_theme_stylebox_override("panel", box)
+		var l := UiKit.lbl(words, UiKit.SECONDARY, UiKit.MUTED)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(l)
+
+	func _draw() -> void:
+		var at := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		var corners := [at.position, Vector2(at.end.x, at.position.y), at.end, Vector2(at.position.x, at.end.y)]
+		for i in 4:
+			draw_dashed_line(corners[i], corners[(i + 1) % 4], Color(UiKit.TEXT, 0.4), 1.5, 6.0)
+
+
+## Draft night's stage, the whole window of it: one curtain in the drafting club's colour that falls
+## away into the dark, the boards, and him on them, near us. Nothing else stands there. The words
+## are the screen's own, over it.
+class Night extends AwardWinnerVignette:
+	## How many folds the curtain hangs in, across the window.
+	const FOLDS := 22
+	## A club colour darker than this has its curtain lighter than its guernsey, not darker.
+	const DARK_CLUB := 0.16
+	## Where he stands across the window and where his boots are down it, each 0 to 1, and how tall
+	## he is with his arms down, in px. The screen sets these (stand).
+	var spot := Vector2(0.5, 0.72)
+	var tall := 300.0
+	## What hangs behind him and what lies in front of his boots.
+	var _behind := Control.new()
+	var _before := Control.new()
+	## How far he walks on, in his own heights.
+	const WALK := 0.75
+
+	func _init() -> void:
+		for one: Control in [_behind, _before]:
+			one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			one.set_anchors_preset(Control.PRESET_FULL_RECT)
+			add_child(one)
+		_behind.show_behind_parent = true
+		_behind.draw.connect(_draw_house)
+		_before.draw.connect(_draw_front)
+
+	## Stands him at `at` (each way 0 to 1), `h` px tall.
+	func stand(at: Vector2, h: float) -> void:
+		spot = at
+		tall = h
+		queue_redraw()
+
+	## The curtain's colour: the club's first, set apart from the guernsey in front of it.
+	func cloth() -> Color:
+		return cloth_of(_colours[0])
+
+	## The same for a club's colours, without a stage.
+	static func cloth_of(cols: Array) -> Color:
+		var lead: Color = cols[0]
+		return lead.lightened(0.16) if lead.get_luminance() < DARK_CLUB else lead.darkened(0.38)
+
+	## Where his boots are now: walking on, easing to a stop on his mark.
+	func _boots() -> Vector2:
+		var k := clampf(_t / WALK_END, 0.0, 1.0)
+		var on := 1.0 - (1.0 - k) * (1.0 - k)
+		var mark := size * spot
+		return Vector2(mark.x - tall * WALK * (1.0 - on), mark.y)
+
+	func _draw() -> void:
+		_behind.queue_redraw()
+		_before.queue_redraw()
+		if size.x <= 0.0 or size.y <= 0.0 or (_colours[0] as Array).is_empty():
+			return
+		_view = Transform2D.IDENTITY
+		var scale := tall / FIGURE_PX
+		var boots := _boots()
+		var hip := Vector2(boots.x, boots.y - 38.0 * scale)
+		var steps := maxi(2, roundi(tall * WALK / (PX_PER_M * scale) / STEP_M))
+		if _t < WALK_END:
+			var gone := (boots.x - (size.x * spot.x - tall * WALK)) / maxf(1.0, tall * WALK)
+			_figure(hip, scale, 0, "walk", "front_r", int(gone * steps * 4.0) % 8, 0, _look)
+		elif _t < ARMS_START:
+			_poses(PLANT_END, [["walk", "front_r", (steps * 4) % 8], ["idle", "front", 0]], hip, scale)
+		else:
+			_poses(ARMS_START, [["idle", "front", 0], ["leap", "front", 1], ["leap", "front", 2],
+					["leap", "front", 3], ["celebrate", "front", 0]], hip, scale)
+
+	## The curtain and the boards.
+	func _draw_house() -> void:
+		var cols: Array = _colours[0]
+		if cols.is_empty():
+			return
+		house(_behind, cols, _boots(), tall)
+
+	## Paints the empty stage on `on` for a club's colours: it is brightest at `mark`, for a man
+	## `h` px tall.
+	static func house(on: Control, cols: Array, mark: Vector2, h: float) -> void:
+		var w := on.size.x
+		var down := on.size.y
+		var c := cloth_of(cols)
+		on.draw_rect(Rect2(Vector2.ZERO, on.size), Color(0.03, 0.027, 0.04))
+		var fold := w / FOLDS
+		for i in FOLDS * 2:
+			var from := i * fold * 0.5
+			var to := from + fold * 0.5
+			var shades := []
+			for x: float in [from, to]:
+				# Brightest near him, gone at the sides; every second edge is the back of a fold.
+				var near := 1.0 - smoothstep(h * 0.12, h * 1.25, absf(x - mark.x))
+				var crest := 1.0 if (roundi(x / (fold * 0.5)) % 2) == 1 else 0.52
+				shades.append(c * Color(1, 1, 1) * (0.16 + 0.84 * near) * crest)
+			for pair in [[0.0, mark.y - h * 0.62, 0.30, 1.0], [mark.y - h * 0.62, mark.y, 1.0, 0.72]]:
+				var top := maxf(0.0, float(pair[0]))
+				var foot := maxf(top, float(pair[1]))
+				var cs := PackedColorArray()
+				for one in [[0, 2], [1, 2], [1, 3], [0, 3]]:
+					var shade: Color = shades[one[0]] * float(pair[one[1]])
+					shade.a = 1.0
+					cs.append(shade)
+				on.draw_polygon(PackedVector2Array([Vector2(from, top), Vector2(to, top), Vector2(to, foot), Vector2(from, foot)]), cs)
+		# The boards.
+		var boards := c.lerp(Color(0.16, 0.13, 0.12), 0.72)
+		boards.a = 1.0
+		on.draw_polygon(PackedVector2Array([Vector2(0, mark.y - h * 0.03), Vector2(w, mark.y - h * 0.03), Vector2(w, down), Vector2(0, down)]),
+				PackedColorArray([boards.darkened(0.35), boards.darkened(0.35), boards.darkened(0.88), boards.darkened(0.88)]))
+
+	## The dark in front of the stage, over his boots, that the words under him stand on.
+	func _draw_front() -> void:
+		var y := size.y * spot.y
+		if size.y - y < tall * 0.2:
+			return
+		var dark := Color(0.03, 0.027, 0.04)
+		_before.draw_polygon(PackedVector2Array([Vector2(0, y + tall * 0.03), Vector2(size.x, y + tall * 0.03),
+				Vector2(size.x, y + tall * 0.2), Vector2(0, y + tall * 0.2)]),
+				PackedColorArray([Color(dark, 0.0), Color(dark, 0.0), Color(dark, 0.78), Color(dark, 0.78)]))
+		_before.draw_rect(Rect2(0, y + tall * 0.2, size.x, size.y), Color(dark, 0.78))
+
+
+## The empty stage with the club's guernsey hung on it, where match scenes are switched off.
+class Hung extends Control:
+	var _club := ""
+	var _spot := Vector2(0.5, 0.72)
+	var _tall := 300.0
+	var _kit: Control
+
+	func _init(club: String) -> void:
+		_club = club
+		name = "BigGuernsey"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_kit = UiKit.club_marker(club, 200.0)
+		add_child(_kit)
+		resized.connect(_place)
+
+	## Hangs it where a man `h` px tall would stand at `at` (each way 0 to 1).
+	func stand(at: Vector2, h: float) -> void:
+		_spot = at
+		_tall = h
+		_place()
+
+	func _place() -> void:
+		var s := floorf(minf(_tall * 0.92, size.x * 0.92))
+		_kit.custom_minimum_size = Vector2(s, s)
+		_kit.size = Vector2(s, s)
+		_kit.position = (size * _spot - Vector2(s * 0.5, s + _tall * 0.08)).floor()
+		queue_redraw()
+
+	func _draw() -> void:
+		Night.house(self, GameDB.club_marker_colours(_club), size * _spot, _tall)
+
+
+## The top of the draft board: a band across the window, up to its very top, one flat colour: a quiet
+## tint of a rival's club while he is on the clock, our own when it is our turn.
+class Band extends HBoxContainer:
+	## The painted face (our turn) or the quiet ground.
+	var face := UiKit.PANEL
+	## How far the band runs past its own box, to the window's left, top and right edges.
+	var bleed := Vector3.ZERO
+
+	func _init() -> void:
+		name = "DraftTop"
+		sort_children.connect(queue_redraw)
+
+	## Paints it for `code`: our board when `ours`, else a tint of the club's colour.
+	func dress(code: String, ours: bool) -> void:
+		face = painted(code) if ours else UiKit.tinted("card", UiKit.club_wash(code))
+		queue_redraw()
+
+	## The colour our board is painted.
+	static func painted(code: String) -> Color:
+		return ScoreBug.deep(UiKit.club_ink(code))
+
+	func _draw() -> void:
+		var top := -bleed.y
+		var right := size.x + bleed.z
+		draw_rect(Rect2(-bleed.x, top, right + bleed.x, size.y - top), face)
+
+
+## Our turn, said once: our colour drops over the whole window with the pick on it as large as
+## it goes and our guernsey under it, holds long enough to read, and folds up into the band. While it
+## is up no tap, click or key reaches the page it hides; the first one ends it early.
+class Turn extends Control:
+	## Seconds it takes to drop, how long it holds, and how long it takes to fold away.
+	const DROP := 0.18
+	const HOLD := 0.62
+	const FOLD := 0.24
+	## The width from which its parts stand side by side.
+	const WIDE := 480.0
+	## On a phone: how much of its height the words have, over the guernsey.
+	const WORDS := 0.44
+	var _face := Color.BLACK
+	## The board, which cuts off what stands past its foot.
+	var _board := Control.new()
+	var _kit: Control
+	var _pick: Label
+	var _said: Label
+	## How tall it is dropped, and folded.
+	var _full := 0.0
+	var _low := 0.0
+	## The width it was last laid out for.
+	var _laid := 0.0
+	## The longest it waits, ended early, for the finger that ended it to lift (seconds).
+	const LIFT := 0.5
+	## Its drop, hold and fold; whether it was ended early; and the presses it took, till they lift.
+	var _show: Tween
+	var _ended := false
+	var _held := {}
+
+	func _init(club: String, pick: int, full: float, low: float) -> void:
+		name = "OurTurn"
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_full = full
+		_low = low
+		_face = Band.painted(club)
+		_board.name = "TurnBoard"
+		_board.clip_contents = true
+		_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_board)
+		_board.draw.connect(_paint)
+		_board.resized.connect(_place)
+		_kit = UiKit.club_marker(club, 400.0)
+		_board.add_child(_kit)
+		_pick = _painted("Pick %d" % pick)
+		_said = _painted("We're on the clock")
+		resized.connect(func() -> void: _board.size.x = size.x)
+
+	## A line painted on the board.
+	func _painted(words: String) -> Label:
+		var l := UiKit.line(words, UiKit.HERO)
+		l.add_theme_font_override("font", UiKit.DISPLAY)
+		UiKit.shade(l, UiKit.HERO)
+		ScoreBug.paint_on(l, _face)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_board.add_child(l)
+		return l
+
+	## The guernsey at the far end (under the words on a phone), cut off by the board's foot; the
+	## pick as large as the rest holds.
+	func _place() -> void:
+		_board.queue_redraw()
+		var wide := _board.size.x
+		if wide <= 1.0 or wide == _laid:
+			return
+		_laid = wide
+		var beside := wide >= WIDE
+		var s := minf(_full * 1.02, wide * 0.44) if beside else minf(wide * 1.14, _full * 0.56)
+		_kit.custom_minimum_size = Vector2(s, s)
+		_kit.size = Vector2(s, s)
+		_kit.position = Vector2(wide - s * 0.97, _full - s * 0.9) if beside else Vector2((wide - s) * 0.5, _full - s * 0.9)
+		var room := (wide - s if beside else wide) - UiKit.Space.GUTTER * 2.0
+		var tall := 0.0
+		for one in [[_pick, _full * (0.5 if beside else 0.24)], [_said, _full * (0.17 if beside else 0.08)]]:
+			var l: Label = one[0]
+			var long := UiKit.DISPLAY.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100.0
+			UiKit.set_font_size(l, floori(minf(float(one[1]), room / long)), "font_size", true)
+			l.reset_size()
+			l.position = Vector2(UiKit.Space.GUTTER if beside else roundf((wide - l.size.x) * 0.5), tall)
+			tall += l.size.y * 0.86
+		# The two of them in the middle of their part of the board.
+		var part := _full if beside else _full * WORDS
+		for l: Label in [_pick, _said]:
+			l.position.y += roundf((part - tall) * 0.5)
+			l.pivot_offset = l.size * 0.5
+
+	func _paint() -> void:
+		_board.draw_rect(Rect2(Vector2.ZERO, _board.size), _face)
+
+	## Plays it once; with motion off it never shows.
+	func play() -> void:
+		if not UiKit.motion_on():
+			queue_free()
+			return
+		_board.size = Vector2(size.x, _low)
+		var tw := create_tween()
+		_show = tw
+		tw.tween_property(_board, "size:y", _full, DROP).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+		tw.tween_interval(HOLD)
+		tw.tween_property(_board, "size:y", _low, FOLD).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
+		tw.parallel().tween_property(_board, "modulate:a", 0.0, FOLD * 0.25).set_delay(FOLD * 0.75)
+		tw.tween_callback(queue_free)
+		# The pick lands as the board does, with the kit's own weight, sound and buzz.
+		UiKit.land(_pick, DROP * 0.8)
+
+	## Every press goes no further than this, with its lift: a finger's touch comes as a click too,
+	## and neither may land on a button the board hides. A press begun before the board came keeps its lift.
+	func _input(e: InputEvent) -> void:
+		var which := ""
+		if e is InputEventScreenTouch:
+			which = "touch%d" % (e as InputEventScreenTouch).index
+		elif e is InputEventMouseButton:
+			which = "mouse%d" % (e as InputEventMouseButton).button_index
+		elif e is InputEventKey:
+			which = "key%d" % (e as InputEventKey).physical_keycode
+		elif e is InputEventJoypadButton:
+			which = "pad%d" % (e as InputEventJoypadButton).button_index
+		if which == "":
+			return
+		if e.is_pressed():
+			get_viewport().set_input_as_handled()
+			if not e.is_echo():
+				_held[which] = true
+				end()
+		elif _held.erase(which):
+			get_viewport().set_input_as_handled()
+			if _held.is_empty():
+				queue_free()
+
+	## Ends it early: the band shows at once, and this goes when the press that ended it lifts.
+	func end() -> void:
+		if _ended:
+			return
+		_ended = true
+		if _show != null:
+			_show.kill()
+		_board.hide()
+		get_tree().create_timer(LIFT).timeout.connect(queue_free)
+
+
+## What our scouts make of a man, at the right of his row: his OVR and his POT, each in its own
+## column so they line up down the list. `stack`: one over the other with its own caption, where the
+## row is narrow.
+class Reads extends VBoxContainer:
+	## A column's width at the text size 1.
+	const COLUMN := 47
+
+	func _init(ovr: String, pot: String, fs := UiKit.HEADING, wide := 0, stack := false) -> void:
+		name = "Reads"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var both: BoxContainer = UiKit.vbox(0) if stack else UiKit.hbox(UiKit.Space.TIGHT if wide == 0 else UiKit.GAP)
+		add_child(both)
+		for one in [[ovr, "OVR"], [pot, "POT"]]:
+			var l := UiKit.figure(one[0], UiKit.NAME if stack else fs)
+			l.name = one[1]
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			l.custom_minimum_size.x = UiKit.px(wide if wide > 0 else COLUMN)
+			if not stack:
+				both.add_child(l)
+				continue
+			var h := UiKit.hbox(UiKit.Space.TIGHT)
+			h.add_child(l)
+			h.add_child(UiKit.line(one[1], UiKit.FINE, UiKit.MUTED))
+			both.add_child(h)
+
+
 ## A whole class's results in one test, as the crowd on a terrace: a block for every
 ## prospect who tested, stood where his result falls, the best at the right. A line marks
 ## the middle of the class.
@@ -445,54 +811,6 @@ class Places extends Control:
 		for i in places:
 			draw_rect(Rect2(roundf(i * step), 0, maxf(2.0, floorf(step) - 2.0), size.y),
 					ink if (i < taken) == count_taken else Color(UiKit.TEXT, 0.28))
-
-
-## A bid's price met with later picks: a block for every pick that pays, as wide as the points
-## it is worth, its number in it. What a pick keeps past the price is faint; what the picks
-## leave owing is a bare slot.
-class Payment extends Control:
-	## The picks that pay, in the order they are used.
-	var picks: Array = []
-	## What each is worth, in draft points.
-	var worth: Array = []
-	## What there is to pay, in draft points.
-	var price := 0
-	## The blocks' colour.
-	var ink := Color.WHITE
-
-	func _init(the_picks: Array, the_worth: Array, the_price: int, the_ink: Color) -> void:
-		name = "Payment"
-		picks = the_picks
-		worth = the_worth
-		price = the_price
-		ink = the_ink
-		custom_minimum_size = Vector2(80, UiKit.px(UiKit.BODY) + UiKit.Space.PAD)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			queue_redraw()
-
-	func _draw() -> void:
-		var all := 0
-		for w in worth:
-			all += int(w)
-		var per := size.x / maxf(1.0, float(maxi(all, price)))
-		draw_rect(Rect2(Vector2.ZERO, size), UiKit.INK)
-		var x := 0.0
-		var fs := UiKit.px(UiKit.BODY)
-		for i in picks.size():
-			var w := float(int(worth[i])) * per
-			var paid := clampf(price * per - x, 0.0, w)
-			draw_rect(Rect2(x, 0, maxf(1.0, w - (1.0 if x + w < size.x - 1.0 else 0.0)), size.y), Color(ink, 0.35))
-			draw_rect(Rect2(x, 0, maxf(1.0, paid - (1.0 if paid >= w and x + w < size.x - 1.0 else 0.0)), size.y), ink)
-			var words := str(int(picks[i]))
-			var wide := UiKit.DISPLAY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			if wide + UiKit.GAP <= paid:
-				draw_string(UiKit.DISPLAY, Vector2(x + UiKit.Space.CLOSE, roundf((size.y + fs * 0.7) / 2.0)), words,
-						HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.readable_on(ink))
-			x += w
 
 
 ## A fact held together: its spaces do not break, so a line of facts breaks only between them.
@@ -702,14 +1020,102 @@ static func line_plate(figure: String, caption: String, lit := false) -> PanelCo
 ## Stands a title bar's title at its left, beside the back arrow, where the bar holds more
 ## than the title.
 static func title_left(bar: HBoxContainer) -> void:
-	var stack := bar.get_node_or_null("TopBarTitle")   # none before a club is ours: the title alone
-	var title := (bar.get_child(1) if stack == null else stack.get_child(0)) as Label
+	var title := bar.get_child(1) as Label
 	var place := func() -> void:
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if stack != null:
-			(stack.get_node("TopBarRule") as Control).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	bar.resized.connect(place)
 	place.call()
+
+
+## An action in words alone, underlined in its own ink, a thumb tall; `side`: the edge of its room
+## the words stand at.
+static func act(text: String, node_name: String, fs := UiKit.BODY, side := HORIZONTAL_ALIGNMENT_LEFT) -> Button:
+	var b := UiKit.btn(text, fs)
+	b.name = node_name
+	b.alignment = side
+	b.custom_minimum_size = Vector2(0, 44)
+	var face := StyleBoxFlat.new()
+	face.bg_color = Color.TRANSPARENT
+	face.content_margin_left = 0 if side == HORIZONTAL_ALIGNMENT_LEFT else UiKit.Space.TIGHT
+	face.content_margin_right = 0 if side == HORIZONTAL_ALIGNMENT_RIGHT else UiKit.Space.TIGHT
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		b.add_theme_stylebox_override(state, face)
+	b.draw.connect(func() -> void: _underline(b, face))
+	return b
+
+
+## The rule under an act()'s words while it can be pressed.
+static func _underline(b: Button, face: StyleBox) -> void:
+	if b.disabled or b.text == "":
+		return
+	var font := b.get_theme_font("font")
+	var fs := b.get_theme_font_size("font_size")
+	var left := face.content_margin_left
+	var room := b.size.x - left - face.content_margin_right
+	var w := minf(room, font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var x := left
+	if b.alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (room - w) / 2.0
+	elif b.alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += room - w
+	var y := roundf(b.size.y / 2.0 + font.get_height(fs) / 2.0 - font.get_descent(fs) + UiKit.Space.THIN)
+	b.draw_rect(Rect2(roundf(x), y, roundf(w), 1.0), Color(b.get_theme_color("font_color"), 0.6))
+
+
+## Takes the boxes off `node`'s plates, itself included: plain figures over their words, one of the
+## few that light a plate in the heading's ink.
+static func plain(node: Control) -> Control:
+	for p: Control in [node] + node.find_children("*", "PanelContainer", true, false):
+		var was := p.get_theme_stylebox("panel") as StyleBoxFlat if p is PanelContainer else null
+		if was == null:
+			continue
+		p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var f := p.find_child("Value", true, false) as Label
+		if f != null and was.bg_color == UiKit.TEXT:
+			f.add_theme_color_override("font_color", UiKit.HEAD)
+			f.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+		var c := p.find_child("Caption", true, false) as Label
+		if c != null:
+			c.add_theme_color_override("font_color", UiKit.MUTED)
+	return node
+
+
+## figures() on the page itself: no well, each figure over its word from the left.
+static func open_figures(items: Array, fs := UiKit.NUMBER) -> PanelContainer:
+	var strip := figures(items, fs)
+	strip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	for l: Label in strip.find_children("*", "Label", true, false):
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return strip
+
+
+## Takes the box off a drop-down: its words and its arrow, as wide as the longest of them.
+static func flat_pick(o: OptionButton, inset := 0) -> void:
+	var face := StyleBoxFlat.new()
+	face.bg_color = Color.TRANSPARENT
+	face.content_margin_left = inset
+	face.content_margin_right = UiKit.Space.GUTTER
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		o.add_theme_stylebox_override(state, face)
+	o.add_theme_constant_override("arrow_margin", UiKit.Space.TIGHT)
+	var wide := 0.0
+	for i in o.item_count:
+		wide = maxf(wide, o.get_theme_font("font").get_string_size(o.get_item_text(i), HORIZONTAL_ALIGNMENT_LEFT, -1,
+				o.get_theme_font_size("font_size")).x)
+	o.custom_minimum_size.x = ceilf(wide) + inset + UiKit.Space.GUTTER + UiKit.Space.CLOSE
+	o.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+
+## Has a search field stand on a rule instead of in a box; none at all while it is shut (`open`).
+static func flat_field(field: LineEdit, inset := 0, open := true) -> void:
+	for state in ["normal", "focus"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color.TRANSPARENT
+		face.border_color = UiKit.TEXT if state == "focus" else UiKit.OUTLINE
+		face.border_width_bottom = 0 if not open else (2 if state == "focus" else 1)
+		face.content_margin_left = inset if open else 0
+		face.content_margin_right = UiKit.Space.CLOSE if open else 0
+		field.add_theme_stylebox_override(state, face)
 
 
 ## How tall a table's row is at the text size in use.
@@ -859,7 +1265,7 @@ static func men_left(into: Container, pool: Array, word: String, prefix: String,
 	var shown: Array = pool.slice(0, MEN_SHOWN)
 	var under := _button_under(shown, inside - UiKit.SHEET_EDGE - 2.0 * UiKit.GAP, challenge)
 	for p in shown:
-		var b := UiKit.btn(word, UiKit.BODY)
+		var b := UiKit.edged(UiKit.btn(word, UiKit.BODY))
 		b.name = prefix + str(p["id"])
 		b.custom_minimum_size = Vector2(UiKit.px(MEN_KEY_W), MEN_LINE_H - UiKit.Space.CLOSE if lines else 44.0)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER

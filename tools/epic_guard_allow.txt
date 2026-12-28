@@ -72,6 +72,7 @@ assets/oval3d/kits_folds.png                                cloth folds, our own
 assets/oval3d/turf/blades.png                               generated turf blades (#1658)
 assets/oval3d/turf/blades_n.png                             generated turf blade normals (#1658)
 assets/oval3d/turf/patches.png                              generated turf patches (#1658)
+assets/oval3d/turf/land_detail.png                         generated grain for the land round a ground (tools/grounds/land_detail.py)
 
 # Tripo heads made from player portraits (row 202 2d); MEL_11, MEL_37 and MEL_41 are MetaHuman heads and are private
 assets/oval3d/heads/MEL_4.glb                               Tripo head

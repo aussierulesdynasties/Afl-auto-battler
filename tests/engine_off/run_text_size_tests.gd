@@ -126,8 +126,8 @@ func _test_scale() -> void:
 			_check(UK.px(fs) >= fs, "%s: no size shrinks (%d)" % [key, fs])
 		# Nothing renders under 13 at Standard (director, 2026-11-25): 11 and 12
 		# come out as 13 does, at every size step.
-		_check(UK.px(UK.TINY) == UK.px(13) and UK.px(12) == UK.px(13) and UK.px(13) == roundi(13 * s),
-				"%s: nothing renders under 13 (TINY %d, 12 at %d, 13 at %d)" % [key, UK.px(UK.TINY), UK.px(12), UK.px(13)])
+		_check(UK.px(UK.TINY) == UK.px(14) and UK.px(12) == UK.px(14) and UK.px(14) == roundi(14 * s),
+				"%s: nothing renders under 14 (TINY %d, 12 at %d, 14 at %d)" % [key, UK.px(UK.TINY), UK.px(12), UK.px(14)])
 	_check(is_equal_approx(UK.TEXT_SCALE["standard"], 1.0), "Standard leaves every size as it was")
 	UK.apply_text_size("huge")
 	_check(UK.text_size() == "standard" and is_equal_approx(UK.text_scale, 1.0), "an unknown size reads as Standard")
@@ -518,8 +518,8 @@ func _test_weakness_mark() -> void:
 	_check(not TL.sheet_lines(good).has("Weakness"), "a trait's sheet does not")
 	for ch in [UK.WEAKNESS_MARK.strip_edges(), "▲"]:
 		_check(UK.FONT.has_char(ch.unicode_at(0)), "the game's face draws %s" % ch)
-	# On his profile (and the draft's detail, built the same way) the trait line
-	# starts with the mark too: "- Hothead. ..."
+	# On his profile the trait line says it in a word, "Weakness: Hothead. ..."; the
+	# draft's detail starts with the mark.
 	if _gs.season == null:
 		_career()
 	var who: Dictionary = {}
@@ -543,12 +543,12 @@ func _test_weakness_mark() -> void:
 		PS.open(host, who)
 		await process_frame
 		var line := Sheets.trait_chip(self, his_bad, host, true) as Label
-		_check(line != null and line.text.begins_with(UK.WEAKNESS_MARK + TR.label(his_bad)),
+		_check(line != null and line.text.begins_with("Weakness: " + TR.label(his_bad)),
 				"his profile marks the weakness: %s" % (line.text if line != null else "none"))
 		for t in TR.of(who):
 			if not TR.is_bad(str(t)):
 				var tl := Sheets.trait_chip(self, str(t), host, true) as Label
-				_check(tl != null and not tl.text.begins_with(UK.WEAKNESS_MARK), "his trait carries no mark")
+				_check(tl != null and not tl.text.begins_with("Weakness"), "his trait carries no mark")
 		host.queue_free()
 		await process_frame
 	var draft := FileAccess.get_file_as_string("res://scripts/ui/DraftScene.gd")

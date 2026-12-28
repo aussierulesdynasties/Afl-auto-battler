@@ -596,6 +596,11 @@ static func round_results(t: SceneTree, under: Node = null, hidden := false) -> 
 	return S.find(t, "RoundResults", under, hidden)
 
 
+## Your own game's scoreboard, over the rest of the round.
+static func my_board(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "MyBoard", under, hidden)
+
+
 static func results_list(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ResultsList", under, hidden)
 

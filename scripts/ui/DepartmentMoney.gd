@@ -600,14 +600,14 @@ static func _facts(area: String) -> Array:
 		return [["Scouts' ranges on prospects",
 				levels.map(func(i): return _against(ClubBudget.SCOUT_UNCERTAINTY[i], "wider", "tighter")),
 				_least_best(ClubBudget.SCOUT_UNCERTAINTY)],
-			["About 1 read in 7 misses, by up to",
-				levels.map(func(i): return str(ClubBudget.SCOUT_WORST_MISS[i])),
+			["About 1 read in 7 misses",
+				levels.map(func(i): return "by up to %d" % ClubBudget.SCOUT_WORST_MISS[i]),
 				_least_best(ClubBudget.SCOUT_WORST_MISS)],
 			["Other clubs' POT reads that miss",
 				levels.map(func(i): return "1\u00a0in\u00a0%d" % ClubBudget.RIVAL_POT_MISS_IN[i]),
 				_most_best(ClubBudget.RIVAL_POT_MISS_IN)],
-			["They miss by up to",
-				levels.map(func(i): return str(ClubBudget.RIVAL_POT_WORST_MISS[i])),
+			["When they miss",
+				levels.map(func(i): return "by up to %d" % ClubBudget.RIVAL_POT_WORST_MISS[i]),
 				_least_best(ClubBudget.RIVAL_POT_WORST_MISS)]]
 	if area == "development":
 		return [["Players %d and under develop" % int(ClubBudget.YOUNG_AGE),
@@ -774,11 +774,11 @@ static func _pitch_stakes(v: VBoxContainer, beside: bool) -> void:
 	var chance := gs.board_confidence()
 	var lost := BoardPitch.taxed(gs, gs.my_club, year)
 	var gain := [["money", "%s more for football" % ClubMoney.text(BoardPitch.ASK, year), "Next season", "PitchGain"]]
+	var costs := [["board", "A harder goal next season", "At least one step up: %s" % _least(BoardPitch.least(gs, gs.my_club)), "PitchGoal"]]
 	if lost > 0:
-		gain.append(["money", "Tax takes up to %s of it" % ClubMoney.text(lost, year), "If we spend past the soft cap", "PitchTax"])
-	v.add_child(Deal.named_stakes(gain, [
-			["board", "A harder goal next season", "At least one step up: %s" % _least(BoardPitch.least(gs, gs.my_club)), "PitchGoal"],
-			["board", "Confidence falls from %d%% to %d%%" % [chance, maxi(0, chance - BoardPitch.REFUSED)], "If the board says no", "PitchNo"]], beside))
+		costs.append(["money", "Tax takes up to %s of it" % ClubMoney.text(lost, year), "If we spend past the soft cap", "PitchTax"])
+	costs.append(["board", "Confidence falls from %d%% to %d%%" % [chance, maxi(0, chance - BoardPitch.REFUSED)], "If the board says no", "PitchNo"])
+	v.add_child(Deal.named_stakes(gain, costs, beside))
 
 
 ## The button that puts it to the board.
@@ -841,7 +841,7 @@ static func coaches(body: VBoxContainer, tight := false, across := 1) -> void:
 			rows.append(["Wage_" + str(job), str(Coaches.JOB_LABEL[job]), "vacant", 0, "", ""])
 			continue
 		var c: Dictionary = staff[job]
-		var ask := "" if not ending.has(c) else "His contract is up. He asks %s a season to re-sign." % ClubMoney.text(ClubMoney.coach_ask(c, str(job)), year)
+		var ask := "" if not ending.has(c) else "His contract is up. To re-sign he asks %s a season." % ClubMoney.text(ClubMoney.coach_ask(c, str(job)), year)
 		rows.append(["Wage_" + str(job), GameDB.player_display_name(c), CoachBoard.job_words(str(job)), int(c.get("wage", 0)), ask, "WageAsk_" + str(job)])
 	var who_w := 0.0
 	for r in rows:
