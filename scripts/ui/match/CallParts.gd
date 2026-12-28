@@ -494,6 +494,7 @@ class Tile extends UiParts.RowButton:
 			row.add_child(_changed)
 			_go = UiKit.chevron()
 			row.add_child(_go)
+			row.sort_children.connect(_level_words)
 		else:
 			_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -505,6 +506,15 @@ class Tile extends UiParts.RowButton:
 		set_meta("changed", _changed)
 		UiKit.feel(self, "soft")
 		return self
+
+	## Stands the answer, and the word "changed", on the label's own baseline. An answer of two lines keeps the
+	## middle of the row.
+	func _level_words() -> void:
+		var line := _label.position.y + _label.get_theme_font("font").get_ascent(_label.get_theme_font_size("font_size"))
+		if _answer.get_line_count() < 2:
+			var up := UiKit.BOLD.get_ascent(_answer.get_theme_font_size("bold_font_size"))
+			_answer.position.y = roundf(line - up - _answer.get_line_offset(0))
+		_changed.position.y = roundf(line - _changed.get_theme_font("font").get_ascent(_changed.get_theme_font_size("font_size")))
 
 	## `open`: a PC shows its choices beside the list, or it is the tab in front.
 	func paint(open := false) -> void:
