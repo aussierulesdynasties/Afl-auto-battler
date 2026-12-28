@@ -1512,6 +1512,8 @@ const BAND_DAY_W := 380.0
 const LEAD_TALL := 96.0
 const LEAD_TALL_PC := 80.0
 const LEAD_LOW := 44.0
+## The lowest the board goes on a phone, where its facts and all six calls would otherwise need a scroll.
+const LEAD_LEAST := 36.0
 ## The height it keeps on a phone until the quarter's lesser facts have given up their places.
 const LEAD_KEPT := 76.0
 ## A phone at a larger text size: one line this tall, whatever the size, so the calls keep the room.
@@ -3290,9 +3292,10 @@ func _fit_break_facts(facts: Control) -> void:
 			(up[-1] as Control).visible = false
 		else:
 			# Then the board over the facts stands lower.
-			if hero == null or hero.tall <= LEAD_LOW:
+			var least := LEAD_LOW if _pc_break else LEAD_LEAST
+			if hero == null or hero.tall <= least:
 				return
-			hero.stand(maxf(LEAD_LOW, hero.tall - over))
+			hero.stand(maxf(least, hero.tall - over))
 		for i in range(2):
 			await get_tree().process_frame
 
@@ -5943,7 +5946,7 @@ func _result_card(mine: bool, me: int, winner: int, margin: int) -> Control:
 	var vl := UiKit.figure(verdict, UiKit.HERO,
 			Color.WHITE if won else UiKit.TEXT)
 	vl.name = "Verdict"
-	var where := PackedStringArray([str(_res.get("label", "Match"))])
+	var where := PackedStringArray(["Full time", str(_res.get("label", "Match"))])
 	if bool(_res.get("extra_time", false)):
 		where.append("after extra time")
 	var wl := ScoreBug.FactLines.new().setup(where, UiKit.BODY, Color.WHITE if won else UiKit.TEXT, true)
