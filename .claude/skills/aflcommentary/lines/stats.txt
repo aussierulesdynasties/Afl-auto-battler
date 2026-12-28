@@ -1,0 +1,386 @@
+# THE STATS MAN. Dry, exact, a teacher. The caller has just said the player's name, so he says "he" and never needs player names.
+# Shape of a line: the number, what's normal, what it means. One number at a time. He says what would prove him wrong.
+# slot club> = his own recording of the club's name plays first, so you know which side he means. A second remark on the same side skips it.
+# History lines are counted from 1,901 real AFL matches, 2017 to 2026 without 2020 (AFL Tables). See references/stats-benchmarks.md.
+# Same heading format as caller.txt.
+
+## hello | dry | - | Opening | After the caller's welcome
+Good to be here. I've brought more paper than I'll need.
+Hello. I've done the reading so you don't have to.
+Thanks. I'll have a clearer view once we've got a quarter of numbers.
+
+## open_favourite | dry | - | A clear favourite | Opening. Ladder and form both favour one side
+Form and the ladder both point the same way. That's usually right, and some weeks it isn't.
+One of these sides is winning more of the ball every week. The other will have to win it back with accuracy.
+
+## open_even | dry | - | An even match | Opening. Nothing between them on ladder or form
+I can't split them. Neither can the ladder.
+These two are close on nearly every measure I've got. Watch the clearances first.
+
+## open_finals | dry | - | A final | Opening of any final
+I'd put the regular season numbers away. There's only one that matters from here.
+Most of what I've got comes from the regular season. Treat it with some care.
+
+## i50_n | dry | club> | Inside fifties, the quarter's number | At a break (one recording for each number, six to twenty-four)
+{n:6-24} inside fifties for the quarter.
+
+## i50_high | dry | club> | Plenty of entries | Well above the usual number
+That's well above the usual return. The ball's living in their half.
+You'd expect to win most weeks with that much supply.
+That many entries wears a backline out by the last quarter.
+
+## i50_waste | dry | club> | Entries wasted | Many entries, few goals
+They've had the entries. They haven't had the marks.
+All that ball going in, and very little coming off the boot at the other end.
+The problem's the last kick. The rest of it is working.
+They're kicking to a crowd. A shorter kick would find somebody.
+
+## i50_low | dry | club> | Few entries, good return | Few entries, scoring well
+They've hardly been in there, and they've scored nearly every time.
+That's a very good return from not much. It's hard to keep up.
+
+## clear_n | dry | club> | Clearances, the quarter's number | At a break (four to eighteen)
+{n:4-18} clearances for the quarter.
+
+## clear_win | dry | club> | Winning the clearances | Well ahead at the stoppages
+That's where the game's being won, at the stoppages.
+They're first to it, and they've got someone waiting outside.
+Win the clearance and you choose where the ball goes next.
+
+## clear_empty | dry | club> | Clearances that lead nowhere | Ahead in clearances, behind on the scoreboard
+They're winning the clearances and losing the game. Look at where those kicks are landing.
+Clearances are worth having. They're worth more when a teammate gets the next one.
+
+## contested_n | dry | club> | Contested ball, the difference | At a break (five to twenty-five)
+They're {n:5-25} up in contested ball.
+
+## contested_meaning | dry | - | What contested ball means | After the difference
+That's the ball you win with a body on you. It says who's working harder at the source.
+It's the hard ball. Give up that much of it and you spend the day chasing.
+Coaches will look at that number before they look at the score.
+
+## tackle_high | dry | club> | Tackles up | Tackle count well above usual
+The tackle count is high, and that tells you who hasn't had the ball.
+A lot of tackles. Some of that's effort, and some of it's not having the footy.
+
+## tackle_low | dry | club> | Tackles down | Tackle count well below usual
+They haven't laid many tackles. The other side's had time to think.
+Very few tackles there. That's too much room to give anybody.
+
+## shots_n | dry | club> | Scoring shots, the number | At a break (five to thirty)
+{n:5-30} scoring shots.
+
+## accuracy_bad | dry | club> | Inaccurate | More behinds than goals, five or more shots
+More behinds than goals. They're leaving points out there.
+They've done the hard part. Now somebody has to kick straight.
+
+## accuracy_cost | dry | club> | Inaccuracy has cost them the lead | Behind, and would be in front at the league's usual accuracy
+Kick at the usual rate from there and they'd be in front.
+
+## accuracy_good | dry | club> | Accurate | Well above usual accuracy
+They've barely missed. The usual rate is a bit over half.
+That's excellent kicking. I wouldn't count on it lasting all day.
+
+## disposals_n | dry | - | His disposals | After the caller has said his name (fifteen to forty-five)
+That's {n:15-45} disposals for him.
+
+## disposals_big | dry | - | Plenty of it | Thirty or more
+He's had it in every part of the ground.
+He's still finding space.
+They've let him have it all day.
+
+## disposals_hurt | dry | - | His ball hurts them | High disposals and high damage
+It isn't cheap ball either. Most of it has gone forward.
+Look where he's getting it. That's what hurts.
+
+## disposals_cheap | dry | - | Plenty of it, little done | High disposals, low damage
+He's had a lot of it across half-back. It hasn't hurt anybody.
+The number's big. The damage is small.
+
+## quiet_star | dry | - | A star kept quiet | A top player well under his average
+He'd normally have a lot more by now.
+He's been well held. Somebody's doing a job on him.
+His average says there's more to come. The bloke next to him says otherwise.
+
+## tag_working | dry | - | The tag is working | A tagged player well under his average
+The tag's working. He's hardly had a clean possession.
+That's a good tagging job. It won't show up in the tagger's own numbers.
+
+## tag_failing | dry | - | The tag isn't working | A tagged player at or over his average
+They've sent a man to him, and he's getting it anyway.
+The tag's cost them a midfielder, and he's still finding the ball.
+
+## hitout_wasted | dry | club> | Taps that go nowhere | Winning hit-outs, losing clearances
+They're winning the taps. The other side's winning what comes next.
+A hit-out only counts if it finds a friend. Not many have.
+
+## intercepts | dry | - | Defender cutting it off | Three or more intercept marks
+They keep kicking it to the same defender. He's not going to complain.
+He's reading them like a timetable. They need to kick it somewhere else.
+
+## goals_bag | dry | - | A bag of goals | A player with five or more
+Five or more from the one man. They haven't found anybody to stand him.
+That's a bag, and they still haven't moved anyone onto him.
+
+## set_front | dry | - | Set shot odds, in front | Before the run-up. In front, thirty to forty out
+From straight in front they kick about three in every four of these.
+
+## set_close | dry | - | Set shot odds, close | Before the run-up. In front, inside thirty
+Nine in ten go through from there.
+
+## set_angle | dry | - | Set shot odds, on an angle | Before the run-up. Around forty-five degrees
+From that angle it's about two in five.
+
+## set_pocket | dry | - | Set shot odds, the pocket | Before the run-up. Deep in the pocket
+Fewer than two in five go through from the pocket.
+
+## set_long | dry | - | Set shot odds, long range | Before the run-up. Fifty or more
+From outside fifty it's roughly three in ten.
+
+## set_usual | dry | - | Set shot odds, anywhere | Before the run-up. Anything else
+Across the league it's a bit better than a coin toss.
+
+## miss_after | dry | - | After he misses | The shot he gave the odds for missed
+That's why I only gave you the odds.
+The odds are only ever odds.
+
+## q1_lead_small | dry | - | Quarter time, small lead | Leader by a goal or less at quarter time
+A goal or less at quarter time tells you very little. Slightly better than a coin toss, historically.
+
+## lead_two | dry | - | Any break, up to two goals | Leader by seven to twelve points at any break
+A lead like that wins about two times in three, whichever break you take it from.
+
+## q1_lead_mid | dry | - | Quarter time, a handy lead | Leader by thirteen to twenty-nine points at quarter time
+Sides with that sort of lead at quarter time win about seven in ten. Three in ten is plenty of room to be wrong.
+
+## q1_lead_big | dry | - | Quarter time, big lead | Leader by five goals or more at quarter time
+Five goals up at quarter time wins close to nine in ten. They've done a day's work already.
+
+## q2_lead_small | dry | - | Half time, small lead | Leader by a goal or less at half time
+Within a goal at half time. History says the leader wins a bit more than half of these.
+
+## q2_lead_mid | dry | - | Half time, a handy lead | Leader by thirteen to twenty-nine points at half time
+From here the leader wins close to four in five. The next goal will tell us whether to believe it.
+
+## q2_lead_big | dry | - | Half time, big lead | Leader by five goals or more at half time
+Better than nine in ten sides win from here. It would take something unusual.
+
+## q3_lead_small | dry | - | Three-quarter time, small lead | Leader by a goal or less at three-quarter time
+A goal or less at the last change, and the leader wins fewer than six in ten. Nobody's safe.
+
+## q3_lead_mid | dry | - | Three-quarter time, two to three goals | Leader by thirteen to eighteen points at three-quarter time
+A lead like that at the last change holds up about four times in five. An early goal the other way changes the sum.
+
+## q3_lead_four | dry | - | Three-quarter time, four goals or more | Leader by twenty-four or more at three-quarter time
+Sides four goals up or better at the last change get run down about once in fifty.
+
+## q3_lead_three | dry | - | Three-quarter time, over three goals | Leader by nineteen to twenty-three points at three-quarter time
+A lead like that at the last change wins about nine times in ten.
+
+## level_break | dry | - | Level at a break | Scores level
+Level. I've got nothing for you except that somebody will have to win it.
+
+## momentum | dry | - | Winning a quarter | The side that won the last quarter is talked up
+Winning one quarter tells you very little about the next. I've checked.
+People will say they've got the run of it. The next quarter is close to a coin toss.
+
+## three_quarters | dry | - | Won three quarters | A side has won all three quarters
+Win three of the four quarters and you nearly always win the match.
+
+## hundred | dry | club> | Past a hundred points | A side reaches a hundred
+That's a hundred points. Sides that get there win more than nine in ten.
+
+## predict_run | dry | - | Prediction, tiring side | One side's legs well down at three-quarter time
+Watch the legs. One of these sides has done a lot more chasing than the other.
+I expect this to open up. The side that's done the tackling usually pays for it late.
+
+## predict_accuracy | dry | club> | Prediction, accuracy will turn | Winning the ball, losing on accuracy, at a break
+If they get the same shots again, I'd expect more of them to go through.
+The shots are good ones. Keep taking them and the scoreboard should catch up.
+
+## predict_supply | dry | club> | Prediction, supply will tell | Well ahead on entries, close on the scoreboard, at a break
+They've had far more chances to score. That normally tells by the end.
+If the entries stay like this, the margin won't.
+
+## predict_wrong_if | dry | - | What would prove him wrong | After any prediction
+A quick goal at the other end and you can ignore me.
+If the clearances swing, forget I said it.
+That's the pattern. Two injuries would ruin it.
+
+## predict_right | dry | - | He was right | An earlier prediction came in
+I did mention that at the break.
+That's roughly how the numbers had it. I'll enjoy it while it lasts.
+
+## predict_wrong | dry | - | He was wrong | An earlier prediction failed
+I got that wrong. The numbers were good and the football was better.
+Well, that's one for the other column.
+I said it was unlikely. I'd like to stress unlikely.
+
+## explain_inside50 | dry | - | Teaching, inside fifties | Quiet moment, once a match at most
+An inside fifty is any time you carry or kick the ball into that arc. It's a count of chances.
+
+## explain_clearance | dry | - | Teaching, clearances | Quiet moment, once a match at most
+A clearance goes to whoever gets the ball out of the stoppage. The tap doesn't count, only what follows.
+
+## explain_contested | dry | - | Teaching, contested ball | Quiet moment, once a match at most
+Contested ball is what you win when somebody's trying to stop you. The rest is what your mates give you.
+
+## explain_percentage | dry | - | Teaching, percentage | Quiet moment, once a match at most
+Percentage is points for against points against. It splits sides level on wins, so late goals matter in a game that's gone.
+
+## explain_lastdisposal | dry | - | Teaching, last disposal | After a last disposal free kick, once a match at most
+Between the arcs, if you're the last to dispose of it and it goes out, it's their free kick. Inside the arcs the umpire has to judge what you meant.
+
+## explain_stand | dry | - | Teaching, the mark | After a fifty for moving on the mark, once a match at most
+Once he's told to stand he can't move off the mark. A step's enough to cost you fifty.
+
+## explain_intercept | dry | - | Teaching, intercepts | After an intercept mark, once a match at most
+An intercept is worth two things. You've stopped their attack, and their players are all ahead of the ball.
+
+## comeback_note | dry | club> | A comeback under way | Margin cut from four goals or more
+Most leads that size hold. This one's starting to look like the exception.
+They've needed goals quickly, and they've got them quickly. That's the only way it happens.
+
+## blowout_note | dry | - | One-sided | More than eight goals
+Percentage is what they're playing for now.
+There's not much left to learn from the scoreboard. I'd watch the young ones.
+
+## final_close | dry | - | After a close one | Final siren, a goal or less
+A goal or less. Play it again tomorrow and I couldn't tell you who wins.
+About one match in six finishes that close.
+
+## final_upset | dry | - | After an upset | The underdog wins
+Not many saw that coming, and I wasn't one of them.
+The ladder said one thing. The match said another.
+
+## final_expected | dry | - | After a comfortable win | The favourite wins well
+That's about what the numbers suggested. It was tidier than I expected.
+Favourites for a reason.
+
+## fin_wildcard | dry | - | Wildcard final | Opening
+Seventh plays tenth and eighth plays ninth. The ladder says there isn't much in it.
+
+## fin_elimination | dry | - | Elimination final | Opening
+Elimination finals go to whoever handles the ball better under pressure. That's most games, but nobody forgets these.
+
+## fin_qualifying | dry | - | Qualifying final | Opening
+The winner here plays one fewer final. I'd take that over any number on my page.
+
+## fin_semi | dry | - | Semi final | Opening
+One side in this semi final won last week and the other one lost. I wouldn't read much into either.
+
+## fin_prelim | dry | - | Preliminary final | Opening
+A prelim decides who gets remembered in October. That isn't a statistic, but I've written it down.
+
+## fin_grand | dry | - | Grand Final | Opening
+I've got a season of numbers on both these sides, and one afternoon gets to overrule all of them.
+
+## dna_tapruck | dry | - | About the Tap Ruck | A lull, after the caller names him
+That's what a Tap Ruck gives you. He wins more of them, and more of them land with a teammate.
+Watch where the tap lands. That's the Tap Ruck's trade.
+
+## dna_mobileruck | dry | - | About the Mobile Ruck | The same
+He's a Mobile Ruck. After the tap he goes hunting for the ball, or runs with his mids.
+Watch him after the tap. A Mobile Ruck is only getting started.
+
+## dna_tagger | dry | - | About the Tagger | The same
+There's the Tagger. He'll be next to that man for four quarters, and neither of them will enjoy it.
+Don't look for the Tagger's own numbers. Look at the other bloke's.
+
+## dna_bull | dry | - | About the Contested Bull | The same
+Contested Bull. If the ball's in a tight spot, that's where he wants to be.
+He won't give you much on the outside. A Contested Bull does his work in the first two metres.
+
+## dna_playmaker | dry | - | About the Playmaker | The same
+He's a Playmaker. He gets it on the move, and he's already looking for a score.
+A Playmaker wants it on the run. Give him that and he's gone.
+
+## dna_engine | dry | - | About the Engine | The same
+That's an Engine for you. He runs hard to both sides of the ball so there's always somewhere to kick it.
+You notice an Engine late in the game, when he's the only one still moving.
+
+## dna_twoway | dry | - | About the Two Way Runner | The same
+He's a Two Way Runner. He'll block at the stoppage, then beat you back to defence.
+A Two Way Runner makes the other midfielders look better. He rarely gets the credit.
+
+## dna_sharpshooter | dry | - | About the Sharpshooter | The same
+He's a Sharpshooter. He'll take the hard shot, and he'll kick more of them than most.
+A teammate might be free. The Sharpshooter will have a go anyway.
+
+## dna_mosquito | dry | - | About the Mosquito | The same
+They call him a Mosquito. His tackles come in the front half, where they hurt.
+When a Mosquito wins one back up there, the goals are already close.
+
+## dna_goalsneak | dry | - | About the Goalsneak | The same
+He's a Goalsneak. He leaves the flying to the big men and waits at their feet.
+You can lose a Goalsneak for a half. On his best days he gets you five.
+
+## dna_gorilla | dry | - | About the Gorilla | The same
+Gorilla. He wants the contact, and he wants the ball on the ground after it.
+The Gorilla may not mark it. He'll make sure his man doesn't either.
+
+## dna_ruckcraft | dry | - | About Ruckcraft | The same
+He's got Ruckcraft. A key forward who can take the ruck inside fifty gives you a shot from a stoppage.
+That's a key forward in the ruck, close to goal. Ruckcraft is how a stoppage turns into a shot.
+
+## dna_aerial | dry | - | About the Aerial Threat | The same
+Aerial Threat, this one. He leads hard at the ball, and then there's the leap.
+Some of his leads are decoys. An Aerial Threat clears the space for somebody else.
+
+## dna_interceptor | dry | - | About the Interceptor | The same
+An Interceptor does this. He leaves early and turns their kick into his mark.
+He's quick to react, the Interceptor. He'll leave his own man to go and get it.
+
+## dna_general | dry | - | About the Backline General | The same
+That's a Backline General. He takes the kick that works and gets the runners into it.
+The Backline General is usually the last man back. You notice him most when he isn't there.
+
+## dna_brickwall | dry | - | About the Brick Wall | The same
+That's the Brick Wall. Give him a slow ball in and he'll at least halve it.
+Speed can burn a Brick Wall. Strength won't.
+
+## dna_dasher | dry | - | About the Dasher | The same
+Dasher by name. He gets it in defence and wants to be in attack a few seconds later.
+The Dasher runs both ways. He's a bit keener on one of them.
+
+## dna_distributor | dry | - | About the Distributor | The same
+He's a Distributor. The kick-ins are usually his, and you feel safe when he has it.
+A Distributor tries kicks other people don't, and hits more of them.
+
+## dna_lockdown | dry | - | About the Lockdown | The same
+Lockdown's a mindset. He stays at ground level and takes the dangerous small forward.
+He won't rebound much. A Lockdown defender's good day is a quiet one for somebody else.
+
+## plan_balanced | dry | club> | Balanced | A side is running Balanced
+They're playing it straight. It gives them no extra edge, and it gives the other side nothing to pick at.
+A Balanced plan. It comes down to the players from here.
+
+## plan_corridor | dry | club> | Attack Corridor | A side is running Attack Corridor
+They're going through the corridor. You gain more ground and get better shots, and you pay for it when you turn it over.
+Attack Corridor. It runs past a side that wants to go slowly. It's harder against a High Press.
+
+## plan_press | dry | club> | High Press | A side is running a High Press
+That's a High Press. They're trying to win it back before it leaves their half.
+The High Press costs legs. If the other side gets through it, there's a lot of ground behind.
+
+## plan_contest | dry | club> | Win Contest | A side is running Win Contest
+They've sent numbers to every contest. They'll win more of the hard ball, and move it a bit slower.
+Win Contest leans on the ruck and the ball-winners. If they have a good day, so does the plan.
+
+## plan_tempo | dry | club> | Controlled Tempo | A side is running Controlled Tempo
+They're holding the ball. Fewer errors and fresher legs, and less ground gained for it.
+Controlled Tempo is a way through a High Press. A side that runs the corridor can get past it.
+
+## plan_changed | dry | club> | A side changes its Game Plan | After a break
+They've changed the plan at the break. Give it a while before you judge it.
+That's a different game plan to the one they started with.
+
+## year_draft | dry | - | The National Draft | Draft night
+The National Draft. Everyone gets a good one, according to everyone.
+You'll know if it was a good draft in about four years.
+
+## year_trade | dry | - | The Trade Period | Trade Period
+The Trade Period. Picks are easy to count. What they turn into is harder.
+
+## year_preseason | dry | - | Pre-Season | Pre-season
+Pre-Season results tell you very little. I still write them down.

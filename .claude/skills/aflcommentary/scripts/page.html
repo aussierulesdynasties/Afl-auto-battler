@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Commentary recording list</title>
+<meta name="claude:search" content="A recording checklist for AFL match commentary. It holds every line for three voices (a caller, a stats man and a boundary rider) as prompts to paste into Suno Speech. Each prompt can be edited, copied, searched and ticked off when recorded. Dark page with a tab for each voice.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#161514;--card:#201e1c;--in:#121110;--line:#3a3632;--text:#f0ebe3;--dim:#b5ada2;--act:#f08a6c;--on:#1b0f0b;--ok:#8fcf9b;--warn:#f2c46d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 96px}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px}
+h2{font-size:21px;margin:36px 0 4px}
+h3{font-size:17px;margin:0}
+p{margin:0 0 12px;max-width:68ch}
+.dim{color:var(--dim)}
+ol,ul{padding-left:22px;margin:0 0 12px;max-width:68ch}
+li{margin:4px 0}
+button,summary{font:inherit;cursor:pointer}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+button.go{background:var(--act);color:var(--on);border-color:var(--act);font-weight:600}
+button[aria-selected=true]{background:var(--text);color:var(--bg);font-weight:600}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+textarea,input[type=search]{width:100%;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--in);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px}
+textarea{resize:vertical;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.voices{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;margin:20px 0 0}
+.voices button{flex:1 1 30%;padding:8px 6px}
+details.take,.tone{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+details.take>summary{list-style:none;display:flex;gap:12px;align-items:center;padding:10px 14px;min-height:52px}
+details.take>summary::-webkit-details-marker{display:none}
+summary .t{flex:1;min-width:0;overflow-wrap:anywhere}
+summary .n{color:var(--dim);font-size:14px;white-space:nowrap}
+.take.done summary .t{color:var(--ok)}
+.in{padding:0 14px 14px}
+.tone{padding:14px}
+.parts{font-size:15px;color:var(--dim)}
+.msg{font-size:15px;color:var(--dim);margin:8px 0 0}
+.msg.warn{color:var(--warn)}
+label.tick{display:inline-flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok)}
+.note{border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .15s;max-width:90vw}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Commentary recording list</h1>
+<p>Every line your three commentators need, ready to paste into Suno. Each box below is one press of Create. Every prompt can be changed, and your changes are kept.</p>
+<p class="dim">Why it needs you: the voices are yours to choose, and only you can hear whether a take sounds like a real footy broadcast. Start with the voice test. It tells you whether Suno can hold one voice before you spend time on the rest. Anything you skip, the game leaves unsaid: a player with no recorded name is called by his number.</p>
+
+<h2>Set Suno up once</h2>
+<ol>
+<li>Open Create, then Speech (beta), then Advanced.</li>
+<li>Background music: Off. Variety: all the way to the left.</li>
+<li>Vocal gender: Male for the caller and the stats man, Female for the boundary rider.</li>
+<li>Paste the Tone from this page into Tone, and the Script into Script. Press Create.</li>
+<li>Listen all the way through before you download. Suno caps downloads each month, so keep only good takes. Save it as WAV if you can, named after the take, such as <b>caller-001.wav</b>.</li>
+</ol>
+<details class="take"><summary><span class="t">What makes a good take</span></summary><div class="in">
+<ul>
+<li>Every line is there once, in order, with a gap between each.</li>
+<li>No music, no crowd, no echo.</li>
+<li>It's the same person as your voice test, and Australian all the way through.</li>
+<li>Names sound right. If one doesn't, use the spelling box for that voice.</li>
+<li>The first and last lines are warm-ups. They get thrown away, because Suno clips the ends.</li>
+</ul>
+<p>Keep one line per paragraph, with a blank line between. Change the words as much as you like, but keep the same number of lines, in the same order, or the clips get the wrong names when they're cut up. Write numbers as words.</p>
+<p>These prompts follow the best advice published on Suno Speech. Nobody has run them yet, so the voice test is the first real check.</p>
+</div></details>
+
+<div class="voices bar" role="tablist" id="voices"></div>
+<div id="voice"></div>
+
+<div class="note">
+<h3>Your changes</h3>
+<p class="dim" id="saved">Kept in this browser.</p>
+<div class="bar"><button id="export">Copy all my changes</button></div>
+<textarea id="exportbox" rows="4" hidden aria-label="Your changes as text"></textarea>
+</div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const D=/*DATA*/null;
+const PACKS={test:["Voice test","Record this same take three times. If the three don't sound like one person, stop and tell Claude."],
+lines:["The lines","Everything this voice says about a match."],
+words:["Clubs, numbers and counting","Short words the game puts next to the lines."],
+names:["Player names","Every player on a 2026 list, and the new draftees."],
+coaches:["Coaches","Every senior coach since 1990, and today's assistants."],
+places:["Cities and towns","Every Australian city and town of a thousand people or more. The boundary rider says where a player's from."],
+made:["Made-up players and towns","Later. For draftees the game invents, and clubs you make yourself."],
+past:["Past players and old grounds","Optional. Only for Legacy careers. Without these, past players go by number."]};
+const $=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,b]of Object.entries(p))a in e?e[a]=b:e.setAttribute(a,b);e.append(...k);return e};
+const byId=i=>document.getElementById(i);
+const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
+const script0=t=>[D.voices[t.voice].first,...t.lines,D.voices[t.voice].last].join("\n\n");
+const store={edits:{},tones:{},done:{},say:{}};
+const KEY="afl-commentary-v1";
+let dirty={};// changes not yet saved to the page: these win over what the page holds, everything else follows the page
+try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k in store)Object.assign(store[k],s[k]||{});dirty=s.dirty||{}}catch(e){}
+let db=null;const timers={},chain={};
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({...store,dirty}))}catch(e){}};
+function keep(col,id,val){
+  if(val===null)delete store[col][id];else store[col][id]=val;
+  const k=col+"/"+id;dirty[k]=(dirty[k]||0)+1;local();if(db)send(k,700)}
+function send(k,wait){
+  clearTimeout(timers[k]);timers[k]=setTimeout(()=>{delete timers[k];const[col,id]=k.split("/"),v=store[col][id],n=dirty[k];
+    chain[k]=(chain[k]||Promise.resolve()).then(()=>v===undefined?db.doc(k).delete():db.doc(k).set(v))
+      .then(()=>{if(dirty[k]===n){delete dirty[k];local()}say("saved",SAVED)},()=>say("saved","Not saved to the page just now. Still kept in this browser."))},wait)}
+const SAVED="Saved to this page, so you can carry on from your phone or another computer, and Claude can read them.";
+const say=(id,t)=>{byId(id).textContent=t};
+let tt;function toast(m){const e=byId("toast");e.textContent=m;e.className="on";clearTimeout(tt);tt=setTimeout(()=>e.className="",1800)}
+async function copy(text,what){
+  try{await navigator.clipboard.writeText(text)}catch(e){
+    const a=$("textarea",{value:text});a.style.cssText="position:fixed;top:0;opacity:0";document.body.append(a);a.select();
+    const ok=document.execCommand&&document.execCommand("copy");a.remove();if(!ok){toast("Couldn't copy. Select the text and copy it by hand.");return}}
+  toast(what+" copied")}
+const paras=s=>s.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+function sayList(v){return ((store.say[v]||{}).text||"").split("\n").map(l=>l.split("=").map(x=>x.trim())).filter(p=>p.length===2&&p[0]&&p[1])}
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function respell(v,s){for(const[a,b]of sayList(v))s=s.replace(new RegExp("(?<![\\p{L}'-])"+esc(a)+"(?![\\p{L}-])","gu"),()=>b);return s}
+const getEdit=t=>{const e=store.edits[t.id];return e&&e.of===hash(script0(t))?e.text:null};
+const getScript=t=>getEdit(t)??respell(t.voice,script0(t));
+const isDone=t=>{const e=store.done[t.id];return !!e&&e.of===hash(script0(t))};
+const toneId=(v,m)=>v+"-"+m;
+const getTone=(v,m)=>(store.tones[toneId(v,m)]||{}).text??D.voices[v].moods[m].tone;
+let voice=(()=>{try{return sessionStorage.getItem("v")||"caller"}catch(e){return"caller"}})();
+if(!D.voices[voice])voice="caller";
+const live={};
+function refreshTake(t){const x=live[t.id];if(!x)return;x.el.classList.toggle("done",isDone(t));x.el.dataset.done=isDone(t)?1:"";
+  if(x.tick){x.tick.checked=isDone(t);if(document.activeElement!==x.area){x.area.value=getScript(t);check(t)}}
+  counts()}
+function check(t){const x=live[t.id],n=paras(x.area.value).length,w=t.lines.length+2,c=x.area.value.length,m=[];
+  if(n!==w)m.push(`This box has ${n} lines and the game expects ${w}. Put the missing line back or the clips get the wrong names.`);
+  if(c>3000)m.push("Over 3,000 characters. Suno may skip or rush some of it.");
+  x.msg.textContent=m.join(" ")||(getEdit(t)!==null?"You've changed this one.":"");x.msg.className="msg"+(m.length?" warn":"");x.reset.hidden=getEdit(t)===null}
+function fill(t,el){
+  const body=$("div",{className:"in"});
+  const area=$("textarea",{rows:12,spellcheck:false,value:getScript(t)});area.setAttribute("aria-label","Script for "+t.id);
+  const msg=$("p",{className:"msg"}),tick=$("input",{type:"checkbox",checked:isDone(t)}),reset=$("button",{textContent:"Put the original back",hidden:true});
+  Object.assign(live[t.id],{area,msg,tick,reset});
+  area.oninput=()=>{keep("edits",t.id,area.value===respell(t.voice,script0(t))?null:{text:area.value,of:hash(script0(t))});check(t)};
+  reset.onclick=()=>{keep("edits",t.id,null);area.value=getScript(t);check(t)};
+  tick.onchange=()=>{keep("done",t.id,tick.checked?{of:hash(script0(t))}:null);refreshTake(t)};
+  const ul=$("ul",{className:"parts"});
+  for(const[a,b,c,n]of t.parts)ul.append($("li",{},`${a}${n>1?` (${n} lines)`:""}. ${b}${c?`, ${c}`:""}.`));
+  const hard=/^names/.test(t.mood)?D.tricky.filter(x=>t.lines.some(l=>l.replace(/[.!]$/,"").split(" ").includes(x)||l.replace(/[.!]$/,"")===x)):[];
+  body.append($("p",{className:"dim"},`${D.voices[t.voice].gender} voice. Tone: ${D.voices[t.voice].moods[t.mood].label}. Save as ${t.id}.wav`),ul);
+  if(hard.length)body.append($("p",{className:"parts"},"Listen closely to: "+hard.join(", ")+"."));
+  body.append($("div",{className:"bar"},$("button",{className:"go",textContent:"Copy tone",onclick:()=>copy(getTone(t.voice,t.mood),"Tone")}),$("button",{className:"go",textContent:"Copy script",onclick:()=>copy(area.value,"Script")})),
+    area,msg,$("div",{className:"bar"},$("label",{className:"tick"},tick,"Recorded and kept"),reset));
+  el.append(body);check(t)}
+function counts(){for(const p in PACKS){const e=byId("c-"+p);if(!e)continue;const ts=D.takes.filter(t=>t.voice===voice&&t.pack===p);e.textContent=`${ts.filter(isDone).length} of ${ts.length} recorded`}
+  for(const b of byId("voices").children)b.setAttribute("aria-selected",b.dataset.v===voice)}
+function draw(){
+  const V=D.voices[voice],r=byId("voice");for(const k in live)delete live[k];r.textContent="";
+  r.append($("h2",{textContent:V.label}),$("p",{className:"dim",textContent:V.who}));
+  const tones=$("details",{className:"take"},$("summary",{},$("span",{className:"t",textContent:"Tone prompts for this voice"}),$("span",{className:"n",textContent:Object.keys(V.moods).length+(Object.keys(V.moods).length>1?" tones":" tone")})));
+  const ti=$("div",{className:"in"},$("p",{className:"dim",textContent:"A change here applies to every take that uses the tone. Keep it word for word the same between takes, or the voice will wander."}));
+  for(const[m,o]of Object.entries(V.moods)){
+    const a=$("textarea",{rows:7,value:getTone(voice,m),spellcheck:false});a.setAttribute("aria-label",o.label+" tone");a.dataset.tone=toneId(voice,m);const v=voice;
+    a.oninput=()=>keep("tones",toneId(v,m),a.value===o.tone?null:{text:a.value});
+    ti.append($("h3",{textContent:o.label}),a,$("div",{className:"bar"},$("button",{textContent:"Copy tone",onclick:()=>copy(a.value,"Tone")}),$("button",{textContent:"Put the original back",onclick:()=>{keep("tones",toneId(v,m),null);a.value=o.tone}})))}
+  tones.append(ti);
+  const sv=voice,sa=$("textarea",{rows:4,spellcheck:false,value:(store.say[voice]||{}).text||"",placeholder:"Bontempelli = Bontem-pelly"});sa.setAttribute("aria-label","Spellings by sound");sa.dataset.say=voice;
+  sa.oninput=()=>{keep("say",sv,sa.value.trim()?{text:sa.value}:null);for(const t of D.takes)if(t.voice===sv)refreshTake(t)};
+  const sp=$("details",{className:"take"},$("summary",{},$("span",{className:"t",textContent:"Fix how a name is said"})),$("div",{className:"in"},$("p",{className:"dim",textContent:"If Suno says a name wrong, write it here the way it sounds, one to a line. It changes in every script for this voice, except scripts you've already rewritten by hand."}),sa));
+  const q=$("input",{type:"search",placeholder:"Find a player, ground or line"});q.setAttribute("aria-label","Find a player, ground or line");
+  const left=$("input",{type:"checkbox"});
+  r.append(tones,sp,$("div",{style:"margin-top:16px"},q),$("label",{className:"tick"},left,"Only show what's left to record"));
+  const none=$("p",{className:"dim",textContent:"Nothing matches that for this voice.",hidden:true});
+  const groups=[];
+  for(const[p,[title,why]]of Object.entries(PACKS)){
+    const ts=D.takes.filter(t=>t.voice===voice&&t.pack===p);if(!ts.length)continue;
+    const g=$("section",{},$("h2",{textContent:title}),$("p",{className:"dim"},why+" ",$("span",{id:"c-"+p})));
+    for(const t of ts){const d=$("details",{className:"take"},$("summary",{},$("span",{className:"t",textContent:t.title}),$("span",{className:"n",textContent:t.id})));
+      live[t.id]={el:d};d.addEventListener("toggle",()=>{if(d.open&&!live[t.id].area)fill(t,d)});g.append(d)}
+    groups.push([g,ts]);r.append(g)}
+  r.append(none);
+  const filter=()=>{const s=q.value.trim().toLowerCase();let any=false;
+    for(const[g,ts]of groups){let some=false;for(const t of ts){const hit=(!s||t.id.includes(s)||t.title.toLowerCase().includes(s)||getScript(t).toLowerCase().includes(s))&&!(left.checked&&isDone(t));live[t.id].el.hidden=!hit;some=some||hit}g.hidden=!some;any=any||some}none.hidden=any};
+  q.oninput=filter;left.onchange=filter;
+  for(const t of D.takes)if(t.voice===voice)refreshTake(t);counts()}
+for(const[v,o]of Object.entries(D.voices)){const b=$("button",{textContent:o.label.replace("The ","").replace(/^./,c=>c.toUpperCase()),onclick:()=>{voice=v;try{sessionStorage.setItem("v",v)}catch(e){}draw()}});b.dataset.v=v;b.setAttribute("role","tab");byId("voices").append(b)}
+draw();
+byId("export").onclick=()=>{const out={tones:store.tones,spellings:store.say,scripts:{},older:Object.fromEntries(Object.entries(store.edits).filter(([id,e])=>!D.takes.some(t=>t.id===id&&getEdit(t)!==null)).map(([id,e])=>[id,e.text])),recorded:D.takes.filter(isDone).map(t=>t.id)};
+  for(const t of D.takes){const e=getEdit(t);if(e!==null)out.scripts[t.id]=e}
+  const x=byId("exportbox");x.hidden=false;x.value=JSON.stringify(out,null,1);copy(x.value,"Your changes")};
+(async()=>{try{
+  if(!window.claude||!window.claude.use)return;const d=await window.claude.use("db");if(!d)return;
+  for(const col of Object.keys(store)){
+    d.collection(col).onSnapshot(s=>{
+      if(s.metadata&&s.metadata.fromCache)return;
+      const there={};s.docs.forEach(x=>{there[x.id]=x.data()});
+      for(const id in there)if(!dirty[col+"/"+id])store[col][id]={...there[id]};
+      for(const id in store[col])if(!(id in there)&&!dirty[col+"/"+id])delete store[col][id];
+      local();
+      for(const a of document.querySelectorAll("textarea[data-tone]"))if(a!==document.activeElement){const[v,...m]=a.dataset.tone.split("-");a.value=getTone(v,m.join("-"))}
+      for(const a of document.querySelectorAll("textarea[data-say]"))if(a!==document.activeElement)a.value=(store.say[a.dataset.say]||{}).text||"";
+      for(const t of D.takes)if(t.voice===voice)refreshTake(t);
+    },()=>{})}
+  db=d;say("saved",SAVED);for(const k in dirty)send(k,0);
+}catch(e){}})();
+</script>
+</body>
+</html>
