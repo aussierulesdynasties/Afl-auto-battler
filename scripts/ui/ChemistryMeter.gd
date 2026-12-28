@@ -157,7 +157,11 @@ static func meter(on_tap: Callable) -> Button:
 	var share := _share()
 	row.add_child(small_bar(share, "ChemistryFill"))
 	row.add_child(UiKit.chevron(UiKit.TEXT))
-	b.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, METER_H)
+	# As wide as what is on it, once it is there to measure.
+	var fit := func() -> void: b.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, METER_H)
+	row.minimum_size_changed.connect(fit)
+	b.ready.connect(fit)
+	fit.call()
 	b.set_meta("share", share)
 	b.pressed.connect(on_tap)
 	return b

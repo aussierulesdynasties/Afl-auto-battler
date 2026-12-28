@@ -469,10 +469,10 @@ class Night extends AwardWinnerVignette:
 				on.draw_polygon(PackedVector2Array([Vector2(from, top), Vector2(to, top), Vector2(to, foot), Vector2(from, foot)]), cs)
 		_glow(on, Vector2(mark.x, mark.y - h * 0.55), Vector2(h * 0.85, h * 0.95), Color(1.0, 0.95, 0.85, 0.30 * lit))
 		# The beam, soft at both its edges.
-		var src := Vector2(mark.x - h * 0.35, -h * 0.25)
+		var src := Vector2(mark.x - h * 0.45, -h * 0.35)
 		for half in [-1.0, 1.0]:
-			on.draw_polygon(PackedVector2Array([src, src + Vector2(half * 14.0, 0), mark + Vector2(half * h * 0.42, 0), mark]),
-					PackedColorArray([Color(1, 0.96, 0.86, 0.20 * lit), Color(1, 0.96, 0.86, 0.0),
+			on.draw_polygon(PackedVector2Array([src, src + Vector2(half * h * 0.16, 0), mark + Vector2(half * h * 0.5, 0), mark]),
+					PackedColorArray([Color(1, 0.96, 0.86, 0.17 * lit), Color(1, 0.96, 0.86, 0.0),
 					Color(1, 0.96, 0.86, 0.0), Color(1, 0.96, 0.86, 0.10 * lit)]))
 		# The boards, and the pool of light on them.
 		var boards := c.lerp(Color(0.16, 0.13, 0.12), 0.72)
@@ -639,20 +639,23 @@ class Turn extends Control:
 	func _place() -> void:
 		if size.x <= 1.0:
 			return
-		var s := minf(_full * 1.12, size.x * 0.46)
+		var s := minf(_full * 1.05, size.x * 0.46)
 		_kit.custom_minimum_size = Vector2(s, s)
 		_kit.size = Vector2(s, s)
-		_kit.position = Vector2(size.x - s * 0.94, _full - s * 0.94)
+		_kit.position = Vector2(size.x - s * 0.94, _full - s * 0.9)
 		var room := size.x - s * 0.9 - UiKit.Space.GUTTER * 2.0
-		var y := _full * 0.16
-		for one in [[_pick, _full * 0.56], [_said, _full * 0.24]]:
+		var tall := 0.0
+		for one in [[_pick, _full * 0.56], [_said, _full * 0.22]]:
 			var l: Label = one[0]
 			var wide := UiKit.DISPLAY.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100.0
 			var fs := floori(minf(float(one[1]), room / wide))
 			UiKit.set_font_size(l, fs, "font_size", true)
 			l.reset_size()
-			l.position = Vector2(UiKit.Space.GUTTER, y)
-			y += fs * 1.08
+			l.position = Vector2(UiKit.Space.GUTTER, tall)
+			tall += l.size.y * 0.86
+		# The two of them in the middle of the board.
+		for l: Label in [_pick, _said]:
+			l.position.y += roundf((_full - tall) * 0.5)
 		queue_redraw()
 
 	func _draw() -> void:

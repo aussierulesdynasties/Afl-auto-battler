@@ -742,7 +742,7 @@ func _build() -> void:
 		if ladder_hugs and not beside:
 			right.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if beside:
-			var third := UiKit.vbox(UiKit.SECTION if not one_view or UiKit.text_scale <= 1.2 else UiKit.GAP)
+			var third := UiKit.vbox(UiKit.SECTION if not one_view else UiKit.GAP)
 			third.name = "HubThird"
 			third.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			third.size_flags_stretch_ratio = 1.2
@@ -813,9 +813,8 @@ func _build() -> void:
 	_settled = true
 
 
-## The clear edge a phone's page keeps on its right, before the scroll bar's own lane.
-const PAGE_RIGHT := 8.0
-## How wide the scroll bar's lane is.
+## How wide the lane of a phone's scroll bar is: wider than the page's margin, so the page runs under
+## its clear side and ends level with the buttons under it.
 const BAR_LANE := 20.0
 
 
@@ -825,10 +824,12 @@ func _edge_to_edge(page: Control) -> ScrollContainer:
 	var inner := MarginContainer.new()
 	inner.mouse_filter = Control.MOUSE_FILTER_PASS
 	inner.add_theme_constant_override("margin_left", _margin.get_theme_constant("margin_left"))
-	inner.add_theme_constant_override("margin_right", int(PAGE_RIGHT))
+	inner.add_theme_constant_override("margin_right", _margin.get_theme_constant("margin_right") - int(BAR_LANE))
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inner.add_child(page)
 	var sc := UiKit.scroll(inner)
+	# The lane is always kept: the page's right edge stands still whether there is more below or not.
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	var out := MarginContainer.new()
 	out.name = "HubPage"
 	out.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -918,9 +919,7 @@ func _ladder_section(season: Season, table_width := -1.0) -> Control:
 		series.name = "FinalsOpen"
 		series.pressed.connect(_show_finals)
 		v.add_child(series)
-	# A phone's page keeps SCROLL_LANE clear for its scroll bar: a table as wide as the
-	# window pushed the whole page past its right margin.
-	var width := _content_width() - SCROLL_LANE if _narrow() else _content_width() * 0.45
+	var width := _content_width() if _narrow() else _content_width() * 0.45
 	if table_width > 0.0:
 		width = table_width
 	var table := UiKit.ladder_table(season.ladder_sorted(), GameState.my_club, width, 0, false, season.finalists())
@@ -960,7 +959,7 @@ func _round_our_spot(section: Control, table: Control, season: Season) -> void:
 	section.add_child(more)
 
 
-## The clear lane a scrolling page keeps on its right for the scroll bar.
+## The clear lane a scrolling sheet keeps on its right for the scroll bar.
 const SCROLL_LANE := 18.0
 
 
@@ -997,7 +996,8 @@ func _standing_card() -> Control:
 	if _said_on_poster:
 		var now := GameState.team_outlook(GameState.my_club)
 		if not now.is_empty():
-			cv.add_child(_later_row(now, "MyTeamOutlook", _record_words(lr) if _has_played(lr) else ""))
+			# In one view the ladder beside it has the record.
+			cv.add_child(_later_row(now, "MyTeamOutlook", _record_words(lr) if _has_played(lr) and not _one_view() else ""))
 		for part: Control in [_board_at_risk(), plan, last, _pick_line()]:
 			if part != null:
 				cv.add_child(part)
@@ -1208,6 +1208,7 @@ func _board_rows(opp: String, one := "") -> Array:
 				else UiKit.figure(GameState.ordinal(at) if at > 0 else "–", UiKit.SCORE, Color.WHITE)
 		if code == opp:
 			l.name = "OppPlace"
+		l.add_theme_color_override("font_color", Color.WHITE)
 		spot.append([_with_percentage(l, code, code == opp) if played else l, at])
 	if int(spot[0][1]) + int(spot[1][1]) > 0:
 		rows.append([spot[0][0], "Ladder" if played else "Last year", spot[1][0]])
@@ -2013,9 +2014,11 @@ func _week_section(season: Season) -> Control:
 
 
 ## The share of a phone's height the week's poster takes, and the least and the most of it (px).
-const POSTER_TALL := [0.46, 300.0, 420.0]
+const POSTER_TALL := [0.445, 300.0, 420.0]
 ## And in a finals week.
-const POSTER_FINAL := [0.52, 330.0, 470.0]
+const POSTER_FINAL := [0.49, 330.0, 470.0]
+## How much more of the phone's height it takes where the next card would only start under the edge.
+const POSTER_SPARE := 0.06
 
 
 ## A match as the hub's hero: the two clubs, where it is, and the tale of the tape. On a phone it
@@ -2026,7 +2029,7 @@ func _poster(one: String, other: String, home: bool, where: String, final := "")
 	if _narrow():
 		var tall: Array = POSTER_TALL if final == "" else POSTER_FINAL
 		poster.stand(clampf(UiKit.view_height(self) * float(tall[0]), tall[1], tall[2]))
-		poster.bleed(_margin.get_theme_constant("margin_left"), PAGE_RIGHT + BAR_LANE)
+		poster.bleed(_margin.get_theme_constant("margin_left"), _margin.get_theme_constant("margin_right"))
 	if final != "":
 		poster.stake(final, final.begins_with("Grand Final"))
 	if not _settled:
@@ -2049,6 +2052,7 @@ func _decider(season: Season) -> Dictionary:
 func _grand_final(v: VBoxContainer, m: Dictionary) -> void:
 	v.add_child(_poster(str(m["home"]), str(m["away"]), true, GameDB.ground_shown(GameState.season.finals_venue(m)),
 			str(m["label"])))
+	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	var out := GameState.my_finals_status() == "eliminated"
 	v.add_child(UiKit.lbl("Our finals campaign is over. Play out the series to see who lifts the cup." if out
 			else "We missed the top %d. Play out the finals to see who lifts the cup." % GameState.season.finalists(),
@@ -2494,9 +2498,12 @@ func _week_jobs_card() -> Control:
 		var about := _week_job_row(_offers_said(offers), false, "", false, _open_offer_sheet.bind(offers[0]))
 		about.name = "WeekJob_approach"
 		v.add_child(about)
-	# Seen in one view, a full week's short jobs stand two to a row, so its poster keeps its size.
+	# Seen in one view, a full week's short jobs stand two to a row, so its poster keeps its size; in
+	# a low window any two do, so both are seen.
 	var down := JOBS_DOWN if UiKit.text_scale <= 1.2 else JOBS_DOWN - 1
-	var paired := one_view and items.size() + v.get_child_count() > down
+	if not one_view:
+		down = 1
+	var paired := not _narrow() and items.size() + v.get_child_count() > down
 	var pair: HBoxContainer = null
 	for it in items:
 		var row := _week_job_row(str(it["text"]), bool(it["done"]), str(it["route"]), false,
@@ -2821,7 +2828,7 @@ func _match_way() -> Control:
 	var row := UiKit.hbox(0)
 	row.name = "MatchWay"
 	row.draw.connect(func() -> void:
-		row.draw_style_box(UiKit.style(UiKit.INK, 0, 0), Rect2(Vector2.ZERO, row.size)))
+		row.draw_style_box(UiKit.style(UiKit.INK, 0, UiKit.RADIUS, UiKit.OUTLINE), Rect2(Vector2.ZERO, row.size)))
 	var paint := func(key: String) -> void:
 		for b: Button in row.get_children():
 			_paint_half(b, b.name == "MatchWay_" + key)
@@ -2957,6 +2964,20 @@ func _fit_titles(page: Control, sc: ScrollContainer) -> void:
 				gap.get_parent().remove_child(gap)
 				gap.free()
 	_under_the_edge(page, sc.get_global_rect().end.y - float(sc.scroll_vertical))
+	_fill_the_edge(page)
+
+
+## The room left over the page's foot goes to the poster, up to POSTER_SPARE, rather than standing
+## empty over the buttons.
+func _fill_the_edge(page: Control) -> void:
+	var gap := page.find_child("EdgeGap", true, false) as Control
+	var poster := page.find_child("MatchPoster", true, false) as MatchPoster
+	if gap == null or poster == null or gap.global_position.y < poster.global_position.y or poster.has_meta("grown"):
+		return
+	var more := minf(gap.custom_minimum_size.y, floorf(UiKit.view_height(self) * POSTER_SPARE))
+	poster.set_meta("grown", true)
+	poster.stand(poster.size.y + more)
+	gap.custom_minimum_size.y -= more
 
 
 ## Puts a gap over the first card in `box` that the page's `edge` cuts through its title. True once

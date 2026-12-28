@@ -27,6 +27,8 @@ const WEEK_W_MAX := 600.0
 ## the interchange goes to the top of the right-hand column (director,
 ## 2026-11-25: "A · ground across"). Wider windows keep the interchange under the oval.
 const ACROSS_BELOW := 1000.0
+## Whose the side is until your first move.
+const AUTO_SAYS := "Auto-pick names our side until you move someone."
 ## The oval's column width when the interchange goes across (px).
 const ACROSS_OVAL_W := 586.0
 
@@ -112,6 +114,7 @@ func _build() -> void:
 	var pick := MenuButton.new()
 	pick.name = "AutoPick"
 	pick.text = "Auto-pick"
+	pick.tooltip_text = AUTO_SAYS if GameState.my_selection().is_empty() else ""
 	pick.flat = false
 	UiKit.style_button(pick, UiKit.BODY)
 	pick.custom_minimum_size = Vector2(0, 44)
@@ -322,6 +325,7 @@ func _side_page(auto: bool) -> Control:
 		var proj := UiKit.lbl("Projected: %s as they would line up this week. They name their side on match day. They kick the other way." % GameDB.club_name(opp_code),
 				UiKit.SECONDARY, UiKit.TEXT)
 		proj.name = "OppProjected"
+		page.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		page.add_child(proj)
 		page.add_child(builder)
 		var their: Dictionary = GameState.opponent_side(opp_code)
@@ -337,7 +341,8 @@ func _side_page(auto: bool) -> Control:
 	builder.note_host = _foot.find_child("StageNote", true, false) as Control
 	builder.start_note = _notice
 	builder.memory_note = str(_memory[1]) if str(_memory[0]) == _notice else ""
-	builder.hint_extra = "Auto-pick names our side until you move someone." if auto else ""
+	# A small window's foot has two lines for its note: Auto-pick's own key says it there.
+	builder.hint_extra = AUTO_SAYS if auto and _bench_host == null else ""
 	# Team Chemistry (row 125), read at a glance above the oval; a tap says
 	# why. It shares the line of the Our team / opponent switch, so the
 	# height it used goes to the players not picked.
