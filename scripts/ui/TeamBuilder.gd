@@ -38,8 +38,8 @@ const ROWS_BOARD := [["FF"], ["FPL", "FPR"], ["HFFL", "HFF", "HFFR"], ["WL", "C"
 const LINE_NAMES := {"FF": ["FF", "FF"], "HFF": ["HF", "HF"], "C": ["C", "C"], "RUCK": ["Followers", "Foll"],
 		"CB": ["HB", "HB"], "FB": ["FB", "FB"]}
 ## The margin the lines are named in: beside a ground that runs up the screen, over one that runs across.
-const MARGIN_SIDE := 28
-const MARGIN_TOP := 18
+const MARGIN_SIDE := 30
+const MARGIN_TOP := 20
 ## The widest a card stands on Team selection, and on a ground at least BOARD_ROOMY wide: the turf
 ## between them is the ground.
 const BOARD_MOST := 88
@@ -63,6 +63,8 @@ const SPINE := {"CB": Vector2(-0.50, 0.0), "C": Vector2(-0.18, 0.0), "RUCK": Vec
 const PLATE_MOST := 132.0
 ## The plates' names, largest first, each with the clear room round the plate's figures and capitals:
 ## the oval takes the first its height has room for.
+const BOARD_SIZES := [[UiKit.NAME, 14.0], [UiKit.BODY, 14.0], [UiKit.BODY, 9.0], [UiKit.SECONDARY, 8.0], [UiKit.SECONDARY, 5.0], [UiKit.SECONDARY, 3.0]]
+## The same on every other oval.
 const PLATE_SIZES := [[UiKit.NAME, 9.0], [UiKit.BODY, 9.0], [UiKit.SECONDARY, 8.0], [UiKit.SECONDARY, 6.0], [UiKit.SECONDARY, 5.0]]
 ## The position filters for the players not picked.
 const ROLE_TABS := [["", "All"], ["DEF", "Def"], ["MID", "Mid"], ["RUCK", "Ruck"], ["FWD", "Fwd"]]
@@ -168,7 +170,10 @@ const ROW_H := 66
 const SLIM_LEAST := 32
 const SLIM_GAP := 3.0
 ## A row on Team selection, one man a line: as tall as this where the list has the room.
-const BOARD_ROW := 50
+const BOARD_ROW := 46
+## The tallest a PC's row grows to fill its column, and from what height its figure is set larger.
+const BOARD_ROW_MOST := 60
+const BOARD_ROW_ROOMY := 54
 ## How the rows are set now: how many columns, whether slim, and how tall a slim one is.
 var _row_cols := 1
 var _slim := false
@@ -200,7 +205,7 @@ var _glide: Tween = null
 ## NARROW_GROUND times as wide as the screen, so eight rows of plates keep their gap.
 var _narrow := false
 const NARROW_W := 390.0
-const NARROW_GROUND := 1.2
+const NARROW_GROUND := 1.0
 const NARROW_SEP := 4
 ## The lane's height at rest: a line to read, at any text size, with the grip over it.
 const LANE_H := 34.0
@@ -333,7 +338,8 @@ func _in_margin(ground: Control) -> Control:
 
 ## Names each line of the side against the boundary, level with the man in the middle of it.
 func _draw_names() -> void:
-	var fs := UiKit.px(UiKit.FINE)
+	var fs := UiKit.px(UiKit.SECONDARY if _narrow else UiKit.BODY)
+	var ink := Color(UiKit.TEXT, 0.85)
 	var c := _pitch.size * 0.5
 	var half := _half(_pitch.size)
 	for card in _pitch.get_children():
@@ -347,15 +353,14 @@ func _draw_names() -> void:
 			# Clear of the line where it runs highest under the word.
 			var near := maxf(0.0, absf(at.x) - w * 0.5)
 			var top := c.y - half.y * sqrt(maxf(0.0, 1.0 - pow(near / half.x, 2.0))) - GROUND_INSET
-			_names.draw_string(UiKit.BOLD, Vector2(c.x + at.x - w * 0.5, top - UiKit.Space.TIGHT), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.MUTED)
+			_names.draw_string(UiKit.BOLD, Vector2(c.x + at.x - w * 0.5, top - UiKit.Space.TIGHT), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 		else:
 			var word := str(said[1])
 			var w := UiKit.BOLD.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			var near := maxf(0.0, absf(at.y) - fs * 0.5)
-			# A narrow phone's ground runs off its sides: there the line is the ground's own edge.
-			var left := maxf(0.0 if _narrow else -INF, c.x - half.x * sqrt(maxf(0.0, 1.0 - pow(near / half.y, 2.0))) - GROUND_INSET)
+			var left := c.x - half.x * sqrt(maxf(0.0, 1.0 - pow(near / half.y, 2.0))) - GROUND_INSET
 			_names.draw_string(UiKit.BOLD, Vector2(left - UiKit.Space.TIGHT - w, c.y + at.y + UiKit.BOLD.get_ascent(fs) * 0.5 - 1.0), word,
-					HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.MUTED)
+					HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 
 ## The ground with a plate at each of its eighteen spots.
@@ -370,8 +375,6 @@ func _make_pitch() -> Control:
 	else:
 		_pitch.custom_minimum_size = Vector2(0, UiKit.px(370) if _wide else 600)
 	_pitch.mouse_filter = Control.MOUSE_FILTER_PASS
-	# The ground drawn wider than the screen runs off its sides.
-	_pitch.clip_contents = _narrow
 	_pitch.draw.connect(_draw_pitch)
 	_pitch.gui_input.connect(func(ev: InputEvent):
 		if _raised and ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -398,7 +401,8 @@ func _make_bench() -> void:
 	_bench.name = "Bench"
 	_bench.columns = 5
 	if bench_host != null or _narrow or not (_wide or (stacked and UiKit.text_scale <= 1.0)):
-		_bench.columns = 3
+		# In a narrow phone's list one row of five leaves the players not picked their room.
+		_bench.columns = 5 if _narrow and _board() and UiKit.text_scale <= 1.0 else 3
 	_bench.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
 	_bench.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	var guess := (UiKit.view_width(self) - 24.0) / _bench.columns - UiKit.Space.CLOSE
@@ -495,7 +499,7 @@ func _controls() -> Container:
 	_search_field = UiKit.search_field(_search, "Search")
 	_search_field.name = "BuilderSearch"
 	# Room for a surname as it is typed; where the line is too short for that it has its own.
-	_search_field.custom_minimum_size.x = UiKit.px(100)
+	_search_field.custom_minimum_size.x = 72.0 if _board() and pull_up else float(UiKit.px(100))
 	_search_field.text_changed.connect(func(t: String):
 		_search = t
 		_fill_grid())
@@ -845,8 +849,8 @@ func lift_full() -> float:
 	return maxf(0.0, minf(maxf(to_half, _over_rows() + ROWS_SEEN * UiKit.text_scale), _slot.global_position.y - top))
 
 
-## The least of the players not picked that the raised list shows: two rows and the top of a third.
-const ROWS_SEEN := 190.0
+## The least of the players not picked that the raised list shows: five rows.
+const ROWS_SEEN := 250.0
 
 
 ## How much of the raised list stands between its lane and its first player.
@@ -1071,8 +1075,13 @@ func _size_rows() -> bool:
 		_row_cols = clampi(int((box.x + sep) / (UiKit.px(ROW_LEAST) + sep)), 1, 3)
 		var down := maxi(1, ceili(_left_out() / float(_row_cols)))
 		_slim = list_rows and (_board() or down * (UiKit.px(ROW_H) + sep) - sep > box.y + 0.5)
-		_row_h = clampf(floorf((box.y + SLIM_GAP) / down) - SLIM_GAP, UiKit.px(SLIM_LEAST),
-				UiKit.px(BOARD_ROW if _board() else 44)) if _slim else 0.0
+		if _board():
+			# Room is kept for the held man's row, so picking one up never resizes the rest.
+			var whole := box.y + (_pin.size.y + UiKit.Space.CLOSE if is_instance_valid(_pin) and _pin.visible else 0.0)
+			_row_h = clampf(floorf((whole - UiKit.Space.CLOSE + SLIM_GAP) / (down + 1)) - SLIM_GAP, UiKit.px(SLIM_LEAST),
+					UiKit.px(BOARD_ROW_MOST))
+		else:
+			_row_h = clampf(floorf((box.y + SLIM_GAP) / down) - SLIM_GAP, UiKit.px(SLIM_LEAST), UiKit.px(44)) if _slim else 0.0
 	return was != [_row_cols, _slim, _row_h]
 
 
@@ -1126,8 +1135,11 @@ func _row(id: String) -> UiParts.RowButton:
 	if _slim and not list_rows:
 		# A phone's row: what he is best at stands quietly under his name.
 		var best := PlayerSheet.top_three(p, UiKit.SECONDARY, true)
-		best.add_theme_constant_override("h_separation", UiKit.GAP)
-		who.add_child(best)
+		if _board():
+			best.add_theme_constant_override("h_separation", UiKit.GAP)
+			who.add_child(OneLine.new(best))
+		else:
+			who.add_child(best)
 	elif _slim:
 		var under := UiKit.hbox(UiKit.GAP)
 		if state != null:
@@ -1170,7 +1182,7 @@ func _row(id: String) -> UiParts.RowButton:
 
 ## True where a row is tall enough for its name at full size.
 func _tall_row() -> bool:
-	return not _slim or (_board() and _row_h >= UiKit.px(BOARD_ROW - 6))
+	return not _slim or (_board() and _row_h >= UiKit.px(44))
 
 
 ## A held player's row: lifted, outlined in the text colour.
@@ -1225,6 +1237,8 @@ func _row_figure(p: Dictionary, id: String) -> Control:
 		said = str(int(c["value"])) if int(c["value"]) >= 0 else "-"
 	if _slim:
 		var f := Figure.new()
+		if _board() and _row_h >= UiKit.px(BOARD_ROW_ROOMY):
+			f.fs = UiKit.NUMBER
 		if turned:
 			f.show_number(said, UiKit.GOOD if _board() and figure == "fatigue" and said == "0" else c["colour"], str(FIGURE_NODES[figure]) + id)
 		else:
@@ -1291,7 +1305,7 @@ func _card_sig(id: String, place := "") -> String:
 
 ## The same for a row, which is also set slim or full.
 func _row_sig(id: String) -> String:
-	return "%s|%s|%s" % [_card_sig(id), str(_slim), str(_tall_row())]
+	return "%s|%s|%s|%s" % [_card_sig(id), str(_slim), str(_tall_row()), str(_row_h >= UiKit.px(BOARD_ROW_ROOMY))]
 
 
 ## A man in the side: his name on his club's ink, then where he plays and his figure. An empty
@@ -1722,6 +1736,7 @@ func _trade_places(a: String, b: String, stood: Dictionary) -> void:
 		ghost.top_level = true
 		ghost.z_index = 10
 		if card != null:
+			ghost.fs = card.block.fs
 			ghost.say(card.block.words.text, card.block.fill, "Crossed")
 			card.block.modulate.a = 0.0
 		else:
@@ -1760,13 +1775,21 @@ static func drop_memory(p: Dictionary) -> String:
 const TURF := Color(0.118, 0.333, 0.133)
 ## The mown bands' colour.
 const TURF_LIGHT := Color(0.133, 0.365, 0.149)
+## Team selection's turf at its brightest, and the band mown the other way.
+const LIT_TURF := Color(0.125, 0.40, 0.155)
+const LIT_TURF_BAND := Color(0.17, 0.485, 0.20)
+## The dark strip between the boundary line and the page, and how far in the line stands.
+const APRON := Color(0.03, 0.085, 0.045)
+const LINE_INSET := 6.0
+## How many bands are mown, and how finely each is cut for the light.
+const LIT_BANDS := 14
+const LIT_ROWS := 4
+const LIT_COLS := 16
 
 
 ## Half the ground's length and width inside the boundary line, for a pitch of `box`.
 func _half(box: Vector2) -> Vector2:
 	var half := (box - Vector2.ONE * 2.0 * GROUND_INSET) * 0.5
-	if _narrow:
-		half.x += box.x * (NARROW_GROUND - 1.0) * 0.5
 	return half.max(Vector2.ONE)
 
 
@@ -1824,15 +1847,16 @@ func _least_for(half_x: float, one: Vector2, gap: float) -> float:
 ## and the page has been asked for more height: it lays them out when it has it.
 func _plan_plates() -> bool:
 	var box := _pitch.size
+	var sizes: Array = BOARD_SIZES if _board() else PLATE_SIZES
 	for gap: float in [TOKEN_GAP, TOKEN_LEAST]:
-		for s: Array in PLATE_SIZES:
+		for s: Array in sizes:
 			var one := _plate_for(box, int(s[0]), float(s[1]), gap)
 			if one != Vector2.ZERO and _least_for(_half(box).x, one, gap) <= box.y + 0.5:
 				_gap = gap
 				_name_fs = int(s[0])
 				_one = one
 				return true
-	var last: Array = PLATE_SIZES[-1]
+	var last: Array = sizes[-1]
 	_gap = TOKEN_LEAST
 	_name_fs = int(last[0])
 	var need := box.y
@@ -1949,9 +1973,6 @@ func _place_spots() -> void:
 	# time took seconds to open a screen (director, 2026-11-06).
 	var start := _pos.duplicate()
 	_ground = Rect2(Vector2.ZERO, _pitch.size).grow(-GROUND_INSET)
-	if _narrow:
-		var out := _pitch.size.x * (NARROW_GROUND - 1.0) * 0.5
-		_ground = _ground.grow_individual(out, 0.0, out, 0.0)
 	for _round in range(12):
 		_keep_on_ground(r)
 		_spread_tokens(r, true)
@@ -2151,45 +2172,79 @@ func _spread_tokens(r: Rect2, ground: bool) -> bool:
 	return false
 
 
+## The ground under lights: a dark apron outside the line, then mown bands, bright through the middle
+## and falling away to the fence. One mesh, so it costs one draw.
+func _draw_lit_turf(r: Rect2) -> void:
+	var c := r.get_center()
+	var half := r.size * 0.5
+	var apron := PackedVector2Array()
+	for i in range(96):
+		apron.append(c + Vector2.from_angle(TAU * i / 96.0) * (half + Vector2.ONE * (LINE_INSET - 1.0)))
+	_pitch.draw_colored_polygon(apron, APRON)
+	var points := PackedVector2Array()
+	var colours := PackedColorArray()
+	var order := PackedInt32Array()
+	for band in range(LIT_BANDS):
+		# Even bands down the ground, each cut finer where the line turns.
+		var from := asin(clampf(-1.0 + 2.0 * band / LIT_BANDS, -1.0, 1.0))
+		var to := asin(clampf(-1.0 + 2.0 * (band + 1) / LIT_BANDS, -1.0, 1.0))
+		var turf := LIT_TURF if band % 2 == 0 else LIT_TURF_BAND
+		for row in range(LIT_ROWS + 1):
+			var along := sin(lerpf(from, to, float(row) / LIT_ROWS))
+			var wide := sqrt(maxf(0.0, 1.0 - along * along))
+			for col in range(LIT_COLS + 1):
+				var u := (-1.0 + 2.0 * col / LIT_COLS) * wide
+				var glow := lerpf(1.0, 0.42, smoothstep(0.05, 1.0, u * u + along * along))
+				points.append(c + (Vector2(along * half.x, u * half.y) if _across else Vector2(u * half.x, along * half.y)))
+				colours.append(Color(turf.r * glow, turf.g * glow, turf.b * glow))
+				if row > 0 and col > 0:
+					var at := points.size() - 1
+					var up := at - LIT_COLS - 1
+					order.append_array([up - 1, up, at, up - 1, at, at - 1])
+	RenderingServer.canvas_item_add_triangle_array(_pitch.get_canvas_item(), order, points, colours)
+
+
 ## Draws the ground: turf with mown bands, the boundary, the centre square and circle, and the
 ## fifty-metre arcs.
 func _draw_pitch() -> void:
 	# Not boring (director, 2026-10-08): the ground itself, mown turf and white
 	# lines, as on your list's formation, not a faint outline.
-	var r := Rect2(Vector2.ZERO, _pitch.size).grow(-2.0)
-	if _narrow:
-		var out := _pitch.size.x * (NARROW_GROUND - 1.0) * 0.5
-		r = r.grow_individual(out, 0.0, out, 0.0)
+	var r := Rect2(Vector2.ZERO, _pitch.size).grow(-LINE_INSET if _board() else -2.0)
 	var c := r.get_center()
 	var oval := PackedVector2Array()
 	for i in range(96):
 		var t := TAU * i / 96.0
 		oval.append(c + Vector2(cos(t) * r.size.x * 0.5, sin(t) * r.size.y * 0.5))
-	_pitch.draw_colored_polygon(oval, TURF)
-	# Mown bands across the ground's length.
 	var tall := not _across
-	var n := 9
-	for i in range(0, n, 2):
-		var band: PackedVector2Array
-		if tall:
-			var y0 := r.position.y + r.size.y * float(i) / n
-			band = PackedVector2Array([Vector2(r.position.x, y0), Vector2(r.end.x, y0),
-					Vector2(r.end.x, y0 + r.size.y / n), Vector2(r.position.x, y0 + r.size.y / n)])
-		else:
-			var x0 := r.position.x + r.size.x * float(i) / n
-			band = PackedVector2Array([Vector2(x0, r.position.y), Vector2(x0 + r.size.x / n, r.position.y),
-					Vector2(x0 + r.size.x / n, r.end.y), Vector2(x0, r.end.y)])
-		for part in Geometry2D.intersect_polygons(oval, band):
-			_pitch.draw_colored_polygon(part, TURF_LIGHT)
+	if _board():
+		_draw_lit_turf(r)
+	else:
+		_pitch.draw_colored_polygon(oval, TURF)
+		# Mown bands across the ground's length.
+		var n := 9
+		for i in range(0, n, 2):
+			var band: PackedVector2Array
+			if tall:
+				var y0 := r.position.y + r.size.y * float(i) / n
+				band = PackedVector2Array([Vector2(r.position.x, y0), Vector2(r.end.x, y0),
+						Vector2(r.end.x, y0 + r.size.y / n), Vector2(r.position.x, y0 + r.size.y / n)])
+			else:
+				var x0 := r.position.x + r.size.x * float(i) / n
+				band = PackedVector2Array([Vector2(x0, r.position.y), Vector2(x0 + r.size.x / n, r.position.y),
+						Vector2(x0 + r.size.x / n, r.end.y), Vector2(x0, r.end.y)])
+			for part in Geometry2D.intersect_polygons(oval, band):
+				_pitch.draw_colored_polygon(part, TURF_LIGHT)
 	var closed := oval.duplicate()
 	closed.append(oval[0])
-	_pitch.draw_polyline(closed, Color(1, 1, 1, 0.85), 2.0, true)
+	_pitch.draw_polyline(closed, Color(1, 1, 1, 0.95 if _board() else 0.85), 2.5 if _board() else 2.0, true)
 	# On Team selection the ground is the picture: its lines are painted as clear as a real one's.
-	var line := Color(1, 1, 1, 0.7 if _board() else 0.45)
+	var line := Color(1, 1, 1, 0.8 if _board() else 0.45)
 	var long := maxf(r.size.x, r.size.y)
 	var sq := minf(r.size.x, r.size.y) * 0.22
 	_pitch.draw_rect(Rect2(c - Vector2(sq, sq) * 0.5, Vector2(sq, sq)), line, false, 1.5)
 	_pitch.draw_arc(c, sq * 0.14, 0, TAU, 20, line, 1.2, true)
+	if _board():
+		_pitch.draw_arc(c, sq * 0.36, 0, TAU, 32, line, 1.2, true)
 	# The fifty-metre arcs, from each goal.
 	var rad := long * 0.31
 	for sgn in [-1.0, 1.0]:
@@ -2218,7 +2273,7 @@ func _ignore_mouse(n: Node) -> void:
 ## A figure and what follows it ("84" and "/92") on one baseline, the first painted large.
 class Figure extends Control:
 	## The figure's size on a row, and the size of what follows it everywhere.
-	const FS := UiKit.HEADING
+	var fs := UiKit.HEADING
 	const AFTER_FS := UiKit.FINE
 	## The figure, and what follows it (null for nothing).
 	var number: Label
@@ -2231,34 +2286,60 @@ class Figure extends Control:
 
 	## Shows `what` in `ink`, and `then` in small type after it.
 	func show_number(what: String, ink: Color, node_name: String, then := "", then_name := "") -> void:
-		number = UiKit.figure(what, FS, ink)
+		number = UiKit.figure(what, fs, ink)
 		number.name = node_name
 		add_child(number)
 		if then != "":
 			after = UiKit.line(then, AFTER_FS, UiKit.TEXT)
 			after.name = then_name
 			add_child(after)
-		custom_minimum_size = Vector2(ceilf(across(number, after, FS)), ceilf(UiKit.DISPLAY.get_height(UiKit.px(FS))))
+		custom_minimum_size = Vector2(ceilf(across(number, after, fs)), ceilf(UiKit.DISPLAY.get_height(UiKit.px(fs))))
 
 	## Stands both against the right edge.
 	func lay() -> void:
 		if number != null:
-			stand(number, after, FS, size.x, UiKit.DISPLAY.get_ascent(UiKit.px(FS)))
+			stand(number, after, fs, size.x, UiKit.DISPLAY.get_ascent(UiKit.px(fs)))
 
 	## How wide the two are together, the figure at `fs`.
-	static func across(num: Label, then: Label, fs: int) -> float:
-		var w := UiKit.DISPLAY.get_string_size(num.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+	static func across(num: Label, then: Label, at_fs: int) -> float:
+		var w := UiKit.DISPLAY.get_string_size(num.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(at_fs)).x
 		if then != null:
 			w += UiKit.FONT.get_string_size(then.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(AFTER_FS)).x + 1.0
 		return w
 
 	## Stands the two on the line `base`, ending at `right`.
-	static func stand(num: Label, then: Label, fs: int, right: float, base: float) -> void:
+	static func stand(num: Label, then: Label, at_fs: int, right: float, base: float) -> void:
 		num.size = num.get_combined_minimum_size()
-		num.position = Vector2(right - across(num, then, fs), base - UiKit.DISPLAY.get_ascent(UiKit.px(fs)))
+		num.position = Vector2(right - across(num, then, at_fs), base - UiKit.DISPLAY.get_ascent(UiKit.px(at_fs)))
 		if then != null:
 			then.size = then.get_combined_minimum_size()
 			then.position = Vector2(right - then.size.x, base - UiKit.FONT.get_ascent(UiKit.px(AFTER_FS)))
+
+
+## A row of facts kept to one line: drawn narrower where it is too long, never wrapped or cut.
+class OneLine extends Control:
+	## What it holds.
+	var _what: Container
+
+	func _init(what: Container) -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_what = what
+		add_child(what)
+		resized.connect(lay)
+		ready.connect(lay)
+		what.child_order_changed.connect(lay)
+
+	## Sets it across the line it has.
+	func lay() -> void:
+		var need := 0.0
+		var tall := 0.0
+		for c: Control in _what.get_children():
+			var box := c.get_combined_minimum_size()
+			need += box.x + _what.get_theme_constant("h_separation")
+			tall = maxf(tall, box.y)
+		custom_minimum_size.y = tall
+		_what.size = Vector2(ceilf(need) + 1.0, tall)
+		_what.scale.x = clampf(size.x / maxf(1.0, need - _what.get_theme_constant("h_separation")), 0.1, 1.0)
 
 
 ## A row's first line: his name, as much of it as there is room for, and where he plays right
@@ -2290,9 +2371,9 @@ class NameLine extends Control:
 		custom_minimum_size.y = ceilf(UiKit.BOLD.get_height(UiKit.px(fs)))
 		resized.connect(lay)
 
-	## The width his surname and where he plays ask for, both whole.
+	## The width his surname and where he plays ask for, both whole at the smallest type.
 	func least() -> float:
-		var w := Plate.wide(UiKit.BOLD, _forms[-1], _fs)
+		var w := Plate.wide(UiKit.BOLD, _forms[-1], UiKit.SECONDARY)
 		if not _tags.is_empty():
 			w += UiKit.GAP + Plate.wide(UiKit.FONT, _tags[-1], UiKit.SECONDARY)
 		return ceilf(w) + 1.0
@@ -2684,11 +2765,14 @@ class Battery extends Control:
 ## scoreboard's club tabs have.
 class Block extends Control:
 	## How far its top leans past its foot.
-	const LEAN := 7.0
+	const LEAN := 8.0
 	## The clear space either side of what it says.
 	const AIR := 5.0
-	## What it says, and its colour.
+	## The sizes what it says may take, largest first.
+	const STEPS := [UiKit.NAME, UiKit.BODY, UiKit.SECONDARY]
+	## What it says, how large, and its colour.
 	var words: Label
+	var fs := UiKit.SECONDARY
 	var fill := Color.BLACK
 
 	func _init() -> void:
@@ -2705,16 +2789,17 @@ class Block extends Control:
 		add_child(words)
 		settle()
 
-	## How wide it is: never less than two figures.
-	func across() -> float:
-		var least := Plate.wide(UiKit.BOLD, "00", UiKit.SECONDARY)
-		return ceilf(maxf(least, Plate.wide(UiKit.BOLD, words.text, UiKit.SECONDARY))) + AIR * 2.0 + LEAN * 0.5
+	## How wide it is with its words at `at_fs`: never less than two figures.
+	func across(at_fs: int) -> float:
+		var least := Plate.wide(UiKit.BOLD, "00", at_fs)
+		return ceilf(maxf(least, Plate.wide(UiKit.BOLD, words.text, at_fs))) + AIR * 2.0 + LEAN * 0.5
 
 	## Stands its words in its middle, clear of the slant.
 	func settle() -> void:
 		if words == null:
 			return
 		# A block sized before it is on the screen is never told so: its card says when.
+		Plate.set_type(words, fs)
 		words.size = words.get_combined_minimum_size()
 		words.position = Vector2((size.x - LEAN * 0.5 - words.size.x) * 0.5, (size.y - words.size.y) * 0.5)
 		queue_redraw()
@@ -2722,8 +2807,11 @@ class Block extends Control:
 	func _draw() -> void:
 		if size.x <= LEAN + 3.0 or size.y <= 6.0:
 			return
-		draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), Vector2(size.x - LEAN, size.y),
-				Vector2(3.0, size.y), Vector2(0.0, size.y - 3.0)]), fill)
+		# Lit from above, as the ground is.
+		var top := fill.lightened(0.08)
+		var foot := fill.darkened(0.16)
+		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), Vector2(size.x - LEAN, size.y),
+				Vector2(3.0, size.y), Vector2(0.0, size.y - 3.0)]), PackedColorArray([top, top, foot, foot, foot]))
 
 
 ## A man on Team selection's ground: his surname across the top, his number on a block of his club's
@@ -2753,6 +2841,17 @@ class Board extends Plate:
 		ground = colour
 		ink = UiKit.TEXT if UiKit.contrast(UiKit.TEXT, colour) >= 4.5 else UiKit.primary_label(colour)
 		_face(false)
+
+	## A star's card gives off its own light.
+	func _face(on_turf: bool) -> void:
+		super(on_turf)
+		if ink == UiKit.TEXT:
+			return
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			var sb := get_theme_stylebox(state) as StyleBoxFlat
+			sb.shadow_color = Color(UiKit.TEXT, 0.32)
+			sb.shadow_size = 7
+			sb.shadow_offset = Vector2.ZERO
 
 	## His name straight on the card's face.
 	func show_name(what: String, _colour: Color) -> void:
@@ -2795,13 +2894,17 @@ class Board extends Plate:
 		if number == null or block.words == null:
 			return
 		block.position = Vector2.ZERO
-		block.size = Vector2(block.across(), box.y)
-		block.settle()
-		var room := box.x - block.size.x - PAD * 1.5
+		# The block is as large as leaves his figure its full size; both give way together after that.
 		var fs: int = FIGURE_STEPS[-1]
+		block.fs = Block.STEPS[-1]
 		for step: int in FIGURE_STEPS:
-			if Figure.across(number, after, step) <= room:
+			var fits := Block.STEPS.filter(func(b: int) -> bool:
+				return b < step and block.across(b) + Figure.across(number, after, step) + PAD * 1.5 <= box.x)
+			if not fits.is_empty():
 				fs = step
+				block.fs = fits[0]
 				break
+		block.size = Vector2(block.across(block.fs), box.y)
+		block.settle()
 		set_type(number, fs)
 		Figure.stand(number, after, fs, box.x - PAD, (box.y + UiKit.px(fs) * CAP) * 0.5 - 1.0)
