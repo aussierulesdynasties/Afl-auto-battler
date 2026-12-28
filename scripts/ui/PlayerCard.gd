@@ -19,6 +19,8 @@ const MAN := 0.35
 const DNA_H := 44
 ## The most his board stands on a narrow phone or at the largest text.
 const BOARD_LOW := 150.0
+## The most a row of his DNA or his top attributes grows where a phone has height to spare.
+const ROW_MORE := 16.0
 ## What a weakness that is not DNA starts with.
 const WEAKNESS := "Weakness: "
 ## The least two DNA rows side by side are wide, each, at standard text.
@@ -97,10 +99,10 @@ static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	safe.add_child(page)
 	var strip := _strip(p, parts)
 	page.add_child(strip)
-	var board := Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts),
-			false, false, UiKit.text_scale >= 1.2 or UiKit.view_width(host) <= 360.0)
+	var small := UiKit.text_scale >= 1.2 or UiKit.view_width(host) <= 360.0
+	var board := Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts), false, false, small)
 	page.add_child(board)
-	var under := UiKit.vbox(UiKit.Space.PAD if UiKit.text_scale < 1.2 else UiKit.GAP)
+	var under := UiKit.vbox(UiKit.GAP if small else UiKit.Space.PAD)
 	_man(under, p, parts)
 	_dna(under, p, false, false)
 	_best(under, p)
@@ -116,6 +118,7 @@ static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts:
 		strip.visible = key != "card"
 		board.visible = key == "card")
 	strip.visible = false
+	_share_height(pages["card"], under)
 	var low := UiKit.vbox(UiKit.Space.CLOSE)
 	low.add_child(tabs)
 	low.add_child(foot)
@@ -126,6 +129,31 @@ static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts:
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
 			(b.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = UiKit.Space.THIN
 			(b.get_theme_stylebox(state) as StyleBoxFlat).content_margin_right = UiKit.Space.THIN
+
+
+## Gives the height a phone has to spare on his card (`page`, as it stands in its scroll) to the rows of
+## his DNA and his top attributes in `under`, ROW_MORE each at most.
+static func _share_height(page: Control, under: Control) -> void:
+	var rows := under.find_children("DNA_*", "", true, false) + under.find_children("TopAttr_*", "", true, false)
+	if rows.is_empty():
+		return
+	var view := page.get_parent() as Control
+	var now := {"more": 0.0, "stands": []}
+	var share := func() -> void:
+		if not is_instance_valid(view) or view.size.y < 40.0:
+			return
+		if (now["stands"] as Array).is_empty():
+			now["stands"] = rows.map(func(r: Control) -> float: return r.get_combined_minimum_size().y)
+		var spare := view.size.y - (page.get_combined_minimum_size().y - float(now["more"]) * rows.size())
+		var more := clampf(floorf(spare / rows.size()), 0.0, ROW_MORE)
+		if more == float(now["more"]):
+			return
+		now["more"] = more
+		for i in rows.size():
+			(rows[i] as Control).custom_minimum_size.y = float(now["stands"][i]) + more
+	var later := func() -> void: share.call_deferred()
+	view.resized.connect(later)
+	page.minimum_size_changed.connect(later)
 
 
 ## A wide window: the man at the left, his DNA across the top at the right over the tabs.
@@ -150,8 +178,6 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 		var at := _wide_size(overlay.size if overlay.size.x > 40.0 else Vector2(UiKit.view_width(host), UiKit.view_height(host)))
 		if record != null and not hold.is_empty():
 			record.visible = _record_fits(shell, hold, record, at.y)
-			for c: Control in hold["twice"]:
-				c.visible = not record.visible   # said under the man already
 		at.y = minf(at.y, _needs(shell, hold))
 		rise.custom_minimum_size = at
 		shell.size = at
@@ -198,14 +224,14 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 			pages.erase(key)
 	var slot := UiKit.vbox(UiKit.Space.CLOSE)
 	slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var tabs := _tabs(slot, pages, {"ratings": "Ratings", "career": "Season and career", "club": "Life at the club"}, Callable())
+	var tabs := _tabs(slot, pages, {"ratings": "Ratings", "career": "Season and career", "club": "Life at the club"}, func(key: String) -> void:
+		if record != null:   # that page says all of it: it keeps its place here and is not said twice
+			record.modulate.a = 0.0 if key == "career" else 1.0)
 	for b: Button in tabs.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_child(tabs)
 	right.add_child(slot)
 	v.add_child(foot)
-	hold["twice"] = [] if record == null or not record.has_meta("season") else \
-			both.get_child(0).find_children("StatStrip", "", true, false) + both.get_child(0).find_children("Side", "", true, false)
 	hold["pairs"] = [[man, slide, left], [right, _first(slot), pages.values()[0]]]
 	hold["cols"] = cols
 	left.minimum_size_changed.connect(fit)
@@ -283,8 +309,7 @@ static func _tabs(into: Container, pages: Dictionary, words: Dictionary, turned:
 			turned.call(at))
 
 
-## What can be done from here, each as words with the line that says what it does, then Close, the
-## one filled button.
+## What can be done from here, each a quiet button with the line that says what it does, then Close.
 static func _foot(foot: VBoxContainer, overlay: Control, on_close: Callable, actions: Array, wide: bool) -> void:
 	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "ProfileClose"
@@ -293,15 +318,13 @@ static func _foot(foot: VBoxContainer, overlay: Control, on_close: Callable, act
 		if on_close.is_valid():
 			on_close.call())
 	for i in actions.size():
-		var act := _button(actions[i], UiKit.text_action(str(actions[i].get("label", "")), UiKit.BODY))
+		var act := _button(actions[i], UiKit.btn(str(actions[i].get("label", "")), UiKit.BODY))
 		var says := _detail(actions[i])
 		if wide:
 			says.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT   # beside the action it explains
-		else:
-			act.alignment = HORIZONTAL_ALIGNMENT_LEFT   # under it, at the page's left edge
-			for state in ["normal", "hover", "pressed", "hover_pressed"]:
-				(act.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = 0.0
 		UiParts.foot(foot, says, [act, close] if i == actions.size() - 1 else [act], wide)
+		if not wide:
+			act.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # no wider than its words
 	if actions.is_empty():
 		UiParts.foot(foot, null, [close], wide)
 
@@ -469,7 +492,14 @@ static func _best(v: VBoxContainer, p: Dictionary) -> void:
 	if says != null:
 		box.remove_child(says)
 		says.free()
+	_one_ink(box)
 	v.add_child(box)
+
+
+## Every rating's bar under `root` in the one ink: the number says how good he is.
+static func _one_ink(root: Control) -> void:
+	for bar: UiKit.Meter in root.find_children("Meter", "", true, false):
+		bar.ink = UiKit.TEXT
 
 
 # --- his DNA ---
@@ -585,6 +615,7 @@ static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 	lead.name = "ProfileLeadership"
 	var groups := PlayerSheet.attr_groups(host, p["attr"], [lead], boosts, columns, shape)
 	groups.name = "ProfileAttributes"
+	_one_ink(groups)
 	# Room for one row of DNA over them leaves the rows more air.
 	var row_h := 26 if wide and PlayerDNA.of(p).size() <= 2 and UiKit.view_height(host) >= TALL else (23 if wide else 22)
 	for grid in groups.find_children("AttrGrid_*", "", true, false):
@@ -645,7 +676,6 @@ static func _record(p: Dictionary, room: float, fs: int) -> Control:
 		return _career_short(p, fs)
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "ProfileRecord"
-	v.set_meta("season", true)
 	v.add_child(UiKit.section_row(said["title"], said["side"]))
 	var strip := UiParts.stat_strip((said["figures"] as Array).slice(0, 4), fs)
 	v.add_child(strip)

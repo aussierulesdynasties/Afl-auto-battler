@@ -1318,11 +1318,10 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			and DraftBoard.night_stage(self, ui, true) != null,
 			"A tap on Pick for me during the stage picks no one (%s)" % tag)
 	var kit_n = load("res://scripts/ui/UiKit.gd")
-	# The stage is one flat field of the club's own colour, with the pick and the club read on it.
-	var field: Color = load("res://scripts/ui/DraftParts.gd").Band.painted("FRE")
-	_check(pick_l != null and kit_n.contrast(pick_l.get_theme_color("font_color"), field) >= 4.5
-			and club_l != null and kit_n.contrast(club_l.get_theme_color("font_color"), field) >= 4.5,
-			"The pick and Fremantle both read on the club's colour (%s)" % tag)
+	_check(pick_l != null and pick_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
+			and club_l != null and not club_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
+			and kit_n.contrast(club_l.get_theme_color("font_color"), kit_n.BG) >= 4.5,
+			"The stage paints the pick in white and Fremantle in a colour of its own that reads (%s)" % tag)
 	# A tap skips the beat, over Pick for me too; the board then replays the rival picks.
 	var spot: Vector2 = pick_me_b.get_global_rect().get_center() - stage.global_position if stage_over else stage.size * 0.5
 	var why: String = await Tap.tap_at(stage, spot)
@@ -1343,7 +1342,8 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		_check(DraftBoard.night_stage(self, ui, true) == null, "A rival's pick gets no stage (%s)" % tag)
 		var hold_me: Button = DraftBoard.pick_for_me_button(self, ui, true)
 		var hold_him := ui.find_child("Pick_*", true, false) as Button
-		_check(hold_me != null and hold_me.disabled and hold_him != null and hold_him.disabled,
+		_check(hold_me != null and hold_me.disabled and hold_him != null and hold_him.disabled
+				and (bool(ui.get("_pc")) or not hold_him.is_visible_in_tree()),
 				"Nothing can be picked while the board shows a rival's pick (%s)" % tag)
 		var cap_r: Label = DraftBoard.salary_cap(self, ui, true)
 		_check(cap_r != null and cap_r.text == "%d prospects left" % (draft.remaining_pool() + draft.pick_history.size() - (at + 1)),
@@ -1371,7 +1371,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 				and _line_text(yours) == "We're on the clock",
 				"A tap on the board finishes the replay: you are on the clock again (%s: %s)" % [tag, status.text])
 		hold_him = ui.find_child("Pick_*", true, false) as Button
-		_check(not hold_me.disabled and hold_him != null and not hold_him.disabled,
+		_check(not hold_me.disabled and hold_him != null and not hold_him.disabled and hold_him.is_visible_in_tree(),
 				"And the pick buttons are live again (%s)" % tag)
 		picks_tab = DraftBoard.side_tab(self, "picks", ui, true) if size.x >= 760 else DraftBoard.tab(self, "picks", ui, true)
 		_check(picks_tab != null and picks_tab.text == "Picks (%d)" % (draft.pick_history.size() + draft.passed_picks.size()),
