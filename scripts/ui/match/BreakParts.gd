@@ -180,7 +180,11 @@ static func figures(clubs: Array, inks: Array, rows: Array, wide: float) -> Grid
 	grid.columns = shown.size() + 1
 	grid.add_child(UiKit.line("", UiKit.SECONDARY))
 	for r: Array in shown:
-		grid.add_child(_at_right(UiKit.line(str(r[0]), UiKit.SECONDARY, UiKit.TEXT), "Head" + str(r[0]).replace(" ", "")))
+		var head := _at_right(UiKit.line(str(r[0]), UiKit.SECONDARY, UiKit.TEXT), "Head" + str(r[0]).replace(" ", ""))
+		# A little room over the names, so the figures stand apart from the words above them.
+		head.custom_minimum_size.y = ceilf(UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY))) + UiKit.Space.CLOSE
+		head.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		grid.add_child(head)
 	for side in [0, 1]:
 		var club := UiKit.line(str(clubs[side]), UiKit.BODY, UiKit.club_name_colour(inks[side]), true)
 		club.name = "QuarterClub_%d" % side

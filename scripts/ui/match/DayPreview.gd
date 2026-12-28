@@ -56,6 +56,10 @@ func _report_link(code: String) -> Button:
 func show_report(code: String) -> void:
 	super(code)
 	BreakParts.plain_points(_overlay)
+	for shell in _overlay.find_children("*", "PanelContainer", true, false):
+		if not shell.draw.get_connections().is_empty():
+			BreakParts.plain({"shell": shell})
+			break
 
 
 ## One line; the overall one's bar stands thickest.
