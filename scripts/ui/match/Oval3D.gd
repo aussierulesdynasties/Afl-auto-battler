@@ -95,7 +95,8 @@ const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper
 ## wrestles his man, grabs the ball out of the ruck, turns and snaps (director 28 Dec 2026: "Yes, put it in"), a hold and a push
 ## off (director 27 Dec 2026: "Yes, once the hands grip"), a knock-on and a block that lets a teammate take the ball, three men
 ## (director 27 Dec 2026: "Yes, once his head is fixed"), and a tackle from behind that spills the ball, a ruck tap a midfielder
-## takes on the run and handballs, and a spin out of traffic (all three director 28 Dec 2026: "Yes, put it in").
+## takes on the run and handballs, a spin out of traffic, and a ruck
+## who takes the ball himself and kicks it (all four director 28 Dec 2026: "Yes, put it in").
 ## On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest.
 const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"],
 		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"],
@@ -117,6 +118,7 @@ const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_
 				"loose_ball_break_out_01_third"],
 		"res://assets/oval3d/loose_ball_ruck_grab_snap_01.glb": ["loose_ball_ruck_grab_snap_01_taker", "loose_ball_ruck_grab_snap_01_other",
 				"loose_ball_ruck_grab_snap_01_chaser"],
+		"res://assets/oval3d/loose_ball_ruck_grab_kick_01.glb": ["loose_ball_ruck_grab_kick_01_taker", "loose_ball_ruck_grab_kick_01_other"],
 		"res://assets/oval3d/loose_ball_push_off_01.glb": ["loose_ball_push_off_01_pusher", "loose_ball_push_off_01_held"],
 		"res://assets/oval3d/loose_ball_block_01.glb": ["loose_ball_block_01_taker", "loose_ball_block_01_blocker", "loose_ball_block_01_rival"],
 		"res://assets/oval3d/loose_ball_tackle_spill_01.glb": ["loose_ball_tackle_spill_01_carrier", "loose_ball_tackle_spill_01_tackler"],
