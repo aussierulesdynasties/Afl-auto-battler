@@ -1690,6 +1690,9 @@ func _set_aside(c: Control, turned: bool) -> Board:
 func _turn_over(old: Board, card: Control, share: float) -> void:
 	if old == null:
 		return
+	if not UiKit.motion_on():
+		old.queue_free()
+		return
 	var late := maxf(0.001, share * TURN_LINES)
 	var shut := old.create_tween()
 	shut.tween_interval(late)
@@ -3177,7 +3180,7 @@ class Board extends Plate:
 		block.size = Vector2(block.across(block.fs), box.y)
 		var top := floorf((box.y - tag - APART - UiKit.px(fs) * CAP) * 0.5)
 		var room := box.x - block.size.x - edge
-		if room < words.get_combined_minimum_size().x * WHERE_LEAST:
+		if room < words.get_combined_minimum_size().x * (WHERE_LEAST if words.text.count("/") < 2 else WHERE_MANY):
 			# A man of three or four lines: they take the card's whole width, his block the row under them.
 			block.position.y = top + tag + APART - 1.0
 			block.size.y = box.y - block.position.y
@@ -3189,6 +3192,8 @@ class Board extends Plate:
 
 	## The narrowest where he plays is drawn beside his block, as a share of its own width.
 	const WHERE_LEAST := 0.66
+	## The same for a man of three or four lines, whose longer words are harder to read narrow.
+	const WHERE_MANY := 0.85
 
 	## The strip's one line: where he plays at the left, his figure at the right.
 	func _lay_brief(box: Vector2) -> void:
