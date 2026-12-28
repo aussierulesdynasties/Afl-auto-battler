@@ -90,8 +90,9 @@ const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper
 ## contest is RUCK_CONTEST_RES), Jeff Farmer's mark over a pack, four men (director 26 Dec 2026: "Pack mark amazing"),
 ## a second ruck contest, tapped away in front (director 26 Dec 2026: "Bulldogs ruck 2 looking siick"), and a third, arms
 ## locked from the start, tapped away to his left (director 27 Dec 2026: "beautiful this is game ready"), a boundary
-## throw-in, two rucks running to it (director 27 Dec 2026: "good. game ready"), and a man breaking out of a hold low,
-## picking the ball up in traffic and handballing (director 27 Dec 2026: "yep good").
+## throw-in, two rucks running to it (director 27 Dec 2026: "good. game ready"), a man breaking out of a hold low, picking the
+## ball up in traffic and handballing (director 27 Dec 2026: "yep good"), and a ruck who
+## wrestles his man, grabs the ball out of the ruck, turns and snaps (director 28 Dec 2026: "Yes, put it in").
 ## On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest.
 const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"],
 		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"],
@@ -111,6 +112,8 @@ const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_
 		"res://assets/oval3d/loose_ball_ruck_throw_in_01.glb": ["loose_ball_ruck_throw_in_01_tapper", "loose_ball_ruck_throw_in_01_other"],
 		"res://assets/oval3d/loose_ball_break_out_01.glb": ["loose_ball_break_out_01_breaker", "loose_ball_break_out_01_holder",
 				"loose_ball_break_out_01_third"],
+		"res://assets/oval3d/loose_ball_ruck_grab_snap_01.glb": ["loose_ball_ruck_grab_snap_01_taker", "loose_ball_ruck_grab_snap_01_other",
+				"loose_ball_ruck_grab_snap_01_chaser"],
 		"res://assets/oval3d/loose_ball_hold_kick_01.glb": ["loose_ball_hold_kick_01_kicker", "loose_ball_hold_kick_01_holder"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
