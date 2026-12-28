@@ -106,27 +106,20 @@ static func _capital(s: String) -> String:
 	return s.substr(0, 1).to_upper() + s.substr(1)
 
 
-## One line of a call's side: its icon in the side's ink, the sentence with its figures in bold and
-## its names in their clubs' ink ("Text") at size `fs`, and under it what it hangs on ("When").
-static func effect(what: String, words: String, when: String, ink: Color, names: Dictionary, fs := UiKit.SECONDARY) -> HBoxContainer:
-	var h := UiKit.hbox(UiKit.Space.CLOSE)
-	h.name = "Effect"
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pic := icon(what, UiParts.STAKE_ICON, ink)
-	pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	h.add_child(pic)
+## One line of a call's side: the sentence with its figures in bold and its names in their clubs' ink ("Text")
+## at size `fs`, and under it what it hangs on ("When").
+static func effect(words: String, when: String, names: Dictionary, fs := UiKit.SECONDARY) -> VBoxContainer:
 	var v := UiKit.vbox(0)
+	v.name = "Effect"
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(v)
 	v.add_child(sentence(words, names, fs))
 	if when != "":
 		var w := UiKit.lbl(when, UiKit.SECONDARY, UiKit.TEXT)
 		w.name = "When"
 		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(w)
-	return h
+	return v
 
 
 ## A sentence with its figures in bold and its names in their clubs' ink, named "Text". A plain
@@ -200,7 +193,7 @@ static func fill_stakes(box: BoxContainer, cols: Array, gc: Array, names: Dictio
 			mark.name = "Mark"
 			col.add_child(mark)
 		for e in effects(str(side[2])):
-			col.add_child(effect(str(e[0]), str(e[1]), str(e[2]), ink, names, fs))
+			col.add_child(effect(str(e[1]), str(e[2]), names, fs))
 
 
 ## A box for fill_stakes, named `node_name`, filled.
@@ -212,8 +205,8 @@ static func stakes(node_name: String, cols: Array, gc: Array, names: Dictionary,
 	return box
 
 
-## The heads of a call's option cards, said once over them all: "Gain" and "Consequence" ("GainHead",
-## "CostHead"), each where its column starts in the cards. Null where the two sides stand one under the
+## The heads of a call's options, said once over them all: "Gain" and "Consequence" ("GainHead",
+## "CostHead"), each where its column starts in them. Null where the two sides stand one under the
 ## other: there each card says it itself.
 static func stake_heads() -> MarginContainer:
 	if UiParts.one_column():
@@ -221,9 +214,6 @@ static func stake_heads() -> MarginContainer:
 	var pad := MarginContainer.new()
 	pad.name = "StakeHeads"
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A card's own margins, and the gap its hairline stands in.
-	pad.add_theme_constant_override("margin_left", UiKit.Space.ROOM)
-	pad.add_theme_constant_override("margin_right", UiKit.Space.ROOM)
 	var row := UiKit.hbox(UiKit.Space.ROOM * 2 + 1)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(row)
@@ -260,8 +250,7 @@ static func shot_inks() -> Array:
 
 
 ## A set-shot choice drawn: its 100% as one bar split by what can happen, each part as wide as its odds,
-## and under it GateOdds' own words, each behind a square of its part's colour (MomentGain, MomentBehind,
-## MomentCost). The whole reads as before through the box's "plain" meta.
+## and under it GateOdds' own words in the bar's order (MomentGain, MomentBehind, MomentCost). The whole reads as before through the box's "plain" meta.
 static func odds(node_name: String, shares: Array, gc: Array) -> VBoxContainer:
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = node_name
@@ -283,16 +272,15 @@ static func odds(node_name: String, shares: Array, gc: Array) -> VBoxContainer:
 		part.size_flags_stretch_ratio = float(shares[i])
 		bar.add_child(part)
 	box.add_child(bar)
-	# "72% goal, 19% behind" is two of the bar's parts, a square each; "50% it reaches him, then 64% goal"
-	# is one line over both, its square in both inks.
+	# "72% goal, 19% behind" is two of the bar's parts; "50% it reaches him, then 64% goal" is one line for both.
 	var says := []
 	var gain := str(gc[0])
 	var cut := gain.find(", ")
 	if cut > 0 and gain.substr(cut + 2, 1).is_valid_int():
-		says = [["MomentGain", gain.substr(0, cut), [0]], ["MomentBehind", gain.substr(cut + 2), [1]]]
+		says = [["MomentGain", gain.substr(0, cut)], ["MomentBehind", gain.substr(cut + 2)]]
 	else:
-		says = [["MomentGain", gain, [0, 1]]]
-	says.append(["MomentCost", str(gc[1]), [2]])
+		says = [["MomentGain", gain]]
+	says.append(["MomentCost", str(gc[1])])
 	var words := HFlowContainer.new()
 	words.name = "OddsWords"
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -302,23 +290,6 @@ static func odds(node_name: String, shares: Array, gc: Array) -> VBoxContainer:
 		var one := UiKit.hbox(UiKit.Space.CLOSE)
 		one.name = str(s[0])
 		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var chip := UiKit.hbox(0)
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.custom_minimum_size = Vector2.ONE * float(UiKit.px(UiKit.Space.ROOM))
-		for k: int in s[2]:
-			var part := ColorRect.new()
-			part.color = inks[k]
-			part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			chip.add_child(part)
-		var keep := UiKit.vbox(0)
-		keep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var drop := Control.new()
-		drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		drop.custom_minimum_size.y = roundf((UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY)) - chip.custom_minimum_size.y) / 2.0)
-		keep.add_child(drop)
-		keep.add_child(chip)
-		one.add_child(keep)
 		var t := sentence(str(s[1]), {}, UiKit.SECONDARY)
 		# As wide as its words where they fit; a long line wraps inside its card.
 		var whole := UiKit.BOLD.get_string_size(str(s[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x
@@ -337,12 +308,12 @@ static func odds(node_name: String, shares: Array, gc: Array) -> VBoxContainer:
 const ODDS_WORDS_W := 140
 
 
-## An option that carries its own two sides: its name in bold ("Title") over them, the whole card the
-## tap. paint_option marks the one picked. The caller names it.
+## An option that carries its own two sides: its name in bold ("Title") over them, a thin rule on top, the
+## whole width the tap. paint_option marks the one picked. The caller names it.
 static func option(title: String, sides: Control) -> UiParts.RowButton:
 	var b := UiParts.RowButton.new()
 	b.least = 48.0
-	b.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.Space.CLOSE)
+	b.inset(0, 0, UiKit.GAP)
 	var t := UiKit.lbl(title, UiKit.BODY, UiKit.TEXT, true)
 	t.name = "Title"
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -355,49 +326,115 @@ static func option(title: String, sides: Control) -> UiParts.RowButton:
 	return b
 
 
-## Marks an option picked or not, as every choice in the game is marked, its words at full strength
-## either way: each is one he could take.
+## The tick beside the option that is picked.
+const TICK := '<path d="M20 6 9 17l-5-5" />'
+
+
+## Marks an option of a flat list picked or not ("picked"): a tick at its right end and its name in our ink.
+## Every option's words stay at full strength: each is one he could take.
 static func paint_option(b: Button, on: bool) -> void:
-	UiKit.paint_choice(b, on, true)
-	b.add_theme_color_override("font_color", UiKit.TEXT)
+	Flat.bare(b)
+	b.set_meta("picked", on)
+	if not b.has_meta("ruled"):
+		b.set_meta("ruled", true)
+		b.draw.connect(func() -> void: b.draw_rect(Rect2(0, 0, b.size.x, 1), UiKit.LINE))
+	var title := b.find_child("Title", true, false) as Label
+	if title != null:
+		title.add_theme_color_override("font_color", UiKit.label_ink() if on else UiKit.TEXT)
+	var tick := b.find_child("OptionTick", true, false) as TextureRect
+	if tick == null and on:
+		tick = _tick()
+		if b is UiParts.RowButton:
+			(b as UiParts.RowButton).row.add_child(tick)
+		else:
+			b.add_child(tick)
+			tick.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	if tick != null:
+		tick.visible = on
 
 
-## One call on the break, the whole face of it the tap: its icon, what the call is ("RowLabel") and
-## what it is set to now ("RowAnswer"), at full strength either way: he decides on it. A call set away
-## from its default shows at a glance: icon and left edge in your club's ink and its answer in bold.
-## `RowChanged` says it was changed at this break. `low` is the form that stands two to a row, the icon beside the label
-## only, so a long answer has the tile's whole width.
+## The tick itself, in our ink.
+static func _tick() -> TextureRect:
+	var t := TextureRect.new()
+	t.name = "OptionTick"
+	t.texture = StakeIcons.draw("call:tick", TICK, UiKit.px(UiKit.NAME), UiKit.label_ink(), 3.0)
+	t.custom_minimum_size = Vector2.ONE * float(UiKit.px(UiKit.NAME))
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+## Marks one of a few short choices (the five game plans) picked or not ("picked"), as the pages' tabs are
+## marked: words over a thin line, the picked one's thick and in our ink.
+static func paint_word(b: Button, on: bool) -> void:
+	Flat.bare(b)
+	b.set_meta("picked", on)
+	var corner := b.get_node_or_null("ChoiceTick") as Control
+	if corner != null:
+		corner.visible = false
+	if not b.has_meta("ruled"):
+		b.set_meta("ruled", true)
+		b.draw.connect(func() -> void: Flat.underline(b, bool(b.get_meta("picked"))))
+	b.queue_redraw()
+
+
+## How a flat button is drawn: no face of its own, a line along its foot.
+class Flat:
+	## A button with no face of its own: it lifts a little under a pointer and sinks under a finger.
+	static func bare(b: Button) -> void:
+		var clear := UiKit.style(Color.TRANSPARENT, 0, 0)
+		clear.set_border_width_all(0)
+		for state in ["normal", "disabled", "hover", "pressed", "hover_pressed"]:
+			b.add_theme_stylebox_override(state, clear)
+		for state in [["hover", 0.05], ["pressed", 0.09], ["hover_pressed", 0.09]]:
+			var lit := clear.duplicate() as StyleBoxFlat
+			lit.bg_color = Color(UiKit.TEXT, float(state[1]))
+			b.add_theme_stylebox_override(str(state[0]), lit)
+		b.add_theme_stylebox_override("focus", UiKit.focus_ring())
+		for ink in ["font_color", "font_hover_color", "font_pressed_color"]:
+			b.add_theme_color_override(ink, UiKit.TEXT)
+
+	## The line along the foot of a tab or a short choice, thick and in our ink under the one that is `on`.
+	static func underline(b: Control, on: bool) -> void:
+		var tall := 3.0 if on else 1.0
+		b.draw_rect(Rect2(0, b.size.y - tall, b.size.x, tall), UiKit.label_ink() if on else UiKit.LINE)
+
+
+## One call on the break as a line of a flat list, the whole line the tap: what the call is ("RowLabel") and
+## close beside it what it is set to now ("RowAnswer"). `RowChanged` says it was changed at this break.
+## The other forms put the answer under the label: STACKED two to a row where larger text leaves a line no
+## room, TAB for the parts of one call, the open one underlined.
 class Tile extends UiParts.RowButton:
-	## The call ("plan", "tag"...), which is also its icon.
+	## The forms.
+	enum Form { LINE, STACKED, TAB }
+	## The call ("plan", "tag"...).
 	var kind := ""
-	var _low := false
-	var _pic: TextureRect
+	var _form := Form.LINE
 	var _label: Label
 	var _answer: RichTextLabel
 	var _changed: Label
+	## The way in at the end of a line.
 	var _go: Control
-	var _look := []
-	var _ink := UiKit.MUTED
+	## Whether every line has its way in, or only the one that is open.
+	var _always := true
+	var _open := false
 	## The answer's words, and the size they stand at.
 	var _said := ""
 	var _answer_fs := 0
 
-	## An answer of more letters than this is set at reading size, so it stays on its lines.
-	const SHORT := 17
-	## The tick that stands in place of the icon on a call changed at this break.
-	const TICK := '<path d="M20 6 9 17l-5-5" />'
-
-	## The call's pick now, the largest words on the tile; the players it names in their clubs' ink (`names`).
+	## The call's pick now, the players it names in their clubs' ink (`names`).
 	func say(answer: String, names: Dictionary) -> void:
 		_said = answer
 		_size_answer()
 		NameInk.set_line(_answer, answer, names)
 
-	## The answer as large as it may be; a long one a size down where that keeps it on one line.
+	## The answer at reading size, a size down where that keeps it on one line.
 	func _size_answer() -> void:
-		var fs := UiKit.NAME if _said.length() <= SHORT else UiKit.BODY
 		var wide := func(at: int) -> float: return UiKit.BOLD.get_string_size(_said, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(at)).x + 2.0
-		if _low and fs == UiKit.BODY and _answer.size.x > 1.0 and wide.call(fs) > _answer.size.x and wide.call(UiKit.SECONDARY) <= _answer.size.x:
+		var fs := UiKit.BODY
+		if _answer.size.x > 1.0 and wide.call(fs) > _answer.size.x and wide.call(UiKit.SECONDARY) <= _answer.size.x:
 			fs = UiKit.SECONDARY
 		if fs == _answer_fs:
 			return
@@ -405,107 +442,93 @@ class Tile extends UiParts.RowButton:
 		for role in ["normal_font_size", "bold_font_size"]:
 			UiKit.set_font_size(_answer, fs, role)
 
-	## Ticks the call when its pick is not what it was when the break began.
+	## Says the call was changed when its pick is not what it was when the break began.
 	func mark(on: bool) -> void:
-		if _changed.visible == on:
-			return
 		_changed.visible = on
-		_set_pic(_ink)
+		_show_way()
 
-	## Sets the tile up for the call `key`, labelled `what` (its forms, longest first), with its icon
-	## unless `pic` is off.
-	func setup(key: String, what: Array, low: bool, pic := true) -> Tile:
+	## The width the label asks for, so a list's answers start level.
+	func label_width() -> float:
+		return ceilf(UiKit.FONT.get_string_size((_label as UiKit.FitLine).choices[0], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x) + 1.0
+
+	## Stands the label `w` wide.
+	func stand_label(w: float) -> void:
+		_label.custom_minimum_size.x = w
+
+	## Sets the line up for the call `key`, labelled `what` (its forms, longest first).
+	func setup(key: String, what: Array, form := Form.LINE) -> Tile:
 		kind = key
-		_low = low
+		_form = form
 		name = "CallRow_" + key
-		least = 52.0
+		least = 44.0
+		var line := form == Form.LINE
 		(row.get_parent() as BoxContainer).add_theme_constant_override("separation", UiKit.Space.HAIR)
-		row.add_theme_constant_override("separation", UiKit.Space.CLOSE if low else UiKit.Space.PAD)
-		_pic = new_icon(key, 18 if low else 26)
-		_pic.visible = pic
-		row.add_child(_pic)
-		_label = UiKit.fit_line(PackedStringArray(what), UiKit.SECONDARY, UiKit.TEXT)
+		row.add_theme_constant_override("separation", UiKit.Space.PAD if line else UiKit.Space.CLOSE)
+		Flat.bare(self)
+		inset(0, 0, UiKit.Space.THIN if line else UiKit.Space.TIGHT)
+		_label = UiKit.fit_line(PackedStringArray(what), UiKit.BODY if line else UiKit.SECONDARY, UiKit.TEXT)
 		_label.name = "RowLabel"
-		_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_changed = UiKit.line("changed", UiKit.FINE, UiKit.label_ink(UiKit.SURFACE))
+		_changed = UiKit.line("changed", UiKit.SECONDARY, UiKit.TEXT)
 		_changed.name = "RowChanged"
 		_changed.visible = false
-		_answer = NameInk.rich(UiKit.NAME, UiKit.TEXT, true)
+		_answer = NameInk.rich(UiKit.BODY, UiKit.TEXT, true)
 		_answer.name = "RowAnswer"
 		_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_answer.resized.connect(_size_answer)
-		if low:
-			row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			row.add_child(_label)
+		row.add_child(_label)
+		if line:
+			for part: Control in [_label, _answer, _changed]:
+				part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			stand_label(label_width())
+			row.add_child(_answer)
 			row.add_child(_changed)
-			under(_answer)
-		else:
-			var col := UiKit.vbox(0)
-			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			col.alignment = BoxContainer.ALIGNMENT_CENTER
-			var top := UiKit.hbox(UiKit.Space.CLOSE)
-			top.add_child(_label)
-			top.add_child(_changed)
-			col.add_child(top)
-			col.add_child(_answer)
-			row.add_child(col)
 			_go = UiKit.chevron()
 			row.add_child(_go)
+		else:
+			_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			row.add_child(_changed)
+			under(_answer)
 		for n in find_children("*", "Control", true, false):
 			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 		set_meta("answer", _answer)
 		set_meta("changed", _changed)
 		UiKit.feel(self, "soft")
-		paint(false)
 		return self
 
-	## The tile's icon, in the quiet ink until paint says otherwise.
-	func new_icon(what: String, size: int) -> TextureRect:
-		var t := TextureRect.new()
-		t.name = "RowIcon"
-		t.custom_minimum_size = Vector2.ONE * float(UiKit.px(size))
-		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		t.set_meta("what", what)
-		t.set_meta("size", size)
-		return t
+	## `open`: a PC shows its choices beside the list, or it is the tab in front.
+	func paint(open := false) -> void:
+		_open = open
+		_show_way()
+		queue_redraw()
 
-	## Its look: `away` from its default, and `open` when a PC shows its choices beside the list.
-	func paint(away: bool, open := false) -> void:
-		if _look == [away, open]:
+	## Only the call that is open has its way in: a PC shows its choices beside it.
+	func beside() -> void:
+		_always = false
+		_show_way()
+
+	## The word "changed" stands where the way in does.
+	func _show_way() -> void:
+		if _go != null:
+			_go.visible = not _changed.visible and (_always or _open)
+
+	func _draw() -> void:
+		if _form == Form.TAB:
+			Flat.underline(self, _open)
 			return
-		_look = [away, open]
-		var club := UiKit.my_club()
-		var ink := UiKit.club_ink(club, UiKit.SURFACE if open else UiKit.PANEL_ALT) if club != "" else UiKit.TEXT
-		# A call still where it starts is a quiet line on the page; one set away from it stands on our colour.
-		var face := UiKit.SURFACE if open else (UiKit.tinted("card", ink) if away else UiKit.AUTO_COLOUR)
-		dress(Color.TRANSPARENT, face,
-				UiKit.GAP if _low else UiKit.Space.ROOM)
-		# The words start at the same place with the edge and without it.
-		inset(UiKit.Space.PAD if _low else UiKit.Space.LOOSE, UiKit.GAP if _low else UiKit.Space.ROOM,
-				UiKit.Space.TIGHT if _low else UiKit.Space.CLOSE)
-		_set_pic(ink if away else (UiKit.TEXT if open else UiKit.MUTED))
-
-	func _set_pic(ink: Color) -> void:
-		_ink = ink
-		if _changed.visible:
-			_pic.texture = StakeIcons.draw("call:tick", TICK, UiKit.px(int(_pic.get_meta("size"))), UiKit.TEXT, 3.0)
-			return
-		var shape := str(OF.get(str(_pic.get_meta("what")), OF["none"]))
-		_pic.texture = StakeIcons.draw(shape if StakeIcons.LUCIDE.has(shape) else "call:" + shape,
-				str(StakeIcons.LUCIDE.get(shape, SHAPES.get(shape, ""))), UiKit.px(int(_pic.get_meta("size"))), ink, 2.0)
+		draw_rect(Rect2(0, 0, size.x, 1), UiKit.LINE)
+		if _open:
+			Flat.underline(self, true)
 
 
-## The calls' tiles in rows of one height, `columns` across, one left over across the whole width. Given
+## The calls in rows of one height, `columns` across, one left over across the whole width. Given
 ## more height than they need the rows grow into it, by `grow_most` at most, so a break fills its sheet
 ## instead of leaving a hole over its buttons.
 class TileGrid extends Container:
-	## The space between tiles.
-	const GAP := 6.0
+	## The space between columns; the rows stand against each other, a thin rule between them.
+	const GAP := float(UiKit.Space.PAD)
 	## The most a row grows.
-	var grow_most := 20.0
+	var grow_most := 12.0
 	## How many stand across.
 	var columns := 2
 
@@ -540,7 +563,7 @@ class TileGrid extends Container:
 			for c: Control in r:
 				w = maxf(w, c.get_combined_minimum_size().x)
 			out.x = maxf(out.x, w * r.size() + GAP * (r.size() - 1))
-		out.y = _tall(rows) * rows.size() + GAP * maxi(0, rows.size() - 1)
+		out.y = _tall(rows) * rows.size()
 		return out
 
 	func _notification(what: int) -> void:
@@ -556,7 +579,7 @@ class TileGrid extends Container:
 			var w := (size.x - GAP * (r.size() - 1)) / float(r.size())
 			for i in range(r.size()):
 				fit_child_in_rect(r[i], Rect2((w + GAP) * i, y, w, h))
-			y += h + GAP
+			y += h
 
 
 ## The game plan as a coach draws it on the board: the ground in white lines, our eighteen in our own
@@ -666,13 +689,11 @@ class PlanBoard extends Control:
 					var w := UiKit.FONT.get_string_size(o[2], HORIZONTAL_ALIGNMENT_LEFT, -1, o[3]).x
 					draw_string(UiKit.FONT, (o[1] as Vector2) - Vector2(w * int(o[5]), 0.0), o[2], HORIZONTAL_ALIGNMENT_LEFT, -1, o[3], o[4])
 
-	## The whole drawing for the room `r`: the board, the ground, the plan's arrows, then the men.
+	## The whole drawing for the room `r`: the ground, the plan's arrows, then the men.
 	func _marks(r: Rect2) -> Array:
 		if r.size.y <= 0.0:
 			return []
 		var out: Array = []
-		var board := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-		out.append(["poly", board, UiKit.INK])
 		var half := (r.size - Vector2.ONE * 2.0 * UiKit.Space.PAD) * 0.5
 		half.x = minf(half.x, half.y * WIDEST)
 		var c := r.get_center()
