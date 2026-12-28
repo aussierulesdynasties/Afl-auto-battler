@@ -2585,25 +2585,24 @@ func _footer() -> Control:
 		_next_picks.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		col.add_child(line)
 	line.add_child(_next_picks)
-	# Words alone for your own pick; none is the recommended one.
+	# Plain buttons for your own pick; none is the recommended one.
 	_acts = UiKit.hbox(UiKit.GAP)
 	_acts.name = "PickActions"
 	(col if _draft.intake_mode else line).add_child(_acts)
 	_pick_me_btn = _act_button("Pick for me", "PickForMe", _on_pick_for_me)
 	_acts.add_child(_pick_me_btn)
 	if _draft.intake_mode:
-		_pass_btn = _act_button("Pass", "PassPick", _on_pass, HORIZONTAL_ALIGNMENT_CENTER)
+		_pass_btn = _act_button("Pass", "PassPick", _on_pass)
 		_pass_btn.size_flags_stretch_ratio = 0.6
 		_acts.add_child(_pass_btn)
 		# Picks trade live on the night (director 2026-10-25), at any time: the
 		# sheet pauses the board; players never move on draft night.
-		_trade_btn = _act_button("Trade picks", "TradePicks", _on_trade_picks, HORIZONTAL_ALIGNMENT_RIGHT)
+		_trade_btn = _act_button("Trade picks", "TradePicks", _on_trade_picks)
 		_acts.add_child(_trade_btn)
 	elif _wide:
 		_acts.alignment = BoxContainer.ALIGNMENT_END
 		_pick_me_btn.size_flags_horizontal = Control.SIZE_FILL
 		_pick_me_btn.custom_minimum_size.x = LONE_W
-		_pick_me_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_finish_btn = UiKit.btn("Finish draft" if _draft.intake_mode else "Start season", UiKit.NAME, true)
 	_finish_btn.name = "StartSeason"
 	_finish_btn.custom_minimum_size = Vector2(LONE_MAIN_W if _wide else 0.0, 48)
@@ -2621,9 +2620,10 @@ const LONE_W := 128.0
 const LONE_MAIN_W := 200.0
 
 
-## One of the foot's actions, in words alone, its words at `side` of its room.
-func _act_button(text: String, node_name: String, call: Callable, side := HORIZONTAL_ALIGNMENT_LEFT) -> Button:
-	var b := Parts.act(text, node_name, UiKit.BODY, side)
+## One of the foot's plain buttons.
+func _act_button(text: String, node_name: String, call: Callable) -> Button:
+	var b := UiKit.btn(text, UiKit.BODY)
+	b.name = node_name
 	b.custom_minimum_size = Vector2(0, 44 if _pc else 48)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(call)
@@ -4007,7 +4007,7 @@ const BEAT_TALL_TALL := 0.45
 const BEAT_TALL_ACROSS := 0.98
 
 
-## What stands on the stage, which fills the window: him in our guernsey on our colour (the guernsey
+## What stands on the stage, which fills the window: him in our guernsey (the guernsey
 ## alone where scenes are switched off), and what is read out: "BeatClub", "BeatPick" and "BeatName"
 ## as large as the window lets them be, "BeatFrom" (where he is from and what he plays) and
 ## "BeatRecruiter". On a phone the pick stands behind him and his name under his boots; a wide
@@ -4037,6 +4037,10 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 	var body := UiKit.HEADING if large else UiKit.BODY
 	var club_l: Label
 	club_l = _poster_line("BeatClub", GameDB.club_name(_club), line_w, 52 if large else 40)
+	# In the club's own colour, as light as it takes to read on the curtain where it falls into the dark.
+	var dusk := Parts.Night.cloth_of(GameDB.club_marker_colours(_club)) * 0.3
+	dusk.a = 1.0
+	club_l.add_theme_color_override("font_color", UiKit.club_name_colour(UiKit.club_ink(_club, dusk)))
 	var club_row := UiKit.hbox(UiKit.GAP)
 	club_row.name = "BeatClubRow"
 	club_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -4057,8 +4061,6 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 	Parts.hold(note_l, [Parts.tail(note_l.text)])
 	var on_l := UiKit.lbl("%s to carry on" % ScreenLayout.tap_word(), UiKit.SECONDARY, UiKit.MUTED)
 	on_l.name = "BeatCarryOn"
-	for l: Label in [club_l, pick_l, name_l, from_l, note_l, on_l]:
-		ScoreBug.paint_on(l, Parts.Band.painted(_club))
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "BeatWords"
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -4078,7 +4080,7 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 		for l: Label in [name_l, from_l, note_l, on_l]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
-		# The club and the pick stand behind him.
+		# The club and the pick hang on the curtain, behind him.
 		var y := UiKit.Space.GUTTER + safe.y
 		club_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		pick_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
