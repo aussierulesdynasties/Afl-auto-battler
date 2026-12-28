@@ -19,9 +19,8 @@ const FADE_H := 132.0
 const PCT_W := 40.0
 ## A bar tall enough to carry its figure, and the least fill the figure fits inside.
 const FIGURE_H := 22.0
-## The meter's height on Team selection (px), and its bar's under the figure.
+## The meter's height on Team selection (px).
 const METER_H := 44.0
-const THIN_BAR := 4.0
 ## The space between the figure and the fill's end (px).
 const FIGURE_PAD := 6.0
 ## The least fill share that carries its figure inside; below it the figure stands on the track.
@@ -79,8 +78,6 @@ static func _set_figure(fill: Control, share: float) -> void:
 	if fig == null:
 		return
 	fig.text = "%d%%" % percent(share)
-	if fig.has_meta("over"):
-		return
 	var inside := share >= FIGURE_INSIDE
 	fig.add_theme_color_override("font_color", UiKit.ink_on((fill as ColorRect).color) if inside else UiKit.TEXT)
 	fig.anchor_left = 1.0
@@ -118,28 +115,6 @@ static func _share() -> float:
 	return TeamFamiliarity.chemistry(GameState.familiarity_side())
 
 
-## The figure over its own thin bar, no wider than "100%": the size it takes beside a switch.
-static func small_bar(share: float, fill_name: String) -> Control:
-	var fig := UiKit.line("", UiKit.BODY, UiKit.TEXT, true)
-	fig.name = "ChemistryFigure"
-	fig.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fig.set_meta("over", true)
-	var fs := UiKit.px(UiKit.BODY)
-	var w := ceilf(UiKit.BOLD.get_string_size("100%", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) + 2.0
-	var line_h := ceilf(UiKit.BOLD.get_height(fs))
-	var holder := bar(share, UiKit.TEXT, line_h + THIN_BAR, fill_name)
-	holder.custom_minimum_size.x = w
-	holder.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	for part: Control in [holder.get_child(0), holder.get_child(1)]:
-		part.anchor_top = 1.0
-		part.offset_top = -THIN_BAR
-	holder.get_child(1).add_child(fig)
-	fig.position = Vector2(0.0, -line_h)
-	fig.size = Vector2(w, line_h)
-	_set_figure(holder.get_child(1), share)
-	return holder
-
-
 ## The meter: thumb-sized, the whole strip is the target. It keeps to the end of the line it is on,
 ## quieter than the switch beside it.
 static func meter(on_tap: Callable) -> Button:
@@ -155,7 +130,12 @@ static func meter(on_tap: Callable) -> Button:
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.add_child(UiKit.line("Chemistry", UiKit.BODY, UiKit.TEXT))
 	var share := _share()
-	row.add_child(small_bar(share, "ChemistryFill"))
+	var fig := UiKit.line("%d%%" % percent(share), UiKit.BODY, UiKit.TEXT, true)
+	fig.name = "ChemistryFigure"
+	fig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# As wide as "100%" from the start, so nothing beside it moves while it counts.
+	fig.custom_minimum_size.x = ceilf(UiKit.BOLD.get_string_size("100%", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x) + 1.0
+	row.add_child(fig)
 	row.add_child(UiKit.chevron(UiKit.TEXT))
 	# As wide as what is on it, once it is there to measure.
 	var fit := func() -> void: b.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, METER_H)
@@ -167,28 +147,16 @@ static func meter(on_tap: Callable) -> Button:
 	return b
 
 
-## Arriving at the screen: the bar fills from empty and its figure counts up
-## with it (Reduced motion: both are simply there).
+## Arriving at the screen: the figure counts up (Reduced motion: it is simply there).
 static func arrive(b: Button) -> void:
-	var share := float(b.get_meta("share", 0.0))
-	var fill: Control = b.find_child("ChemistryFill", true, false)
-	var fig: Label = fill.get_node_or_null("ChemistryFigure") if fill != null else null
-	UiKit.fill_bar(fill, 0.0, share)
-	if fig != null:
-		# On the way up the figure sits where the meter puts that figure: past a
-		# short fill, inside a long one, never over the words beside the bar.
-		var say := func(n: int) -> String:
-			_set_figure(fill, n / 100.0)
-			return fig.text
-		UiKit.count_up(fig, percent(share), say, UiKit.Motion.DUR_BAR)
+	var fig: Label = b.find_child("ChemistryFigure", true, false)
+	UiKit.count_up(fig, percent(float(b.get_meta("share", 0.0))), func(n: int) -> String: return "%d%%" % n, UiKit.Motion.DUR_BAR)
 
 
-## The side changed: the bar moves to where it now stands.
+## The side changed: the figure says where it now stands.
 static func refresh(b: Button) -> void:
 	var share := _share()
-	var fill: Control = b.find_child("ChemistryFill", true, false)
-	UiKit.fill_bar(fill, float(b.get_meta("share", share)), share)
-	_set_figure(fill, share)
+	(b.find_child("ChemistryFigure", true, false) as Label).text = "%d%%" % percent(share)
 	b.set_meta("share", share)
 
 
