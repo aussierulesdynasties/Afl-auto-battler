@@ -2932,7 +2932,7 @@ func _board_box_watched() -> bool:
 
 ## Stands the captions over the columns of the first row there is.
 func _line_captions() -> void:
-	if not is_instance_valid(_captions) or not is_instance_valid(_board_box):
+	if not is_instance_valid(_captions) or not is_instance_valid(_board_box) or not _captions.is_visible_in_tree():
 		return
 	for row in _board_box.get_children():
 		var reads: Control = row.get_meta("reads") if row.has_meta("reads") else null
@@ -2940,13 +2940,31 @@ func _line_captions() -> void:
 			continue
 		var end := _captions.global_position.x + _captions.size.x
 		var lead := reads.find_child("OVR", true, false) as Control
-		_captions.custom_minimum_size.x = maxf(0.0, end - lead.global_position.x)
+		# The row is laid out from the outside in, so its reads may still move under them.
+		if not reads.item_rect_changed.is_connected(_captions_soon):
+			reads.item_rect_changed.connect(_captions_soon)
+		var need := end - lead.global_position.x
+		if need <= 0.0 or need > _usable_size().x * CAPTIONS_MOST:
+			_captions.custom_minimum_size.x = 0.0   # not in place yet: never let them push the page wide
+			_captions_soon()
+			return
+		_captions.custom_minimum_size.x = need
 		var start := end - _captions.custom_minimum_size.x
 		for word in ["OVR", "POT"]:
 			var over := reads.find_child(word, true, false) as Control
 			var l := _captions.get_node(word) as Label
 			l.position = Vector2(roundf(over.global_position.x + (over.size.x - l.get_minimum_size().x) / 2.0 - start), _caption_y(l))
 		return
+
+
+## The most of the page's width the captions are ever given; a row that asks for more isn't laid out yet.
+const CAPTIONS_MOST := 0.6
+
+
+## Stands the captions again next frame, once however often it is asked.
+func _captions_soon() -> void:
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_line_captions):
+		get_tree().process_frame.connect(_line_captions, CONNECT_ONE_SHOT)
 
 
 ## How far down their line the captions stand: on the sort's own baseline where they share it.
@@ -3119,6 +3137,11 @@ func _refresh_board(reset_scroll := false) -> void:
 		var reset := Parts.key("Clear filters", "ClearFilters")
 		reset.set_meta("air", UiKit.GAP)
 		reset.pressed.connect(_clear_filters)
+		if not _pc:
+			# A phone's rows stand with no gap between them.
+			var gap := Control.new()
+			gap.custom_minimum_size.y = UiKit.Space.PAD
+			_board_box.add_child(gap)
 		_board_box.add_child(reset)
 	elif shown < rows.size() and not _pc:
 		var more := Parts.key("Show more: %d of %d" % [shown, rows.size()], "MorePlayers")
@@ -6875,7 +6898,10 @@ func _my_picks() -> void:
 		told[no] = [cell, words]
 	var show := func() -> void:
 		for no in told:
-			UiKit.paint_tab(told[no][0], no == _my_pick)
+			UiKit.paint_choice(told[no][0], no == _my_pick)
+			var tick := (told[no][0] as Node).get_node_or_null("ChoiceTick") as Control
+			if tick != null:
+				tick.hide()
 			(told[no][1] as Control).visible = no == _my_pick
 	for no in told:
 		(told[no][0] as Button).pressed.connect(func():
