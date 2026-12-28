@@ -66,6 +66,8 @@ func _run() -> void:
 	for club in ["FRE", "MEL"]:
 		for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 			await _t("_test_sheet_flow", [club, sz])
+	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
+		await _t("_test_dormant_wakes", [sz])
 	await _t("_test_line_flow", [Vector2i(390, 844)])
 	await _t("_test_line_flow", [Vector2i(1280, 720)])
 	await _t("_test_training_news", [Vector2i(390, 844)])
@@ -110,6 +112,47 @@ func _touch(pos: Vector2, down: bool) -> void:
 	Input.parse_input_event(t)
 	Input.flush_buffered_events()
 	await process_frame
+
+
+## A tap on a dormant DNA says what wakes it too (director 17 Dec 2026: "with a UI element showing what
+## he needs to achieve to activate it"); an active one's sheet does not.
+func _test_dormant_wakes(sz: Vector2i) -> void:
+	_gs.reset()
+	_gs.start_season("MEL", _db.club_list("MEL"))
+	root.size = sz
+	var host := Control.new()
+	host.name = "Screen"
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(host)
+	current_scene = host
+	var men := [{}, {}]   # one with a DNA that can wake, one with an active DNA
+	for q in _gs.my_list:
+		for d in _dna.of(q):
+			var at := 0 if _dna.wake_line(q, d) != "" else 1
+			if (men[at] as Dictionary).is_empty():
+				men[at] = q
+	for p in men:
+		_check(not p.is_empty(), "%s: Melbourne has a dormant DNA and an active one" % sz)
+		if p.is_empty():
+			continue
+		_ps.open(host, p)
+		await _settle()
+		for d in _dna.of(p):
+			var plate := host.find_child("DNA_" + _dna.name_of(d).replace(" ", ""), true, false) as Control
+			_check(plate != null and plate.size.y >= 48.0, "%s: %s stands 48 px or more" % [sz, _dna.name_of(d)])
+			await Tap.tap(plate)
+			await _settle()
+			var opened := _overlay(host, _tl.SHEET_NAME)
+			var wake: Label = opened.find_child("DNAWake", true, false) if opened != null else null
+			_check(opened != null and (wake.text if wake != null else "") == _dna.wake_line(p, d),
+					"%s: %s says what wakes it (%s)" % [sz, _dna.name_of(d), wake.text if wake != null else "-"])
+			if opened != null:
+				opened.queue_free()
+				await _settle()
+		_overlay(host, "PlayerProfile").queue_free()
+		await _settle()
+	host.queue_free()
+	await _settle()
 
 
 ## A player with traits, on a player sheet over a screen.

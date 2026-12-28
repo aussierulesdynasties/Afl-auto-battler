@@ -15,8 +15,10 @@ const TALL := 640.0
 const PAGE_W := 640.0
 ## The man's share of a wide sheet.
 const MAN := 0.35
-## The heights of a DNA plate: the top two tiers, the others, and a dormant one.
-const PLATE_H := [70, 48, 44]
+## The heights of a DNA plate: the top two tiers, and the others.
+const PLATE_H := [70, 48]
+## The most his board stands on a narrow phone or at the largest text.
+const BOARD_LOW := 150.0
 ## The tiers whose plate is cut and polished; the other three are brushed metal.
 const METAL := ["Legend", "Hall of Fame"]
 ## The type on a bright plate.
@@ -77,8 +79,11 @@ static func _parts(p: Dictionary, _host: Control) -> Dictionary:
 			out["stamps"] = _stamps(p)
 		elif str(c.name) in ["ProfileState", "ProfileConcussions", "ProfileMood", "ProfileBacking"]:
 			(out["now"] as Array).append(c)
-		elif c.name == "ProfileReadiness" and Workload.value(p) >= Workload.CARRYING:
-			(out["now"] as Array).append(c)   # tired: what that means stands with the number
+		elif c.name == "ProfileReadiness":
+			if Workload.value(p) >= Workload.CARRYING:
+				(out["now"] as Array).append(c)   # tired: what that means stands with the number
+			else:
+				c.free()   # "Fresh" already stands under his fatigue
 		else:
 			(out["season"] as Array).append(c)
 	all.free()
@@ -97,11 +102,15 @@ static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	var page := UiKit.vbox(0)
 	page.name = "ProfilePage"
 	page.custom_minimum_size.x = minf(PAGE_W, UiKit.view_width(host))
+	overlay.resized.connect(func() -> void:   # the window can change under an open page
+		if overlay.size.x > 40.0:
+			page.custom_minimum_size.x = minf(PAGE_W, overlay.size.x))
 	page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	safe.add_child(page)
 	var strip := _strip(p, parts)
 	page.add_child(strip)
-	var board := Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts))
+	var board := Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts),
+			false, false, UiKit.text_scale >= 1.2 or UiKit.view_width(host) <= 360.0)
 	page.add_child(board)
 	var under := UiKit.vbox(UiKit.GAP)
 	_man(under, p, parts)
@@ -147,8 +156,11 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	rise.add_child(shell)
 	var room := _wide_size(Vector2(UiKit.view_width(host), UiKit.view_height(host)))
 	var hold := {}
+	var record := _record(p)
 	var fit := func() -> void:
 		var at := _wide_size(overlay.size if overlay.size.x > 40.0 else Vector2(UiKit.view_width(host), UiKit.view_height(host)))
+		if record != null and not hold.is_empty():
+			record.visible = _record_fits(shell, hold, record, at.y)
 		at.y = minf(at.y, _needs(shell, hold))
 		rise.custom_minimum_size = at
 		shell.size = at
@@ -174,9 +186,8 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	var pages := {"ratings": _ratings(p, host, floorf(across * (1.0 - MAN)) - UiKit.SCROLL_RAIL), "club": _life(p, host)}
 	if pages["ratings"] == null:
 		_best(left, p)
-	var played := UiKit.vbox(UiKit.GAP)
-	PlayerSheet._season(played, p, UiKit.RATING if tall else UiKit.NUMBER)
-	left.add_child(played)
+	if record != null:
+		left.add_child(record)
 	var slide := UiKit.scroll(left)
 	man.add_child(slide)
 	var right := UiKit.vbox(UiKit.Space.CLOSE)
@@ -187,7 +198,7 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	var n := PlayerDNA.of(p).size()
 	_dna(right, p, n > 1 and right_w >= UiKit.px(PLATE_W) * 2.0, true)
 	var both := UiKit.hbox(UiKit.Space.GUTTER)
-	for half: Control in [_career(p, parts), _season(p, parts, false)]:
+	for half: Control in [_season(p, parts), _career(p, parts)]:
 		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		both.add_child(half)
 	pages = {"ratings": pages["ratings"], "career": both, "club": pages["club"]}
@@ -227,6 +238,17 @@ static func _needs(shell: Control, hold: Dictionary) -> float:
 		most = maxf(most, (one[0] as Control).get_combined_minimum_size().y
 				- (one[1] as Control).get_combined_minimum_size().y + (one[2] as Control).get_combined_minimum_size().y)
 	return ceilf(shell.get_combined_minimum_size().y - (hold["cols"] as Control).get_combined_minimum_size().y + most) + 2.0
+
+
+## Whether his career in short (`record`) stands under the man in a sheet `most` tall with no scroll.
+static func _record_fits(shell: Control, hold: Dictionary, record: Control, most: float) -> bool:
+	var one: Array = hold["pairs"][0]
+	var need := shell.get_combined_minimum_size().y - (hold["cols"] as Control).get_combined_minimum_size().y \
+			+ (one[0] as Control).get_combined_minimum_size().y - (one[1] as Control).get_combined_minimum_size().y \
+			+ (one[2] as Control).get_combined_minimum_size().y
+	if not record.visible:
+		need += record.get_combined_minimum_size().y + (one[2] as VBoxContainer).get_theme_constant("separation")
+	return need + 2.0 <= most
 
 
 ## How large the sheet stands in a window this size.
@@ -495,7 +517,7 @@ static func _best(v: VBoxContainer, p: Dictionary) -> void:
 # --- his DNA ---
 
 ## His DNA as plates, then what else he carries. `paired`: two side by side. On a phone the top
-## tiers have a row each and the brushed ones share theirs. The first Legend or Hall of Fame
+## tiers have a row each and the others share theirs. A tap on one says what it does. The first Legend or Hall of Fame
 ## plate takes one sheen as the page opens.
 static func _dna(v: VBoxContainer, p: Dictionary, paired: bool, wide: bool) -> void:
 	var list := PlayerDNA.of(p)
@@ -503,20 +525,10 @@ static func _dna(v: VBoxContainer, p: Dictionary, paired: bool, wide: bool) -> v
 		var box := UiKit.vbox(UiKit.Space.CLOSE)
 		box.name = "DNA"
 		box.add_child(UiKit.section("Football DNA"))
-		var asleep := list.filter(func(d): return not PlayerDNA.wake_parts(p, d).is_empty())
-		if asleep.size() > 1:
-			# The rule they share is said once, and each plate names its own stats.
-			var rule := UiKit._wake_rule(p, asleep, UiKit.SMALL)
-			var says := UiKit.lbl(rule.text, UiKit.SMALL, UiKit.TEXT)
-			says.name = "DNAWakes"
-			rule.free()
-			box.add_child(says)
 		var row: HBoxContainer = null
 		for i in list.size():
-			var bare := PlayerDNA.dormant(list[i])
-			var small: bool = not wide and not bare and not PlayerDNA.tier_of(list[i]) in METAL and UiKit.text_scale < 1.2
-			var beside: bool = small and i + 1 < list.size() and not PlayerDNA.dormant(list[i + 1]) \
-					and not PlayerDNA.tier_of(list[i + 1]) in METAL
+			var small: bool = _shares(list[i], wide)
+			var beside: bool = small and i + 1 < list.size() and _shares(list[i + 1], wide)
 			var joins: bool = row != null and row.get_child_count() == 1 and (paired or (small and row.has_meta("small")))
 			if not joins:
 				row = UiKit.hbox(UiKit.Space.CLOSE)
@@ -524,7 +536,7 @@ static func _dna(v: VBoxContainer, p: Dictionary, paired: bool, wide: bool) -> v
 					row.set_meta("small", true)
 				box.add_child(row)
 			var half: bool = small and row.has_meta("small")
-			row.add_child(DnaPlate.new().setup(p, list[i], i == 0, asleep.size() > 1, half))
+			row.add_child(DnaPlate.new().setup(p, list[i], i == 0, half, _say_wake))
 		v.add_child(box)
 	var others := PlayerDNA.other_traits(p)
 	if others.is_empty():
@@ -546,19 +558,40 @@ static func _dna(v: VBoxContainer, p: Dictionary, paired: bool, wide: bool) -> v
 	v.add_child(flow)
 
 
+## Whether the plate of `d` shares a phone's row: any but a top tier's, short of the largest text.
+static func _shares(d: Dictionary, wide: bool) -> bool:
+	return not wide and UiKit.text_scale < 1.2 and (PlayerDNA.dormant(d) or not PlayerDNA.tier_of(d) in METAL)
+
+
+## Under what a dormant DNA does, in the sheet its plate has just opened (TraitLink), what wakes it
+## (PlayerDNA.wake_line). Nothing when no sheet opened: the press was a swipe.
+static func _say_wake(plate: Control, says: String) -> void:
+	var top: Node = plate
+	while top.get_parent() != null and not top.get_parent() is Window:
+		top = top.get_parent()
+	var sheet := top.get_node_or_null(TraitLink.SHEET_NAME)
+	if sheet == null or sheet.find_child("DNAWake", true, false) != null:
+		return
+	var title := sheet.find_child("TraitTitle", true, false)
+	if title == null:
+		return
+	var l := UiKit.lbl(says, UiKit.BODY, UiKit.TEXT, true)
+	l.name = "DNAWake"
+	title.get_parent().get_parent().add_child(l)
+
+
 # --- the pages behind the tabs ---
 
-## Every rating in its group under one key to the colours, his best three in bold; null with none.
+## Every rating in its group under one key to the colours, his best three in bold, what the marks
+## mean at the foot; null with none.
 ## `room`: how wide the page is when it stands in two columns, INF on a phone.
 static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 	if not (p.get("attr") is Dictionary) or (p["attr"] as Dictionary).is_empty():
 		return null
 	var v := UiKit.vbox(UiKit.GAP if room < INF else UiKit.Space.TIGHT)
-	v.add_child(_colour_key())
+	v.add_child(_colour_key(room < INF))
 	var boosts := BrainRules.dna_rating_boosts(p)
 	var wide := room < INF
-	if not boosts.is_empty():
-		v.add_child(PlayerSheet._boost_note())
 	var shape := {"best": PlayerProfile.top_attributes(p).map(func(t): return str(t["key"]))}
 	var columns := []
 	var name_w := PlayerSheet.ATTR_W
@@ -598,26 +631,29 @@ static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 		var nl := UiKit.lbl(says, UiKit.BODY if wide else UiKit.SMALL, UiKit.TEXT, true)
 		nl.name = "NeedsWork"
 		v.add_child(nl)
-		v.move_child(nl, 0)
+		if wide:
+			v.move_child(nl, 0)
+	# On a wide sheet they stand under the shorter column, where there is room.
+	var foot: Container = groups.get_child(0) if wide else v
 	if wide:
-		# Under the shorter column, where there is room.
-		(groups.get_child(0) as Container).add_child(UiKit.spacer(UiKit.Space.CLOSE))
-		(groups.get_child(0) as Container).add_child(note)
-	else:
-		v.add_child(note)
+		foot.add_child(UiKit.spacer(UiKit.Space.CLOSE))
+	if not boosts.is_empty():
+		foot.add_child(PlayerSheet._boost_note())
+	foot.add_child(note)
 	return v
 
 
-## What each colour of a rating's bar covers (PlayerSheet.COLOUR_CUTS).
-static func _colour_key() -> Control:
+## What each colour of a rating's bar covers (PlayerSheet.COLOUR_CUTS), on one line; a `wide` one
+## says what the band behind a row is too.
+static func _colour_key(wide: bool) -> Control:
 	var flow := HFlowContainer.new()
 	flow.name = "RatingsKey"
-	flow.add_theme_constant_override("h_separation", UiKit.Space.LOOSE)
+	flow.add_theme_constant_override("h_separation", UiKit.Space.LOOSE if wide or UiKit.text_scale < 1.2 else UiKit.GAP)
 	flow.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
 	var over := 100
 	for cut in PlayerSheet.COLOUR_CUTS + [0.0]:
 		var least := int(cut)
-		var said := "Under %d" % over if least == 0 else ("%d and over" % least if over == 100 else "%d to %d" % [least, over - 1])
+		var said := "Under %d" % over if least == 0 else ("%d+" % least if over == 100 else "%d-%d" % [least, over - 1])
 		var one := UiKit.hbox(UiKit.Space.CLOSE)
 		var chip := ColorRect.new()
 		chip.color = PlayerSheet.attr_colour(float(least))
@@ -627,6 +663,8 @@ static func _colour_key() -> Control:
 		one.add_child(UiKit.line(said, UiKit.SECONDARY, UiKit.TEXT))
 		flow.add_child(one)
 		over = least
+	if not wide:
+		return flow
 	var best := PanelContainer.new()
 	var sb := UiKit.style(TOP_BAND, 0, 0)
 	sb.set_border_width_all(0)
@@ -638,15 +676,31 @@ static func _colour_key() -> Control:
 	return flow
 
 
-## His season: its figures (`figures`; a wide sheet has them beside him), then his match ratings,
-## his legs, his chemistry and his training.
-static func _season(p: Dictionary, parts: Dictionary, figures := true) -> Control:
+## His season: its figures, then his match ratings, his legs, his chemistry and his training.
+static func _season(p: Dictionary, parts: Dictionary) -> Control:
 	var v := UiKit.vbox(UiKit.Space.ROOM)
 	v.name = "ProfileSeason"
-	if figures:
-		PlayerSheet._season(v, p, UiKit.RATING)
+	PlayerSheet._season(v, p, UiKit.RATING)
 	for c: Control in parts["season"]:
 		v.add_child(c)
+	return v
+
+
+## His career in short: his senior games and goals and the season he began, null before his first
+## game or when part of it is not on record. The rest stands on its own page.
+static func _record(p: Dictionary) -> Control:
+	var c := Career.of(p)
+	var stints: Array = c.get("stints", [])
+	var games := GameState.games_played(p)
+	if not Career.complete(p) or games <= 0:
+		return null
+	var goals := int(c.get("goals", 0))
+	if int(c.get("through", 0)) < GameState.season_year:
+		goals += int((GameState.season_tally.get(str(p.get("id", "")), {}) as Dictionary).get("goals", 0))
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.name = "ProfileRecord"
+	v.add_child(UiKit.section_row("Career", "Since %d" % int(stints[0][1]) if not stints.is_empty() else ""))
+	v.add_child(UiParts.stat_strip([[games, "game" if games == 1 else "games"], [goals, "goal" if goals == 1 else "goals"]], UiKit.RATING))
 	return v
 
 
@@ -706,11 +760,17 @@ class Board extends PanelContainer:
 	## The most the guernsey stands here.
 	var _most := KIT_MOST
 	var _share := KIT
+	## Whether it keeps to BOARD_LOW.
+	var _low := false
 
-	## Builds the board for `p` with `words` on it, his name first, on `face`. `short`: less tall; `tall`: more.
-	func setup(p: Dictionary, club: String, face: Color, words: Array, short := false, tall := false) -> Board:
+	## Builds the board for `p` with `words` on it, his name first, on `face`. `short`: less tall; `tall`: more;
+	## `low`: BOARD_LOW at most, his name giving way.
+	func setup(p: Dictionary, club: String, face: Color, words: Array, short := false, tall := false, low := false) -> Board:
 		name = "ProfileBoard"
+		_low = low
 		_most = KIT_SHORT if short else (KIT_MOST * 1.12 if tall else KIT_MOST)
+		if low:
+			_most = floorf(BOARD_LOW / 0.94)
 		_share = KIT_TALL if tall else KIT
 		var known := club != "" and GameDB.clubs.has(club)
 		_face = face
@@ -739,6 +799,8 @@ class Board extends PanelContainer:
 		for l: Label in words:
 			l.add_theme_color_override("font_color", Color.WHITE)
 			v.add_child(l)
+			if low and l.name == "ProfileClub":
+				l.custom_minimum_size.y = 36.0
 		_name = words[0]
 		_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_name.add_theme_constant_override("line_spacing", -8)
@@ -774,8 +836,14 @@ class Board extends PanelContainer:
 	## Sets his name at the largest size that stands in `room` on two lines with no word broken.
 	func _name_to(room: float) -> void:
 		var face := _name.get_theme_font("font")
+		var high := INF
+		if _low:
+			high = BOARD_LOW - UiKit.Space.ROOM - UiKit.Space.TIGHT
+			for l in _name.get_parent().get_children():
+				if l != _name:
+					high -= (l as Control).get_combined_minimum_size().y
 		for share: float in NAMES:
-			var fs := roundi(UiKit.HERO * share * (0.72 if _most < KIT_MOST else 1.0))
+			var fs := roundi(UiKit.HERO * share * (0.72 if _most < KIT_MOST and not _low else 1.0))
 			var lines := 1
 			var at := 0.0
 			var gap := face.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
@@ -788,7 +856,8 @@ class Board extends PanelContainer:
 					at = w
 				else:
 					at += w + (gap if at > 0.0 else 0.0)
-			if (lines <= 2 and widest <= room - 2.0) or share == NAMES[-1]:
+			var stands := lines * face.get_height(UiKit.px(fs)) + (lines - 1) * -8.0
+			if (lines <= 2 and widest <= room - 2.0 and stands <= high) or share == NAMES[-1]:
 				if _name.get_theme_font_size("font_size") != UiKit.px(fs):
 					UiKit.set_font_size(_name, fs)
 				return
@@ -811,11 +880,12 @@ class Board extends PanelContainer:
 
 
 ## One DNA as a plate of its tier's metal: Bronze, Silver and Gold brushed, Hall of Fame and
-## Legend taller, cut in facets and polished, with an inlaid line; a dormant one is bare, with
-## what wakes it.
+## Legend taller, cut in facets and polished, with an inlaid line; a dormant one is bare.
+## Each ends in a chevron: a tap says what it does, and what wakes a dormant one.
 class DnaPlate extends PanelContainer:
-	## How far the cut leans.
+	## How far the cut leans, and the room of the chevron.
 	const SLANT := 16.0
+	const CUE := 16
 	## How far each metal runs from its light to its dark: the brighter the metal, the harder.
 	const DEPTH := {"Bronze": 0.26, "Silver": 0.22, "Gold": 0.24}
 	## The tier's metal, whether it is a top tier's, and whether it is dormant.
@@ -830,9 +900,9 @@ class DnaPlate extends PanelContainer:
 	var _sheen := Control.new()
 
 	## Builds the plate of `d`, one of `p`'s DNA. `shines`: it takes the sheen when it is a top
-	## tier. `brief`: what wakes it is its stats alone, the rule being said over them all.
-	## `half`: it shares a phone's row, its tier under its name.
-	func setup(p: Dictionary, d: Dictionary, shines: bool, brief: bool, half: bool) -> DnaPlate:
+	## tier. `half`: it shares a phone's row, its tier under its name. `say_wake` adds what wakes a
+	## dormant one to the sheet a tap opens.
+	func setup(p: Dictionary, d: Dictionary, shines: bool, half: bool, say_wake: Callable) -> DnaPlate:
 		var tier := PlayerDNA.tier_of(d)
 		var title := PlayerDNA.name_of(d)
 		name = "DNA_" + title.replace(" ", "")
@@ -840,7 +910,7 @@ class DnaPlate extends PanelContainer:
 		_metal = UiKit.DNA_TIER_INK.get(tier, UiKit.MUTED)
 		_whole = not _bare and tier in METAL
 		_depth = float(DEPTH.get(tier, 0.2))
-		custom_minimum_size.y = UiKit.px(PLATE_H[0 if _whole else (2 if _bare else 1)])
+		custom_minimum_size.y = UiKit.px(PLATE_H[0 if _whole else 1])
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		clip_contents = true
 		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -848,7 +918,7 @@ class DnaPlate extends PanelContainer:
 		if not half:
 			for word in ["Hall of Fame", "Legend"] if _whole else ["Bronze", PlayerDNA.DORMANT]:
 				_end = maxf(_end, UiKit.BOLD.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(tier_fs)).x)
-			_end += UiKit.Space.LOOSE + SLANT
+			_end += UiKit.Space.LOOSE + SLANT + UiKit.px(CUE)
 		var v := UiKit.vbox(0)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -863,28 +933,33 @@ class DnaPlate extends PanelContainer:
 		var t := UiKit.line(tier, UiKit.SMALL if half else tier_fs, UiKit.MUTED if _bare else (_metal if _whole else DARK), not _bare)
 		t.name = "Tier"
 		if not half:
-			t.custom_minimum_size.x = _end - SLANT
+			t.custom_minimum_size.x = _end - SLANT - UiKit.px(CUE)
 			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(t)
 		v.add_child(row)
-		var wakes := PlayerDNA.wake_line(p, d)
-		if brief and wakes != "":
-			wakes = str(PlayerDNA.wake_parts(p, d)[0])
-			wakes = wakes.left(1).to_upper() + wakes.substr(1)
-		if wakes != "":
-			var w := UiKit.lbl(wakes, UiKit.SMALL, UiKit.MUTED)
-			w.name = "DNAWake_" + title.replace(" ", "")
-			w.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			v.add_child(w)
 		var pad := MarginContainer.new()
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for side in [["left", UiKit.Space.LOOSE if _whole else UiKit.Space.PAD], ["right", UiKit.Space.CLOSE],
-				["top", UiKit.GAP if _bare else UiKit.Space.TIGHT], ["bottom", UiKit.GAP if _bare else UiKit.Space.TIGHT]]:
+				["top", UiKit.Space.TIGHT], ["bottom", UiKit.Space.TIGHT]]:
 			pad.add_theme_constant_override("margin_" + str(side[0]), int(side[1]))
-		pad.add_child(v)
+		var line := UiKit.hbox(0)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(v)
+		var cue := UiKit.chevron(UiKit.TEXT if _bare else (_metal if _whole and not half else DARK))
+		cue.custom_minimum_size.x = UiKit.px(CUE)
+		cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(cue)
+		pad.add_child(line)
 		add_child(pad)
 		TraitLink.tappable(self, PlayerDNA.key(d))
+		var wakes := PlayerDNA.wake_line(p, d)
+		if wakes != "":
+			gui_input.connect(func(ev: InputEvent) -> void:
+				if ev is InputEventMouseButton and not ev.is_pressed():
+					say_wake.call(self, wakes))
 		if _whole and shines:
 			_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_sheen.draw.connect(_paint_light)
