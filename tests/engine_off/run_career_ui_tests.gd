@@ -4615,7 +4615,7 @@ func _check_forge_preview_look() -> void:
 		worn = worn and str(p.get("hair_style", "")) == "quiff" and hair != null and hair.find_child("hair_quiff", true, false) != null
 		for mi in (p["node"] as Node3D).find_children("*", "MeshInstance3D", true, false):
 			if (mi as MeshInstance3D).has_meta("kit"):
-				worn = worn and (mi as GeometryInstance3D).get_instance_shader_parameter("skin") == Appearance.SKIN[3] \
+				worn = worn and (mi as GeometryInstance3D).get_instance_shader_parameter("skin") == preview_gd.lit_skin(3) \
 						and (mi as GeometryInstance3D).get_instance_shader_parameter("hair") == Appearance.HAIR[2]
 	_check(taps == ["", "", ""] and str(shown.get("hair_style")) == "quiff" and int(shown.get("skin", -1)) == 3
 			and int(shown.get("hair", -1)) == 2 and worn,

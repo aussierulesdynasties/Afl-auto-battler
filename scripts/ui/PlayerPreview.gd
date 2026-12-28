@@ -21,6 +21,10 @@ const FRAME_M := 2.18
 const SPOTS := [Vector3(-0.42, 0.0, 0.0), Vector3(0.42, 0.0, 0.0)]
 ## How far each figure is turned from square (degrees).
 const TURN_DEG := [-18.0, 162.0]
+## His skin's share of the preview's light. _stage's lights add up to about one and a half times full
+## light, which suits his clothes but drew the two lightest skins (Appearance.SKIN) flat white; at this
+## share each tone sits near its swatch and keeps its shading. The clothes take the light in full.
+const SKIN_LIGHT := 0.6
 
 ## The form's spec, read every frame.
 var spec := {}
@@ -38,6 +42,8 @@ var _model_h := 1.85         # the footballer's own height in the GLB, measured 
 var _kit_key := "-"
 ## The look last put on the figures.
 var _look_key := ""
+## SKIN_LIGHT, as this preview uses it (tools/visual/capture_skin_tones.gd tries others).
+var skin_light := SKIN_LIGHT
 ## What the figures wear now.
 var _shown := {}             # what is on him now: {"club", "skin", "hair", "hair_style", "number", "height_cm"}
 
@@ -173,6 +179,7 @@ func _apply() -> void:
 	for i in range(figures.size()):
 		var p: Dictionary = figures[i]
 		oval.look(p, l)
+		_light_skin(p, l["skin"])
 		oval._number(p, number if number > 0 else -1)
 		(p["node"] as Node3D).scale = Vector3.ONE * (cm / 100.0) / _model_h
 	_shown["skin"] = l["skin"]
@@ -180,6 +187,20 @@ func _apply() -> void:
 	_shown["hair_style"] = str(figures[0].get("hair_style", ""))
 	_shown["number"] = number
 	_shown["height_cm"] = cm
+
+
+## A skin tone (an Appearance.SKIN index) at a share of the preview's light.
+static func lit_skin(tone: int, share := SKIN_LIGHT) -> Color:
+	var c: Color = (Appearance.SKIN[clampi(tone, 0, Appearance.SKIN.size() - 1)] as Color).srgb_to_linear()
+	return Color(c.r * share, c.g * share, c.b * share).linear_to_srgb()
+
+
+## Gives one man's skin its share of the light (skin_light), after Oval3D.look has set his tone.
+func _light_skin(p: Dictionary, tone: int) -> void:
+	var lit := lit_skin(tone, skin_light)
+	for mi in (p["node"] as Node3D).find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("kit"):
+			(mi as GeometryInstance3D).set_instance_shader_parameter("skin", lit)
 
 
 ## What the preview is showing now (tests): club, skin, hair, hair_style, number, height_cm.
