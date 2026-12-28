@@ -340,6 +340,7 @@ func _test_relations() -> void:
 	var tie: Control = Sheets.profile_family_tie(self, 0, sheet, true)
 	_check(tie != null, "Benji's profile has the relative as a button")
 	if tie != null:
+		await Sheets.turn_profile(self, "club", sheet)
 		var why: String = await Tap.tap(tie)
 		await _settle()
 		_check(why == "", "Real tap on the relative's name: " + why)
