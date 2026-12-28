@@ -2,7 +2,7 @@ extends WeekPreview
 ## The week's preview as match day opens with it: the same page as Team selection's week column, its two
 ## guernseys standing taller and the overall ranks painted largest, as they are what this page is about.
 
-## The bars that grow as the page opens.
+## What match day's pages share.
 const BreakParts := preload("res://scripts/ui/match/BreakParts.gd")
 
 ## A guernsey's size on a phone, and on a PC with the height for it.
@@ -21,18 +21,41 @@ func _crest_size() -> float:
 	return TALL_PC if UiKit.view_height(host) >= ROOMY_H else CREST_PC
 
 
-## The round in white: the heading gold is lost on a gold club's half.
-func _heading(nxt: Dictionary) -> VBoxContainer:
-	var v := super(nxt)
-	(v.get_node("WeekRound") as Label).add_theme_color_override("font_color", Color.WHITE)
-	return v
+## The board of the two clubs on one flat field of our colour, their names and guernseys standing on it.
+func _club_sides(opp: String, nxt: Dictionary) -> PanelContainer:
+	var band := super(opp, nxt)
+	var face: Color = ScoreBug.board_colours(GameState.my_club, opp)[0]
+	band.add_theme_stylebox_override("panel", UiKit.style(face, 0, 0, face))
+	for part in band.find_children("*", "Control", true, false):
+		if part is ClubDuel:
+			(part as Control).visible = false
+		elif part is Label:
+			ScoreBug.paint_on(part, face)
+		elif str(part.name).begins_with("ClubBar"):
+			(part as Control).visible = false
+	return band
 
 
-## The lines, their bars growing once from the middle as the page opens.
-func _head_to_head(rows: Array, opp: String) -> VBoxContainer:
-	var v := super(rows, opp)
-	v.ready.connect(func() -> void: BreakParts.grow(v), CONNECT_ONE_SHOT)
-	return v
+## Our news, a line each.
+func _notes_box() -> VBoxContainer:
+	var notes := super()
+	if notes != null:
+		BreakParts.plain_points(notes)
+	return notes
+
+
+## The way to the assistant's report, a plain line of the page.
+func _report_link(code: String) -> Button:
+	var b := super(code) as UiParts.RowButton
+	b.dress(Color.TRANSPARENT, Color.TRANSPARENT)
+	b.inset(0, 0, UiKit.Space.TIGHT)
+	return b
+
+
+## The assistant's report on a plain sheet, a line to each fact.
+func show_report(code: String) -> void:
+	super(code)
+	BreakParts.plain_points(_overlay)
 
 
 ## One line; the overall one's bar stands thickest.

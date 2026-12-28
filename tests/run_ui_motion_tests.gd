@@ -829,30 +829,26 @@ func _test_arrival_moves_once() -> void:
 		await _settle()
 
 
-## Arriving at Team selection the chemistry figure counts up with its bar and
-## sits where the meter puts that figure at every step: never to the left of
-## the bar's start, over the words beside it (the short phone bar).
+## Arriving at Team selection the chemistry figure counts up, and nothing beside it moves while it does.
 func _test_chemistry_figure_while_filling() -> void:
 	var db = root.get_node("GameDB")
 	_state.start_season("COL", db.club_list("COL"))
 	var scene: Control = load("res://scenes/SelectionScene.tscn").instantiate()
 	root.add_child(scene)
-	var fill: Control = null
 	var fig: Label = null
-	var worst := INF
 	var seen := {}
+	var widths := {}
 	for i in range(30):
 		await process_frame
-		if fill == null:
-			fill = Selection.chemistry_fill(self, scene, true)
-			fig = fill.get_node_or_null("ChemistryFigure") if fill != null else null
-		if fig == null or fill.size.x <= 0.0 and fill.get_parent_control().size.x <= 0.0:
+		if fig == null:
+			fig = Selection.chemistry_figure(self, scene, true)
+		if fig == null or fig.size.x <= 0.0:
 			continue
 		seen[fig.text] = true
-		worst = minf(worst, fig.get_global_rect().position.x - fill.get_global_rect().position.x)
+		widths[roundi(fig.size.x)] = true
 	_check(fig != null, "Team selection has its chemistry figure")
-	_check(seen.size() >= 3, "The figure counts up with the bar (%d figures seen)" % seen.size())
-	_check(worst >= -0.5, "While it fills the figure never starts left of the bar (%.1f px)" % worst)
+	_check(seen.size() >= 3, "The figure counts up (%d figures seen)" % seen.size())
+	_check(widths.size() == 1, "While it counts it keeps one width (%s)" % str(widths.keys()))
 	scene.queue_free()
 	await _settle()
 
