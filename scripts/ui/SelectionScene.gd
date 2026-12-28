@@ -203,6 +203,7 @@ func _build() -> void:
 		side.minimum_size_changed.connect(give_way)
 		give_way.call()
 		var week_page := _week.page()
+		_plain_points(week_page)
 		var week := _scroller(week_page, "WeekScroll")
 		if across:
 			# Our side | Not picked: the list has a stage of its own, and the
@@ -239,12 +240,6 @@ func _build() -> void:
 			right.resized.connect(fit)
 			fit.call_deferred()
 			right.add_child(_list_host)
-			# A line closes the list, and the week's news stands under it.
-			var rule := ColorRect.new()
-			rule.color = UiKit.OUTLINE
-			rule.custom_minimum_size.y = 1.0
-			rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			right.add_child(rule)
 			right.add_child(week)
 			cols.add_child(right)
 	else:
@@ -439,6 +434,9 @@ func _fit_actions(actions: HBoxContainer) -> void:
 				if words[i] == " " and (at < 0 or absi(i * 2 - words.length()) < absi(at * 2 - words.length())):
 					at = i
 			words = words.left(at) + "\n" + words.substr(at + 1)
+		# The line under a text action is drawn for one line of words.
+		if b.flat:
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD if words.contains("\n") else TextServer.AUTOWRAP_OFF
 		b.text = words
 
 
@@ -451,7 +449,7 @@ func _fill_actions() -> void:
 	var row: Array[Button] = []
 	if not _shows_theirs():
 		if not _undo.is_empty():
-			var undo := UiKit.btn("Undo", UiKit.BODY)
+			var undo := UiKit.text_action("Undo", UiKit.BODY)
 			undo.name = "UndoPick"
 			undo.pressed.connect(func():
 				GameState.set_selection(_undo)
@@ -459,7 +457,7 @@ func _fill_actions() -> void:
 				_notice = "Back to our side from before Auto-pick."
 				_build())
 			row.append(undo)
-		var save := UiKit.btn("Save as my Best 23", UiKit.BODY)
+		var save := UiKit.text_action("Save as my Best 23", UiKit.BODY)
 		save.name = "SaveBest23"
 		save.pressed.connect(func():
 			GameState.set_best23(GameState.current_side())
@@ -573,10 +571,18 @@ func _refresh_facts() -> void:
 	if v != null:
 		UiKit.clear(v)
 		_week.fill(v)
+		_plain_points(v)
 	_fill_actions()
 	var meter: Button = _root.find_child("ChemistryMeter", true, false)
 	if meter != null:
 		ChemistryMeter.refresh(meter)
+
+
+## Our news here is short lines, apart enough to need no mark before each.
+func _plain_points(page: Control) -> void:
+	for h in page.find_children("*", "HBoxContainer", true, false):
+		if h.get_child_count() > 0 and h.get_child(0) is UiParts.Bullet:
+			(h.get_child(0) as Control).hide()
 
 
 ## Their player's profile: who he is and how he plays, nothing to change.
