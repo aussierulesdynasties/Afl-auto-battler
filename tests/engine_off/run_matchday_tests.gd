@@ -1674,9 +1674,9 @@ func _test_pc_break_worst_case(club := "COL") -> void:
 	# The break docked over the oval at 1280x720 has 652 px for its page (the oval's 700 less the
 	# sheet's margin and edge: the way on stands under the open call, 2026-12-23; it was 604 with a
 	# footer across the sheet). Each side is asked for its spare against its own room.
-	# From 2026-12-28 the board with the margin stands across the sheet's head (BreakParts.head, 100 px and its
-	# gap), which leaves 549.
-	_check(most >= 548.0 and left_over >= 6.0, "...with at least 6 px to spare (%s: %.0f left; the sheet gives its page %.0f of 549)" % [club, left_over, most])
+	# From 2026-12-28 the board with the margin stands across the sheet's head (BreakParts.head, 80 px and its
+	# gap), which leaves about 569.
+	_check(most >= 548.0 and left_over >= 6.0, "...with at least 6 px to spare (%s: %.0f left; the sheet gives its page %.0f of 569)" % [club, left_over, most])
 	var page_now: Control = Match.break_page(self, box, true) if box != null else null
 	if page_now != null:
 		print("PC PAGE %s quarter and legs column %.0f high, %.0f wide" % [club, page_now.get_combined_minimum_size().y, page_now.size.x])
