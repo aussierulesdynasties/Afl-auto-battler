@@ -1629,15 +1629,13 @@ func _refresh(turned := false) -> void:
 		var was := (c as Control).position
 		# The plate going out is no longer a spot to lay out.
 		c.remove_meta("spot")
-		if turned:
-			_fold_away(c, 1.0 - _along(was) if _across else _along(was))
-		else:
-			UiKit.drop(c)
+		var old := _set_aside(c, turned)
 		# Every plate is one size, so the new one stands where the old one did.
 		var card := _spot_card(key, place)
 		_pitch.add_child(card)
 		_pitch.move_child(card, at)
 		card.position = was
+		_turn_over(old, card, 1.0 - _along(was) if _across else _along(was))
 	for c in _bench.get_children():
 		if str(c.name).begins_with("Leaving_"):
 			continue
@@ -1645,21 +1643,19 @@ func _refresh(turned := false) -> void:
 		if str(c.get_meta("sig", "")) == _card_sig(_id_at(place), place):
 			continue
 		var at := c.get_index()
-		if turned:
-			_fold_away(c, 1.0)
-		else:
-			UiKit.drop(c)
+		var old := _set_aside(c, turned)
 		var bc := _bench_card(int(place.get_slice(":", 1)))
 		_bench.add_child(bc)
 		_bench.move_child(bc, at)
+		_turn_over(old, bc, 1.0)
 	_count_reds()
 	_fill_note()
 	_fill_grid()
 
 
 ## How long the board takes to turn from its first line to its last, and one card's own share.
-const TURN_LINES := 0.14
-const TURN_CARD := 0.10
+const TURN_LINES := 0.12
+const TURN_CARD := 0.12
 
 
 ## How far along the ground a card at `at` stands: 0 at one end, 1 at the other.
@@ -1668,13 +1664,14 @@ func _along(at: Vector2) -> float:
 	return clampf(at.x / maxf(1.0, whole.x) if _across else at.y / maxf(1.0, whole.y), 0.0, 1.0)
 
 
-## The board turns to another figure line by line: the old card folds shut over the new one, which is
-## there already. `share` (0 to 1) is how late its line turns. Nothing moves under reduced motion,
-## or where the list lies over the cards.
-func _fold_away(c: Control, share: float) -> void:
-	if not _board() or not UiKit.motion_on() or not is_inside_tree() or _raised or not c.is_visible_in_tree():
+## The board turns to another figure line by line: the old card stays over the new one until its
+## line's turn, its figure folds shut, and the new card's figure opens in its place. This lifts the
+## old card out of the page to lie on top; null, and the card dropped, where nothing is to move:
+## under reduced motion, or with the list over the cards.
+func _set_aside(c: Control, turned: bool) -> Board:
+	if not turned or not c is Board or not UiKit.motion_on() or not is_inside_tree() or _raised or not c.is_visible_in_tree():
 		UiKit.drop(c)
-		return
+		return null
 	var at := c.get_global_rect()
 	c.get_parent().remove_child(c)
 	c.name = "Leaving_%d" % c.get_instance_id()
@@ -1685,11 +1682,23 @@ func _fold_away(c: Control, share: float) -> void:
 	add_child(c)
 	c.global_position = at.position
 	c.size = at.size
-	c.pivot_offset = at.size * 0.5
-	var tw := c.create_tween()
-	tw.tween_interval(maxf(0.001, share * TURN_LINES))
-	tw.tween_property(c, "scale:y", 0.0, TURN_CARD).set_trans(UiKit.Motion.TRANS_OUT).set_ease(UiKit.Motion.EASE_OUT)
-	tw.tween_callback(c.queue_free)
+	return c as Board
+
+
+## Folds the figure of `old` shut and opens the one of `card` under it. `share` (0 to 1) is how late
+## its line turns.
+func _turn_over(old: Board, card: Control, share: float) -> void:
+	if old == null:
+		return
+	var late := maxf(0.001, share * TURN_LINES)
+	var shut := old.create_tween()
+	shut.tween_interval(late)
+	shut.tween_method(old.open_figure, 1.0, 0.0, TURN_CARD * 0.5).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+	shut.tween_callback(old.queue_free)
+	if card is Board:
+		var open := card.create_tween()
+		open.tween_interval(late + TURN_CARD * 0.5)
+		open.tween_method((card as Board).open_figure, 0.0, 1.0, TURN_CARD * 0.5).set_trans(UiKit.Motion.TRANS_OUT).set_ease(UiKit.Motion.EASE_OUT)
 
 
 ## A line from the screen in place of the tap hint ("Saved as your Best 23"),
@@ -3114,6 +3123,13 @@ class Board extends Plate:
 		_facts.move_child(lit, number.get_index())
 		Figure.darken(number)
 
+	## Opens his figure to `share` of its height, as a flap turning: 1 is as it stands.
+	func open_figure(share: float) -> void:
+		for part: Control in [number, after, lit]:
+			if part != null:
+				part.pivot_offset.y = (number.position.y - part.position.y) + number.size.y * 0.5
+				part.scale.y = share
+
 	## Sets it as one line under his name: his figure alone, no potential.
 	func go_brief() -> void:
 		brief = true
@@ -3172,7 +3188,7 @@ class Board extends Plate:
 		_stand_number(fs, box.x - edge, box.y - top)
 
 	## The narrowest where he plays is drawn beside his block, as a share of its own width.
-	const WHERE_LEAST := 0.72
+	const WHERE_LEAST := 0.66
 
 	## The strip's one line: where he plays at the left, his figure at the right.
 	func _lay_brief(box: Vector2) -> void:
