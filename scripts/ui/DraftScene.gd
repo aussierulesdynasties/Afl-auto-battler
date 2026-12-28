@@ -1892,7 +1892,7 @@ func _pc_sync_sel() -> void:
 	_pc_card_refresh()
 
 
-## The pool's page changed: its line ("1-14 of 37"), the page
+## The pool's page changed: its line ("DEF  ·  1-14 of 37"), the page
 ## buttons and the card.
 func _pc_pool_paged() -> void:
 	if not is_instance_valid(_board_box) or not is_instance_valid(_pc_next):
@@ -1920,7 +1920,8 @@ func _pc_pool_next() -> void:
 		box.next_page(true)
 
 
-## The pool's page line: the position and the search, then the rows shown of all.
+## The pool's page line: the position and the search, then the rows shown of all they find; with
+## neither, the rows alone ("Prospects 1-15").
 func _pc_page_words(n: int) -> String:
 	var said := PackedStringArray()
 	if not _role.is_empty():
@@ -1929,7 +1930,9 @@ func _pc_page_words(n: int) -> String:
 		said.append("\"%s\"" % _search.strip_edges())
 	var box := _board_box as PagedRows
 	if n > 0 and box != null and box.shown > 0:
-		said.append("%d-%d of %d" % [box.first + 1, mini(box.first + box.shown, n), n])
+		var at := "%d-%d" % [box.first + 1, mini(box.first + box.shown, n)]
+		# The band over the board already says how many are left in all.
+		said.append(("Prospects " if _draft.intake_mode else "Players ") + at if said.is_empty() else "%s of %d" % [at, n])
 	return "  ·  ".join(said)
 
 
@@ -2600,6 +2603,7 @@ func _footer() -> Control:
 		_acts.alignment = BoxContainer.ALIGNMENT_END
 		_pick_me_btn.size_flags_horizontal = Control.SIZE_FILL
 		_pick_me_btn.custom_minimum_size.x = LONE_W
+		_pick_me_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_finish_btn = UiKit.btn("Finish draft" if _draft.intake_mode else "Start season", UiKit.NAME, true)
 	_finish_btn.name = "StartSeason"
 	_finish_btn.custom_minimum_size = Vector2(LONE_MAIN_W if _wide else 0.0, 48)
@@ -3029,9 +3033,8 @@ func _board_rows(available := true) -> Array:
 	return _draft.board(_role, "", _search.strip_edges(), _sort, available)
 
 
-## The pool's filter line. A position chosen: how many are left there, what our list has,
-## and the order ("31 MID left · we have 12, light 1 · best scouted"); a search: how many
-## it found. With neither it holds the order alone and a phone hides it: the strip says how
+## The pool's filter line. A position chosen: how many are left there ("31 MID left"); a search:
+## how many it found. With neither it holds the order alone and a phone hides it: the strip says how
 ## many are left. During draft night's replay the count holds back with the board: a
 ## prospect whose pick has not been shown yet still counts as left.
 func _refresh_pool_info() -> void:
@@ -3050,12 +3053,7 @@ func _refresh_pool_info() -> void:
 	if _role == "" and not searching:
 		_board_info.text = sort_label.left(1).to_upper() + sort_label.substr(1)
 		return
-	var bits: PackedStringArray = ["%d %s%s" % [n, "" if _role == "" else _role + " ", "found" if searching else "left"]]
-	if _role != "":
-		var st: Dictionary = _draft.position_status()[_role]
-		bits.append("we have %d, %s" % [int(st["count"]), Draft.need_word(st, _role)])
-	bits.append(sort_label)
-	_board_info.text = " · ".join(bits)
+	_board_info.text = "%d %s%s" % [n, "" if _role == "" else _role + " ", "found" if searching else "left"]
 
 
 ## Prospects picked in the part of the night the board has not replayed yet
@@ -5056,13 +5054,13 @@ func _scouts_block(p: Dictionary, sheet: bool) -> VBoxContainer:
 	return v
 
 
-## The room the names of what the scouts saw and of the Combine's tests get beside their bars:
+## The room the names of what the scouts saw and of the Combine's tests get beside their words:
 ## the longest is a test's.
 func _read_names_w() -> float:
 	return _widest(Combine.TESTS.map(func(t): return t[1]), UiKit.BODY, UiKit.FONT)
 
 
-## The room their words get: one column for both blocks, so every bar in them is one length.
+## The room their words get.
 func _read_words_w() -> float:
 	return maxf(_widest(SCOUT_WORDS), _widest(STANDING_WORDS, UiKit.SECONDARY, UiKit.FONT))
 
@@ -5264,56 +5262,46 @@ func _paged_sheet(into: Container, left: Array, pages: Array) -> void:
 	turn.call(str(pages[0][0]))
 
 
-## A grade as a row: what was graded, the word, and as many steps lit as it stands for in `words`; no figure, for a word is all the scouts have, unless one was measured
-## (`figure`, which stands over its word). `name_w` and `word_w` are the room (px) the names and
-## the words get, so every bar of a column starts at one place and is one length. `under`: the
-## name has a line of its own, the bar and its word the next.
+## A grade as a row: what was graded, then the word in the colour a rating of that standing has (its
+## place in `words`), after its `figure` when one was measured. `name_w` is the room (px) the names
+## get, so the words of a column start at one place, and `word_w` the most a word has on one line.
+## `under`: the name has a line of its own, the word the next.
 func _grade_row(node_name: String, what: String, word: String, words: Array, name_w: float, word_w: float,
 		under := false, figure := "") -> Control:
 	var n := UiKit.lbl(what, UiKit.BODY, UiKit.TEXT)
 	n.name = "Name"
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var steps := Steps.new(words.find(word) + 1, words.size())
-	var w: Label = UiKit.line(word, UiKit.BODY, UiKit.TEXT, true) if figure == "" else UiKit.line(word, UiKit.SECONDARY, UiKit.MUTED)
+	# The lowest of a man's best three attributes is no weakness: red is for the six-step grades.
+	var share := float(words.find(word) + 1) / float(maxi(1, words.size()))
+	var ink := PlayerSheet.attr_colour(99.0 * (maxf(share, 0.4) if words.size() < 6 else share))
+	var w := UiKit.line(word, UiKit.BODY, ink, true) if figure == "" else UiKit.line(word, UiKit.SECONDARY, ink)
 	w.name = "Word"
 	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if w.get_minimum_size().x > word_w:
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	w.custom_minimum_size.x = word_w
-	var f: Label = null
-	if figure != "":
-		f = UiKit.line(figure, UiKit.BODY, UiKit.TEXT, true)
-		f.name = "Figure"
 	var h := UiKit.hbox(UiKit.Space.ROOM)
+	if figure != "":
+		var f := UiKit.line(figure, UiKit.BODY, UiKit.TEXT, true)
+		f.name = "Figure"
+		f.custom_minimum_size.x = _widest(["00 / 00"])
+		h.add_child(f)
+	h.add_child(w)
 	if under:
 		var v := UiKit.vbox(UiKit.Space.SLIM)
 		v.name = node_name
-		var top := UiKit.hbox(UiKit.Space.ROOM)
-		top.add_child(n)
-		if f != null:
-			top.add_child(f)
-		v.add_child(top)
-		h.add_child(w)
-		h.add_child(steps)
+		v.add_child(n)
 		v.add_child(h)
 		return v
 	h.name = node_name
 	h.custom_minimum_size.y = UiKit.px(26)
 	n.custom_minimum_size.x = name_w
 	h.add_child(n)
-	if f == null:
-		h.add_child(w)
-		h.add_child(steps)
-		return h
-	var side := UiKit.vbox(UiKit.Space.TUCK)
-	side.add_child(f)
-	side.add_child(w)
-	h.add_child(side)
-	h.add_child(steps)
+	h.move_child(n, 0)
 	return h
 
 
-## Whether a grade's bar and word have the line under its name on his sheet: at the largest
+## Whether a grade's word has the line under its name on his sheet: at the largest
 ## text on a phone, at the larger ones in a small PC's narrow columns.
 func _grades_under() -> bool:
 	return _tight() or _low_page()
@@ -5325,31 +5313,6 @@ static func _widest(words: Array, fs := UiKit.BODY, font: Font = UiKit.BOLD) -> 
 	for said in words:
 		w = maxf(w, font.get_string_size(str(said), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
 	return ceilf(w) + 1.0
-
-
-## A grade drawn: `of` steps, `lit` of them in the colour a rating of that standing has.
-class Steps extends Control:
-	## How many steps are lit, and how many there are.
-	var lit := 0
-	var of := 4
-
-	func _init(lit_n: int, of_n: int) -> void:
-		name = "Steps"
-		lit = lit_n
-		of = maxi(1, of_n)
-		custom_minimum_size = Vector2(40, 9)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var gap := 3.0
-		var w := (size.x - gap * float(of - 1)) / float(of)
-		# The lowest of a man's best three attributes is no weakness: red is for the six-step grades.
-		var share := float(lit) / float(of)
-		var ink := PlayerSheet.attr_colour(99.0 * (maxf(share, 0.4) if of < 6 else share))
-		for i in range(of):
-			draw_rect(Rect2(roundf(float(i) * (w + gap)), 0, roundf(w), size.y), ink if i < lit else UiKit.INK)
 
 
 ## [text, colour] for where he stands in this draft.
@@ -5952,14 +5915,12 @@ func _side_shape() -> void:
 		return
 	var own := Squad.new(_club, _draft.club_lists[_club], false, _club)
 	var rows := Matchup.standing(_club, _draft.club_lists, {}, own)
-	# A PC's column is too narrow for the bar between its name and its word.
-	var under := _pc or _grades_under()
-	var box := UiKit.vbox(UiKit.GAP if under else UiKit.Space.TIGHT)
+	var box := UiKit.vbox(UiKit.Space.TIGHT)
 	box.name = "SideShape"
 	box.add_child(UiKit.section("Our side so far, against the league"))
 	var word_w := minf(_widest(rows.map(func(r): return str(r[1]))), UiKit.px(130))
 	for row in rows:
-		box.add_child(_grade_row("Shape_" + str(row[0]), str(row[0]), str(row[1]), SHAPE_WORDS, UiKit.px(72), word_w, under))
+		box.add_child(_grade_row("Shape_" + str(row[0]), str(row[0]), str(row[1]), SHAPE_WORDS, UiKit.px(72), word_w))
 	_mine_rows(box)
 
 
@@ -6088,7 +6049,8 @@ func _order_row(index: int, clock: int, called: Dictionary) -> Control:
 			plate.name = "OrderOutlook_%d" % index
 		if plate != null:
 			b.row.add_child(Parts.plain(plate))
-	var fold := _order_fold(index, code, outlook)
+	# Where its list stands is on a phone's row already, unless the man it took is there.
+	var fold := _order_fold(index, code, outlook if _pc or took != "" else {})
 	if fold.get_child_count() > 0:
 		# As clear of the row's foot as its first line is of its top.
 		fold.add_child(UiKit.spacer(UiKit.Space.TIGHT if _pc else UiKit.Space.SLIM))
