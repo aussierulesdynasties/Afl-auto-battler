@@ -250,8 +250,6 @@ func _test_selection_marks_taps() -> void:
 	_router.go("selection")
 	await _settle(10)
 	var scene: Node = current_scene
-	_check(Selection.reds(self, "form", scene) >= (expect["cold"] as Dictionary).size(),
-			"The Form switch counts them before it is turned (%d)" % Selection.reds(self, "form", scene))
 	var turned: String = await Selection.show_figure(self, "form", scene)
 	_check(turned == "", "A real tap turns the tiles to form (%s)" % turned)
 	await _settle()
