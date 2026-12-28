@@ -2247,6 +2247,11 @@ static func plate_fill(ink: Color) -> Color:
 	var key := ink.to_html(false)
 	if not _plate_fills.has(key):
 		var out := Color(ink, 1.0)
+		# St Kilda's name ink is its red lifted so far that a solid block of it is pink.
+		for on in [PANEL_ALT, PANEL, BG]:
+			if CLUB_INKS.has("STK") and out.is_equal_approx(club_ink("STK", on)):
+				out = Color(GameDB.club_marker_colours("STK")[0], 1.0)
+				break
 		if not is_yellow(out) and out.ok_hsl_s > 0.2:
 			var guard := 0
 			while contrast(Color.WHITE, out) < PLATE_FLOOR and guard < 200:
@@ -3100,7 +3105,8 @@ static func _fade(on: CanvasItem, y: float, to: float, w: float, from: Color, in
 
 ## Dialog that stays inside the viewport. Body scrolls; footer stays put.
 ## `wash` tints the top of the sheet; by default your club's colour (match
-## day passes the opponent's, from `opponent_wash`). `scrim` is how much of the
+## day passes the opponent's, from `opponent_wash`; PANEL makes a plain sheet, no wash and no
+## line round it). `scrim` is how much of the
 ## page behind it is dimmed (a sheet full of its own facts asks for more). What comes back:
 ## "body" and "footer" to fill, "outer" that holds both, the "shell" round them, the "overlay".
 static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AUTO_COLOUR, bottom := false, fill := false, scrim := 0.78) -> Dictionary:
@@ -3128,7 +3134,9 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 	# match day): it stands over the page, not a dimmer patch of it.
 	var lead := team_wash() if wash == AUTO_COLOUR else wash
 	var edge_box := shell.get_theme_stylebox("panel") as StyleBoxFlat
-	rim(edge_box, label_ink() if wash == AUTO_COLOUR and my_club() != "" else primary_fill(lead))
+	var plain := wash == PANEL
+	if not plain:
+		rim(edge_box, label_ink() if wash == AUTO_COLOUR and my_club() != "" else primary_fill(lead))
 	if bottom:
 		shell.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	# The sheet rises into place, which a Container would undo, so
@@ -3155,6 +3163,8 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 	# top of every sheet: strongest behind the title, and under it never lighter than
 	# what words in your club's ink read on.
 	shell.draw.connect(func() -> void:
+		if plain:
+			return
 		var w := shell.size.x
 		var h := minf(shell.size.y * 0.5, 220.0)
 		var y := float(SHEET_EDGE)
