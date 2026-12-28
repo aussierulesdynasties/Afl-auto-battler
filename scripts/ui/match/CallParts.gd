@@ -348,7 +348,12 @@ static func paint_option(b: Button, on: bool) -> void:
 			(b as UiParts.RowButton).row.add_child(tick)
 		else:
 			b.add_child(tick)
-			tick.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+			tick.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+			var at := tick.custom_minimum_size
+			tick.offset_left = -at.x
+			tick.offset_top = -at.y / 2.0
+			tick.offset_right = 0.0
+			tick.offset_bottom = at.y / 2.0
 	if tick != null:
 		tick.visible = on
 
@@ -364,20 +369,6 @@ static func _tick() -> TextureRect:
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
-
-
-## Marks one of a few short choices (the five game plans) picked or not ("picked"), as the pages' tabs are
-## marked: words over a thin line, the picked one's thick and in our ink.
-static func paint_word(b: Button, on: bool) -> void:
-	Flat.bare(b)
-	b.set_meta("picked", on)
-	var corner := b.get_node_or_null("ChoiceTick") as Control
-	if corner != null:
-		corner.visible = false
-	if not b.has_meta("ruled"):
-		b.set_meta("ruled", true)
-		b.draw.connect(func() -> void: Flat.underline(b, bool(b.get_meta("picked"))))
-	b.queue_redraw()
 
 
 ## How a flat button is drawn: no face of its own, a line along its foot.
