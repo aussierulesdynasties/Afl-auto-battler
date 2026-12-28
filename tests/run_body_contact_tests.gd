@@ -1499,7 +1499,8 @@ func _test_a_limb_left_to_the_clip_only_touches_him() -> void:
 				worst = maxf(worst, deep)
 				line.append("%.2f s %.1f" % [at, deep * 100.0])
 			print("  %s: cm of skin in the other man: %s" % [what, ", ".join(line)])
-			_check(worst < SKIN, "%s: his skin is %.1f cm inside the other man on the film" % [what, worst * 100.0])
+			_check(worst < SKIN, ("%s: his skin is %.1f cm inside the other man on the film (a failure near a hem or armhole can read "
+				+ "up to 6 mm too deep: look at a cut-through before calling it real)") % [what, worst * 100.0])
 			for p in men:
 				(p["node"] as Node3D).queue_free()
 			_linings.clear()
@@ -1609,8 +1610,10 @@ func _skin_in(other: Dictionary, one: Dictionary, parts: Array, bones: Array) ->
 ## the 26 ways are not open: beside a hem or an armhole up to 7 are not, with nothing over the corner, and between a loose
 ## guernsey and the chest under it only 9. So near a hem or an armhole a corner in the gap between cloth and skin can read 0:
 ## 6 mm under the cloth up to 6 mm in from the edge, 9 up to 8, 16 (a cloth 20 mm off the skin) up to 15. One in the flesh
-## there has 13 or more, and is never read as less than it is in the flesh. The guernsey is one layer of cloth, its outside
-## is his skin there; the ray gives the outside or the lining on it, whichever it meets first, and either is that one layer.
+## there has 13 or more, and is never read as less than it is in the flesh; but a failure near a hem or armhole can read
+## up to 6 mm too deep (the shortest way out goes past the edge, between two of the 26): look at a cut-through before
+## calling it real. The guernsey is one layer of cloth, its outside is his skin there; the ray gives the outside or the
+## lining on it, whichever it meets first, and either is that one layer.
 func _depth(at: Vector3, skin: Dictionary, fine := FINE, step := STEP) -> float:
 	var least := INF
 	var inside := 0
