@@ -6,51 +6,112 @@ extends RefCounted
 const GROW := 0.24
 
 
-## The result band with a ceiling on its words, so a break's own page still fits under it.
+## The board a break opens on, as wide as its sheet: who leads over by how much where it stands tall enough
+## for two lines, one line where it does not.
 class LeadBoard extends ScoreBug.ResultBand:
-	## The largest size the words may take.
-	var most := UiKit.HERO
+	## The sizes the margin may take, largest first: it is the one thing said on this board.
+	const BIG := [84, 72, 60, UiKit.HERO, UiKit.RATING, UiKit.TITLE, UiKit.HEADING]
+	## The least height that carries two lines.
+	const TWO_LINES := 104.0
+	## How tall painted letters stand against their type size.
+	const LINE := 1.18
+	## The board's height now, before the text size.
+	var tall := 0.0
+	## Whether it may say it in two lines.
+	var stacks := false
+	## The club in front ("Tigers"), over the margin.
+	var _who: Label
+	## The whole of it ("Tigers by 7"), said on one line.
+	var _all := ""
 
-	## Sets the most the words may take and how low the board may stand.
-	func hold(size_role: int) -> LeadBoard:
-		most = size_role
+	## Takes the words in: `who` is the club's own line, `said` the whole.
+	func words(who: Label, said: String, two_lines: bool) -> LeadBoard:
+		_who = who
+		_all = said
+		stacks = two_lines and said.contains(" by ")
+		_who.get_parent().move_child(_who, 0)
 		for side in ["margin_top", "margin_bottom"]:
 			_pad.add_theme_constant_override(side, UiKit.Space.TIGHT)
-		# The figures alone: a painted line stands lower than its type's own line.
-		custom_minimum_size.y = roundf(UiKit.px(most) * 1.2) + UiKit.Space.CLOSE
-		_fit()
 		return self
 
-	## As the band fits its words, and no larger than the ceiling.
+	## Stands the board `h` high.
+	func stand(h: float) -> void:
+		tall = h
+		var two := stacks and h >= TWO_LINES
+		_who.visible = two
+		_verdict.text = _all.substr(_all.rfind(" by ") + 1) if two else _all
+		custom_minimum_size.y = UiKit.px(h)
+		_fit()
+
+	## The guernseys as the band places them; the margin as large as the room beside them and the height take.
 	func _fit() -> void:
 		super()
-		if _verdict.get_theme_font_size("font_size") > UiKit.px(most):
-			UiKit.set_font_size(_verdict, most)
+		var room := size.x - UiKit.Space.LOOSE - _end_w - SLANT / 2.0 - STRIPE - UiKit.Space.TIGHT
+		var high := custom_minimum_size.y - 2.0 * UiKit.Space.TIGHT
+		if _who.visible:
+			high -= _who.get_combined_minimum_size().y
+		var fs: int = BIG[-1]
+		for s: int in BIG:
+			if UiKit.px(s) * LINE <= high and UiKit.DISPLAY.get_string_size(_verdict.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(s)).x <= room:
+				fs = s
+				break
+		UiKit.set_font_size(_verdict, fs)
 
 
-## Who leads by how much ("Tigers by 7"), for the coach of `me` (0 home, 1 away): on our own colour when we are
-## in front, dark under the leaders' guernsey when we are not, dark with both guernseys when it is level.
-static func lead(home: String, away: String, points: Array, me: int, size_role: int) -> LeadBoard:
+## Who leads by how much ("Tigers by 7"), for the coach of `me` (0 home, 1 away), `h` high: on our own colour
+## when we are in front, dark under the leaders' guernsey when we are not, dark with both when it is level.
+static func lead(home: String, away: String, points: Array, me: int, h: float, two_lines: bool) -> LeadBoard:
 	var codes := [home, away]
 	var boards := ScoreBug.board_colours(home, away)
 	var gap := int(points[0]) - int(points[1])
 	var front := -1 if gap == 0 else (0 if gap > 0 else 1)
 	var ahead := front == me
-	var words := UiKit.figure(MatchNotes.lead_text(home, away, points, func(c): return GameDB.club_short(str(c))), size_role,
-			UiKit.TEXT if front < 0 else UiKit.margin_colour(false))
+	var said := MatchNotes.lead_text(home, away, points, func(c): return GameDB.club_short(str(c)))
+	var words := UiKit.figure(said, UiKit.HEADING, UiKit.TEXT if front < 0 else UiKit.margin_colour(false))
 	words.name = "MomentWords"
-	var under := ScoreBug.FactLines.new().setup(PackedStringArray(), UiKit.BODY, UiKit.TEXT)
+	var who := UiKit.figure(GameDB.club_short(codes[maxi(front, 0)]), UiKit.TITLE, UiKit.TEXT)
+	who.name = "MomentClub"
 	var out := LeadBoard.new()
 	if front < 0:
-		out.setup(codes, boards, UiKit.INK, UiKit.TEXT, words, under)
+		out.setup(codes, boards, UiKit.INK, UiKit.TEXT, words, who)
 	else:
 		var face: Color = boards[front]
 		if ahead:
 			ScoreBug.paint_on(words, face)
+			ScoreBug.paint_on(who, face)
 		out.setup([codes[front]], [face.darkened(0.45) if ahead and not UiKit.is_yellow(face) else face],
-				face if ahead else UiKit.INK, ScoreBug.other_colour(codes[front], face), words, under)
+				face if ahead else UiKit.INK, ScoreBug.other_colour(codes[front], face), words, who)
 	out.name = "BreakMoment"
-	return out.hold(size_role)
+	out.words(who, said, two_lines).stand(h)
+	return out
+
+
+## Stands `board` across the head of a sheet, edge to edge, over what scrolls.
+static func head(box: Dictionary, board: Control) -> void:
+	var shell := box["shell"] as PanelContainer
+	var edge := shell.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+	edge.content_margin_top = UiKit.SHEET_EDGE
+	shell.add_theme_stylebox_override("panel", edge)
+	var across := MarginContainer.new()
+	across.name = "SheetHead"
+	across.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	across.add_theme_constant_override("margin_left", UiKit.SHEET_EDGE - int(edge.content_margin_left))
+	across.add_theme_constant_override("margin_right", UiKit.SHEET_EDGE - int(edge.content_margin_right))
+	across.add_child(board)
+	var outer := box["outer"] as Control
+	outer.add_child(across)
+	outer.move_child(across, 0)
+
+
+## A sheet of match day's own page is plain, a hairline round it: the only colour on it is the clubs' boards.
+## (To bring the wash of colour at its top back, take out the first two lines.)
+static func plain(box: Dictionary) -> void:
+	var shell := box["shell"] as PanelContainer
+	for painted in shell.draw.get_connections():
+		shell.draw.disconnect(painted["callable"])
+	var edge := shell.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+	edge.border_color = UiKit.LINE
+	shell.add_theme_stylebox_override("panel", edge)
 
 
 ## Grows every two-sided bar under `root` out from the middle, once. Still for a player who asked for less motion.

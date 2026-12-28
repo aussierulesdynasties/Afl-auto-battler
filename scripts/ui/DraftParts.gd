@@ -607,15 +607,21 @@ class Band extends HBoxContainer:
 
 
 ## Our turn, said once: our painted board drops over the top of the page with the pick on it as large
-## as it goes, holds long enough to read, and folds up into the band. It takes no tap: the page under
-## it is live all the while.
+## as it goes, holds long enough to read, and folds up into the band, while the page under it stands
+## in the dark. It takes no tap: the page is live all the while.
 class Turn extends Control:
 	## Seconds it takes to drop, how long it holds, and how long it takes to fold away.
 	const DROP := 0.16
 	const HOLD := 0.65
 	const FOLD := 0.22
+	## How dark the page is behind it, and how thick the board's painted foot is.
+	const DARK := 0.78
+	const FOOT := 5.0
 	var _face := Color.BLACK
 	var _stripe := Color.WHITE
+	## The dark over the page, and the board, which cuts off what stands past its foot.
+	var _dark := ColorRect.new()
+	var _board := Control.new()
 	var _kit: Control
 	var _pick: Label
 	var _said: Label
@@ -626,16 +632,24 @@ class Turn extends Control:
 	func _init(club: String, pick: int, full: float, low: float) -> void:
 		name = "OurTurn"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		clip_contents = true
 		_full = full
 		_low = low
 		_face = Band.painted(club)
 		_stripe = ScoreBug.other_colour(club, _face)
+		_dark.color = Color(UiKit.BG, DARK)
+		_board.name = "TurnBoard"
+		_board.clip_contents = true
+		for one: Control in [_dark, _board]:
+			one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(one)
+		_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_board.draw.connect(_paint)
+		_board.resized.connect(_place)
 		_kit = UiKit.club_marker(club, full * 1.12)
-		add_child(_kit)
+		_board.add_child(_kit)
 		_pick = _painted("Pick %d" % pick)
 		_said = _painted("We're on the clock")
-		resized.connect(_place)
+		resized.connect(func() -> void: _board.size.x = size.x)
 
 	## A line painted on the board.
 	func _painted(words: String) -> Label:
@@ -644,75 +658,66 @@ class Turn extends Control:
 		UiKit.shade(l, UiKit.HERO)
 		ScoreBug.paint_on(l, _face)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(l)
+		_board.add_child(l)
 		return l
 
-	## The guernsey at the far end, cut off by the edge; the pick as large as the rest of it holds.
+	## The guernsey at the far end, cut off by the board's foot; the pick as large as the rest holds.
 	func _place() -> void:
-		if size.x <= 1.0:
+		var wide := _board.size.x
+		if wide <= 1.0:
 			return
-		var s := minf(_full * 1.05, size.x * 0.46)
+		var s := minf(_full * 1.05, wide * 0.46)
 		_kit.custom_minimum_size = Vector2(s, s)
 		_kit.size = Vector2(s, s)
-		_kit.position = Vector2(size.x - s * 0.94, _full - s * 0.9)
-		var room := size.x - s * 0.9 - UiKit.Space.GUTTER * 2.0
+		_kit.position = Vector2(wide - s * 0.94, _full - s * 0.9)
+		var room := wide - s * 0.9 - UiKit.Space.GUTTER * 2.0
 		var tall := 0.0
 		for one in [[_pick, _full * 0.56], [_said, _full * 0.22]]:
 			var l: Label = one[0]
-			var wide := UiKit.DISPLAY.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100.0
-			var fs := floori(minf(float(one[1]), room / wide))
-			UiKit.set_font_size(l, fs, "font_size", true)
+			var long := UiKit.DISPLAY.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x / 100.0
+			UiKit.set_font_size(l, floori(minf(float(one[1]), room / long)), "font_size", true)
 			l.reset_size()
 			l.position = Vector2(UiKit.Space.GUTTER, tall)
 			tall += l.size.y * 0.86
 		# The two of them in the middle of the board.
 		for l: Label in [_pick, _said]:
 			l.position.y += roundf((_full - tall) * 0.5)
-		queue_redraw()
+		_board.queue_redraw()
 
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), _face)
-		var s := _kit.size.x
-		Band.cut(self, size.x - s * 0.92, 0.0, size.y, size.x, _face, _stripe)
+	func _paint() -> void:
+		_board.draw_rect(Rect2(Vector2.ZERO, _board.size), _face)
+		Band.cut(_board, _board.size.x - _kit.size.x * 0.92, 0.0, _board.size.y, _board.size.x, _face, _stripe)
+		# The painted edge along its foot.
+		_board.draw_rect(Rect2(0, _board.size.y - FOOT, _board.size.x, FOOT), _stripe)
 
 	## Plays it once; with motion off it never shows.
 	func play() -> void:
 		if not UiKit.motion_on():
 			queue_free()
 			return
-		size.y = _low
+		_board.size = Vector2(size.x, _low)
+		_dark.modulate.a = 0.0
 		var tw := create_tween()
-		tw.tween_property(self, "size:y", _full, DROP).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+		tw.tween_property(_board, "size:y", _full, DROP).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
+		tw.parallel().tween_property(_dark, "modulate:a", 1.0, DROP)
 		tw.tween_interval(HOLD)
-		tw.tween_property(self, "size:y", _low, FOLD).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
-		tw.parallel().tween_property(self, "modulate:a", 0.0, FOLD * 0.5).set_delay(FOLD * 0.5)
+		tw.tween_property(_board, "size:y", _low, FOLD).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
+		tw.parallel().tween_property(_dark, "modulate:a", 0.0, FOLD)
+		tw.parallel().tween_property(_board, "modulate:a", 0.0, FOLD * 0.5).set_delay(FOLD * 0.5)
 		tw.tween_callback(queue_free)
 
 
 ## What our scouts make of a man, at the right of his row: his OVR and his POT, each in its own
-## column so they line up down the list, over one line that has both on the same scale for every
-## man: how good now, how good he may get, and how sure we are of each. `stack`: one over the other
-## with its own caption, where the row is narrow.
+## column so they line up down the list. `stack`: one over the other with its own caption, where the
+## row is narrow.
 class Reads extends VBoxContainer:
-	## The scale's ends.
-	const LOW := 50.0
-	const HIGH := 99.0
 	## A column's width at the text size 1.
 	const COLUMN := 47
-	## How tall the line is, and the least of it a figure takes.
-	const LINE_H := 4.0
-	const LEAST := 4.0
-	var _ovr := ""
-	var _pot := ""
-	var _line := Control.new()
 
 	func _init(ovr: String, pot: String, fs := UiKit.HEADING, wide := 0, stack := false) -> void:
 		name = "Reads"
-		_ovr = ovr
-		_pot = pot
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		add_theme_constant_override("separation", UiKit.Space.SLIM)
 		var both: BoxContainer = UiKit.vbox(0) if stack else UiKit.hbox(UiKit.Space.TIGHT if wide == 0 else UiKit.GAP)
 		add_child(both)
 		for one in [[ovr, "OVR"], [pot, "POT"]]:
@@ -727,22 +732,6 @@ class Reads extends VBoxContainer:
 			h.add_child(l)
 			h.add_child(UiKit.line(one[1], UiKit.FINE, UiKit.MUTED))
 			both.add_child(h)
-		_line.name = "ReadsLine"
-		_line.custom_minimum_size.y = LINE_H
-		_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_line.draw.connect(_paint)
-		add_child(_line)
-
-	## Both reads on the scale: his OVR solid, his POT lighter.
-	func _paint() -> void:
-		var w := _line.size.x
-		_line.draw_rect(Rect2(0, 0, w, LINE_H), Color(UiKit.TEXT, 0.13))
-		for one in [[_pot, Color(UiKit.TEXT, 0.55)], [_ovr, UiKit.TEXT]]:
-			var ends := str(one[0]).split("-")
-			var from := clampf((float(ends[0]) - LOW) / (HIGH - LOW), 0.0, 1.0) * w
-			var to := clampf((float(ends[-1]) - LOW) / (HIGH - LOW), 0.0, 1.0) * w
-			var long := maxf(LEAST, to - from)
-			_line.draw_rect(Rect2(minf(from, w - long), 0, long, LINE_H), one[1])
 
 
 ## A whole class's results in one test, as the crowd on a terrace: a block for every
