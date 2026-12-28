@@ -474,3 +474,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2833: The 36 grounds, polished against their real photos (part of row 202).
 - T3.R9: Merged #2836: Every menu and screen: easier to read, better looking.
 - 202: Merged #2655: Match crowd: a part-full ground fills each deck from the front (part of row 202).
+- T3.R9: Merged #2840: Every menu and screen, round two: looks and readability.
