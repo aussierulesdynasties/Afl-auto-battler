@@ -174,7 +174,9 @@ static func open(from: Node, key: String) -> Control:
 			c.name = "TraitInfoClosing"
 	# A plain sheet: washed in its own colour there is no wash, and no line round it.
 	var box := UiKit.modal_box(host, 480.0, 0.0, UiKit.PANEL)
-	((box["shell"] as Control).get_theme_stylebox("panel") as StyleBoxFlat).set_border_width_all(0)
+	var face := (box["shell"] as Control).get_theme_stylebox("panel") as StyleBoxFlat
+	face.set_border_width_all(0)
+	face.set_corner_radius_all(0)   # the wash is painted square, so the foot's corners match the top's
 	var overlay: Control = box["overlay"]
 	overlay.name = SHEET_NAME
 	overlay.set_meta("trait_link", true)
