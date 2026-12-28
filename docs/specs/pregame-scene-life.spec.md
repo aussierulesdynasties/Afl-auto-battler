@@ -227,13 +227,17 @@ running. No clear word or shout goes in a bed.
 (sum, not a build). Shared by every ground; only the mix changes.
 
 **Start, fade, stop** (agreed with the hub session, which plays it).
-- Fades in over about two seconds when the scene appears, out over about one on leaving the hub or the app. It is owned
-  outside the hub screen, so it fades instead of cutting dead.
-- Low under a card or press conference, which often opens with the hub. The Record seller waits until they are closed.
-- Play match, watching: carries on quietly through the preview and the opening, then crosses into the match crowd.
-  Skipping to full time: fades out.
+- Fades in over about two seconds when the scene appears, out over about one on leaving the hub. A small sound node outside
+  the screens owns it, as `MusicManager` does; changing screen frees the hub, so players inside it would cut dead. The
+  node remembers where the loop was.
+- App sent to the background: stops at once, fades in on return. On PC, clicking another window leaves it playing.
+- It must be able to start low: a card or press conference often opens with the hub. The Record call waits until the last
+  one closes, and the season and round of the last call go in the career save, not in settings.
+- Play match, watching: carries on low through the preview and the opening, then fades as the match crowd's murmur starts.
+  Skipping to full time, or backing out to any screen but the hub: fades out.
 - Volume and Mute cover it. "Reduced motion" does not.
-- It does not need the picture, so every ground can have it from the start. **(proposal)**
+- It does not need the picture, so every ground has it from the start, chosen by hour and weather (on the page he approved).
+- The hub session builds the node and the hub's side; the change to the match murmur is settled with the match side then.
 
 **The call: whose voice.** "leave it to me". Everything else in step 1 goes ahead without it; the call is added when his
 recording arrives. No made-up voice and no paid credits.
