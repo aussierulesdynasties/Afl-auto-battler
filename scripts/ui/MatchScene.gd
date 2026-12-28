@@ -566,6 +566,11 @@ func _fit_over() -> void:
 	if _bug_mode():
 		# No scoreboard over the picture: the score is the bug on it (rule 2.107).
 		foot = _pitch.get_global_rect().position.y
+	elif _finished:
+		# The momentum bar has stepped out, so the scores are the board's last line: the sheet starts clear of them.
+		for score: Control in [_score_home, _score_away]:
+			if score != null and is_instance_valid(score):
+				foot = maxf(foot, score.get_global_rect().end.y)
 	# A phone on its side keeps the whole height; a PC's open over the oval (_dock).
 	_over.offset_top = foot - get_global_rect().position.y if _stacked else 0.0
 	_fit_docked()
@@ -1027,6 +1032,7 @@ func _show_momentum_info() -> void:
 	overlay.name = "MomentumInfo"
 	_dock(overlay)
 	_sheet_overlay = overlay
+	_quiet_board()
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.heading("Momentum", UiKit.TITLE))
 	for line in momentum_info():
@@ -2530,9 +2536,9 @@ func _lead_tall() -> float:
 
 
 ## A PC's open call fills the height it has: the choices it offers stand taller, and the speech's gate reads
-## larger.
+## larger. Tag keeps its own heights: a man picked there must move nothing under him.
 func _stretch_calls(bodies: Dictionary) -> void:
-	for key in ["tag", "sit", "pt"]:
+	for key in ["sit", "pt"]:
 		var body := bodies.get(key) as Control
 		if body == null:
 			continue
@@ -2745,6 +2751,9 @@ func _quarter_duels(q: int) -> Control:
 	v.name = "QuarterDuels"
 	var clear := func(row: HBoxContainer) -> void:
 		(row.find_child("Bar", true, false).get_parent() as VBoxContainer).add_theme_constant_override("separation", UiKit.Space.CLOSE)
+		# The figures stand on the name's line, over the bar.
+		for figure in ["Home", "Away"]:
+			(row.find_child(figure, true, false) as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		v.add_child(row)
 	var res := MatchStatsView.scoped(_res, str(q))
 	var team: Array = res.get("team", [{}, {}])
@@ -2812,6 +2821,7 @@ func _ask_skip(q: int) -> void:
 	go.pressed.connect(_on_skip)
 	UiParts.foot(box["footer"], null, [stay, go], _pc_break)
 	_break_sheets.append({"overlay": ov, "close": ov.queue_free})
+	_quiet_board()
 
 
 ## Puts a sheet opened from the break in the break's own place: over the oval when it is there, else
@@ -2861,16 +2871,17 @@ func _call_answer(key: String, calls: Dictionary, c: Dictionary) -> String:
 			return pair if pair.length() * UiKit.text_scale <= PAIR_LETTERS else "%s, by %s" % [
 					_surname(GameDB.player_display_name_by_id(str(calls["tag_id"]), "their player")), _surname(GameDB.player_display_name(who))]
 		"def":
-			return MatchNotes.defence_answer(str(calls["defence"]))
+			# The longest set-up's name runs over two lines; the open call says it whole.
+			return "Spare and cover" if str(calls["defence"]) == "both" else MatchNotes.defence_answer(str(calls["defence"]))
 		"pt":
-			# Each man with where he is played through: his surname, or his initial too when two share it.
+			# One man with where he is played through; more than one, the first by name and how many beside him, so
+			# the tile keeps its one line (each job's own tab names its man).
 			var set_jobs := MatchNotes.FOCUS_ORDER.filter(func(slot): return str(calls[slot]) != "")
-			var last := set_jobs.map(func(slot): return _surname(GameDB.player_display_name_by_id(str(calls[slot]), "our player")))
-			var who_through := PackedStringArray()
-			for i in set_jobs.size():
-				who_through.append("%s %s" % [last[i] if last.count(last[i]) == 1
-						else named.call(str(calls[set_jobs[i]]), "our player"), str(JOB_WORDS[set_jobs[i]])])
-			return ", ".join(who_through) if not who_through.is_empty() else "No one"
+			if set_jobs.is_empty():
+				return "No one"
+			var first_man := _surname(GameDB.player_display_name_by_id(str(calls[set_jobs[0]]), "our player"))
+			return "%s %s" % [first_man, JOB_WORDS[set_jobs[0]]] if set_jobs.size() == 1 \
+					else "%s and %d more" % [first_man, set_jobs.size() - 1]
 		"sit":
 			var sat := _talk_answer("sit", calls, sim)
 			if sim.current_quarter != 3:
@@ -3163,6 +3174,7 @@ func _open_break_sheet(node_name: String, title: String, parts: Array, home: Nod
 	done.pressed.connect(_close_top_break_sheet)
 	box["footer"].add_child(done)
 	_break_sheets.append({"overlay": ov, "close": _best_close(parts, home, ov)})
+	_quiet_board()
 	if node_name == "sit" and _break_refresh.is_valid():
 		_break_refresh.call()
 
@@ -3187,6 +3199,7 @@ func _close_top_break_sheet() -> void:
 	if _break_sheets.is_empty():
 		return
 	var s: Dictionary = _break_sheets.pop_back()
+	_quiet_board()
 	if is_instance_valid(s["overlay"]):
 		(s["close"] as Callable).call()
 
@@ -4109,6 +4122,7 @@ func _player_sheet(title: String, roster: Array, current: String, detail: Callab
 	var overlay: Control = box["overlay"]
 	overlay.name = "PlayerSheet"
 	_sheet_overlay = overlay
+	_quiet_board()
 	# Over a break that fills the window (a small PC window) the list fills it too.
 	if _coach_overlay == null or not is_instance_valid(_coach_overlay) or _coach_overlay.has_meta("docked"):
 		_dock(overlay)
@@ -4167,6 +4181,7 @@ func _close_sheet() -> void:
 	if _sheet_overlay != null and is_instance_valid(_sheet_overlay):
 		_sheet_overlay.queue_free()
 	_sheet_overlay = null
+	_quiet_board()
 
 
 ## The players most in the game so far (before the bounce, the best rated):
@@ -4237,6 +4252,7 @@ func _show_break_stats(players_first := false) -> void:
 	overlay.name = "BreakStatsSheet"
 	_own_the_screen(overlay)
 	_report_overlay = overlay
+	_quiet_board()
 	_shut_bench()
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.sheet_title("Match stats"))
@@ -4326,6 +4342,7 @@ func _close_report() -> void:
 	if _report_overlay != null and is_instance_valid(_report_overlay):
 		_report_overlay.queue_free()
 	_report_overlay = null
+	_quiet_board()
 
 
 ## The plan your side is playing right now, as the engine has it.
@@ -4864,15 +4881,22 @@ func _paint_scoreboard() -> void:
 	_quiet_board()
 
 
-## At a break, and at full time, the sheet's own board says the margin, so the scoreboard's middle leaves it; before the first bounce there
-## is no margin and no run of play, so the momentum bar steps out too.
+## At a break, and on full time's Summary, the sheet's own board says the margin, so the scoreboard's middle leaves
+## it; a page opened over that board, or another of full time's tabs, gives it back. Before the first bounce there is
+## no margin and no run of play, so the momentum bar steps out too.
 func _quiet_board() -> void:
 	var up := _coach_overlay != null and is_instance_valid(_coach_overlay)
 	var sim: MatchSim = GameState.pending_sim
 	var before := up and sim != null and sim.current_quarter == 1
+	# The short question before a skip, and what momentum means, leave the board in sight.
+	var over_it := _break_sheets.any(func(sheet: Dictionary) -> bool:
+		return is_instance_valid(sheet["overlay"]) and (sheet["overlay"] as Node).name != "SkipAsk") \
+			or (_report_overlay != null and is_instance_valid(_report_overlay)) \
+			or (_sheet_overlay != null and is_instance_valid(_sheet_overlay) and _sheet_overlay.name != "MomentumInfo")
+	var said := before or (up and not over_it) or (not _ft_box.is_empty() and _ft_tab == "summary")
 	for l in [_lead, _lead_by]:
 		if l != null and is_instance_valid(l):
-			(l as Control).modulate.a = 0.0 if up or not _ft_box.is_empty() else 1.0
+			(l as Control).modulate.a = 0.0 if said else 1.0
 	for n in [_mom_bar, _mom_line]:
 		if n != null and is_instance_valid(n):
 			(n as Control).visible = not before and not _finished
@@ -5458,6 +5482,7 @@ func _ft_tab_list() -> Array:
 ## Draws the tab row and the chosen tab's page; Stats takes the screen.
 func _render_ft() -> void:
 	var v: VBoxContainer = _ft_box["body"]
+	_quiet_board()
 	UiKit.clear(v)
 	UiKit.clear(_ft_tabs)
 	for t in _ft_tab_list():
@@ -5942,7 +5967,8 @@ func _ft_summary(v: VBoxContainer) -> void:
 		_how_it_went(page, 0, false, {})
 
 
-## The result over everything on the Summary: what happened and by how much on the winner's board, then what it
+## The result over everything on the Summary: what happened and by how much on our board (the winner's in a match
+## that was not ours), our guernsey dimmed after a loss, then what it
 ## means: a final's outcome, the ladder, who is next, who is hurt. The score is on the scoreboard over the sheet,
 ## so it is not written again.
 func _result_card(mine: bool, me: int, winner: int, margin: int) -> Control:
@@ -5966,13 +5992,16 @@ func _result_card(mine: bool, me: int, winner: int, margin: int) -> Control:
 	if winner < 0:
 		band.setup(codes, boards, UiKit.INK, UiKit.TEXT, vl, wl)
 	else:
-		var face: Color = boards[winner]
+		var side := me if mine else winner
+		var face: Color = boards[side]
 		if won:
 			ScoreBug.paint_on(vl, face)
 			ScoreBug.paint_on(wl, face)
 		# The guernsey stands on a darker shade of a board in its club's colour; a gold one has none, only olive.
-		band.setup([codes[winner]], [face.darkened(0.45) if won and not UiKit.is_yellow(face) else face],
-				face if won else UiKit.INK, ScoreBug.other_colour(codes[winner], face), vl, wl)
+		band.setup([codes[side]], [face if won and UiKit.is_yellow(face) else face.darkened(0.45)],
+				face if won else UiKit.INK, ScoreBug.other_colour(codes[side], face), vl, wl)
+		if not won:
+			BreakParts.dim_kit(band)
 	var facts := UiKit.vbox(UiKit.Space.CLOSE)
 	facts.name = "WhatItMeans"
 	# (Nothing about the ladder or the finals for a practice match.)
