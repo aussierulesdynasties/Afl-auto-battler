@@ -313,6 +313,7 @@ func _open_nickname() -> void:
 		return
 	sheet.open(current_scene, p)
 	await _settle()
+	await Sheets.turn_profile(self, "club")
 	var edit: Button = Sheets.nickname_edit(self, null, true)
 	if edit != null:
 		await Tap.tap(edit)
@@ -344,6 +345,7 @@ func _test_nickname_line(label: String, phone: bool, size: Vector2i) -> void:
 	_state.set_player_nickname(str(p["id"]), "Jeffo")
 	load("res://scripts/ui/PlayerSheet.gd").open(current_scene, p)
 	await _settle()
+	await Sheets.turn_profile(self, "club")
 	var nl: Label = Sheets.nickname_text(self, null, true)
 	var edit: Button = Sheets.nickname_edit(self, null, true)
 	_check(nl != null and edit != null, "%s nickname: the nickname and its Change button are there" % label)
@@ -370,6 +372,7 @@ func _test_nickname_line(label: String, phone: bool, size: Vector2i) -> void:
 	_state.set_player_nickname(str(p["id"]), "")
 	load("res://scripts/ui/PlayerSheet.gd").open(current_scene, p)
 	await _settle()
+	await Sheets.turn_profile(self, "club")
 	var add: Button = Sheets.nickname_edit(self, null, true)
 	var f2: LineEdit = Sheets.nickname_field(self, null, true)
 	var none_yet: Label = Sheets.nickname_text(self, null, true)
