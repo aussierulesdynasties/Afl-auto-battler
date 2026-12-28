@@ -2530,9 +2530,9 @@ func _lead_tall() -> float:
 
 
 ## A PC's open call fills the height it has: the choices it offers stand taller, and the speech's gate reads
-## larger.
+## larger. Tag keeps its own heights: a man picked there must move nothing under him.
 func _stretch_calls(bodies: Dictionary) -> void:
-	for key in ["tag", "sit", "pt"]:
+	for key in ["sit", "pt"]:
 		var body := bodies.get(key) as Control
 		if body == null:
 			continue
@@ -2861,16 +2861,17 @@ func _call_answer(key: String, calls: Dictionary, c: Dictionary) -> String:
 			return pair if pair.length() * UiKit.text_scale <= PAIR_LETTERS else "%s, by %s" % [
 					_surname(GameDB.player_display_name_by_id(str(calls["tag_id"]), "their player")), _surname(GameDB.player_display_name(who))]
 		"def":
-			return MatchNotes.defence_answer(str(calls["defence"]))
+			# The longest set-up's name runs over two lines; the open call says it whole.
+			return "Spare and cover" if str(calls["defence"]) == "both" else MatchNotes.defence_answer(str(calls["defence"]))
 		"pt":
-			# Each man with where he is played through: his surname, or his initial too when two share it.
+			# One man with where he is played through; more than one, the first by name and how many beside him, so
+			# the tile keeps its one line (each job's own tab names its man).
 			var set_jobs := MatchNotes.FOCUS_ORDER.filter(func(slot): return str(calls[slot]) != "")
-			var last := set_jobs.map(func(slot): return _surname(GameDB.player_display_name_by_id(str(calls[slot]), "our player")))
-			var who_through := PackedStringArray()
-			for i in set_jobs.size():
-				who_through.append("%s %s" % [last[i] if last.count(last[i]) == 1
-						else named.call(str(calls[set_jobs[i]]), "our player"), str(JOB_WORDS[set_jobs[i]])])
-			return ", ".join(who_through) if not who_through.is_empty() else "No one"
+			if set_jobs.is_empty():
+				return "No one"
+			var first_man := _surname(GameDB.player_display_name_by_id(str(calls[set_jobs[0]]), "our player"))
+			return "%s %s" % [first_man, JOB_WORDS[set_jobs[0]]] if set_jobs.size() == 1 \
+					else "%s and %d more" % [first_man, set_jobs.size() - 1]
 		"sit":
 			var sat := _talk_answer("sit", calls, sim)
 			if sim.current_quarter != 3:

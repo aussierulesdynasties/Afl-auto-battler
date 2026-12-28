@@ -4211,6 +4211,11 @@ func _land_my_pick() -> void:
 # ---------------------------------------------------------------------------
 ## Android Back and the top-bar back close the player first.
 func handle_back() -> bool:
+	# Our turn's board ends early on Back, as on any tap.
+	var turn := get_node_or_null("OurTurn") as Parts.Turn
+	if turn != null:
+		turn.end()
+		return true
 	if FirstVisitIntro.close_open(self):
 		return true
 	# The Tasmania sheet closes back to the clubs, as its own Back does.
