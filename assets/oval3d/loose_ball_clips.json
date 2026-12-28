@@ -672,7 +672,9 @@
   "contacts": [
    {"who": "kicker", "parts": ["upperarm_r", "lowerarm_r"], "on": "holder", "bones": ["upperarm_l", "lowerarm_l", "upperarm_r", "lowerarm_r"], "from_s": 2.033, "to_s": 2.133, "fix": "free"},
    {"who": "holder", "parts": ["lowerarm_r"], "on": "kicker", "bones": ["upperarm_r", "lowerarm_r"], "from_s": 2.5, "to_s": 2.6, "fix": "free"},
-   {"who": "holder", "parts": ["upperarm_r", "lowerarm_r"], "on": "kicker", "bones": ["pelvis", "spine_03"], "from_s": 2.767, "to_s": 2.983, "fix": "free"}
+   {"who": "holder", "parts": ["upperarm_r", "lowerarm_r"], "on": "kicker", "bones": ["pelvis", "spine_03"], "from_s": 2.767, "to_s": 2.983, "fix": "free"},
+   {"who": "holder", "parts": ["lowerarm_r"], "on": "kicker", "bones": ["pelvis", "spine_03"], "from_s": 0.667, "to_s": 1.4, "fix": "free"},
+   {"who": "holder", "parts": ["lowerarm_l"], "on": "kicker", "bones": ["pelvis", "spine_03"], "from_s": 2.467, "to_s": 2.75, "fix": "free"}
   ],
   "comes": {"x": -0.445, "y": 0.559, "z": -4.912, "yaw_deg": 174.3, "down_deg": 31.8, "speed": 2.5},
   "kick": "foot_l",
@@ -1149,7 +1151,9 @@
    {"who": "tapper", "parts": ["lowerarm_l"], "on": "other", "bones": ["lowerarm_l"], "from_s": 1.233, "to_s": 1.45, "fix": "free"},
    {"who": "tapper", "parts": ["upperarm_r", "lowerarm_r"], "on": "other", "bones": ["upperarm_r", "lowerarm_r"], "from_s": 1.767, "to_s": 1.95, "fix": "free"},
    {"who": "tapper", "parts": ["lowerarm_l"], "on": "other", "bones": ["thigh_r", "calf_r"], "from_s": 2.117, "to_s": 2.25, "fix": "free"},
-   {"who": "tapper", "parts": ["thigh_l", "calf_l"], "on": "other", "bones": ["thigh_l", "calf_l"], "from_s": 1.2, "to_s": 1.35, "fix": "free"}
+   {"who": "tapper", "parts": ["thigh_l", "calf_l"], "on": "other", "bones": ["thigh_l", "calf_l"], "from_s": 1.2, "to_s": 1.35, "fix": "free"},
+   {"who": "other", "parts": ["lowerarm_r"], "on": "tapper", "bones": ["pelvis", "spine_03"], "from_s": 0.4, "to_s": 0.883, "fix": "free"},
+   {"who": "other", "parts": ["lowerarm_l"], "on": "tapper", "bones": ["pelvis", "spine_03"], "from_s": 0.55, "to_s": 1.133, "fix": "free"}
   ],
   "comes": {"x": 0.691, "y": 2.371, "z": 0.644, "yaw_deg": -96.1, "down_deg": 84.4, "speed": 7.0},
   "touch": "hand_r",

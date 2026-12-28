@@ -260,7 +260,12 @@
   "when": "run_down_spill",
   "run": 6.275,
   "up_s": 4.467,
-  "up_in": 2.0
+  "up_in": 2.0,
+  "contacts": [
+   {"who": "tackler", "parts": ["lowerarm_r"], "on": "tacklee", "bones": ["thigh_r"], "from_s": 2.15, "to_s": 2.2, "fix": "free"},
+   {"who": "tackler", "parts": ["lowerarm_l"], "on": "tacklee", "bones": ["pelvis", "spine_03"], "from_s": 1.017, "to_s": 3.05, "fix": "free"},
+   {"who": "tackler", "parts": ["lowerarm_r"], "on": "tacklee", "bones": ["pelvis", "spine_03"], "from_s": 1.167, "to_s": 1.85, "fix": "free"}
+  ]
  },
  "tackle_rundown_02": {
   "contact_s": 0.667,
@@ -301,7 +306,10 @@
   "when": "the picker chooses it",
   "run": 3.167,
   "up_s": 4.933,
-  "up_in": 2.0
+  "up_in": 2.0,
+  "contacts": [
+   {"who": "tackler", "parts": ["lowerarm_r"], "on": "tacklee", "bones": ["pelvis", "spine_03"], "from_s": 1.9, "to_s": 2.0, "fix": "free"}
+  ]
  },
  "tackle_sling_01": {
   "contact_s": 0.533,
@@ -421,6 +429,28 @@
   "approach": "behind",
   "when": "the picker chooses it",
   "run": 0.364,
-  "up_s": 4.3
+  "up_s": 4.3,
+  "contacts": [
+   {"who": "tacklee", "parts": ["calf_r"], "on": "tackler", "bones": ["thigh_r"], "from_s": 1.85, "to_s": 2.1, "fix": "free"},
+   {"who": "tacklee", "parts": ["calf_r"], "on": "tackler", "bones": ["upperarm_r"], "from_s": 1.85, "to_s": 2.1, "fix": "free"},
+   {"who": "tacklee", "parts": ["calf_r"], "on": "tackler", "bones": ["lowerarm_r"], "from_s": 1.85, "to_s": 2.1, "fix": "free"},
+   {"who": "tacklee", "parts": ["foot_r"], "on": "tackler", "bones": ["thigh_r"], "from_s": 1.85, "to_s": 2.1, "fix": "free"},
+   {"who": "tacklee", "parts": ["foot_r"], "on": "tackler", "bones": ["upperarm_r"], "from_s": 1.85, "to_s": 2.1, "fix": "free"},
+   {"who": "tacklee", "parts": ["foot_r"], "on": "tackler", "bones": ["lowerarm_r"], "from_s": 1.85, "to_s": 2.1, "fix": "free"},
+   {"who": "tackler", "parts": ["calf_r"], "on": "tacklee", "bones": ["thigh_l"], "from_s": 2.067, "to_s": 2.133, "fix": "free"},
+   {"who": "tackler", "parts": ["calf_r"], "on": "tacklee", "bones": ["thigh_r"], "from_s": 1.65, "to_s": 1.9, "fix": "free"},
+   {"who": "tackler", "parts": ["calf_r"], "on": "tacklee", "bones": ["calf_l"], "from_s": 2.0, "to_s": 2.117, "fix": "free"},
+   {"who": "tackler", "parts": ["foot_l"], "on": "tacklee", "bones": ["calf_l"], "from_s": 2.017, "to_s": 2.083, "fix": "free"},
+   {"who": "tackler", "parts": ["lowerarm_r"], "on": "tacklee", "bones": ["pelvis"], "from_s": 1.5, "to_s": 1.667, "fix": "free"},
+   {"who": "tackler", "parts": ["lowerarm_r"], "on": "tacklee", "bones": ["spine_03"], "from_s": 1.5, "to_s": 1.7, "fix": "free"},
+   {"who": "tackler", "parts": ["lowerarm_r"], "on": "tacklee", "bones": ["thigh_r"], "from_s": 1.9, "to_s": 1.967, "fix": "free"},
+   {"who": "tacklee", "parts": ["lowerarm_r"], "on": "tackler", "bones": ["head"], "from_s": 0.45, "to_s": 0.633, "fix": "free"},
+   {"who": "tacklee", "parts": ["lowerarm_r"], "on": "tackler", "bones": ["spine_03"], "from_s": 0.433, "to_s": 0.633, "fix": "free"},
+   {"who": "tacklee", "parts": ["lowerarm_r"], "on": "tackler", "bones": ["lowerarm_r"], "from_s": 0.417, "to_s": 0.467, "fix": "free"},
+   {"who": "tacklee", "parts": ["upperarm_r"], "on": "tackler", "bones": ["head"], "from_s": 0.45, "to_s": 0.65, "fix": "free"},
+   {"who": "tacklee", "parts": ["upperarm_r"], "on": "tackler", "bones": ["spine_03"], "from_s": 0.417, "to_s": 0.633, "fix": "free"},
+   {"who": "tacklee", "parts": ["lowerarm_r"], "on": "tackler", "bones": ["head"], "from_s": 1.25, "to_s": 1.35, "fix": "free"},
+   {"who": "tackler", "parts": ["lowerarm_l"], "on": "tacklee", "bones": ["pelvis", "spine_03"], "from_s": 0.25, "to_s": 0.65, "fix": "free"}
+  ]
  }
 }
