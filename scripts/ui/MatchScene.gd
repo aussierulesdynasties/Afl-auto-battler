@@ -532,25 +532,11 @@ func _paint_column(inks: Array) -> void:
 	var one := _column_quarter == 1
 	var when := UiKit.line(str(LIVE_BREAKS[1]) if one else "Match", UiKit.BODY, UiKit.HEAD, true)
 	when.name = "LiveStatsWhen"
-	if not one:
-		_live_stats.add_child(BreakParts.number_heads("This quarter", when, clubs, inks))
-	else:
-		when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_live_stats.add_child(when)
+	_live_stats.add_child(BreakParts.number_heads("" if one else "This quarter", when, clubs, inks))
 	for row: Array in COLUMN_STATS:
-		var now := _column_pair(str(row[0]), team)
-		if not one:
-			_live_stats.add_child(BreakParts.number_row(str(row[0]), str(row[1]), _column_pair(str(row[0]), quarter), now, inks))
-			continue
-		var bar := MatchStatsView.duel("LiveRow_" + str(row[0]), str(row[1]), str(now[0]), str(now[1]), float(now[2]), float(now[3]), inks)
-		if str(row[0]) == "kicked":
-			var ends := []
-			for side in [0, 1]:
-				var club := UiKit.line(str(clubs[side]), UiKit.SECONDARY, UiKit.club_name_colour(inks[side]), true)
-				club.name = "LiveClub_%d" % side
-				ends.append(club)
-			MatchStatsView.name_ends(bar, ends[0], ends[1])
-		_live_stats.add_child(bar)
+		var key := str(row[0])
+		_live_stats.add_child(BreakParts.number_row(key, str(row[1]), [] if one else _column_pair(key, quarter),
+				_column_pair(key, team), inks))
 	_live_stats.add_child(UiKit.rule())
 
 
@@ -2280,6 +2266,9 @@ func _mount_one_line(c: Dictionary) -> void:
 	# One under another before the bounce; two across at a break, and on a phone with larger text, so all of
 	# them stand in view.
 	rows.columns = 1 if q == 1 and (tall if wide else UiKit.text_scale <= 1.15) else 2
+	if wide:
+		# Beside a tall open call the tiles grow further, so both sides of the sheet end level.
+		rows.grow_most = 40.0
 	var tile_of := {}
 	for key in order:
 		var words: Array = CALL_LABELS.get(key, [titles[key]]) if str(titles[key]) != TALKS_TITLE else [TALKS_TITLE]
@@ -2540,18 +2529,18 @@ func _lead_tall() -> float:
 	return LEAD_TALL if UiKit.text_scale <= 1.15 else LEAD_LINE / UiKit.text_scale
 
 
-## A PC's open call fills the height it has: the men a call can go to stand taller, and the speech's gate
-## reads larger.
+## A PC's open call fills the height it has: the choices it offers stand taller, and the speech's gate reads
+## larger.
 func _stretch_calls(bodies: Dictionary) -> void:
-	for key in ["tag", "sit"]:
+	for key in ["tag", "sit", "pt", "def"]:
 		var body := bodies.get(key) as Control
 		if body == null:
 			continue
-		for picker in body.find_children("*Picker", "Control", true, false):
+		for picker in body.find_children("*Picker", "Control", true, false) + body.find_children("FocusPicker_focus_???", "Control", true, false):
 			BreakParts.stretch(picker, body, STRETCH_MOST)
 		var speech := body.find_child("SpeechBlock", true, false)
 		if speech != null:
-			BreakParts.stretch(speech.find_child("TalkGate", true, false), body, STRETCH_MOST)
+			BreakParts.stretch(speech.find_child("TalkGate", true, false), body, STRETCH_MOST / 2.0)
 
 
 ## The most an open call's choices grow into the room under them.
@@ -2865,7 +2854,12 @@ func _call_answer(key: String, calls: Dictionary, c: Dictionary) -> String:
 				return "No tag"
 			var target: String = named.call(str(calls["tag_id"]), "their player")
 			var who = (c["my_mids"] as Dictionary).get(str(calls["tagger_id"]), c["tagger"])
-			return target if who == null else "%s, by %s" % [target, _initial_name(GameDB.player_display_name(who))]
+			if who == null:
+				return target
+			var pair := "%s, by %s" % [target, _initial_name(GameDB.player_display_name(who))]
+			# Two long names go by their surnames, so the tile keeps its one line.
+			return pair if pair.length() * UiKit.text_scale <= PAIR_LETTERS else "%s, by %s" % [
+					_surname(GameDB.player_display_name_by_id(str(calls["tag_id"]), "their player")), _surname(GameDB.player_display_name(who))]
 		"def":
 			return MatchNotes.defence_answer(str(calls["defence"]))
 		"pt":
@@ -2883,6 +2877,8 @@ func _call_answer(key: String, calls: Dictionary, c: Dictionary) -> String:
 				return sat
 			# Half time: the speech shares the row.
 			var sp := sim.talk_now(_my_side, "speech")
+			if sp.is_empty() and sat == NOBODY_YET:
+				return "None given yet"
 			return "%s; %s" % [sat, "speech %s" % str(TALK_WORDS[str(sp["band"])]) if not sp.is_empty() else "no speech yet"]
 	return ""
 
@@ -2896,9 +2892,15 @@ func _talk_answer(talk: String, calls: Dictionary, sim: MatchSim) -> String:
 		return "Not given yet" if came == "" else came.left(1).to_upper() + came.substr(1)
 	var id := str(t.get("id", calls.get("sit_id", "")))
 	if id == "":
-		return "Nobody yet"
+		return NOBODY_YET
 	var who := _initial_name(GameDB.player_display_name_by_id(id, "our player"))
 	return "%s, dice not rolled" % who if came == "" else "%s: %s" % [who, came]
+
+
+## The sit-down before anybody is picked.
+const NOBODY_YET := "Nobody yet"
+## The most letters of "their man, by our man" a phone's tile holds in one line, at the normal text size.
+const PAIR_LETTERS := 24
 
 
 ## A talk's outcome as a row says it (BreakTalks bands).
@@ -3256,7 +3258,7 @@ func _shows_call_for(line: String) -> bool:
 ## A phone's break fits its sheet whatever the quarter threw up. Each fact can
 ## run to two lines; when together they would push the page into scrolling,
 ## the last ones give up their place, as a weather turn takes one (row 160).
-## Their plan (the rival's line) and the first fact always stay. At a larger text size the quarter's bars give
+## The first fact always stays, and their plan (the rival's line) but at the largest text on a phone. At a larger text size the quarter's bars give
 ## up theirs next, from the last up (Match stats has them all), so every call stays in view.
 func _fit_break_facts(facts: Control) -> void:
 	for i in range(2):
@@ -3284,12 +3286,19 @@ func _fit_break_facts(facts: Control) -> void:
 		var over := ceilf((body.get_combined_minimum_size().y - (sc as Control).size.y) / UiKit.text_scale) + 1.0
 		var hero := _coach_overlay.find_child("BreakMoment", true, false) as BreakParts.LeadBoard if _coach_overlay != null else null
 		var bars := _coach_overlay.find_child("QuarterDuels", true, false) as Control if _coach_overlay != null and not _pc_break else null
-		if hero != null and hero.tall > LEAD_KEPT:
+		var one_line := UiKit.text_scale > 1.15 and not _pc_break
+		var up := facts.get_children().filter(func(f): return (f as Control).visible)
+		if hero != null and hero.tall > LEAD_KEPT and not one_line:
 			hero.stand(maxf(LEAD_KEPT, hero.tall - over))
 		elif kept > 1:
 			drop.visible = false
 		elif UiKit.text_scale > 1.15 and bars != null and bars.visible:
 			_drop_last_bar(bars)
+		elif one_line:
+			# The board is one line already, so their plan goes next (the Game plan call lists it).
+			if up.size() <= 1:
+				return
+			(up[-1] as Control).visible = false
 		else:
 			# Then the board over the facts stands lower.
 			if hero == null or hero.tall <= LEAD_LOW:
@@ -3914,6 +3923,9 @@ func _option_cards(node_name: String, options: Array, calls: Dictionary, field: 
 		var b := CallParts.option(str(o[1]), two)
 		b.name = "%s_%s" % [node_name, key]
 		cards[key] = [b, two]
+		if field == "defence" and _pc_break:
+			# Two or three cards in a tall pane share its height (_stretch_calls).
+			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		grid.add_child(b)
 	var paint := func() -> void:
 		for k in cards:
