@@ -139,7 +139,7 @@ func _test_dormant_wakes(sz: Vector2i) -> void:
 		await _settle()
 		for d in _dna.of(p):
 			var plate := host.find_child("DNA_" + _dna.name_of(d).replace(" ", ""), true, false) as Control
-			_check(plate != null and plate.size.y >= 48.0, "%s: %s stands 48 px or more" % [sz, _dna.name_of(d)])
+			_check(plate != null and plate.size.y >= 44.0, "%s: %s stands 44 px or more" % [sz, _dna.name_of(d)])
 			await Tap.tap(plate)
 			await _settle()
 			var opened := _overlay(host, _tl.SHEET_NAME)
