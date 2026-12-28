@@ -55,6 +55,8 @@ var _chemistry: Control           # the Team Chemistry sheet, open over the side
 var _list_host: VBoxContainer = null  # a wide screen's column for the players not picked
 ## The interchange's place in that column.
 var _bench_host: VBoxContainer = null  # the interchange's place in that column, under ACROSS_BELOW wide
+## A phone's place for the sheet of the players not picked.
+var _sheet_host: VBoxContainer = null
 ## On the stage of the players not picked, the place of its own switch for the figures shown.
 var _figure_host: VBoxContainer = null
 ## True once the page was built this visit.
@@ -178,6 +180,7 @@ func _build() -> void:
 		else:
 			_stage = "side"
 		_make_foot()
+		_sheet_host = null
 		var side_page := _side_page(auto)
 		if across:
 			side_page.custom_minimum_size.x = ACROSS_OVAL_W
@@ -255,10 +258,14 @@ func _build() -> void:
 		# button's right border with it. A small PC window's page is longer than
 		# the window, so there the bar shows, in a lane of its own.
 		_make_foot()
+		# The list rests between the page and the foot, in view however long the page is.
+		_sheet_host = UiKit.vbox(0)
+		_sheet_host.name = "SheetHost"
 		var sc := _scroller(_side_page(auto), "SelectionScroll")
 		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if UiKit.view_height(self) > UiKit.view_width(self) \
 				else ScrollContainer.SCROLL_MODE_RESERVE
 		_root.add_child(sc)
+		_root.add_child(_sheet_host)
 		_root.add_child(_foot)
 	UiKit.restore_places(_root, places)
 
@@ -314,6 +321,7 @@ func _side_page(auto: bool) -> Control:
 	builder.rest_host = _list_host if _wide else null
 	builder.bench_host = _bench_host if _wide else null
 	builder.figure_host = _figure_host if _wide else null
+	builder.sheet_host = _sheet_host
 	builder.list_rows = _wide
 	builder.pull_up = not _wide
 	builder.condition = true
@@ -416,7 +424,8 @@ func _fit_actions(actions: HBoxContainer) -> void:
 		need += UiKit.GAP + b.get_theme_stylebox("normal").get_minimum_size().x + b.get_theme_font("font").get_string_size(
 				b.text.replace("\n", " "), HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
 	var note := actions.get_parent().get_node_or_null("StageNote") as Control
-	var fits := need <= actions.size.x + 0.5
+	# The row grows with its words, so a phone's is measured against the page.
+	var fits := need <= UiKit.view_width(self) - _margin_x() + 0.5
 	if note != null:
 		var room := (actions.get_parent() as Control).size.x - need - UiKit.Space.PAD
 		var deep := 0.0
@@ -434,9 +443,6 @@ func _fit_actions(actions: HBoxContainer) -> void:
 				if words[i] == " " and (at < 0 or absi(i * 2 - words.length()) < absi(at * 2 - words.length())):
 					at = i
 			words = words.left(at) + "\n" + words.substr(at + 1)
-		# The line under a text action is drawn for one line of words.
-		if b.flat:
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD if words.contains("\n") else TextServer.AUTOWRAP_OFF
 		b.text = words
 
 
@@ -449,7 +455,7 @@ func _fill_actions() -> void:
 	var row: Array[Button] = []
 	if not _shows_theirs():
 		if not _undo.is_empty():
-			var undo := UiKit.text_action("Undo", UiKit.BODY)
+			var undo := UiKit.btn("Undo", UiKit.BODY)
 			undo.name = "UndoPick"
 			undo.pressed.connect(func():
 				GameState.set_selection(_undo)
@@ -457,7 +463,7 @@ func _fill_actions() -> void:
 				_notice = "Back to our side from before Auto-pick."
 				_build())
 			row.append(undo)
-		var save := UiKit.text_action("Save as my Best 23", UiKit.BODY)
+		var save := UiKit.btn("Save as my Best 23", UiKit.BODY)
 		save.name = "SaveBest23"
 		save.pressed.connect(func():
 			GameState.set_best23(GameState.current_side())
@@ -473,7 +479,8 @@ func _fill_actions() -> void:
 		row.append(back)
 	for b in row:
 		b.custom_minimum_size = Vector2(0, 48)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# The quiet ones are as wide as their words; what is left goes to the last, the main one.
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if b == row[-1] else Control.SIZE_FILL
 		actions.add_child(b)
 	_foot.visible = not row.is_empty()
 	_fit_actions.call_deferred(actions)
@@ -534,8 +541,18 @@ func _switch_view(k: String) -> void:
 ## the oval shows the opponent's).
 func _stage_bar(node_name: String) -> HBoxContainer:
 	var bar := UiKit.segmented(node_name, [["side", _side_word()], ["rest", "Not picked"]], _stage, _show_stage)
+	bar.remove_meta("tabs")
 	_stage_bars.append(bar)
+	_paint_stages()
 	return bar
+
+
+## Paints every stage bar for the stage that shows.
+func _paint_stages() -> void:
+	for bar in _stage_bars:
+		if is_instance_valid(bar):
+			for key in ["side", "rest"]:
+				TeamBuilder.paint_pick(bar.get_node("%s_%s" % [bar.name, key]) as Button, key == _stage)
 
 
 ## "Their side" or "Our side", by whose side shows.
@@ -558,10 +575,7 @@ func _show_stage(k: String) -> void:
 		_side_cols.visible = k == "side"
 	if is_instance_valid(_rest_page):
 		_rest_page.visible = k == "rest"
-	for bar in _stage_bars:
-		if is_instance_valid(bar):
-			for key in ["side", "rest"]:
-				UiKit.paint_tab(bar.get_node("%s_%s" % [bar.name, key]) as Button, key == k)
+	_paint_stages()
 
 
 ## After a move: the week and the foot, without rebuilding the builder (or

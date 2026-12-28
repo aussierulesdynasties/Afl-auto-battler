@@ -366,20 +366,6 @@ static func _tick() -> TextureRect:
 	return t
 
 
-## Marks one of a few short choices (the five game plans) picked or not ("picked"), as the pages' tabs are
-## marked: words over a thin line, the picked one's thick and in our ink.
-static func paint_word(b: Button, on: bool) -> void:
-	Flat.bare(b)
-	b.set_meta("picked", on)
-	var corner := b.get_node_or_null("ChoiceTick") as Control
-	if corner != null:
-		corner.visible = false
-	if not b.has_meta("ruled"):
-		b.set_meta("ruled", true)
-		b.draw.connect(func() -> void: Flat.underline(b, bool(b.get_meta("picked"))))
-	b.queue_redraw()
-
-
 ## How a flat button is drawn: no face of its own, a line along its foot.
 class Flat:
 	## A button with no face of its own: it lifts a little under a pointer and sinks under a finger.
@@ -451,6 +437,14 @@ class Tile extends UiParts.RowButton:
 	func label_width() -> float:
 		return ceilf(UiKit.FONT.get_string_size((_label as UiKit.FitLine).choices[0], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x) + 1.0
 
+	## Whether the answer stands beside the label.
+	func in_line() -> bool:
+		return _form == Form.LINE
+
+	## How wide the label stands now.
+	func label_stands() -> float:
+		return _label.custom_minimum_size.x
+
 	## Stands the label `w` wide.
 	func stand_label(w: float) -> void:
 		_label.custom_minimum_size.x = w
@@ -486,6 +480,7 @@ class Tile extends UiParts.RowButton:
 			row.add_child(_changed)
 			_go = UiKit.chevron()
 			row.add_child(_go)
+			row.sort_children.connect(_level_words)
 		else:
 			_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -497,6 +492,15 @@ class Tile extends UiParts.RowButton:
 		set_meta("changed", _changed)
 		UiKit.feel(self, "soft")
 		return self
+
+	## Stands the answer, and the word "changed", on the label's own baseline. An answer of two lines keeps the
+	## middle of the row.
+	func _level_words() -> void:
+		var line := _label.position.y + _label.get_theme_font("font").get_ascent(_label.get_theme_font_size("font_size"))
+		if _answer.get_line_count() < 2:
+			var up := UiKit.BOLD.get_ascent(_answer.get_theme_font_size("bold_font_size"))
+			_answer.position.y = roundf(line - up - _answer.get_line_offset(0))
+		_changed.position.y = roundf(line - _changed.get_theme_font("font").get_ascent(_changed.get_theme_font_size("font_size")))
 
 	## `open`: a PC shows its choices beside the list, or it is the tab in front.
 	func paint(open := false) -> void:
