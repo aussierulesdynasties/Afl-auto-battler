@@ -555,8 +555,7 @@ func _test_intake_combine() -> void:
 			"A prospect cannot reveal the hidden exact attribute sheet")
 	_check(DraftBoard.production_words(self, ui, true) != "", "Junior production remains beside Combine evidence")
 	var note: Label = DraftBoard.combine_note(self, ui, true)
-	_check(note != null and note.text.replace("\u00a0", " ").contains("Junior football still counts"),
-			"The screen says testing is one part of the scouts' read, and junior football still counts")
+	_check(note == null, "His sheet has no line telling us how to read it: the Combine's own page says that")
 	var act: Button = DraftBoard.detail_draft_button(self, ui, true)
 	var close: Button = DraftBoard.detail_close_button(self, ui, true)
 	var view := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1)
@@ -1049,7 +1048,7 @@ func _test_position_filters(ui: Control) -> void:
 	var want: int = _state.draft.board("MID", "", str(ui.get("_search")), str(ui.get("_sort")), true).size()
 	_check(info.text.begins_with("%d MID " % want), "The pool lists that position's players (%s)" % info.text)
 	var sb: StyleBoxFlat = mid.get_theme_stylebox("normal")
-	_check(sb.border_color == kit.ROLE_COLOUR["MID"], "The chosen card is outlined")
+	_check(sb.border_color == kit.TEXT and sb.border_width_top == 2, "The chosen card has the kit's outline")
 	_check((all.get_theme_stylebox("normal") as StyleBoxFlat).border_color != kit.TEXT, "All is not outlined while filtered")
 	mid.emit_signal("pressed")
 	await _settle()
@@ -1205,11 +1204,10 @@ func _test_stage() -> void:
 					"%s: the guernsey is the club on the clock's own (%s)" % [tag, on_clock])
 			var cr: Rect2 = (crest as Control).get_global_rect() if crest != null else Rect2()
 			var sr := hung.get_global_rect()
-			# It is painted on the band: the band's foot cuts it off, below its chest.
-			_check(crest != null and cr.end.y >= sr.end.y - 0.5 and cr.end.y - sr.end.y <= cr.size.y * 0.4
-					and hung.clip_contents and absf(cr.get_center().x - sr.get_center().x) <= 1.0
-					and cr.position.y >= sr.position.y,
-					"%s: the guernsey runs off the band's foot, on its centre line, whole at the top" % tag)
+			# It stands on the stripes, whole.
+			_check(crest != null and cr.end.y <= sr.end.y + 0.5 and cr.position.y >= sr.position.y - 0.5
+					and (cr.get_center() - sr.get_center()).abs().x <= 1.0 and (cr.get_center() - sr.get_center()).abs().y <= 1.0,
+					"%s: the guernsey stands whole in the middle of its place on the band" % tag)
 			var header: Control = stage.get_parent()
 			var whole := header.get_global_rect().grow(0.5).encloses(stage.get_global_rect()) \
 					and Rect2(Vector2.ZERO, Vector2(sz)).encloses(stage.get_global_rect())
