@@ -3031,15 +3031,11 @@ func _sort_picker() -> OptionButton:
 	return sort_option
 
 
-## Restyles the position filters: the one chosen in full ink with the kit's outline, the rest quiet.
-## The cells are too narrow for the kit's corner tick beside the words.
+## Restyles the position filters, as Team selection's: the one chosen in an outline, the rest words alone.
 func _refresh_role_tabs() -> void:
 	for key in [""] + ROLES:
 		var b: Button = _all_button if key == "" else _role_buttons[key]
-		UiKit.paint_choice(b, _role == key)
-		var tick := b.get_node_or_null("ChoiceTick") as Control
-		if tick != null:
-			tick.hide()
+		TeamBuilder.paint_pick(b, _role == key)
 		if key != "":
 			_role_labels[key].add_theme_color_override("font_color", UiKit.TEXT if _role == key else UiKit.MUTED)
 
