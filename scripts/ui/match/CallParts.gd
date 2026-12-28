@@ -499,13 +499,13 @@ class Tile extends UiParts.RowButton:
 
 
 ## The calls' tiles in rows of one height, `columns` across, one left over across the whole width. Given
-## more height than they need the rows grow into it, by GROW at most, so a break fills its sheet
+## more height than they need the rows grow into it, by `grow_most` at most, so a break fills its sheet
 ## instead of leaving a hole over its buttons.
 class TileGrid extends Container:
 	## The space between tiles.
 	const GAP := 6.0
 	## The most a row grows.
-	const GROW := 20.0
+	var grow_most := 20.0
 	## How many stand across.
 	var columns := 2
 
@@ -549,7 +549,7 @@ class TileGrid extends Container:
 		var rows := _rows()
 		if rows.is_empty():
 			return
-		var grow := clampf((size.y - get_combined_minimum_size().y) / float(rows.size()), 0.0, GROW)
+		var grow := clampf((size.y - get_combined_minimum_size().y) / float(rows.size()), 0.0, grow_most)
 		var y := 0.0
 		var h := _tall(rows) + grow
 		for r: Array in rows:
@@ -565,7 +565,7 @@ class TileGrid extends Container:
 ## nothing where there is too little.
 class PlanBoard extends Control:
 	## The least height worth drawing in, and the most the ground is wider than it is high.
-	const LEAST := 130.0
+	const LEAST := 100.0
 	const WIDEST := 1.62
 	## Our eighteen when every line is held, our goal at the left, back line first (-1 to 1 each way).
 	const EVEN := [Vector2(-0.84, 0.0), Vector2(-0.67, -0.40), Vector2(-0.67, 0.40), Vector2(-0.42, -0.62),

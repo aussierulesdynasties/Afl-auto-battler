@@ -719,7 +719,7 @@ class Turn extends Control:
 		tw.tween_property(_board, "size:y", _full, DROP).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
 		tw.tween_interval(HOLD)
 		tw.tween_property(_board, "size:y", _low, FOLD).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
-		tw.parallel().tween_property(_board, "modulate:a", 0.0, FOLD * 0.4).set_delay(FOLD * 0.6)
+		tw.parallel().tween_property(_board, "modulate:a", 0.0, FOLD * 0.25).set_delay(FOLD * 0.75)
 		tw.tween_callback(queue_free)
 		# The pick lands as the board does, with the kit's own weight, sound and buzz.
 		UiKit.land(_pick, DROP * 0.8)
