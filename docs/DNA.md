@@ -55,13 +55,14 @@ DNA's exact moment, stays `value: null` with a gap in the brain, like every othe
   players. "scout report" is one DNA picked from the player's scouting report for the 24 he left unset, which he
   approved ("ok looks good", 17 Dec). The draft class has no club, so `GameDB._dna_key` files them by name and birth
   date; the re-stamp on load covers the prospects still waiting to be drafted. Test: `_test_draftee_dna`.
-- `data/listed_dna_2026.csv`: the 107 men on a 2027 list who played no 2026 game, one locked Bronze each. Columns first,
+- `data/listed_dna_2026.csv`: the 115 men on a 2027 list who played no 2026 game, one locked Bronze each. Columns first,
   last, dob, club, dna, tier, locked, source. They are the list additions and the men who joined a list after the
   draft, e.g. Tom Green (injured all 2026), Kai Parker (new to the game) and Ollie Purcell (a water polo goalkeeper).
-  - Source "own games" (35): ranked in each DNA of his line with his stats, weights and floors over his 2024-26
+  - Source "own games" (33): ranked in each DNA of his line with his stats, weights and floors over his 2024-26
     games, and given his best place.
-  - Source "scout report" (72): picked from his scouting report.
-  He approved the list: "yep put it in" (17 Dec). Keyed by name and birth date ("look|" and `_look_key`), as a fallback
+  - Source "scout report" (82): picked from his scouting report.
+  He approved the list: "yep put it in" (17 Dec), and eight late Category B rookies on 28 Dec (question box, "Put all
+  eight in"): Roarty, Williams, Craig-Peters, Boyle, Byrne, Leach, Edwards and Carr. Keyed by name and birth date ("look|" and `_look_key`), as a fallback
   when his club key has none. Ten of them have 22+ games in 2024-26 (e.g. Tom Green, Nic Martin). Under his stat
   rules they would earn real tiers, but they stay locked Bronze as he agreed. Test: `_test_listed_dna`.
   `test_intake` checks that every real man on a 2027 list holds a DNA.

@@ -1802,7 +1802,7 @@ func _test_real_lists_after_draft() -> void:
 			and who.get("Cochrane", "") == "PAD" and who.get("Burrows", "") == "MEL",
 			"Knevitt (delisted by Geelong) is a Swan, Ugle-Hagan back at Gold Coast, Cochrane at Port, Burrows at Melbourne (%s)" % str(who))
 	# Everyone who joined a list after the draft (data/list_signings_2026.csv,
-	# the clubs' lists as they stood on 17 Dec 2026): on the list that took
+	# the clubs' lists as they stood on 28 Dec 2026): on the list that took
 	# him, once, and neither a free agent nor a passed-over prospect.
 	var signed: Array = GameDB.list_signings
 	var found := {}
@@ -1817,9 +1817,9 @@ func _test_real_lists_after_draft() -> void:
 						off.append("%s %s at %s" % [row["first"], row["last"], code])
 	var loose := (GameState.free_agents + GameState.draftee_pool).filter(func(q):
 			return signed.any(func(row): return str(row["key"]) == GameDB._look_key(q)))
-	_check(signed.size() == 27 and found.size() == signed.size() and found.values().all(func(n): return n == 1)
+	_check(signed.size() == 33 and found.size() == signed.size() and found.values().all(func(n): return n == 1)
 			and off.is_empty() and loose.is_empty(),
-			"All 27 who joined a list after the draft open on it, once (%d of %d placed, wrong: %s, still loose: %d)" % [
+			"All 33 who joined a list after the draft open on it, once (%d of %d placed, wrong: %s, still loose: %d)" % [
 				found.size(), signed.size(), str(off), loose.size()])
 	var at := {}
 	for code in GameState.league_lists:
@@ -1845,6 +1845,17 @@ func _test_real_lists_after_draft() -> void:
 			and int(parker.get("drafted_pick", 0)) == 15 and not parker.has("stats_year")
 			and str(at.get("Kobe McDonald", {}).get("club", "")) == "STK",
 			"New to the game: Liam Jones on Gold Coast's list, rated on his 2024 season; Kai Parker, Brisbane's pick 15, as a prospect; Kobe McDonald a Saint")
+	# The eight Category B rookies the clubs announced that DraftGuru's lists still lacked
+	# on 28 Dec 2026 (Roarty and Carr signed before the draft, so they are list additions).
+	var late := {"Kobe Williams": "ADE FWD", "Josh Edwards": "BRL RUCK", "Noah Byrne": "BRL MID", "Jai Leach": "CAR RUCK",
+			"Finnbarr Roarty": "COL DEF", "Evan Boyle": "RIC DEF", "Patrick Carr": "RIC RUCK", "Cooper Craig-Peters": "WBD MID"}
+	var late_at := {}
+	for code in GameState.league_lists:
+		for q in GameState.league_lists[code] as Array:
+			var who_is := str(q.get("real_name", ""))
+			if late.has(who_is) and not bool(q.get("generated", false)) and str(q.get("list_type", "")) == "cat_b":
+				late_at[who_is] = "%s %s" % [code, q["role"]]
+	_check(late_at == late, "The eight late Category B rookies are at their real clubs (%s)" % str(late_at))
 	var nums_ok := true
 	for code in GameState.league_lists:
 		var seen := {}

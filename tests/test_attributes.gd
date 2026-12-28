@@ -339,7 +339,7 @@ func _test_listed_dna() -> void:
 				or not ["own games", "scout report"].has(str(row["source"])) or seen.has(key + "|" + str(row["dna"])):
 			bad.append("%s: %s %s %s %s" % [key, row["dna"], row["tier"], row["locked"], row["source"]])
 		seen[key + "|" + str(row["dna"])] = true
-	_check(rows.size() >= 107 and bad.is_empty(), "Every row is one of his 19 DNA, a locked Bronze, set once (%d rows; %s)" % [
+	_check(rows.size() >= 115 and bad.is_empty(), "Every row is one of his 19 DNA, a locked Bronze, set once (%d rows; %s)" % [
 			rows.size(), str(bad.slice(0, 5))])
 	var held := {}
 	for p in GameDB.list_additions + GameDB.signing_players.values():
