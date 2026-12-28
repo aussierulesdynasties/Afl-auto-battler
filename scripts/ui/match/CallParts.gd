@@ -378,6 +378,9 @@ class Tile extends UiParts.RowButton:
 	var _go: Control
 	var _look := []
 	var _ink := UiKit.MUTED
+	## The answer's words, and the size they stand at.
+	var _said := ""
+	var _answer_fs := 0
 
 	## An answer of more letters than this is set at reading size, so it stays on its lines.
 	const SHORT := 17
@@ -386,10 +389,21 @@ class Tile extends UiParts.RowButton:
 
 	## The call's pick now, the largest words on the tile; the players it names in their clubs' ink (`names`).
 	func say(answer: String, names: Dictionary) -> void:
-		var fs := UiKit.NAME if answer.length() <= SHORT else UiKit.BODY
+		_said = answer
+		_size_answer()
+		NameInk.set_line(_answer, answer, names)
+
+	## The answer as large as it may be; a long one a size down where that keeps it on one line.
+	func _size_answer() -> void:
+		var fs := UiKit.NAME if _said.length() <= SHORT else UiKit.BODY
+		var wide := func(at: int) -> float: return UiKit.BOLD.get_string_size(_said, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(at)).x + 2.0
+		if _low and fs == UiKit.BODY and _answer.size.x > 1.0 and wide.call(fs) > _answer.size.x and wide.call(UiKit.SECONDARY) <= _answer.size.x:
+			fs = UiKit.SECONDARY
+		if fs == _answer_fs:
+			return
+		_answer_fs = fs
 		for role in ["normal_font_size", "bold_font_size"]:
 			UiKit.set_font_size(_answer, fs, role)
-		NameInk.set_line(_answer, answer, names)
 
 	## Ticks the call when its pick is not what it was when the break began.
 	func mark(on: bool) -> void:
@@ -419,6 +433,7 @@ class Tile extends UiParts.RowButton:
 		_answer = NameInk.rich(UiKit.NAME, UiKit.TEXT, true)
 		_answer.name = "RowAnswer"
 		_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_answer.resized.connect(_size_answer)
 		if low:
 			row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(_label)
@@ -483,7 +498,7 @@ class Tile extends UiParts.RowButton:
 				str(StakeIcons.LUCIDE.get(shape, SHAPES.get(shape, ""))), UiKit.px(int(_pic.get_meta("size"))), ink, 2.0)
 
 
-## The calls' tiles in even rows, `columns` across, the last one alone across the whole width. Given
+## The calls' tiles in rows of one height, `columns` across, one left over across the whole width. Given
 ## more height than they need the rows grow into it, by GROW at most, so a break fills its sheet
 ## instead of leaving a hole over its buttons.
 class TileGrid extends Container:
@@ -493,8 +508,6 @@ class TileGrid extends Container:
 	const GROW := 20.0
 	## How many stand across.
 	var columns := 2
-	## Whether the first tile has the whole width to itself.
-	var lead := false
 
 	func _init() -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -506,27 +519,28 @@ class TileGrid extends Container:
 		for c in get_children():
 			if not (c is Control) or not (c as Control).visible or c.is_queued_for_deletion():
 				continue
-			if out.is_empty() or (out[-1] as Array).size() >= columns or (lead and out.size() == 1):
+			if out.is_empty() or (out[-1] as Array).size() >= columns:
 				out.append([])
 			(out[-1] as Array).append(c)
 		return out
 
-	func _tall(r: Array) -> float:
+	## How tall every row is: as tall as the tallest tile.
+	func _tall(rows: Array) -> float:
 		var h := 0.0
-		for c: Control in r:
-			h = maxf(h, c.get_combined_minimum_size().y)
+		for r: Array in rows:
+			for c: Control in r:
+				h = maxf(h, c.get_combined_minimum_size().y)
 		return h
 
 	func _get_minimum_size() -> Vector2:
 		var out := Vector2.ZERO
 		var rows := _rows()
 		for r: Array in rows:
-			out.y += _tall(r)
 			var w := 0.0
 			for c: Control in r:
 				w = maxf(w, c.get_combined_minimum_size().x)
 			out.x = maxf(out.x, w * r.size() + GAP * (r.size() - 1))
-		out.y += GAP * maxi(0, rows.size() - 1)
+		out.y = _tall(rows) * rows.size() + GAP * maxi(0, rows.size() - 1)
 		return out
 
 	func _notification(what: int) -> void:
@@ -537,8 +551,8 @@ class TileGrid extends Container:
 			return
 		var grow := clampf((size.y - get_combined_minimum_size().y) / float(rows.size()), 0.0, GROW)
 		var y := 0.0
+		var h := _tall(rows) + grow
 		for r: Array in rows:
-			var h := _tall(r) + grow
 			var w := (size.x - GAP * (r.size() - 1)) / float(r.size())
 			for i in range(r.size()):
 				fit_child_in_rect(r[i], Rect2((w + GAP) * i, y, w, h))
