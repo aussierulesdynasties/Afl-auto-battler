@@ -3688,8 +3688,12 @@ func _test_menu_and_career() -> void:
 	_state.set_confirm_sim_round(false)
 	_router.go("hub")
 	await _settle()
-	# The row under each club on the hub says the same numbers the game holds (TeamRating):
-	# where the club is in its cycle, then its rating now and in three years, each named.
+	# The hub says the same numbers the game holds (TeamRating): each club's rating now on the
+	# match poster, and on its own card where it is in its cycle and its rating in three years.
+	var board_said := _said(Hub.poster_board(self, null, true)) if Hub.poster_board(self, null, true) != null else "-"
+	_check(board_said.contains("%.1f | Team rating | %.1f" % [_state.team_outlook(_state.my_club)["rating"],
+			_state.team_outlook(str(_state.my_next_opponent().get("code", "")))["rating"]]),
+			"The poster sets the two team ratings side by side (%s)" % board_said)
 	for side in [["ours", Hub.my_team_outlook(self, null, true), _state.my_club],
 			["theirs", Hub.opp_team_outlook(self, null, true), str(_state.my_next_opponent().get("code", ""))]]:
 		var line: Control = side[1]
@@ -3698,7 +3702,7 @@ func _test_menu_and_career() -> void:
 		var whole := line != null
 		for l in (line.find_children("*", "Label", true, false) if line != null else []):
 			whole = whole and (l.autowrap_mode != TextServer.AUTOWRAP_OFF or l.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING)
-		_check(words == "%s | List | %.1f | Team rating | %.1f | In three years" % [o["category"], o["rating"], o["forecast"]] and whole,
+		_check(words == "%s | List | %.1f | In three years" % [o["category"], o["forecast"]] and whole,
 				"The hub's two rating rows read as the game's numbers and wrap rather than cut off (%s: %s)" % [side[0], words])
 	_state.set_confirm_sim_round(true)
 

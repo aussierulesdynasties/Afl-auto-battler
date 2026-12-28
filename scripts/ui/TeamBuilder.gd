@@ -344,13 +344,16 @@ func _draw_names() -> void:
 		if _across:
 			var word := str(said[0])
 			var w := UiKit.BOLD.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var top := c.y - half.y * sqrt(maxf(0.0, 1.0 - pow(at.x / half.x, 2.0))) - GROUND_INSET
+			# Clear of the line where it runs highest under the word.
+			var near := maxf(0.0, absf(at.x) - w * 0.5)
+			var top := c.y - half.y * sqrt(maxf(0.0, 1.0 - pow(near / half.x, 2.0))) - GROUND_INSET
 			_names.draw_string(UiKit.BOLD, Vector2(c.x + at.x - w * 0.5, top - UiKit.Space.TIGHT), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.MUTED)
 		else:
 			var word := str(said[1])
 			var w := UiKit.BOLD.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var left := minf(0.0, c.x - half.x * sqrt(maxf(0.0, 1.0 - pow(at.y / half.y, 2.0))) - GROUND_INSET) if _narrow \
-					else c.x - half.x * sqrt(maxf(0.0, 1.0 - pow(at.y / half.y, 2.0))) - GROUND_INSET
+			var near := maxf(0.0, absf(at.y) - fs * 0.5)
+			# A narrow phone's ground runs off its sides: there the line is the ground's own edge.
+			var left := maxf(0.0 if _narrow else -INF, c.x - half.x * sqrt(maxf(0.0, 1.0 - pow(near / half.y, 2.0))) - GROUND_INSET)
 			_names.draw_string(UiKit.BOLD, Vector2(left - UiKit.Space.TIGHT - w, c.y + at.y + UiKit.BOLD.get_ascent(fs) * 0.5 - 1.0), word,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.MUTED)
 
@@ -459,6 +462,7 @@ func _make_rest() -> void:
 			gs.resized.connect(func(): _keep_lift.call_deferred())
 	rest.add_child(_rows_box)
 	_rows_box.resized.connect(_fit_rows)
+	_grid.resized.connect(_fit_pin)
 	_fill_grid()
 	_fill_note()
 
@@ -658,7 +662,19 @@ func _fill_pin() -> void:
 	# His own card on the oval keeps the names a screen looks him up by.
 	for n: Node in [row] + row.find_children("*%s" % _picked, "", true, false):
 		n.name = "Pin_" + str(n.name)
+	if _row_h > 0.0:
+		row.least = _row_h / UiKit.text_scale
+	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_pin.add_child(row)
+	_fit_pin()
+
+
+## As wide as the first column under it, so his figure stands over theirs.
+func _fit_pin() -> void:
+	if not is_instance_valid(_pin) or not is_instance_valid(_grid) or _pin.get_child_count() == 0 or _grid.size.x <= 1.0:
+		return
+	var apart := float(UiKit.Space.CLOSE)
+	(_pin.get_child(0) as Control).custom_minimum_size.x = floorf((_grid.size.x + apart) / maxi(1, _grid.columns) - apart)
 
 
 ## What a hand does to a player here: a finger taps him, a mouse clicks.
@@ -1085,16 +1101,26 @@ func _row(id: String) -> UiParts.RowButton:
 	UiKit.clear(who)
 	var lead := NameLine.new(full, tag if beside else "", UiKit.NAME if _tall_row() else UiKit.BODY)
 	lead.who.name = "Name_" + id
-	who.add_child(lead)
+	var state := _row_state(p, id)
+	if _board():
+		# How he stands (out, or flying in the twos) is on the line of his name.
+		var first := UiKit.hbox(UiKit.GAP)
+		first.add_child(lead)
+		if state != null:
+			state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			first.add_child(state)
+			state = null
+		who.add_child(first)
+	else:
+		who.add_child(lead)
 	var facts := _row_facts(p, id)
 	if not beside:
 		facts.insert(0, tag)
-	var state := _row_state(p, id)
 	if _slim and not list_rows:
 		# A phone's row: what he is best at stands quietly under his name.
-		if state != null:
-			who.add_child(state)
-		who.add_child(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
+		var best := PlayerSheet.top_three(p, UiKit.SECONDARY, true)
+		best.add_theme_constant_override("h_separation", UiKit.GAP)
+		who.add_child(best)
 	elif _slim:
 		var under := UiKit.hbox(UiKit.GAP)
 		if state != null:
@@ -2650,7 +2676,7 @@ class Block extends Control:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(_stand)
+		resized.connect(settle)
 
 	## Says `what` on `colour`.
 	func say(what: String, colour: Color, node_name: String) -> void:
@@ -2660,7 +2686,7 @@ class Block extends Control:
 		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		words.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		add_child(words)
-		_stand()
+		settle()
 
 	## How wide it is: never less than two figures.
 	func across() -> float:
@@ -2668,9 +2694,10 @@ class Block extends Control:
 		return ceilf(maxf(least, Plate.wide(UiKit.BOLD, words.text, UiKit.SECONDARY))) + AIR * 2.0 + LEAN * 0.5
 
 	## Stands its words in its middle, clear of the slant.
-	func _stand() -> void:
+	func settle() -> void:
 		if words == null:
 			return
+		# A block sized before it is on the screen is never told so: its card says when.
 		words.size = words.get_combined_minimum_size()
 		words.position = Vector2((size.x - LEAN * 0.5 - words.size.x) * 0.5, (size.y - words.size.y) * 0.5)
 		queue_redraw()
@@ -2752,6 +2779,7 @@ class Board extends Plate:
 			return
 		block.position = Vector2.ZERO
 		block.size = Vector2(block.across(), box.y)
+		block.settle()
 		var room := box.x - block.size.x - PAD * 1.5
 		var fs: int = FIGURE_STEPS[-1]
 		for step: int in FIGURE_STEPS:

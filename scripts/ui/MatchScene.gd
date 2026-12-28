@@ -2361,6 +2361,8 @@ func _mount_one_line(c: Dictionary) -> void:
 	if q > 1:
 		var g: Array = _res.get("goals", [0, 0])
 		var b: Array = _res.get("behinds", [0, 0])
+		if not wide:
+			page.add_theme_constant_override("separation", UiKit.Space.CLOSE)
 		page.add_child(BreakParts.lead(str(_res["home"]), str(_res["away"]), [int(g[0]) * 6 + int(b[0]), int(g[1]) * 6 + int(b[1])],
 				_my_side, UiKit.HERO if tall else UiKit.TITLE))
 		# The weather's turn, when it turns at this break, leads the page (row 160).
@@ -2373,6 +2375,7 @@ func _mount_one_line(c: Dictionary) -> void:
 			if wide and _pc and _board_in_view(wide):
 				_open_column(str(QUARTER_NAMES.get(q, "Last quarter")), bars)
 			else:
+				bars.add_theme_constant_override("separation", UiKit.Space.SLIM)
 				page.add_child(bars)
 			BreakParts.grow(bars)
 		put.call(page, take.call("LegsView"))
