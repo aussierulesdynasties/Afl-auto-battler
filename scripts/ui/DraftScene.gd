@@ -3256,10 +3256,10 @@ func _player_row(p: Dictionary) -> Control:
 	var b := Parts.key("Pick", "Pick_" + id)
 	# A thumb wide and no wider: the row's names need the rest.
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var face := b.get_theme_stylebox(state).duplicate() as StyleBox
-		face.content_margin_left = UiKit.Space.GAP
-		face.content_margin_right = UiKit.Space.GAP
-		b.add_theme_stylebox_override(state, face)
+		var narrow := b.get_theme_stylebox(state).duplicate() as StyleBox
+		narrow.content_margin_left = UiKit.Space.GAP
+		narrow.content_margin_right = UiKit.Space.GAP
+		b.add_theme_stylebox_override(state, narrow)
 	b.custom_minimum_size.x = _pick_w()
 	b.pressed.connect(_on_pick.bind(p))
 	row.set_meta("pick", b)
