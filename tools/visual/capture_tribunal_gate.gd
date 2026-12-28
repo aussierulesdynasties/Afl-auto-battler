@@ -72,7 +72,7 @@ func _run() -> void:
 		var last: Control = card.get_child(card.get_child_count() - 1) as Control if card != null else cost
 		sc.ensure_control_visible(last if last != null else cost)
 		await _frames(4)
-		sc.scroll_vertical += 24
+		sc.scroll_vertical += int(line.get_global_rect().position.y - sc.get_global_rect().position.y) - 30
 	await create_timer(0.6).timeout
 	print("TRIBUNAL line y=%.0f cost bottom=%.0f of %d" % [line.get_global_rect().position.y,
 			cost.get_global_rect().end.y if cost != null else -1.0, _h])
