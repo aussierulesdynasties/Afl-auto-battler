@@ -2,18 +2,19 @@ extends RefCounted
 ## What a break is drawn with: the board it leads with (how we stand, and by how much), the numbers in a PC's
 ## column, and how its parts share the room.
 
-## How long the quarter's bars take to grow, in seconds.
-const GROW := 0.24
-
-
-## The board a break opens on, as wide as its sheet: how we stand, in one line as large as the board carries.
+## The board a break or full time opens on: how we stand, as large as the board carries, on one flat field, our
+## guernsey standing at its far end.
 class LeadBoard extends ScoreBug.ResultBand:
 	## The sizes the words may take, largest first: they are the one thing said on this board.
 	const BIG := [84, 72, 60, UiKit.HERO, UiKit.RATING, UiKit.TITLE, UiKit.HEADING]
 	## How tall painted letters stand against their type size.
 	const LINE := 1.18
+	## A board lower than this, in px, is one strip with no guernsey: it would be cut to a collar.
+	const KIT_LEAST := 60.0
 	## The board's height now, before the text size.
 	var tall := 0.0
+	## The room the words keep at the left, so they start where the page under them does.
+	var edge := float(UiKit.Space.LOOSE)
 
 	## Stands the board `h` high.
 	func stand(h: float) -> void:
@@ -21,17 +22,72 @@ class LeadBoard extends ScoreBug.ResultBand:
 		custom_minimum_size.y = UiKit.px(h)
 		_fit()
 
-	## The guernsey as the band places it; the words as large as the room beside it and the height take.
+	## The guernseys at the far end, cut by the board's foot, none on a strip; the words as large as the room
+	## beside them and the height take.
 	func _fit() -> void:
-		super()
-		var room := size.x - UiKit.Space.LOOSE - _end_w - SLANT / 2.0 - STRIPE - UiKit.Space.TIGHT
-		var high := custom_minimum_size.y - 2.0 * UiKit.Space.THIN
+		var high := custom_minimum_size.y
+		var strip := high < KIT_LEAST
+		var n := maxi(1, _kits.size())
+		var k := 0.0 if strip else roundf(minf(size.y * KIT, size.x * KITS_MOST / (KIT_W * n)))
+		_end_w = 0.0 if strip else roundf(k * KIT_W * n + UiKit.Space.CLOSE)
+		for i in _kits.size():
+			var kit: Control = _kits[i]
+			kit.visible = not strip
+			kit.custom_minimum_size = Vector2(k, k)
+			kit.size = Vector2(k, k)
+			var mid := size.x - _end_w + k * KIT_W * (i + 0.5)
+			# One that stands whole inside the board stands in its middle.
+			kit.position = Vector2(roundf(mid - k / 2.0), maxf(UiKit.Space.CLOSE, roundf((size.y - k) / 2.0)))
+		_pad.add_theme_constant_override("margin_left", int(edge))
+		_pad.add_theme_constant_override("margin_right", int(maxf(edge, _end_w + UiKit.GAP)))
+		var room := size.x - edge - maxf(edge, _end_w + UiKit.GAP)
+		high -= 2.0 * _pad.get_theme_constant("margin_top")
+		# The line under the words, where there is one.
+		var under := _verdict.get_parent().get_child(1) as Control
+		if under.visible:
+			high -= under.get_combined_minimum_size().y
 		var fs: int = BIG[-1]
 		for s: int in BIG:
 			if UiKit.px(s) * LINE <= high and UiKit.DISPLAY.get_string_size(_verdict.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(s)).x <= room:
 				fs = s
 				break
 		UiKit.set_font_size(_verdict, fs)
+		_art.queue_redraw()
+
+	## The one flat field.
+	func _paint() -> void:
+		_art.draw_rect(Rect2(Vector2.ZERO, _art.size), _ground)
+
+
+## A flat field of `face` round `content`, `pad` clear on every side.
+static func field(face: Color, content: Control, pad: int) -> PanelContainer:
+	var out := PanelContainer.new()
+	out.add_theme_stylebox_override("panel", UiKit.style(face, pad, 0, face))
+	out.mouse_filter = Control.MOUSE_FILTER_PASS
+	out.add_child(content)
+	return out
+
+
+## A line of a short list: its words alone, the room between lines keeps them apart.
+static func fact(words: Control) -> HBoxContainer:
+	var h := UiKit.hbox(0)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(words)
+	return h
+
+
+## Takes the coloured squares off every point under `root` (a page another screen builds).
+static func plain_points(root: Node) -> void:
+	for dot in root.find_children("*", "Control", true, false):
+		if dot is UiParts.Bullet:
+			(dot as Control).visible = false
+
+
+## A figure's plate without its box: the figure and its word.
+static func plain_plate(plate: PanelContainer) -> PanelContainer:
+	plate.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	return plate
 
 
 ## How bright our guernsey stands on the board when we are behind.
@@ -46,13 +102,18 @@ static func standing(points: Array, me: int) -> String:
 	return "%s by %d" % ["Up" if gap > 0 else "Down", absi(gap)]
 
 
-## The board that says it, `h` high, always under our own guernsey: painted in our colour in front, dark with
-## the guernsey dimmed behind, dark when it is level.
+## Dims our guernsey on a board that says we are behind, or lost.
+static func dim_kit(board: Control) -> void:
+	(board.find_child("VerdictKit", true, false) as CanvasItem).modulate = Color(BEHIND_KIT, BEHIND_KIT, BEHIND_KIT)
+
+
+## The board that says it, `h` high, always under our own guernsey: our colour in front, dark with the
+## guernsey dimmed behind, dark when it is level.
 static func lead(home: String, away: String, points: Array, me: int, h: float) -> LeadBoard:
 	var ours: String = [home, away][me]
 	var face: Color = ScoreBug.board_colours(home, away)[me]
 	var gap := int(points[me]) - int(points[1 - me])
-	var words := UiKit.figure(standing(points, me), UiKit.HEADING, UiKit.TEXT if gap == 0 else UiKit.margin_colour(false))
+	var words := UiKit.figure(standing(points, me), UiKit.HEADING, UiKit.TEXT)
 	words.name = "MomentWords"
 	if gap > 0:
 		ScoreBug.paint_on(words, face)
@@ -60,11 +121,10 @@ static func lead(home: String, away: String, points: Array, me: int, h: float) -
 	var under := UiKit.lbl("", UiKit.SECONDARY, UiKit.TEXT)
 	under.visible = false
 	var out := LeadBoard.new()
-	out.setup([ours], [face if UiKit.is_yellow(face) and gap >= 0 else face.darkened(0.45)],
-			face if gap > 0 else UiKit.INK, ScoreBug.other_colour(ours, face), words, under)
+	out.setup([ours], [], face if gap > 0 else UiKit.INK, UiKit.INK, words, under)
 	out.name = "BreakMoment"
 	if gap < 0:
-		(out.find_child("VerdictKit", true, false) as CanvasItem).modulate = Color(BEHIND_KIT, BEHIND_KIT, BEHIND_KIT)
+		dim_kit(out)
 	for side in ["margin_top", "margin_bottom"]:
 		(under.get_parent().get_parent() as MarginContainer).add_theme_constant_override(side, UiKit.Space.THIN)
 	out.stand(h)
@@ -102,16 +162,52 @@ static func plain(box: Dictionary) -> void:
 	shell.add_theme_stylebox_override("panel", edge)
 
 
-## Grows every two-sided bar under `root` out from the middle, once. Still for a player who asked for less motion.
-static func grow(root: Control) -> void:
-	if not UiKit.motion_on():
-		return
-	for bar in root.find_children("*", "Control", true, false):
-		if not (bar is MatchStatsView.DuelBar):
-			continue
-		(bar as MatchStatsView.DuelBar).grown = 0.0
-		root.create_tween().tween_property(bar, "grown", 1.0, GROW).set_delay(UiKit.Motion.DUR_FAST) \
-				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+## The quarter's numbers in a phone's width: a name over each column, a line to each club in its ink. `rows` is
+## [[what, home, away], ...]; the last columns are left off where a larger text size has no room for them.
+static func figures(clubs: Array, inks: Array, rows: Array, wide: float) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.name = "QuarterDuels"
+	grid.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+	grid.add_theme_constant_override("v_separation", 0)
+	var font := UiKit.FONT
+	var room := wide - maxf(_wide_of(UiKit.BOLD, str(clubs[0]), UiKit.BODY), _wide_of(UiKit.BOLD, str(clubs[1]), UiKit.BODY))
+	var shown := []
+	for r: Array in rows:
+		room -= UiKit.Space.PAD + _wide_of(font, str(r[0]), UiKit.SECONDARY)
+		if room < 0.0:
+			break
+		shown.append(r)
+	grid.columns = shown.size() + 1
+	grid.add_child(UiKit.line("", UiKit.SECONDARY))
+	for r: Array in shown:
+		var head := _at_right(UiKit.line(str(r[0]), UiKit.SECONDARY, UiKit.TEXT), "Head" + str(r[0]).replace(" ", ""))
+		# A little room over the names, so the figures stand apart from the words above them.
+		head.custom_minimum_size.y = ceilf(UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY))) + UiKit.Space.CLOSE
+		head.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		grid.add_child(head)
+	for side in [0, 1]:
+		var club := UiKit.line(str(clubs[side]), UiKit.BODY, UiKit.club_name_colour(inks[side]), true)
+		club.name = "QuarterClub_%d" % side
+		club.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		club.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_child(club)
+		for r: Array in shown:
+			grid.add_child(_at_right(UiKit.figure(str(r[side + 1]), UiKit.HEADING),
+					"Quarter%s_%d" % [str(r[0]).replace(" ", ""), side]))
+	return grid
+
+
+## How wide `words` stand in `font` at the role `size`.
+static func _wide_of(font: Font, words: String, size: int) -> float:
+	return font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(size)).x
+
+
+## A cell of figures() that ends at its column's right edge.
+static func _at_right(l: Label, node_name: String) -> Label:
+	l.name = node_name
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.size_flags_horizontal = Control.SIZE_FILL
+	return l
 
 
 ## How tall a row of a PC's numbers stands, before the text size.
@@ -249,8 +345,8 @@ static func fact_link(words: Control) -> UiParts.RowButton:
 	var b := UiParts.RowButton.new()
 	b.name = "LeadFactOpen"
 	b.least = 48.0
-	b.dress()
-	b.inset(UiKit.Space.ROOM, UiKit.Space.CLOSE, UiKit.Space.TIGHT)
+	b.dress(Color.TRANSPARENT, Color.TRANSPARENT)
+	b.inset(0, 0, 0)
 	b.row.add_theme_constant_override("separation", UiKit.Space.CLOSE)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
