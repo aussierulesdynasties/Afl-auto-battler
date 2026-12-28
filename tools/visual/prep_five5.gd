@@ -14,3 +14,7 @@ static func run(t: SceneTree, arg: String) -> void:
 			break
 	for tw in t.get_processed_tweens():
 		tw.kill()
+	await t.process_frame
+	var at_rest := s.find_child("OurTurn", true, false)
+	if at_rest != null:
+		(at_rest.get("_pick") as Control).scale = Vector2.ONE

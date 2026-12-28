@@ -77,8 +77,11 @@ static func _parts(p: Dictionary, _host: Control) -> Dictionary:
 			out["stamps"] = _stamps(p)
 		elif str(c.name) in ["ProfileState", "ProfileConcussions", "ProfileMood", "ProfileBacking"]:
 			(out["now"] as Array).append(c)
-		elif c.name == "ProfileReadiness" and Workload.value(p) >= Workload.CARRYING:
-			(out["now"] as Array).append(c)   # tired: what that means stands with the number
+		elif c.name == "ProfileReadiness":
+			if Workload.value(p) >= Workload.CARRYING:
+				(out["now"] as Array).append(c)   # tired: what that means stands with the number
+			else:
+				c.free()   # "Fresh" already stands under his fatigue
 		else:
 			(out["season"] as Array).append(c)
 	all.free()
@@ -559,6 +562,8 @@ static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 	var wide := room < INF
 	if not boosts.is_empty():
 		v.add_child(PlayerSheet._boost_note())
+		if not wide:
+			v.add_child(UiKit.spacer(UiKit.Space.THIN))
 	var shape := {"best": PlayerProfile.top_attributes(p).map(func(t): return str(t["key"]))}
 	var columns := []
 	var name_w := PlayerSheet.ATTR_W
