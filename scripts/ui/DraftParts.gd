@@ -518,28 +518,97 @@ class Hung extends Control:
 ## The top of the draft board: a band across the window, up to its very top, one flat colour: a quiet
 ## tint of a rival's club while he is on the clock, our own when it is our turn.
 class Band extends HBoxContainer:
-	## The painted face (our turn) or the quiet ground.
+	## The colour of our own board, for what is painted to match it.
 	var face := UiKit.PANEL
 	## How far the band runs past its own box, to the window's left, top and right edges.
 	var bleed := Vector3.ZERO
+	## The stripes every page's title stands on (ClubBackdrop), here the club's on the clock and as
+	## tall as the band; what holds them out of the row's layout; and whose they are.
+	var _cloth: ClubBackdrop
+	var _under := Node2D.new()
+	var _code := ""
+	## The clear space the bright trim keeps from the words, the most it is given and the least.
+	const AIR := [16.0, 10.0, 5.0]
 
 	func _init() -> void:
 		name = "DraftTop"
-		sort_children.connect(queue_redraw)
+		_under.name = "Under"
+		add_child(_under, false, Node.INTERNAL_MODE_FRONT)
+		sort_children.connect(settle, CONNECT_DEFERRED)
 
-	## Paints it for `code`: our board when `ours`, else a tint of the club's colour.
-	func dress(code: String, ours: bool) -> void:
-		face = painted(code) if ours else UiKit.tinted("card", UiKit.club_wash(code))
-		queue_redraw()
+	## Dresses it in `code`'s stripes.
+	func dress(code: String) -> void:
+		face = painted(code)
+		if code == _code and is_instance_valid(_cloth):
+			return
+		_code = code
+		if is_instance_valid(_cloth):
+			_under.remove_child(_cloth)
+			_cloth.queue_free()
+		_cloth = ClubBackdrop.new().setup(code)
+		_cloth.name = "BandStripes"
+		_cloth.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		_under.add_child(_cloth)
+		settle.call_deferred()
 
 	## The colour our board is painted.
 	static func painted(code: String) -> Color:
 		return ScoreBug.deep(UiKit.club_ink(code))
 
-	func _draw() -> void:
-		var top := -bleed.y
-		var right := size.x + bleed.z
-		draw_rect(Rect2(-bleed.x, top, right + bleed.x, size.y - top), face)
+	## Fits the stripes to the band, and stands their bright trim where it is clear of every word on
+	## it; where the words leave no such gap it runs faint behind them, as on any page's title.
+	func settle() -> void:
+		if not is_instance_valid(_cloth) or not is_inside_tree():
+			return
+		_cloth.position = Vector2(-bleed.x, -bleed.y)
+		_cloth.size = Vector2(size.x + bleed.x + bleed.z, size.y + bleed.y)
+		var mat := _cloth._stripes.material as ShaderMaterial
+		mat.set_shader_parameter("stop_y", _cloth.size.y)
+		for end in ["a", "b"]:
+			mat.set_shader_parameter("foot_" + end, mat.get_shader_parameter("top_" + end))
+		if _cloth._trim.a == 0.0:
+			return
+		var words := _words()
+		var span := ClubBackdrop.SW * 2.0
+		var at := 0.0
+		var least := 1 << 30
+		for air: float in AIR:
+			for step in range(0, int(span), 4):
+				var hit := words.filter(func(w: Rect2) -> bool: return _crossed(w, step, air)).size()
+				if hit < least:
+					least = hit
+					at = step
+			if least == 0:
+				break
+		mat.set_shader_parameter("trim", _cloth._trim if least == 0 else Color(_cloth._trim, _cloth._trim.a * ClubBackdrop.TRIM_FAINT))
+		_cloth._phase = -at
+		_cloth._sync()
+
+	## Whether a trim that meets the band's top at `edge`, or one a pattern further on, runs within `air` of `w`.
+	func _crossed(w: Rect2, edge: float, air: float) -> bool:
+		var span := ClubBackdrop.SW * 2.0
+		var x := edge - span
+		while x < _cloth.size.x + span:
+			if x - ClubBackdrop.LEAN * w.position.y + ClubBackdrop.TRIM_W + air > w.position.x \
+					and x - ClubBackdrop.LEAN * w.end.y - air < w.end.x:
+				return true
+			x += span
+		return false
+
+	## Where the words on the band stand, measured from the stripes' corner.
+	func _words() -> Array[Rect2]:
+		var out: Array[Rect2] = []
+		for c: Control in find_children("*", "Control", true, false):
+			if not (c is Label or c is Button) or not c.is_visible_in_tree() or str(c.get("text")) == "":
+				continue
+			var font := c.get_theme_font("font")
+			var fs := c.get_theme_font_size("font_size")
+			var w := minf(c.size.x, font.get_string_size(str(c.get("text")), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+			var h := minf(c.size.y, font.get_height(fs))
+			var side := int(c.get("alignment") if c is Button else c.get("horizontal_alignment"))
+			var left := (c.size.x - w) * (0.5 if side == HORIZONTAL_ALIGNMENT_CENTER else (1.0 if side == HORIZONTAL_ALIGNMENT_RIGHT else 0.0))
+			out.append(Rect2(c.global_position - _cloth.global_position + Vector2(left, (c.size.y - h) * 0.5), Vector2(w, h)))
+		return out
 
 
 ## Our turn, said once: our colour drops over the whole window with the pick on it as large as
@@ -698,7 +767,8 @@ class Reads extends VBoxContainer:
 		for one in [[ovr, "OVR"], [pot, "POT"]]:
 			var l := UiKit.figure(one[0], UiKit.NAME if stack else fs)
 			l.name = one[1]
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			# In the middle of its column, as its heading is.
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if stack else HORIZONTAL_ALIGNMENT_CENTER
 			l.custom_minimum_size.x = UiKit.px(wide if wide > 0 else COLUMN)
 			if not stack:
 				both.add_child(l)
@@ -1027,10 +1097,10 @@ static func title_left(bar: HBoxContainer) -> void:
 	place.call()
 
 
-## An action in words alone, underlined in its own ink, a thumb tall; `side`: the edge of its room
-## the words stand at.
-static func act(text: String, node_name: String, fs := UiKit.BODY, side := HORIZONTAL_ALIGNMENT_LEFT) -> Button:
-	var b := UiKit.btn(text, fs)
+## A way in, said in words that end in " ›" (or start with "‹ " where it goes back), a thumb tall;
+## `side`: the edge of its room the words stand at.
+static func go(text: String, node_name: String, fs := UiKit.BODY, side := HORIZONTAL_ALIGNMENT_LEFT) -> Button:
+	var b := UiKit.btn(text if text.begins_with("‹") else text + " ›", fs)
 	b.name = node_name
 	b.alignment = side
 	b.custom_minimum_size = Vector2(0, 44)
@@ -1040,26 +1110,17 @@ static func act(text: String, node_name: String, fs := UiKit.BODY, side := HORIZ
 	face.content_margin_right = 0 if side == HORIZONTAL_ALIGNMENT_RIGHT else UiKit.Space.TIGHT
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		b.add_theme_stylebox_override(state, face)
-	b.draw.connect(func() -> void: _underline(b, face))
 	return b
 
 
-## The rule under an act()'s words while it can be pressed.
-static func _underline(b: Button, face: StyleBox) -> void:
-	if b.disabled or b.text == "":
-		return
-	var font := b.get_theme_font("font")
-	var fs := b.get_theme_font_size("font_size")
-	var left := face.content_margin_left
-	var room := b.size.x - left - face.content_margin_right
-	var w := minf(room, font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
-	var x := left
-	if b.alignment == HORIZONTAL_ALIGNMENT_CENTER:
-		x += (room - w) / 2.0
-	elif b.alignment == HORIZONTAL_ALIGNMENT_RIGHT:
-		x += room - w
-	var y := roundf(b.size.y / 2.0 + font.get_height(fs) / 2.0 - font.get_descent(fs) + UiKit.Space.THIN)
-	b.draw_rect(Rect2(roundf(x), y, roundf(w), 1.0), Color(b.get_theme_color("font_color"), 0.6))
+## The kit's quiet button, no wider than what it says and a thumb tall.
+static func key(text: String, node_name: String, fs := UiKit.BODY) -> Button:
+	var b := UiKit.btn(text, fs)
+	b.name = node_name
+	b.custom_minimum_size = Vector2(0, 44)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
 
 
 ## Takes the boxes off `node`'s plates, itself included: plain figures over their words, one of the

@@ -345,8 +345,7 @@ func _test_selection_tests() -> void:
 
 ## Team selection on a phone (director, 2026-11-25): every card on the oval
 ## one size and all 18 inside the boundary line, 8 px apart; a long surname
-## drawn narrower to fit its card; on a phone narrower than 390 the interchange
-## goes up with the list and the ground runs off the sides; a picked player's
+## shortened to fit its card; the interchange stands under the oval; a picked player's
 ## line takes the place of the foot's buttons, so the oval never moves and the
 ## list keeps its filter row when it is pulled up.
 func _test_selection_narrow_phones() -> void:
@@ -400,7 +399,7 @@ func _test_selection_narrow_phones() -> void:
 					gap = g
 					pair = "%s-%s" % [cards[i].name, cards[j].name]
 		_check(gap >= float(consts["TOKEN_GAP"]) - 0.05, "%s: every card at least 8 px from the next (%.1f, %s)" % [tag, gap, pair])
-		# A long surname is drawn narrower, still inside its card.
+		# A long surname is shortened, still inside its card.
 		var spilt := []
 		for card in cards:
 			var nf := Selection.card_name_fit(self, (card as Node), true) as Control
@@ -411,11 +410,11 @@ func _test_selection_narrow_phones() -> void:
 			if not (card as Control).get_global_rect().grow(0.5).encloses(drawn):
 				spilt.append(l.text)
 		_check(spilt.is_empty(), "%s: every name sits inside its card (%s)" % [tag, str(spilt)])
-		# Under 390 the interchange waits in the list.
+		# The interchange stands by the oval at every width (29 Dec 2026).
 		var bench := Selection.bench_spots(self, ui, true)
 		var word: Control = Selection.interchange_word(self, ui, true)
-		_check(not bench.is_empty() and word != null and sheet.is_ancestor_of(bench[0]) == narrow and sheet.is_ancestor_of(word) == narrow,
-				"%s: the interchange is %s" % [tag, "in the list" if narrow else "by the oval"])
+		_check(not bench.is_empty() and word != null and not sheet.is_ancestor_of(bench[0]) and not sheet.is_ancestor_of(word),
+				"%s: the interchange is by the oval" % tag)
 		var save: Control = Selection.save_best_23_button(self, ui, true)
 		var confirm: Control = Selection.confirm_side_button(self, ui, true)
 		_check(save != null and not sheet.is_ancestor_of(save) and (confirm == null or not sheet.is_ancestor_of(confirm)),
