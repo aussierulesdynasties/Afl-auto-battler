@@ -3257,8 +3257,8 @@ func _player_row(p: Dictionary) -> Control:
 	# A thumb wide and no wider: the row's names need the rest.
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var narrow := b.get_theme_stylebox(state).duplicate() as StyleBox
-		narrow.content_margin_left = UiKit.Space.GAP
-		narrow.content_margin_right = UiKit.Space.GAP
+		narrow.content_margin_left = UiKit.GAP
+		narrow.content_margin_right = UiKit.GAP
 		b.add_theme_stylebox_override(state, narrow)
 	b.custom_minimum_size.x = _pick_w()
 	b.pressed.connect(_on_pick.bind(p))
@@ -3282,7 +3282,7 @@ func _player_row(p: Dictionary) -> Control:
 
 ## How wide the button that picks him stands in a phone's row: a thumb, or its word where that is wider.
 func _pick_w() -> float:
-	return maxf(44.0, ceilf(UiKit.BOLD.get_string_size("Pick", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x) + 2.0 * UiKit.Space.GAP)
+	return maxf(44.0, ceilf(UiKit.BOLD.get_string_size("Pick", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x) + 2.0 * UiKit.GAP)
 
 
 ## The first line of a prospect's row on the board: his name, his positions when he plays more than
