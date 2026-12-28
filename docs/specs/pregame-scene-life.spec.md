@@ -59,7 +59,8 @@ Places are on the MCG wide shot. The marked picture and the photos stay out of t
   Another child runs through the walkers to catch up with their family.
 - **Copied from:** a dad and his kid kicking in Yarra Park, 28 Aug 2010 (East Melbourne Historical Society); a boy's
   run-up and kick, whole body (sQnSz-MFOzo, 0:15-0:31); kids running with a ball (57h0wB0NMeY, 0:08-0:13).
-- **Where:** the far left, by the grass and the "Welcome to the MCG" sign: in the background, as he said.
+- **Where:** the back left: in the background, as he said. On the marked picture that is the grass by the "Welcome to the
+  MCG" sign; the phone shot cuts that off, so see section 4.
 - **Made of:** the crowd's boy and girl bodies and the match ball. The ball flies by the game's own physics.
 - **Size:** about a twentieth of the picture's height. Easy to see on a PC, tiny on a phone.
 - **Movement:** child run, child drop punt, child mark, child chase and pick-up, parent's mark and soft kick: all
@@ -131,8 +132,14 @@ Hub rules: white text stays readable at the brightest moment, touches pass throu
   leaves, where birds cross. Taken from that ground's own match-day photos.
 - A ground waits until its golden shot is approved. The MCG is first.
 - Something a ground does not have in real life is left out: no elm leaves where there are no elms.
-- **Phone portrait and wide PC:** the hub uses the wide shot on both. For the upright phone shot, zones are placed again
-  once its new framing is approved. Every zone must read in the narrow crop.
+- **Phone portrait and wide PC.** The MCG's upright shot is approved: same spot as the wide one, turned slightly right.
+  The numbers come from `GroundModels.pregame_shot(slug, aspect)`, not from here. The doors, Tower 6, the stall, the
+  paving and more sky are all in it, so fans, the Record seller, the stall, gulls and ground leaves keep their places.
+  **It cuts off the grass, the "Welcome to the MCG" sign and the tree.** So everything is placed to work in both
+  (**proposal**): kick to kick goes on the paving at the back left, in front of the dark building, where both shots see it;
+  leaves blow in from the left edge, and one falling from the tree is seen on wide screens only. In the marked picture he
+  saw, the kids are on the grass: show him the new spot in step 3's film.
+- The hub uses the wide shot on every screen; the upright one is for the match opening on a phone.
 
 ## 5. Movements to find or film
 
@@ -236,7 +243,8 @@ running. No clear word or shout goes in a bed.
 - Play match, watching: carries on low through the preview and the opening, then fades as the match crowd's murmur starts.
   Skipping to full time, or backing out to any screen but the hub: fades out.
 - Volume and Mute cover it. "Reduced motion" does not.
-- It does not need the picture, so every ground has it from the start, chosen by hour and weather (on the page he approved).
+- Scene and sound go together at every ground: "all grounds will have a golden shot" (director, 28 Dec 2026, to the hub
+  session). The club-colour poster is only a stopgap until each shot is ready.
 - The hub session builds the node and the hub's side; the change to the match murmur is settled with the match side then.
 
 **The call: whose voice.** "leave it to me". Everything else in step 1 goes ahead without it; the call is added when his
