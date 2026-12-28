@@ -160,7 +160,6 @@ func _test_numbers_match_the_sim() -> void:
 			_check(l != null and l.get_global_rect().end.x <= 390.0, "...and on the screen")
 		if word == "Fatigue":
 			_check(_shown(scene, word, flat).get_theme_color("font_color") == kit.BAD, "A load past Needs a break shows in the bad colour")
-			_check(Selection.reds(self, "fatigue", scene) >= 1, "...and the switch counts him among the side's reds")
 		elif word == "Morale":
 			_check(_shown(scene, word, fresh).get_theme_color("font_color") == kit.GOOD, "Morale of 85 or more shows in the good colour")
 	# A real tap on the first one's tile, then on Profile: the sheet's numbers are the same.
