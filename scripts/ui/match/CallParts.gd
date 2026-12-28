@@ -470,7 +470,7 @@ class Tile extends UiParts.RowButton:
 				UiKit.GAP if _low else UiKit.Space.ROOM)
 		# The words start at the same place with the edge and without it.
 		inset(UiKit.Space.PAD if _low else UiKit.Space.LOOSE, UiKit.GAP if _low else UiKit.Space.ROOM,
-				UiKit.Space.CLOSE)
+				UiKit.Space.TIGHT if _low else UiKit.Space.CLOSE)
 		_set_pic(ink if away else (UiKit.TEXT if open else UiKit.MUTED))
 
 	func _set_pic(ink: Color) -> void:

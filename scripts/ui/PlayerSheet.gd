@@ -261,15 +261,15 @@ static func _season_said(p: Dictionary) -> Dictionary:
 	return {"title": said[0], "side": side, "figures": figures, "note": str(prod.get("note", ""))}
 
 
-## What he has done: his season's figures side by side, and how far he runs.
-static func _season(v: VBoxContainer, p: Dictionary) -> void:
+## What he has done: his season's figures side by side, set at `fs`, and how far he runs.
+static func _season(v: VBoxContainer, p: Dictionary, fs := UiKit.NUMBER) -> void:
 	var said := _season_said(p)
 	_apart(v)
 	v.add_child(UiKit.section_row(said["title"], said["side"]))
 	if (said["figures"] as Array).is_empty():
 		v.add_child(UiKit.lbl("No stats on record.", UiKit.BODY, UiKit.MUTED))
 	else:
-		v.add_child(UiParts.stat_strip(said["figures"]))
+		v.add_child(UiParts.stat_strip(said["figures"], fs))
 	if said["note"] != "":
 		v.add_child(UiKit.lbl(said["note"], UiKit.BODY, UiKit.TEXT, true))
 	_runs(v, p)
