@@ -413,3 +413,5 @@ g_forge_d_s|ui_walk|--out @O --size 960x540 --club RIC --prep res://tools/visual
 g_skin|ui_walk|--out @O --size 1280x720 --club FRE --prep res://tools/visual/prep_g.gd --walk club:FRE,prep:forge/none,open:forge,press:ForgeCreatePlayer,press:ForgeTab_look,press:ForgeSkin_0,wait:30,shot:skin0,press:ForgeSkin_1,wait:30,shot:skin1,press:ForgeSkin_2,wait:30,shot:skin2,press:ForgeSkin_3,wait:30,shot:skin3,press:ForgeSkin_4,wait:30,shot:skin4,press:ForgeSkin_5,wait:30,shot:skin5
 five5_turn_pc|ui_walk|--out @O --size 1280x720 --club FRE --prep res://tools/visual/prep_five5.gd --walk prep:night/0,open:draft,prep:turn/12,shot:turn
 five5_turn_s|ui_walk|--out @O --size 960x540 --club FRE --prep res://tools/visual/prep_five5.gd --walk prep:night/0,open:draft,prep:turn/12,shot:turn
+five5_live_pc|ui_walk|--out @O --size 1280x720 --club RIC --prep res://tools/visual/prep_c.gd --walk prep:night/0,open:draft,wait:120,shot:rest,prep:wait,shot:wait,call:_finish_replay,prep:pickme,call:_end_beat,wait:30,shot:replay
+five5_league_pc|ui_walk|--out @O --size 1280x720 --club FRE --prep res://tools/visual/prep_c.gd --walk prep:league/1,open:draft,wait:120,shot:league

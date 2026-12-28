@@ -48,8 +48,8 @@ const GUERNSEY_FILL := 0.6
 const BOARD_ROW := 30.0
 ## The least a result's square on the tape is wide.
 const LEAST_PILL := 16.0
-## How tall the cup stands between the two Grand Finalists.
-const CUP := 112.0
+## How tall the cup stands between the two Grand Finalists, and in a low PC window.
+const CUP := [112.0, 72.0]
 ## How far off its place a guernsey starts when the two come in from the sides.
 const ARRIVE_FROM := 110.0
 ## How long the two take to come in, and how long the page's own fade gets first.
@@ -88,6 +88,8 @@ var _crest_other: CrestRoom
 var _names: Array[Label] = []
 ## The line the two names stand on.
 var _names_row: Container
+## Whether it stands in a low PC window.
+var _low := false
 ## The biggest the names are set.
 var _name_size := UiKit.HERO
 ## What keeps to MEASURE: the picture's own content, then each line of the tape.
@@ -105,6 +107,7 @@ func setup(my_club: String, opp: String, _is_home: bool, line: String, narrow: b
 	_opp = opp
 	name = "MatchPoster"
 	low = low and not narrow
+	_low = low
 	if low:
 		_name_size = UiKit.RATING
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -183,8 +186,11 @@ func bleed(left: float, right: float) -> MatchPoster:
 ## its name at the biggest size and the premiership cup where the ball was.
 func stake(words: String, grand := false) -> MatchPoster:
 	_duel.gold()
-	var l := UiKit.figure(words, UiKit.HERO if grand else UiKit.TITLE, UiKit.HEAD)
+	var l := UiKit.figure(words, UiKit.TITLE if not grand else (UiKit.RATING if _low else UiKit.HERO), UiKit.HEAD)
 	l.name = "MatchStake"
+	# Edged in ink: it stands over whatever is behind the poster.
+	l.add_theme_color_override("font_outline_color", UiKit.INK)
+	l.add_theme_constant_override("outline_size", UiKit.Space.CLOSE)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_column.add_child(l)
@@ -286,7 +292,7 @@ func _put_cup() -> void:
 	if _ball != null:
 		_ball.visible = false
 		_ball_shadow.visible = false
-	var cup := FinalsBracket.won_cup("", CUP)
+	var cup := FinalsBracket.won_cup("", CUP[1 if _low else 0])
 	cup.name = "PosterCup"
 	cup.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER

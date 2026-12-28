@@ -558,23 +558,16 @@ func _test_hub_round1(size: Vector2i) -> void:
 	var bar := sc.get_v_scroll_bar()
 	# The week's opponent line before a game: last year's finish or nothing,
 	# never "no games yet" or a form.
-	if one_view:
-		var said: Array = []
-		var board: Control = Hub.poster_board(self, hub, true)
-		for l in (board.find_children("*", "Label", true, false) if board != null else []):
-			said.append((l as Label).text)
-		var place: Label = Hub.opp_place(self, board, true) if board != null else null
-		var theirs := str(_state.my_next_opponent().get("code", ""))
-		_check(place != null and said.has("Last year") and place.text == _state.ordinal(_state.last_finish_of(theirs)),
-				"%s: the poster gives the opposition's finish last year (%s)" % [tag, " | ".join(said)])
-		_check(not said.has("Ladder") and not said.has("Form") and not " ".join(said).contains("no games yet"),
-				"%s: no ladder spot or form before a game (%s)" % [tag, " | ".join(said)])
-	else:
-		var opp: Label = Hub.opp_form_line(self, hub, true)
-		_check(opp != null and opp.text.contains("finished") and opp.text.ends_with("last year"),
-				"%s: the opponent line gives last year's finish (%s)" % [tag, opp.text if opp else "-"])
-		_check(opp == null or (not opp.text.contains("no games yet") and not opp.text.contains("Form")
-				and not opp.text.contains("on the ladder")), "%s: no ladder spot or form before a game (%s)" % [tag, opp.text if opp else "-"])
+	var said: Array = []
+	var board: Control = Hub.poster_board(self, hub, true)
+	for l in (board.find_children("*", "Label", true, false) if board != null else []):
+		said.append((l as Label).text)
+	var place: Label = Hub.opp_place(self, board, true) if board != null else null
+	var theirs := str(_state.my_next_opponent().get("code", ""))
+	_check(place != null and said.has("Last year") and place.text == _state.ordinal(_state.last_finish_of(theirs)),
+			"%s: the poster gives the opposition's finish last year (%s)" % [tag, " | ".join(said)])
+	_check(not said.has("Ladder") and not said.has("Form") and not " ".join(said).contains("no games yet"),
+			"%s: no ladder spot or form before a game (%s)" % [tag, " | ".join(said)])
 	var ev: Control = Sheets.event_card(self, 0, hub, true)
 	if one_view:
 		var asks: Control = Hub.waiting_event(self, 0, hub, true)
@@ -609,7 +602,7 @@ func _test_hub_round1(size: Vector2i) -> void:
 		if one_view:
 			_check(await Hub.close_events(self) == "", "%s: Done closes the answered card" % tag)
 			await _settle(4)
-	# At the end of the page the last ladder row is wholly visible.
+	# At the end of the page, the whole ladder opened (a phone), its last row is wholly visible.
 	# (The answer rebuilt the page: take the new one.)
 	# (The answer rebuilt the page: take the new one; a page that now fits has
 	# nothing to scroll and its last row is in view as it stands.)
@@ -619,6 +612,10 @@ func _test_hub_round1(size: Vector2i) -> void:
 		return
 	sc = pages[0]
 	bar = sc.get_v_scroll_bar()
+	var whole := Hub.whole_ladder(self, hub, true)
+	if whole != null:
+		whole.emit_signal("pressed")
+		await _settle(4)
 	sc.scroll_vertical = int(bar.max_value)
 	await _settle(4)
 	var lad: Control = Hub.ladder_section(self, hub, true)

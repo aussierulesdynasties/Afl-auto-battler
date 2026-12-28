@@ -1137,6 +1137,10 @@ func _board_top() -> Parts.Band:
 	_board = _live_board()
 	_board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_board)
+	if not _pc:
+		top.slant = 14.0
+		top.lead = 8.0
+	top.keep_clear()
 	if _draft.intake_mode:
 		var combine := _combine_button()
 		if not _pc:
@@ -2176,11 +2180,6 @@ func _live_board() -> PanelContainer:
 		_spots_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		left.add_child(_spots_line)
 		top.add_child(left)
-	elif not _draft.intake_mode:
-		# The cap has the Combine's place in the League draft.
-		var spend := _cap_lines()
-		spend.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top.add_child(spend)
 	_ignore_mouse(top)
 	return p
 
@@ -2239,7 +2238,8 @@ func _clock_words() -> VBoxContainer:
 	_your_pick = UiKit.lbl("", UiKit.BODY, UiKit.TEXT, true)
 	_your_pick.name = "YourNextPick"
 	_your_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_round_info = UiKit.line("", UiKit.SECONDARY, UiKit.TEXT)
+	# On a phone the round is there only where it fits beside what is left.
+	_round_info = UiKit.line("", UiKit.SECONDARY, UiKit.TEXT) if _pc else UiKit.fit_line(PackedStringArray([""]), UiKit.SECONDARY, UiKit.TEXT)
 	_round_info.name = "ClockRound"
 	_round_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _pc:
@@ -2251,9 +2251,12 @@ func _clock_words() -> VBoxContainer:
 		v.add_child(_your_pick)
 		var three := UiKit.hbox(UiKit.Space.PAD)
 		v.add_child(three)
+		var left := _cap_lines()
+		_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_cap_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		three.add_child(left)
 		three.add_child(_round_info)
-		if _draft.intake_mode:
-			three.add_child(_cap_lines())
+		_round_info.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_spots_line = UiKit.lbl("", UiKit.SECONDARY, UiKit.TEXT)
 	_spots_line.name = "SpotsOpen"
 	_spots_line.visible = false
@@ -2392,13 +2395,13 @@ func _fill_run(clock_pick: int) -> void:
 		for no in range(clock_pick + 1, seq.size() + 1):
 			if str(seq[no - 1]) == _club:
 				ours.append(no)
-				if ours.size() == 2:
+				if ours.size() == (2 if fit > 4 else 1):
 					break
 	var far: Array = []
 	var coming: Array = []
 	for go in range(3):
 		coming = range(clock_pick + 1, mini(clock_pick + fit - far.size(), seq.size()) + 1)
-		var out := ours.filter(func(no): return not coming.has(no)) if fit > 4 else []
+		var out := ours.filter(func(no): return not coming.has(no)) if fit > 2 else []
 		if out.size() == far.size():
 			break
 		far = out
@@ -2824,13 +2827,15 @@ func _reads_captions(tools: Control, under: Control) -> void:
 		_captions.size_flags_vertical = Control.SIZE_SHRINK_END
 		tools.add_child(_captions)
 		_glass_search()
+	# Again once the line itself is laid out: the rows may be in place before it is.
+	(_captions.get_parent() as Container).sort_children.connect(_line_captions, CONNECT_DEFERRED)
 	if not _board_box_watched():
 		_board_box.sort_children.connect(_line_captions, CONNECT_DEFERRED)
 
 
 ## The captions over the reads, and the least a phone's search and sort line is wide to hold them.
 var _captions: Control
-const TOOLS_W := 366.0
+const TOOLS_W := 336.0
 ## The search glass's width while it is shut.
 const GLASS_W := 44.0
 
@@ -2849,7 +2854,9 @@ func _line_captions() -> void:
 		if reads == null or row.is_queued_for_deletion() or reads.size.x <= 1.0:
 			continue
 		var end := _captions.global_position.x + _captions.size.x
-		_captions.custom_minimum_size.x = maxf(0.0, end - reads.global_position.x)
+		var lead := reads.find_child("OVR", true, false) as Control
+		_captions.custom_minimum_size.x = maxf(0.0, end - (lead.global_position.x + lead.size.x
+				- (_captions.get_node("OVR") as Label).get_minimum_size().x))
 		var start := end - _captions.custom_minimum_size.x
 		for word in ["OVR", "POT"]:
 			var over := reads.find_child(word, true, false) as Control
@@ -2864,7 +2871,7 @@ func _glass_search() -> void:
 	Parts.fit_search(_search_field, PackedStringArray(["Search players...", "Search...", ""]))
 	_search_field.tooltip_text = "Search players"
 	_search_field.draw.connect(func() -> void:
-		if _search_field.size.x <= GLASS_W + 1.0:
+		if not _search_open():
 			var at := _search_field.size / 2.0 - Vector2(2, 2)
 			_search_field.draw_arc(at, 7.0, 0.0, TAU, 28, UiKit.TEXT, 2.0, true)
 			_search_field.draw_line(at + Vector2(5.2, 5.2), at + Vector2(11, 11), UiKit.TEXT, 2.5, true))
@@ -2874,14 +2881,20 @@ func _glass_search() -> void:
 	_open_search()
 
 
+## Whether the search is written in, or holds words.
+func _search_open() -> bool:
+	return _search_field.has_focus() or _search_field.text != ""
+
+
 ## Opens the search glass, or shuts it once it is empty and left.
 func _open_search() -> void:
 	if not is_instance_valid(_search_field) or not is_instance_valid(_captions):
 		return
-	var open := _search_field.has_focus() or _search_field.text != ""
+	var open := _search_open()
 	_search_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL if open else Control.SIZE_FILL
 	_search_field.custom_minimum_size.x = 0.0 if open else GLASS_W
 	_search_field.clear_button_enabled = open
+	_search_field.add_theme_constant_override("minimum_character_width", 4 if open else 0)
 	var face := _search_field.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
 	face.content_margin_left = UiKit.Space.ROOM if open else 0
 	face.content_margin_right = UiKit.Space.ROOM if open else 0
@@ -3098,7 +3111,7 @@ func _player_row(p: Dictionary) -> Control:
 		like.add_theme_color_override("font_color", UiKit.MUTED)
 		who.add_child(like)
 	if not _draft.intake_mode:
-		who.add_child(_row_from(p, f))
+		who.add_child(_row_from(p, f, false))
 	var reads := Parts.Reads.new(str(f["ovr"]), str(f["pot"]), UiKit.HEADING, 0, _tight())
 	inspect.row.add_child(reads)
 	row.set_meta("reads", reads)
@@ -3294,10 +3307,10 @@ func _row_kind(p: Dictionary, f: Dictionary, ink: Color, facts := PackedStringAr
 
 
 ## The third line of a prospect's row: what stands him apart (the club with a tie to him,
-## or that he is the one you made, or his price; "Suits us"), then his age and where he is
+## or that he is the one you made, or his price; "Suits us"), then his age (`aged`) and where he is
 ## from, or at the largest text how tall and how old. For a man already taken, who took him
 ## and when.
-func _row_from(p: Dictionary, f: Dictionary) -> HBoxContainer:
+func _row_from(p: Dictionary, f: Dictionary, aged := true) -> HBoxContainer:
 	var id := str(p["id"])
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	var bits: PackedStringArray = []
@@ -3322,7 +3335,7 @@ func _row_from(p: Dictionary, f: Dictionary) -> HBoxContainer:
 			h.add_child(fit)
 		led = h.get_child_count() > 0
 		if _tight():
-			bits = PackedStringArray([f["height"], f["age"]] if _draft.intake_mode else [f["age"], f["where"]])
+			bits = PackedStringArray([f["height"], f["age"]] if _draft.intake_mode else ([f["age"], f["where"]] if aged else [f["where"]]))
 		else:
 			if not _draft.intake_mode and str(f["word"]) != "":
 				bits.append(str(f["word"]))
@@ -3856,8 +3869,8 @@ const BEAT_WIDE := 480.0
 const BEAT_SPOT_WIDE := Vector2(0.75, 0.945)
 const BEAT_TALL_WIDE := 0.73
 const BEAT_SPOT_TALL := Vector2(0.5, 0.645)
-const BEAT_TALL_TALL := 0.40
-const BEAT_TALL_ACROSS := 0.92
+const BEAT_TALL_TALL := 0.45
+const BEAT_TALL_ACROSS := 0.98
 
 
 ## What stands on the stage, which fills the window: him in our guernsey in the light (the guernsey
@@ -3886,8 +3899,9 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 	var safe := ScreenLayout.safe_insets()
 	var side := roundf(room.x * 0.05) + safe.x if wide else float(UiKit.Space.GUTTER)
 	var line_w := room.x * 0.52 - side if wide else room.x - 2.0 * side
-	var body := UiKit.NAME if wide and room.y >= 500.0 else UiKit.BODY
-	var club_l := _poster_line("BeatClub", GameDB.club_name(_club), line_w, UiKit.RATING if wide and room.y >= 500.0 else UiKit.TITLE)
+	var large := wide and room.y >= 500.0   # read from across the room
+	var body := UiKit.HEADING if large else UiKit.BODY
+	var club_l := _poster_line("BeatClub", GameDB.club_name(_club), line_w, UiKit.RATING if large else UiKit.TITLE)
 	var pick_l := _poster_line("BeatPick", "Pick %d" % int(entry["pick"]), line_w, roundi(room.y * (0.2 if wide else 0.15)))
 	var name_l := _beat_name(GameDB.player_display_name(p), line_w, roundi(room.y * (0.16 if wide else 0.095)), wide)
 	var from := DraftNight.from_words(p)
@@ -3899,7 +3913,7 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 			var said := Parts.halves(from + ",", DraftNight.position_words(p), body, from_l.size.x)
 			if from_l.text != said:
 				from_l.text = said)
-	var note_l := UiKit.lbl("Recruiting note: %s" % DraftNight.recruiter_line(p, _club), UiKit.BODY, UiKit.TEXT)
+	var note_l := UiKit.lbl("Recruiting note: %s" % DraftNight.recruiter_line(p, _club), UiKit.NAME if large else UiKit.BODY, UiKit.TEXT)
 	note_l.name = "BeatRecruiter"
 	Parts.hold(note_l, [Parts.tail(note_l.text)])
 	var on_l := UiKit.lbl("%s to carry on" % ScreenLayout.tap_word(), UiKit.SECONDARY, UiKit.MUTED)
@@ -6276,11 +6290,15 @@ func _refresh_live(settle := false) -> void:
 		_round_info.text = "Round %d" % clock_round
 	else:
 		_round_info.text = "Round %d of %d" % [mini(clock_round, _draft.target_size), _draft.target_size]
+	if _round_info is UiKit.FitLine:
+		(_round_info as UiKit.FitLine).choices = PackedStringArray([_round_info.text, ""])
+		(_round_info as UiKit.FitLine)._choose()
 	if is_instance_valid(_your_pick):
 		# On two lines, how far away it is stays together.
 		_your_pick.text = ("" if _stage_pick >= 0 else _your_pick_words(clock_pick, done)).replace(" away", "\u00a0away") \
 				.replace("the clock", "the\u00a0clock")
 		_your_pick.visible = _your_pick.text != ""
+		_seat_round()
 		var spots := "" if _stage_pick >= 0 or _your_pick.text == "" else _spots_words()
 		if spots != "":
 			# Where it takes two lines they are the spots and the picks.
@@ -6298,13 +6316,25 @@ func _refresh_live(settle := false) -> void:
 		_say_our_turn(clock_pick)
 
 
+## On a PC the round stands right after our next pick, which wraps only where the two have no room
+## for one line.
+func _seat_round() -> void:
+	if not _pc:
+		return
+	var said := UiKit.BOLD.get_string_size(_your_pick.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x
+	var one := said + UiKit.GAP + _round_info.get_minimum_size().x + 4.0 <= (PC_CLOCK_SMALL_W if _pc_small else PC_CLOCK_W)
+	_your_pick.autowrap_mode = TextServer.AUTOWRAP_OFF if one else TextServer.AUTOWRAP_WORD_SMART
+	_your_pick.size_flags_horizontal = Control.SIZE_FILL if one else Control.SIZE_EXPAND_FILL
+
+
 ## The last pick of ours the page has made an event of.
 var _turn_said := -1
 
 
 ## Our turn, said once for each pick of ours as it comes up (Parts.Turn), and never over a sheet.
+## In the League draft, where our picks come around every round, for the first of them alone.
 func _say_our_turn(pick: int) -> void:
-	if pick == _turn_said or not UiKit.motion_on() or not is_instance_valid(_top) or not is_inside_tree():
+	if pick == _turn_said or (not _draft.intake_mode and _draft.count() > 0) or not UiKit.motion_on() or not is_instance_valid(_top) or not is_inside_tree():
 		return
 	if _overlay_up() or is_instance_valid(_meeting) or is_instance_valid(_bid_box) or GameState.first_offseason == 1:
 		return
