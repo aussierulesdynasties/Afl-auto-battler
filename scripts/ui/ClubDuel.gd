@@ -144,9 +144,18 @@ func _draw() -> void:
 		draw_polygon(PackedVector2Array([Vector2(0, h * 0.5), Vector2(w, h * 0.5), Vector2(w, h), Vector2(0, h)]),
 				PackedColorArray([a, a, b, b]))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10), false, 1.0)
+	if _gold:
+		# The final's name stands along the head, gold on dark whatever the two clubs' colours are.
+		var lid := Color(0, 0, 0, HEAD_INK)
+		var clear := Color(0, 0, 0, 0.0)
+		draw_rect(Rect2(0.0, 0.0, w, h * 0.13), lid)
+		draw_polygon(PackedVector2Array([Vector2(0, h * 0.13), Vector2(w, h * 0.13), Vector2(w, h * 0.34), Vector2(0, h * 0.34)]),
+				PackedColorArray([lid, lid, clear, clear]))
 	_gild()
 
 
+## How dark a final's head is behind its name.
+const HEAD_INK := 0.66
 ## How thick a final's gold lines are.
 const GILT := 4.0
 ## How thick each club's line is along the foot when something else stands behind.

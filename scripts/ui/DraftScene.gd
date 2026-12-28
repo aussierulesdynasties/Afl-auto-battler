@@ -2824,6 +2824,8 @@ func _reads_captions(tools: Control, under: Control) -> void:
 		_captions.size_flags_vertical = Control.SIZE_SHRINK_END
 		tools.add_child(_captions)
 		_glass_search()
+	# Again once the line itself is laid out: the rows may be in place before it is.
+	(_captions.get_parent() as Container).sort_children.connect(_line_captions, CONNECT_DEFERRED)
 	if not _board_box_watched():
 		_board_box.sort_children.connect(_line_captions, CONNECT_DEFERRED)
 
@@ -2864,7 +2866,7 @@ func _glass_search() -> void:
 	Parts.fit_search(_search_field, PackedStringArray(["Search players...", "Search...", ""]))
 	_search_field.tooltip_text = "Search players"
 	_search_field.draw.connect(func() -> void:
-		if _search_field.size.x <= GLASS_W + 1.0:
+		if not _search_open():
 			var at := _search_field.size / 2.0 - Vector2(2, 2)
 			_search_field.draw_arc(at, 7.0, 0.0, TAU, 28, UiKit.TEXT, 2.0, true)
 			_search_field.draw_line(at + Vector2(5.2, 5.2), at + Vector2(11, 11), UiKit.TEXT, 2.5, true))
@@ -2874,14 +2876,20 @@ func _glass_search() -> void:
 	_open_search()
 
 
+## Whether the search is written in, or holds words.
+func _search_open() -> bool:
+	return _search_field.has_focus() or _search_field.text != ""
+
+
 ## Opens the search glass, or shuts it once it is empty and left.
 func _open_search() -> void:
 	if not is_instance_valid(_search_field) or not is_instance_valid(_captions):
 		return
-	var open := _search_field.has_focus() or _search_field.text != ""
+	var open := _search_open()
 	_search_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL if open else Control.SIZE_FILL
 	_search_field.custom_minimum_size.x = 0.0 if open else GLASS_W
 	_search_field.clear_button_enabled = open
+	_search_field.add_theme_constant_override("minimum_character_width", 4 if open else 0)
 	var face := _search_field.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
 	face.content_margin_left = UiKit.Space.ROOM if open else 0
 	face.content_margin_right = UiKit.Space.ROOM if open else 0
@@ -3856,8 +3864,8 @@ const BEAT_WIDE := 480.0
 const BEAT_SPOT_WIDE := Vector2(0.75, 0.945)
 const BEAT_TALL_WIDE := 0.73
 const BEAT_SPOT_TALL := Vector2(0.5, 0.645)
-const BEAT_TALL_TALL := 0.40
-const BEAT_TALL_ACROSS := 0.92
+const BEAT_TALL_TALL := 0.45
+const BEAT_TALL_ACROSS := 0.98
 
 
 ## What stands on the stage, which fills the window: him in our guernsey in the light (the guernsey
@@ -3886,8 +3894,9 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 	var safe := ScreenLayout.safe_insets()
 	var side := roundf(room.x * 0.05) + safe.x if wide else float(UiKit.Space.GUTTER)
 	var line_w := room.x * 0.52 - side if wide else room.x - 2.0 * side
-	var body := UiKit.NAME if wide and room.y >= 500.0 else UiKit.BODY
-	var club_l := _poster_line("BeatClub", GameDB.club_name(_club), line_w, UiKit.RATING if wide and room.y >= 500.0 else UiKit.TITLE)
+	var large := wide and room.y >= 500.0   # read from across the room
+	var body := UiKit.HEADING if large else UiKit.BODY
+	var club_l := _poster_line("BeatClub", GameDB.club_name(_club), line_w, UiKit.RATING if large else UiKit.TITLE)
 	var pick_l := _poster_line("BeatPick", "Pick %d" % int(entry["pick"]), line_w, roundi(room.y * (0.2 if wide else 0.15)))
 	var name_l := _beat_name(GameDB.player_display_name(p), line_w, roundi(room.y * (0.16 if wide else 0.095)), wide)
 	var from := DraftNight.from_words(p)
@@ -3899,7 +3908,7 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 			var said := Parts.halves(from + ",", DraftNight.position_words(p), body, from_l.size.x)
 			if from_l.text != said:
 				from_l.text = said)
-	var note_l := UiKit.lbl("Recruiting note: %s" % DraftNight.recruiter_line(p, _club), UiKit.BODY, UiKit.TEXT)
+	var note_l := UiKit.lbl("Recruiting note: %s" % DraftNight.recruiter_line(p, _club), UiKit.NAME if large else UiKit.BODY, UiKit.TEXT)
 	note_l.name = "BeatRecruiter"
 	Parts.hold(note_l, [Parts.tail(note_l.text)])
 	var on_l := UiKit.lbl("%s to carry on" % ScreenLayout.tap_word(), UiKit.SECONDARY, UiKit.MUTED)
@@ -6281,6 +6290,7 @@ func _refresh_live(settle := false) -> void:
 		_your_pick.text = ("" if _stage_pick >= 0 else _your_pick_words(clock_pick, done)).replace(" away", "\u00a0away") \
 				.replace("the clock", "the\u00a0clock")
 		_your_pick.visible = _your_pick.text != ""
+		_seat_round()
 		var spots := "" if _stage_pick >= 0 or _your_pick.text == "" else _spots_words()
 		if spots != "":
 			# Where it takes two lines they are the spots and the picks.
@@ -6296,6 +6306,17 @@ func _refresh_live(settle := false) -> void:
 	_fold_top()
 	if ours and _stage_pick < 0:
 		_say_our_turn(clock_pick)
+
+
+## On a PC the round stands right after our next pick, which wraps only where the two have no room
+## for one line.
+func _seat_round() -> void:
+	if not _pc:
+		return
+	var said := UiKit.BOLD.get_string_size(_your_pick.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x
+	var one := said + UiKit.GAP + _round_info.get_minimum_size().x + 4.0 <= (PC_CLOCK_SMALL_W if _pc_small else PC_CLOCK_W)
+	_your_pick.autowrap_mode = TextServer.AUTOWRAP_OFF if one else TextServer.AUTOWRAP_WORD_SMART
+	_your_pick.size_flags_horizontal = Control.SIZE_FILL if one else Control.SIZE_EXPAND_FILL
 
 
 ## The last pick of ours the page has made an event of.
