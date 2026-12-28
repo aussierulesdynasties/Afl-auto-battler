@@ -2051,6 +2051,10 @@ func _show_coach_box() -> void:
 		var side_at: Node = overlay.find_child("SideRow", true, false)
 		if side_at != null:
 			side_at.add_child(side)
+			# Its answer stands level with the calls' under it.
+			var plan_row := overlay.find_child("CallRow_plan", true, false) as CallParts.Tile
+			if plan_row != null and plan_row.in_line():
+				(side as CallParts.Tile).stand_label(plan_row.label_stands())
 	# A call the quarter broke brightens twice (Feel; never a nag).
 	for picker in MatchNotes.broken_calls(_res, sim.injuries, _my_side, q, _last_tactics):
 		var found := overlay.find_child(str(picker) + "*", true, false)
