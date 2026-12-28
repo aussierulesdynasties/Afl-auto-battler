@@ -6049,7 +6049,8 @@ func _order_row(index: int, clock: int, called: Dictionary) -> Control:
 			plate.name = "OrderOutlook_%d" % index
 		if plate != null:
 			b.row.add_child(Parts.plain(plate))
-	var fold := _order_fold(index, code, outlook)
+	# Where its list stands is on a phone's row already, unless the man it took is there.
+	var fold := _order_fold(index, code, outlook if _pc or took != "" else {})
 	if fold.get_child_count() > 0:
 		# As clear of the row's foot as its first line is of its top.
 		fold.add_child(UiKit.spacer(UiKit.Space.TIGHT if _pc else UiKit.Space.SLIM))
