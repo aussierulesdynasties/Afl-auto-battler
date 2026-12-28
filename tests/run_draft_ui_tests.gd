@@ -1376,6 +1376,10 @@ func _test_league_draft_stays_instant() -> void:
 	var draft = _state.draft
 	var at: int = draft.pick_history.size()
 	var pick_me: Button = DraftBoard.pick_for_me_button(self, ui, true)
+	# Our turn's board takes every tap while it is up: a coach waits it out.
+	var late := Time.get_ticks_msec() + 5000
+	while ui.find_child("OurTurn", true, false) != null and Time.get_ticks_msec() < late:
+		await process_frame
 	if pick_me != null:
 		var why: String = await Tap.tap(pick_me)
 		_check(why == "", "A finger's tap reaches Pick for me in the League Draft (%s)" % why)

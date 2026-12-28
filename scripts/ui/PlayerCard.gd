@@ -590,6 +590,8 @@ static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 		return null
 	var v := UiKit.vbox(UiKit.GAP if room < INF else UiKit.Space.TIGHT)
 	v.add_child(_colour_key(room < INF))
+	if room == INF:
+		v.add_child(UiKit.spacer(UiKit.Space.HAIR))
 	var boosts := BrainRules.dna_rating_boosts(p)
 	var wide := room < INF
 	var shape := {"best": PlayerProfile.top_attributes(p).map(func(t): return str(t["key"]))}
@@ -638,7 +640,10 @@ static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 	if wide:
 		foot.add_child(UiKit.spacer(UiKit.Space.CLOSE))
 	if not boosts.is_empty():
+		if not wide:
+			foot.add_child(UiKit.spacer(UiKit.Space.HAIR))
 		foot.add_child(PlayerSheet._boost_note())
+	foot.add_child(UiKit.spacer(UiKit.Space.HAIR))
 	foot.add_child(note)
 	return v
 
@@ -922,7 +927,7 @@ class DnaPlate extends PanelContainer:
 		var v := UiKit.vbox(0)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var row: BoxContainer = UiKit.vbox(UiKit.Space.HAIR) if half else UiKit.hbox(UiKit.GAP)
+		var row: BoxContainer = UiKit.vbox(UiKit.Space.HAIR) if half else UiKit.hbox(UiKit.Space.COLUMN if _whole else UiKit.GAP)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var n := UiKit.fit_line(PackedStringArray([title]),
 				UiKit.H1 if _whole else (UiKit.NAME if _bare or half else UiKit.SECTION_HEAD),

@@ -2532,7 +2532,7 @@ func _lead_tall() -> float:
 ## A PC's open call fills the height it has: the choices it offers stand taller, and the speech's gate reads
 ## larger.
 func _stretch_calls(bodies: Dictionary) -> void:
-	for key in ["tag", "sit", "pt", "def"]:
+	for key in ["tag", "sit", "pt"]:
 		var body := bodies.get(key) as Control
 		if body == null:
 			continue
@@ -2540,7 +2540,7 @@ func _stretch_calls(bodies: Dictionary) -> void:
 			BreakParts.stretch(picker, body, STRETCH_MOST)
 		var speech := body.find_child("SpeechBlock", true, false)
 		if speech != null:
-			BreakParts.stretch(speech.find_child("TalkGate", true, false), body, STRETCH_MOST / 2.0)
+			BreakParts.stretch(speech.find_child("TalkGate", true, false), body, UiKit.Space.BROAD)
 
 
 ## The most an open call's choices grow into the room under them.
@@ -2861,16 +2861,17 @@ func _call_answer(key: String, calls: Dictionary, c: Dictionary) -> String:
 			return pair if pair.length() * UiKit.text_scale <= PAIR_LETTERS else "%s, by %s" % [
 					_surname(GameDB.player_display_name_by_id(str(calls["tag_id"]), "their player")), _surname(GameDB.player_display_name(who))]
 		"def":
-			return MatchNotes.defence_answer(str(calls["defence"]))
+			# The longest set-up's name runs over two lines; the open call says it whole.
+			return "Spare and cover" if str(calls["defence"]) == "both" else MatchNotes.defence_answer(str(calls["defence"]))
 		"pt":
-			# Each man with where he is played through: his surname, or his initial too when two share it.
+			# One man with where he is played through; more than one, the first by name and how many beside him, so
+			# the tile keeps its one line (each job's own tab names its man).
 			var set_jobs := MatchNotes.FOCUS_ORDER.filter(func(slot): return str(calls[slot]) != "")
-			var last := set_jobs.map(func(slot): return _surname(GameDB.player_display_name_by_id(str(calls[slot]), "our player")))
-			var who_through := PackedStringArray()
-			for i in set_jobs.size():
-				who_through.append("%s %s" % [last[i] if last.count(last[i]) == 1
-						else named.call(str(calls[set_jobs[i]]), "our player"), str(JOB_WORDS[set_jobs[i]])])
-			return ", ".join(who_through) if not who_through.is_empty() else "No one"
+			if set_jobs.is_empty():
+				return "No one"
+			var first_man := _surname(GameDB.player_display_name_by_id(str(calls[set_jobs[0]]), "our player"))
+			return "%s %s" % [first_man, JOB_WORDS[set_jobs[0]]] if set_jobs.size() == 1 \
+					else "%s and %d more" % [first_man, set_jobs.size() - 1]
 		"sit":
 			var sat := _talk_answer("sit", calls, sim)
 			if sim.current_quarter != 3:
@@ -3000,8 +3001,8 @@ func _speech_block(sim: MatchSim) -> Control:
 	ask.name = "SpeechQuestion"
 	block.add_child(ask)
 	var gc := CallParts.stakes("SpeechGainCost", ["SpeechGain", "SpeechCost"], BreakTalks.gate_texts("speech", e), _names(), true,
-			UiKit.BODY if _pc_break and UiKit.view_height(self) >= TALL_BREAK_H else UiKit.SECONDARY)
-	var edge_box := UiKit.vbox(UiKit.Space.THIN)
+			UiKit.NAME if _pc_break and UiKit.view_height(self) >= TALL_BREAK_H else UiKit.SECONDARY)
+	var edge_box := UiKit.vbox(UiKit.Space.CLOSE if _pc_break else UiKit.Space.THIN)
 	edge_box.name = "SpeechEdge"
 	_talk_edge_lines(edge_box, "speech", sq, e, sim.talk_trust(_my_side))
 	block.add_child(_gate_card([gc, edge_box]))
@@ -3914,18 +3915,17 @@ func _option_cards(node_name: String, options: Array, calls: Dictionary, field: 
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	var cards := {}
+	# Two cards alone in a PC's tall pane read at body size.
+	var fs := UiKit.BODY if options.size() == 2 and _pc_break and UiKit.view_height(self) >= TALL_BREAK_H else UiKit.SECONDARY
 	for o in options:
 		var key := str(o[0])
 		var gc: Array = sides.call(key)
 		var two := CallParts.stakes("%s_%s" % [note, key], cols, drawn.get(key, gc), _names(), true,
-				UiKit.SECONDARY, false)
+				fs, false)
 		two.set_meta("plain", "%s\n%s" % [GateOdds.gain(str(gc[0])), GateOdds.cost(str(gc[1]))])
 		var b := CallParts.option(str(o[1]), two)
 		b.name = "%s_%s" % [node_name, key]
 		cards[key] = [b, two]
-		if field == "defence" and _pc_break:
-			# Two or three cards in a tall pane share its height (_stretch_calls).
-			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		grid.add_child(b)
 	var paint := func() -> void:
 		for k in cards:
