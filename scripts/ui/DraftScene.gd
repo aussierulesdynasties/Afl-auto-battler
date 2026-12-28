@@ -1126,7 +1126,9 @@ func _board_top() -> Parts.Band:
 	var back := UiKit.btn("‹", 26)
 	back.name = "BackToMenu"
 	back.flat = true
-	back.custom_minimum_size = Vector2(44, 44) if _pc else Vector2(34, 44)
+	back.custom_minimum_size = Vector2(44, 44)
+	if not _pc:
+		back.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.tooltip_text = "Back to the menu. The draft waits for you to come back."
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
@@ -1253,6 +1255,8 @@ func _stage() -> Control:
 	_hung.clip_contents = true
 	_hung.custom_minimum_size = Vector2(round(_crest_size() * (0.8 if _pc else 0.68)), 0)
 	h.add_child(_hung)
+	# The narrowest phone keeps the room for the words and the Combine; the band has the club's colour.
+	h.visible = _pc or _usable_size().x >= 344.0
 	_hung_code = ""
 	_hang(_club)
 	return h
@@ -3183,7 +3187,10 @@ func _player_row(p: Dictionary) -> Control:
 	all.add_child(top)
 	top.add_child(who)
 	who.add_child(_board_name(p))
-	who.add_child(_board_kind(p, f))
+	var kind := _board_kind(p, f)
+	who.add_child(kind)
+	if _star_low(p) and ScoutingList.has(GameState, id):
+		kind.add_child(Parts.Star.new())
 	var reads := Parts.Reads.new(str(f["ovr"]), str(f["pot"]), UiKit.SECTION_HEAD, 0, _tight())
 	top.add_child(reads)
 	row.set_meta("reads", reads)
@@ -3232,13 +3239,19 @@ func _board_name(p: Dictionary) -> HBoxContainer:
 		both.name = "Positions"
 		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(both)
-	if ScoutingList.has(GameState, id):
+	if ScoutingList.has(GameState, id) and not _star_low(p):
 		h.add_child(Parts.Star.new())
 	if not _draft.has(id) and _draft.bid_ties.has(id):
 		var tie := UiKit.club_marker(str((_draft.bid_ties[id] as Dictionary)["club"]), 20.0)
 		tie.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(tie)
 	return h
+
+
+## Whether his star stands on the second line of his row: beside two positions a small phone, or the
+## largest text, has no room for it and his first name.
+func _star_low(p: Dictionary) -> bool:
+	return Ratings.role_tag(p).contains("/") and (_tight() or _usable_size().x < 380.0)
 
 
 ## Where he comes from, at the right of the foot of his row: his junior club, or a club's academy in
@@ -4008,8 +4021,8 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 	var body := UiKit.HEADING if large else UiKit.BODY
 	var club_l: Label
 	var hung := back is Parts.Hung
-	var crest := 0.0 if hung else (76.0 if large else 52.0)
-	club_l = _poster_line("BeatClub", GameDB.club_name(_club), line_w - crest - UiKit.GAP, 48 if large else UiKit.RATING)
+	var crest := 0.0 if hung else (84.0 if large else 60.0)
+	club_l = _poster_line("BeatClub", GameDB.club_name(_club), line_w - crest - UiKit.GAP, 52 if large else 40)
 	# In the club's own colour, as light as it takes to read on the curtain where the light has gone.
 	var dusk := Parts.Night.cloth_of(GameDB.club_marker_colours(_club)) * 0.3
 	dusk.a = 1.0
