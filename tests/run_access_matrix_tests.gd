@@ -158,7 +158,6 @@ const HOOKS := {
 	"scripts/ui/UiParts.gd::NumberPlate._notification": "screen: a number in a row stands on its club's plate",
 	"scripts/ui/WordPress.gd::_input": "screen: long press for a word's rule",
 	"scripts/ui/match/BenchDrawer.gd::_input": "screen: drawer drag",
-	"scripts/ui/match/BreakParts.gd::Stretch._notification": "screen: a break's parts spread over the height it has",
 	"scripts/ui/match/CallParts.gd::TileGrid._notification": "screen: tiles laid out at its width",
 	"scripts/ui/match/ScoreBug.gd::FactLines._notification": "screen: its facts on as many lines as they need",
 	"scripts/ui/match/Oval3DBodies.gd::Home._notification": "screen: a man of the 3D match lets his joints go as he is freed",
