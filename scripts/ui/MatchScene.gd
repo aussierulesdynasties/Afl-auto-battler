@@ -1514,8 +1514,6 @@ const LEAD_TALL_PC := 80.0
 const LEAD_LOW := 44.0
 ## The lowest the board goes on a phone, where its facts and all six calls would otherwise need a scroll.
 const LEAD_LEAST := 36.0
-## The height it keeps on a phone until the quarter's lesser facts have given up their places.
-const LEAD_KEPT := 76.0
 ## A phone at a larger text size: one line this tall, whatever the size, so the calls keep the room.
 const LEAD_LINE := 48.0
 ## A PC window narrower than this has no room for a break beside the feed: the break takes
@@ -3235,8 +3233,6 @@ func _quarter_view(q: int) -> Control:
 				v.add_child(_say(str(lines[0]), UiKit.NAME, UiKit.TEXT, true))
 			continue
 		var row := BreakParts.fact(_say(str(lines[i]), UiKit.BODY, UiKit.TEXT))
-		if i == rival_at:
-			row.set_meta("rival", true)
 		v.add_child(row)
 	return v
 
@@ -3246,58 +3242,54 @@ func _shows_call_for(line: String) -> bool:
 	return line.ends_with("He can be tagged.")
 
 
-## A phone's break fits its sheet whatever the quarter threw up. Each fact can
-## run to two lines; when together they would push the page into scrolling,
-## the last ones give up their place, as a weather turn takes one (row 160).
-## The first fact always stays, and their plan (the rival's line) but at the largest text on a phone. At a larger text size the quarter's bars give
-## up theirs next, from the last up (Match stats has them all), so every call stays in view.
+## Finds the room for all the quarter's facts, on a phone and a PC: the board over them stands lower while it
+## can still hold our guernsey, then the gaps close up, then the board is one low strip. No fact and no figure
+## is ever left off: where that is still too little (a small phone, larger text) the page scrolls, the way on
+## in view under it.
 func _fit_break_facts(facts: Control) -> void:
 	for i in range(2):
 		await get_tree().process_frame
+	var tight := false
 	while is_instance_valid(facts):
-		var sc: Node = facts.get_parent()
-		while sc != null and not (sc is ScrollContainer):
-			sc = sc.get_parent()
-		if sc == null:
+		var over := _break_over(facts)
+		if over <= 0.0:
 			return
-		var body: Control = null
-		for ch in sc.get_children():
-			if ch is Control and not (ch is ScrollBar):
-				body = ch
-				break
-		if body == null or body.get_combined_minimum_size().y <= (sc as Control).size.y + 1.0:
-			return
-		var drop: Control = null
-		var kept := 0
-		for ch in facts.get_children():
-			if (ch as Control).visible and not ch.has_meta("rival"):
-				kept += 1
-				drop = ch
-		# What it overruns by, before the text size.
-		var over := ceilf((body.get_combined_minimum_size().y - (sc as Control).size.y) / UiKit.text_scale) + 1.0
 		var hero := _coach_overlay.find_child("BreakMoment", true, false) as BreakParts.LeadBoard if _coach_overlay != null else null
-		var bars := _coach_overlay.find_child("QuarterDuels", true, false) as Control if _coach_overlay != null and not _pc_break else null
-		var one_line := UiKit.text_scale > 1.15 and not _pc_break
-		var up := facts.get_children().filter(func(f): return (f as Control).visible)
-		if hero != null and hero.tall > LEAD_KEPT and not one_line:
-			hero.stand(maxf(LEAD_KEPT, hero.tall - over))
-		elif kept > 1:
-			drop.visible = false
-		elif UiKit.text_scale > 1.15 and bars != null and bars.visible:
-			bars.visible = false
-		elif one_line:
-			# The board is one line already, so their plan goes next (the Game plan call lists it).
-			if up.size() <= 1:
-				return
-			(up[-1] as Control).visible = false
-		else:
-			# Then the board over the facts stands lower.
-			var least := LEAD_LOW if _pc_break else LEAD_LEAST
-			if hero == null or hero.tall <= least:
-				return
+		# At larger text the board is one line already and the page may scroll: its gaps keep it readable.
+		if hero == null or (UiKit.text_scale > 1.15 and not _pc_break):
+			return
+		var least := LEAD_LOW if _pc_break else LEAD_LEAST
+		if hero.tall > BreakParts.LeadBoard.KIT_LEAST:
+			hero.stand(maxf(BreakParts.LeadBoard.KIT_LEAST, hero.tall - over))
+		elif not tight:
+			tight = true
+			_close_up(facts)
+		elif hero.tall > least:
 			hero.stand(maxf(least, hero.tall - over))
+		else:
+			return
 		for i in range(2):
 			await get_tree().process_frame
+
+
+## How much the page `facts` is on overruns its sheet by, before the text size; 0 when it fits.
+func _break_over(facts: Control) -> float:
+	var sc: Node = facts.get_parent()
+	while sc != null and not (sc is ScrollContainer):
+		sc = sc.get_parent()
+	if sc == null:
+		return 0.0
+	for ch in sc.get_children():
+		if ch is Control and not (ch is ScrollBar):
+			var past := (ch as Control).get_combined_minimum_size().y - (sc as Control).size.y
+			return ceilf(past / UiKit.text_scale) + 1.0 if past > 1.0 else 0.0
+	return 0.0
+
+
+## Closes the gaps on the break's page and between its facts; every row and way in keeps its height.
+func _close_up(facts: Control) -> void:
+	facts.add_theme_constant_override("separation", UiKit.Space.SLIM)
+	(facts.get_parent() as Control).add_theme_constant_override("separation", UiKit.Space.SLIM)
 
 
 ## What a call can do about each of their players now: the defender on a key
