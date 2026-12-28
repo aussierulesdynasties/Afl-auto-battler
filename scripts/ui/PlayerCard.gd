@@ -25,6 +25,8 @@ const DARK := Color("14120f")
 const SHEEN := 2.4
 ## An action that only marks him stands quieter than Close.
 const QUIET := ["Untouchable"]
+## The band behind his top attributes among his ratings.
+const TOP_BAND := Color(0.95, 0.82, 0.5, 0.2)
 ## What a weakness that is not DNA starts with.
 const WEAKNESS := "Weakness: "
 ## The least two DNA plates side by side are wide, each, at standard text.
@@ -160,7 +162,7 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	cols.add_child(man)
 	if parts["ProfileClub"] != null:
 		(parts["ProfileClub"] as Control).custom_minimum_size.y = 28.0
-	man.add_child(Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts), not tall))
+	man.add_child(Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts), not tall, tall))
 	var left := UiKit.vbox(UiKit.Space.LOOSE if tall else UiKit.GAP)
 	_man(left, p, parts, tall)
 	var pages := {"ratings": _ratings(p, host, floorf(across * (1.0 - MAN)) - UiKit.SCROLL_RAIL), "club": _life(p, host)}
@@ -322,8 +324,8 @@ static func _words(parts: Dictionary) -> Array:
 ## Under his board: how good he is, his rating the larger by far, then his status. `full`: at the
 ## largest size.
 static func _man(v: VBoxContainer, _p: Dictionary, parts: Dictionary, full := true) -> void:
-	var nums := UiKit.hbox(UiKit.Space.ROOM)
-	for one in [["ProfileOVR", UiKit.HERO if full else UiKit.RATING, 92], ["ProfilePOT", UiKit.NUMBER, 56]]:
+	var nums := UiKit.hbox(UiKit.GAP)
+	for one in [["ProfileOVR", UiKit.HERO if full else UiKit.RATING, 78 if full else 64], ["ProfilePOT", UiKit.NUMBER, 48]]:
 		var plate := parts[one[0]] as Control
 		if plate == null:
 			continue
@@ -524,18 +526,24 @@ static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
 	lead.name = "ProfileLeadership"
 	var groups := PlayerSheet.attr_groups(host, p["attr"], [lead], boosts, columns, shape)
 	groups.name = "ProfileAttributes"
+	# Room for one row of plates over them leaves the rows more air.
+	var row_h := 26 if wide and PlayerDNA.of(p).size() <= 2 and UiKit.view_height(host) >= TALL else 23
 	for grid in groups.find_children("AttrGrid_*", "", true, false):
 		for row: Control in grid.get_children():
 			var figure := row.find_child("Value", true, false) as Label
 			UiKit.set_font_size(figure, UiKit.H2)
 			figure.custom_minimum_size.x = UiKit.px(32)
 			if UiKit.text_scale < 1.2:
-				row.custom_minimum_size.y = UiKit.px(23)
-				figure.custom_minimum_size.y = UiKit.px(23)
+				row.custom_minimum_size.y = UiKit.px(row_h)
+				figure.custom_minimum_size.y = UiKit.px(row_h)
 	for t in PlayerProfile.top_attributes(p):
 		for one in groups.find_children("Name", "Label", true, false):
 			if (one as Label).text == str(t["label"]):
-				(one as Label).add_theme_color_override("font_color", UiKit.HEAD)
+				var line: Control = (one as Label).get_parent_control()
+				while not line.get_parent() is GridContainer:
+					line = line.get_parent_control()
+				line.draw.connect(func() -> void:
+					line.draw_rect(Rect2(Vector2(-UiKit.Space.CLOSE, 0), line.size + Vector2(UiKit.Space.CLOSE, 0)), TOP_BAND))
 	v.add_child(groups)
 	var note := UiKit.lbl("Leadership: " + Leadership.basis_text().left(1).to_lower() + Leadership.basis_text().substr(1),
 			UiKit.SECONDARY, UiKit.MUTED)
@@ -576,7 +584,14 @@ static func _colour_key() -> Control:
 		one.add_child(UiKit.line(said, UiKit.SECONDARY, UiKit.TEXT))
 		flow.add_child(one)
 		over = least
-	flow.add_child(UiKit.line("Top attributes", UiKit.SECONDARY, UiKit.HEAD, true))
+	var best := PanelContainer.new()
+	var sb := UiKit.style(TOP_BAND, 0, 0)
+	sb.set_border_width_all(0)
+	sb.content_margin_left = UiKit.Space.CLOSE
+	sb.content_margin_right = UiKit.Space.CLOSE
+	best.add_theme_stylebox_override("panel", sb)
+	best.add_child(UiKit.line("Top attributes", UiKit.SECONDARY, UiKit.TEXT, true))
+	flow.add_child(best)
 	return flow
 
 
@@ -630,6 +645,8 @@ class Board extends PanelContainer:
 	const KIT := 0.5
 	const KIT_MOST := 216.0
 	const KIT_SHORT := 132.0
+	## The share a sheet with height to spare gives it.
+	const KIT_TALL := 0.56
 	const KIT_W := 0.76
 	## The sizes his name may take, as shares of the largest.
 	const NAMES := [1.0, 0.9, 0.8, 0.72, 0.64, 0.56, 0.5, 0.44, 0.38]
@@ -645,11 +662,13 @@ class Board extends PanelContainer:
 	var _end_w := 0.0
 	## The most the guernsey stands here.
 	var _most := KIT_MOST
+	var _share := KIT
 
-	## Builds the board for `p` with `words` on it, his name first, on `face`. `short`: less tall.
-	func setup(p: Dictionary, club: String, face: Color, words: Array, short := false) -> Board:
+	## Builds the board for `p` with `words` on it, his name first, on `face`. `short`: less tall; `tall`: more.
+	func setup(p: Dictionary, club: String, face: Color, words: Array, short := false, tall := false) -> Board:
 		name = "ProfileBoard"
-		_most = KIT_SHORT if short else KIT_MOST
+		_most = KIT_SHORT if short else (KIT_MOST * 1.12 if tall else KIT_MOST)
+		_share = KIT_TALL if tall else KIT
 		var known := club != "" and GameDB.clubs.has(club)
 		_face = face
 		_far = _face
@@ -698,7 +717,7 @@ class Board extends PanelContainer:
 	func _fit() -> void:
 		var side := 0.0
 		if _kit != null:
-			side = roundf(minf(size.x * KIT, _most))
+			side = roundf(minf(size.x * _share, _most))
 			_kit.custom_minimum_size = Vector2(side, side)
 			_kit.size = Vector2(side, side)
 			_kit.position = Vector2(size.x - side * (KIT_W + 1.0) / 2.0 - UiKit.Space.TIGHT, maxf(0.0, (size.y - side) / 2.0))
@@ -755,7 +774,7 @@ class DnaPlate extends PanelContainer:
 	## How far the cut leans.
 	const SLANT := 16.0
 	## How far each metal runs from its light to its dark: the brighter the metal, the harder.
-	const DEPTH := {"Bronze": 0.22, "Silver": 0.2, "Gold": 0.2}
+	const DEPTH := {"Bronze": 0.26, "Silver": 0.22, "Gold": 0.24}
 	## The tier's metal, whether it is a top tier's, and whether it is dormant.
 	var _metal := Color.WHITE
 	var _whole := false
@@ -790,7 +809,7 @@ class DnaPlate extends PanelContainer:
 		var v := UiKit.vbox(0)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var row: BoxContainer = UiKit.vbox(UiKit.Space.TUCK) if half else UiKit.hbox(UiKit.GAP)
+		var row: BoxContainer = UiKit.vbox(UiKit.Space.HAIR) if half else UiKit.hbox(UiKit.GAP)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var n := UiKit.fit_line(PackedStringArray([title]),
 				UiKit.H1 if _whole else (UiKit.NAME if _bare or half else UiKit.SECTION_HEAD),
@@ -842,19 +861,23 @@ class DnaPlate extends PanelContainer:
 		else:
 			_brushed(w, h)
 
-	## Brushed metal: dark at both edges with its light across the middle, the brush's hair lines
-	## along it, a bright top edge and a dark foot, the tier's end a shade deeper behind the cut.
+	## Brushed metal: broad soft lights standing across it, hair-fine brush lines along it, a
+	## bright top edge and a dark foot, the tier's end a shade deeper behind the cut.
 	func _brushed(w: float, h: float) -> void:
-		var hi := _metal.lightened(0.2)
+		var hi := _metal.lightened(0.42)
 		var lo := _metal.darkened(_depth)
-		_blend(Rect2(0, 0, w, h * 0.42), lo.lerp(_metal, 0.6), hi)
-		_blend(Rect2(0, h * 0.42, w, h * 0.58), hi, lo)
+		var stops := [[0.0, lo], [0.2, _metal], [0.34, hi], [0.5, _metal], [0.68, lo], [0.84, _metal.lightened(0.18)], [1.0, lo]]
+		for k in stops.size() - 1:
+			var a := float(stops[k][0]) * w
+			var b := float(stops[k + 1][0]) * w
+			draw_polygon(PackedVector2Array([Vector2(a, 0), Vector2(b, 0), Vector2(b, h), Vector2(a, h)]),
+					PackedColorArray([stops[k][1], stops[k + 1][1], stops[k + 1][1], stops[k][1]]))
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7
 		for y in range(1, int(h) - 1):
-			var from := rng.randf_range(-0.3, 0.7) * w
-			var ink := Color(1, 1, 1, rng.randf_range(0.0, 0.2)) if rng.randf() < 0.5 else Color(0, 0, 0, rng.randf_range(0.0, 0.11))
-			draw_rect(Rect2(maxf(0.0, from), y, w * rng.randf_range(0.4, 1.0), 1.0).intersection(Rect2(0, 0, w, h)), ink)
+			var by := rng.randf_range(-0.07, 0.09)
+			draw_rect(Rect2(0, y, w, 1.0), Color(1, 1, 1, by) if by > 0.0 else Color(0, 0, 0, -by))
+		_blend(Rect2(0, h * 0.5, w, h * 0.5), Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.14))
 		if _end > 0.0:
 			draw_colored_polygon(_from_cut(w - _end, w, h), Color(0, 0, 0, 0.13))
 			draw_line(Vector2(w - _end + SLANT / 2.0, 0), Vector2(w - _end - SLANT / 2.0, h), Color(1, 1, 1, 0.5), 1.5)

@@ -1122,7 +1122,7 @@ func _board_top() -> Parts.Band:
 	var top := Parts.Band.new()
 	_top = top
 	top.custom_minimum_size.y = _band_h()
-	top.add_theme_constant_override("separation", UiKit.Space.PAD if _pc else UiKit.Space.CLOSE)
+	top.add_theme_constant_override("separation", UiKit.Space.PAD if _pc else UiKit.Space.TIGHT)
 	var back := UiKit.btn("‹", 26)
 	back.name = "BackToMenu"
 	back.flat = true
@@ -1246,7 +1246,7 @@ func _stage() -> Control:
 	_hung.name = "DraftGuernsey"
 	_hung.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hung.clip_contents = true
-	_hung.custom_minimum_size = Vector2(round(_crest_size() * 0.8), 0)
+	_hung.custom_minimum_size = Vector2(round(_crest_size() * (0.8 if _pc else 0.68)), 0)
 	h.add_child(_hung)
 	_hung_code = ""
 	_hang(_club)
@@ -2201,7 +2201,10 @@ func _night_line() -> Control:
 	run.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	run.size_flags_stretch_ratio = 2.2
 	h.add_child(run)
-	_ignore_mouse(h)
+	# What needs a sentence has the page's whole width.
+	strip.add_child(_passed_line)
+	strip.add_child(_spots_line)
+	_ignore_mouse(strip)
 	return strip
 
 
@@ -2258,13 +2261,14 @@ func _clock_words() -> VBoxContainer:
 	_spots_line = UiKit.lbl("", UiKit.SECONDARY, UiKit.TEXT)
 	_spots_line.name = "SpotsOpen"
 	_spots_line.visible = false
-	if not _pc:
-		v.add_child(_spots_line)
 	_passed_line = UiKit.lbl("", UiKit.SECONDARY, UiKit.TEXT, true)
 	_passed_line.name = "YourPicksPassed"
 	_passed_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_passed_line.visible = false
-	v.add_child(_passed_line)
+	if _pc:
+		v.add_child(_passed_line)
+	else:
+		_status.resized.connect(_fit_clock, CONNECT_DEFERRED)
 	return v
 
 
@@ -2294,9 +2298,10 @@ func _dress_board(code: String, ours: bool) -> void:
 	_board_ours = ours
 	_top.dress(code, ours)
 	var ink := ScoreBug.type_on(_top.face) if ours else UiKit.TEXT
-	for l: Label in [_your_pick, _round_info, _cap, _cap_note, _spots_line]:
+	for l: Label in [_your_pick, _round_info, _cap, _cap_note]:
 		l.add_theme_color_override("font_color", ink)
-	_passed_line.add_theme_color_override("font_color", ink if ours else UiKit.BAD)
+	_spots_line.add_theme_color_override("font_color", ink if _pc else UiKit.TEXT)
+	_passed_line.add_theme_color_override("font_color", ink if ours and _pc else UiKit.BAD)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		_back.add_theme_color_override(state, ink)
 	_run_key = ""   # the coming picks' numbers stand on it on a PC
@@ -2323,8 +2328,8 @@ func _say_status(words: PackedStringArray, ink: Color) -> void:
 	_status.add_theme_color_override("font_color", ink)
 	var line := _status as UiKit.FitLine
 	var fs := _status_size()
-	# The largest is large enough at every text size.
-	UiKit.set_font_size(line, fs if fs == UiKit.HERO else UiKit.px(fs), "font_size", true)
+	# Display sizes are large enough at every text size: larger, the club's name would not fit.
+	UiKit.set_font_size(line, maxi(fs, mini(UiKit.px(fs), UiKit.TITLE)), "font_size", true)
 	UiKit.shade(line, fs)
 	if is_instance_valid(_top) and UiKit.is_yellow(_top.face) and _board_ours:
 		line.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
@@ -2332,6 +2337,7 @@ func _say_status(words: PackedStringArray, ink: Color) -> void:
 	line.tooltip_text = words[0]
 	line.text = words[0]
 	line._choose()
+	_fit_clock()
 
 
 ## One coming pick's width in the run, and its guernsey's: the club's code is on the
@@ -6358,10 +6364,30 @@ func _refresh_live(settle := false) -> void:
 		_say_our_turn(clock_pick)
 
 
+## On a phone the clock keeps the club's full name, and our next pick its one line, wherever type a
+## little smaller lets them.
+func _fit_clock() -> void:
+	if _pc or _short or not is_instance_valid(_status) or not is_instance_valid(_your_pick) or _status.size.x <= 1.0:
+		return
+	var room := _status.size.x
+	var line := _status as UiKit.FitLine
+	if line.choices.size() > 1 and line._wide(line.choices[0]) * 0.82 <= room:
+		line.choices = line.choices.slice(0, 1)
+		line._choose()
+	var full := UiKit.px(UiKit.BODY)
+	var said := UiKit.BOLD.get_string_size(_your_pick.text, HORIZONTAL_ALIGNMENT_LEFT, -1, full).x + 2.0
+	var fs := full if said <= room else maxi(UiKit.FINE, floori(full * room / said))
+	var one := said * fs / full <= room + 1.0
+	UiKit.set_font_size(_your_pick, fs if one else full, "font_size", true)
+	_your_pick.autowrap_mode = TextServer.AUTOWRAP_OFF if one else TextServer.AUTOWRAP_WORD_SMART
+	_your_pick.clip_text = one
+
+
 ## On a PC the round stands right after our next pick, which wraps only where the two have no room
 ## for one line.
 func _seat_round() -> void:
 	if not _pc:
+		_fit_clock()
 		return
 	var said := UiKit.BOLD.get_string_size(_your_pick.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x
 	var one := said + UiKit.GAP + _round_info.get_minimum_size().x + 4.0 <= (PC_CLOCK_SMALL_W if _pc_small else PC_CLOCK_W)
