@@ -212,7 +212,7 @@ var club_moves := {}
 ## The trade and free agency moves file (club_moves).
 var CLUB_MOVES_CSV := "res://data/club_moves_2026.csv"
 ## Who joined a 2027 list after the 2026 National Draft, as DraftGuru's 2027
-## lists have them (data/list_signings_2026.csv): one row each, {"first",
+## lists or the clubs' own announcements have them (data/list_signings_2026.csv): one row each, {"first",
 ## "last", "dob", "club", "list", "kind", "from_club", "how", "pick", "key"},
 ## kind "relisted" (delisted at the end of 2026 and taken back),
 ## "rookie_draft" or "signed"; pick is his Rookie Draft pick (0 if none) and
