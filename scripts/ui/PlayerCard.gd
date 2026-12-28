@@ -69,6 +69,8 @@ static func _parts(p: Dictionary, _host: Control) -> Dictionary:
 			out["stamps"] = _stamps(p)
 		elif str(c.name) in ["ProfileState", "ProfileConcussions", "ProfileMood", "ProfileBacking"]:
 			(out["now"] as Array).append(c)
+		elif c.name == "ProfileReadiness" and Workload.value(p) >= Workload.CARRYING:
+			(out["now"] as Array).append(c)   # tired: what that means stands with the number
 		else:
 			(out["season"] as Array).append(c)
 	all.free()
@@ -92,7 +94,7 @@ static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	var strip := _strip(p, parts)
 	page.add_child(strip)
 	var card := UiKit.vbox(0)
-	card.add_child(Board.new().setup(p, str(parts["club"]), _words(parts)))
+	card.add_child(Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts)))
 	var under := UiKit.vbox(UiKit.Space.ROOM)
 	_man(under, p, parts)
 	_dna(under, p, 1)
@@ -147,7 +149,7 @@ static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	v.add_child(cols)
 	var across := room.x - UiKit.Space.COLUMN * 2.0 - UiKit.Space.GUTTER
 	var left := UiKit.vbox(UiKit.Space.ROOM)
-	left.add_child(Board.new().setup(p, str(parts["club"]), _words(parts)))
+	left.add_child(Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts)))
 	_man(left, p, parts)
 	_best(left, p)
 	var man := UiKit.scroll(left)
@@ -501,11 +503,11 @@ class Board extends PanelContainer:
 	var _pad := MarginContainer.new()
 	var _end_w := 0.0
 
-	## Builds the board for `p` with `words` on it, his name first.
-	func setup(p: Dictionary, club: String, words: Array) -> Board:
+	## Builds the board for `p` with `words` on it, his name first, on `face`.
+	func setup(p: Dictionary, club: String, face: Color, words: Array) -> Board:
 		name = "ProfileBoard"
 		var known := club != "" and GameDB.clubs.has(club)
-		_face = PlayerCard.face_of(club)
+		_face = face
 		_far = _face
 		mouse_filter = Control.MOUSE_FILTER_PASS
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -623,8 +625,8 @@ class DnaPlate extends PanelContainer:
 		name = "DNA_" + title.replace(" ", "")
 		_bare = PlayerDNA.dormant(d)
 		_metal = UiKit.DNA_TIER_INK.get(tier, UiKit.MUTED)
-		_whole = not _bare and tier in PlayerCard.METAL
-		custom_minimum_size.y = UiKit.px(PlayerCard.PLATE_H[0 if _whole else (2 if _bare else 1)])
+		_whole = not _bare and tier in METAL
+		custom_minimum_size.y = UiKit.px(PLATE_H[0 if _whole else (2 if _bare else 1)])
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		clip_contents = true
 		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -636,12 +638,12 @@ class DnaPlate extends PanelContainer:
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var row := UiKit.hbox(UiKit.GAP)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ink := PlayerCard.DARK if _whole else (UiKit.MUTED if _bare else UiKit.TEXT)
+		var ink := DARK if _whole else (UiKit.MUTED if _bare else UiKit.TEXT)
 		var n := UiKit.fit_line(PackedStringArray([title]), UiKit.SECTION_HEAD if _whole else UiKit.NAME, ink, not _bare)
 		if _whole:
 			n.add_theme_font_override("font", UiKit.DISPLAY)
 		row.add_child(n)
-		var t := UiKit.line(tier, UiKit.BODY, _metal if _whole else (UiKit.MUTED if _bare else PlayerCard.DARK), not _bare)
+		var t := UiKit.line(tier, UiKit.BODY, _metal if _whole else (UiKit.MUTED if _bare else DARK), not _bare)
 		t.name = "Tier"
 		t.custom_minimum_size.x = _end - SLANT
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -654,9 +656,11 @@ class DnaPlate extends PanelContainer:
 			w.name = "DNAWake_" + title.replace(" ", "")
 			w.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(w)
-		var pad := PlayerCard._in(v, UiKit.Space.PAD, UiKit.Space.TIGHT, UiKit.Space.TIGHT)
+		var pad := MarginContainer.new()
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pad.add_theme_constant_override("margin_right", UiKit.Space.CLOSE)
+		for side in [["left", UiKit.Space.PAD], ["right", UiKit.Space.CLOSE], ["top", UiKit.Space.TIGHT], ["bottom", UiKit.Space.TIGHT]]:
+			pad.add_theme_constant_override("margin_" + str(side[0]), int(side[1]))
+		pad.add_child(v)
 		add_child(pad)
 		TraitLink.tappable(self, PlayerDNA.key(d))
 		if _whole and shines:
@@ -665,7 +669,7 @@ class DnaPlate extends PanelContainer:
 			add_child(_sheen)
 			UiKit.drift(self, func(at: float) -> void:
 				_light = at
-				_sheen.queue_redraw(), PlayerCard.SHEEN)
+				_sheen.queue_redraw(), SHEEN)
 		return self
 
 	func _draw() -> void:
@@ -681,7 +685,7 @@ class DnaPlate extends PanelContainer:
 			return
 		_metal_over(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, h), Vector2(0, h)]), 0.4)
 		draw_colored_polygon(PackedVector2Array([Vector2(w - _end + SLANT / 2.0, 0), Vector2(w, 0), Vector2(w, h),
-				Vector2(w - _end - SLANT / 2.0, h)]), PlayerCard.DARK)
+				Vector2(w - _end - SLANT / 2.0, h)]), DARK)
 
 	## The tier's metal over the four corners `at` (from the top left, clockwise), its upper edge
 	## lighter by `lift`.

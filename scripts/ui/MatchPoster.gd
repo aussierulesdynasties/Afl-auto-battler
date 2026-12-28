@@ -149,6 +149,8 @@ func setup(my_club: String, opp: String, _is_home: bool, line: String, narrow: b
 	_column.add_child(_venue)
 	if not board.is_empty():
 		parts.add_child(_board(board, low))
+		if not narrow:
+			grow()
 	resized.connect(_hold)
 	_column.sort_children.connect(_place_ball)
 	return self

@@ -1519,6 +1519,7 @@ func _show_board() -> void:
 	_need_labels.clear()
 	_pc_side = null
 	_pc_card = null
+	_captions = null
 	if _pc:
 		_show_board_pc()
 		return
@@ -3848,59 +3849,54 @@ func _place_beat() -> void:
 		_beat.size = size
 
 
-## A stage narrower than this has what is read out under the scene, line by line.
+## A stage narrower than this has his name under him; a wider one has everything read out at his left.
 const BEAT_WIDE := 480.0
-## A wide stage lower than this has it beside the scene.
-const BEAT_LOW := 460.0
-## Our guernsey at the foot of a wide stage, and the least room beside the name there.
-const BEAT_CREST := 104.0
-const BEAT_TAIL := 200.0
+## Where he stands: how far across, where his boots are down the window, and how tall he is against
+## the window's height (and, on a phone, its width).
+const BEAT_SPOT_WIDE := Vector2(0.75, 0.945)
+const BEAT_TALL_WIDE := 0.73
+const BEAT_SPOT_TALL := Vector2(0.5, 0.645)
+const BEAT_TALL_TALL := 0.40
+const BEAT_TALL_ACROSS := 0.92
 
 
-## What stands on the stage: him in our guernsey under the lights (the guernsey alone where
-## scenes are switched off), and what is read out: "BeatPick", "BeatName" as big as its room
-## lets it be, "BeatFrom" (where he is from and what he plays) and "BeatRecruiter". A phone has
-## them under the scene. A wide stage has them along its foot with our guernsey; a low one, or
-## one without the scene, has them beside it. Returns his name's label.
+## What stands on the stage, which fills the window: him in our guernsey in the light (the guernsey
+## alone where scenes are switched off), and what is read out: "BeatClub", "BeatPick" and "BeatName"
+## as large as the window lets them be, "BeatFrom" (where he is from and what he plays) and
+## "BeatRecruiter". On a phone the pick stands behind him and his name under his boots; a wide
+## window has them all at his left. Returns his name's label.
 func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 	var room := _beat.size
-	var scene := GameState.vignettes_on()
 	var wide := room.x >= BEAT_WIDE
-	var along := wide and scene and room.y >= BEAT_LOW   # the words along its foot
-	var tight := room.y < (BEAT_LOW if wide else 400.0 * UiKit.text_scale)
-	var back: PanelContainer = UiKit.panel(UiKit.PANEL, 0, 0) if scene else _washed(_club)
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_beat.add_child(back)
-	var box: BoxContainer = UiKit.hbox(0) if wide and not along else UiKit.vbox(0)
-	back.add_child(box)
-	if scene:
+	var spot := BEAT_SPOT_WIDE if wide else BEAT_SPOT_TALL
+	var tall := room.y * BEAT_TALL_WIDE if wide else minf(room.y * BEAT_TALL_TALL, room.x * BEAT_TALL_ACROSS)
+	var back: Control
+	if GameState.vignettes_on():
 		var act := Parts.Night.new()
 		act.name = "DraftNightVignette"
 		act.medal = false
-		act.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		act.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		act.custom_minimum_size = Vector2(0, 120 if tight else 160)
-		box.add_child(act)
-		act.setup_winner(_club, 0, str(p.get("id", "")))
+		back = act
 	else:
-		box.add_child(BigGuernsey.new(_club, 96.0 if tight else 140.0, room.y * (0.7 if wide else 0.5)))
-	var line_w := room.x - 2.0 * UiKit.Space.LOOSE
-	if along:
-		line_w -= BEAT_CREST + BEAT_TAIL + 2.0 * UiKit.Space.COLUMN
-	elif wide:
-		line_w = room.x * 0.54 - 2.0 * UiKit.Space.LOOSE
+		back = Parts.Hung.new(_club)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_beat.add_child(back)
+	back.call("stand", spot, tall)
+	if back is Parts.Night:
+		(back as Parts.Night).setup_winner(_club, 0, str(p.get("id", "")))
+	var safe := ScreenLayout.safe_insets()
+	var side := roundf(room.x * 0.05) + safe.x if wide else float(UiKit.Space.GUTTER)
+	var line_w := room.x * 0.52 - side if wide else room.x - 2.0 * side
+	var body := UiKit.NAME if wide and room.y >= 500.0 else UiKit.BODY
+	var club_l := _poster_line("BeatClub", GameDB.club_name(_club), line_w, UiKit.RATING if wide and room.y >= 500.0 else UiKit.TITLE)
+	var pick_l := _poster_line("BeatPick", "Pick %d" % int(entry["pick"]), line_w, roundi(room.y * (0.2 if wide else 0.15)))
+	var name_l := _beat_name(GameDB.player_display_name(p), line_w, roundi(room.y * (0.16 if wide else 0.095)), wide)
 	var from := DraftNight.from_words(p)
-	var pick_l := _beat_line("BeatPick", DraftNight.clock_line(int(entry["pick"]), _club),
-			[UiKit.HEADING] if tight else [UiKit.TITLE, UiKit.HEADING], line_w, UiKit.club_name_colour(UiKit.club_ink(_club)))
-	var name_l := _beat_line("BeatName", GameDB.player_display_name(p),
-			[UiKit.HERO, UiKit.RATING] if not tight or (wide and UiKit.text_scale <= 1.2) else [UiKit.RATING], line_w, UiKit.TEXT)
-	var from_l := UiKit.lbl(((from + ", ") if from != "" else "") + DraftNight.position_words(p),
-			UiKit.BODY if tight else UiKit.NAME, UiKit.TEXT)
+	var from_l := UiKit.lbl(((from + ", ") if from != "" else "") + DraftNight.position_words(p), body, UiKit.TEXT, true)
 	from_l.name = "BeatFrom"
 	if from != "":
 		# On two lines they are where he is from and what he plays.
 		from_l.resized.connect(func() -> void:
-			var said := Parts.halves(from + ",", DraftNight.position_words(p), UiKit.BODY if tight else UiKit.NAME, from_l.size.x)
+			var said := Parts.halves(from + ",", DraftNight.position_words(p), body, from_l.size.x)
 			if from_l.text != said:
 				from_l.text = said)
 	var note_l := UiKit.lbl("Recruiting note: %s" % DraftNight.recruiter_line(p, _club), UiKit.BODY, UiKit.TEXT)
@@ -3908,71 +3904,78 @@ func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
 	Parts.hold(note_l, [Parts.tail(note_l.text)])
 	var on_l := UiKit.lbl("%s to carry on" % ScreenLayout.tap_word(), UiKit.SECONDARY, UiKit.MUTED)
 	on_l.name = "BeatCarryOn"
-	var words := MarginContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Clear of a phone's round corners and its own bar.
-	UiKit.apply_insets(words, UiKit.Space.CLOSE if tight else UiKit.Space.COLUMN)
-	if not wide:
-		words.add_theme_constant_override("margin_top", UiKit.Space.CLOSE if tight else UiKit.Space.COLUMN)
-	# Under the scene the words have the club's colour for their ground.
-	var ground: Container = _washed(_club) if scene else back
-	if scene:
-		box.add_child(ground)
-		ground.add_child(words)
-	else:
-		box.add_child(words)
-	if along:
-		var h := UiKit.hbox(UiKit.Space.COLUMN)
-		words.add_child(h)
-		h.add_child(UiKit.club_marker(_club, BEAT_CREST + 2.0))
-		var lead := UiKit.vbox(0)
-		lead.alignment = BoxContainer.ALIGNMENT_CENTER
-		lead.custom_minimum_size.x = minf(line_w, maxf(_line_wide(pick_l), _line_wide(name_l)) + UiKit.Space.CLOSE)
-		lead.add_child(pick_l)
-		lead.add_child(name_l)
-		h.add_child(lead)
-		var tail := UiKit.vbox(UiKit.Space.TIGHT)
-		tail.alignment = BoxContainer.ALIGNMENT_CENTER
-		tail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tail.add_child(from_l)
-		tail.add_child(note_l)
-		tail.add_child(on_l)
-		h.add_child(tail)
-	else:
-		var v := UiKit.vbox(UiKit.Space.SLIM if tight else UiKit.Space.TIGHT)
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.name = "BeatWords"
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if wide:
+		v.offset_left = side
+		v.offset_right = side + line_w - room.x
+		v.offset_top = UiKit.Space.PAD
+		v.offset_bottom = -UiKit.Space.PAD
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		words.add_child(v)
-		for l: Label in [pick_l, name_l, from_l, note_l, on_l]:
+		for l: Label in [club_l, pick_l, name_l, from_l, note_l, on_l]:
 			v.add_child(l)
-			if not wide:
-				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if wide:
-			words.size_flags_stretch_ratio = 1.3
-			ground.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			ground.size_flags_stretch_ratio = 1.3
+	else:
+		v.offset_left = side
+		v.offset_right = -side
+		v.offset_bottom = -UiKit.Space.LOOSE - safe.w
+		v.alignment = BoxContainer.ALIGNMENT_END
+		for l: Label in [name_l, from_l, note_l, on_l]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(l)
+		# The club and the pick hang on the curtain, behind him.
+		var y := UiKit.Space.GUTTER + safe.y
+		for l: Label in [club_l, pick_l]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.show_behind_parent = back is Parts.Night
+			back.add_child(l)
+			l.position = Vector2(side, y)
+			l.size = Vector2(line_w, l.get_minimum_size().y)
+			y += l.size.y - UiKit.Space.CLOSE
+			if back is Parts.Hung:
+				back.move_child(l, 0)
+	_beat.add_child(v)
 	_ignore_mouse(back)
+	_ignore_mouse(v)
 	return name_l
 
 
-## A painted line read out on the stage, at the largest of `sizes` that keeps it on one line
-## in `room`.
-func _beat_line(node_name: String, words: String, sizes: Array, room: float, ink: Color) -> Label:
-	var fs: int = sizes[-1]
-	for one: int in sizes:
-		if UiKit.DISPLAY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(one)).x <= room:
-			fs = one
-			break
-	var l := UiKit.lbl(words, fs, ink)
+## A line read out on the stage, painted as large as `room` lets it be on one line and never over
+## `most` px.
+func _poster_line(node_name: String, words: String, room: float, most: int) -> Label:
+	var l := UiKit.line(words, UiKit.HERO)
 	l.name = node_name
 	l.add_theme_font_override("font", UiKit.DISPLAY)
-	UiKit.shade(l, fs)
+	_poster_size(l, mini(most, floori(room * 100.0 / _wide_at_100(words))))
 	return l
 
 
-## How wide a label's words are on one line.
-static func _line_wide(l: Label) -> float:
-	return ceilf(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			l.get_theme_font_size("font_size")).x)
+## His name on the stage: on one line in a wide window; on a phone his first name over his surname
+## where that makes it larger.
+func _beat_name(words: String, room: float, most: int, wide: bool) -> Label:
+	var l := UiKit.lbl(words, UiKit.HERO, UiKit.TEXT)
+	l.name = "BeatName"
+	l.add_theme_font_override("font", UiKit.DISPLAY)
+	var fs := mini(most, floori(room * 100.0 / _wide_at_100(words)))
+	if not wide:
+		var longest := 1.0
+		for word in words.split(" ", false):
+			longest = maxf(longest, _wide_at_100(word))
+		fs = mini(most, floori((room - 4.0) * 100.0 / longest))
+	_poster_size(l, fs)
+	l.add_theme_constant_override("line_spacing", -roundi(fs * 0.16))
+	return l
+
+
+## Sets a stage label at `fs` px, the same at every text size: it is as large as the window already.
+func _poster_size(l: Label, fs: int) -> void:
+	UiKit.set_font_size(l, fs, "font_size", true)
+	UiKit.shade(l, fs)
+
+
+## How wide `words` are painted at 100 px.
+static func _wide_at_100(words: String) -> float:
+	return maxf(1.0, UiKit.DISPLAY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x)
 
 
 ## Pick for me and Pass held while the stage plays; released to their own
