@@ -2,7 +2,7 @@ extends SceneTree
 ## Every skin tone (Appearance.SKIN) on the 3D footballer, front on, beside its swatch: in Create a
 ## player's preview (PlayerPreview) and on the match's turf (Oval3D). Needs a real renderer:
 ##   godot --path . --script tools/visual/capture_skin_tones.gd -- --out DIR [--match] [--lights 0.5,0.6]
-## Saves DIR/forge_<tone>.png (the player page on a phone), DIR/preview_<tone>.png (the preview alone, large) and with --match
+## Saves DIR/forge_<tone>.png (the Look page on a phone), DIR/preview_<tone>.png (the preview alone, large) and with --match
 ## DIR/match_<slot>.png (the six side by side). Prints, for each picture, his bare skin's middle colour, the share of it
 ## with a colour channel at its limit, and how far apart its lights and darks are; then the clothes' middle colour.
 ## With --lights, once for each share of light (PlayerPreview.SKIN_LIGHT), into DIR/<share>/.
@@ -89,7 +89,7 @@ func _probe() -> void:
 	v.queue_free()
 
 
-## The player page as the game shows it.
+## The Look page as the game shows it.
 func _forge() -> void:
 	var state = root.get_node("GameState")
 	state.autosave_enabled = false
@@ -107,6 +107,7 @@ func _forge() -> void:
 	for t in Appearance.SKIN.size():
 		scene._spec["look"]["skin"] = t
 		scene._build()
+		scene._open("look")   # the page that picks his skin, close up on him
 		await _frames(2)
 		var p = scene.find_child("ForgePlayerPreview", true, false)
 		p.skin_light = light
