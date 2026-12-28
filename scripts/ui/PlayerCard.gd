@@ -97,10 +97,10 @@ static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	safe.add_child(page)
 	var strip := _strip(p, parts)
 	page.add_child(strip)
-	var board := Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts),
-			false, false, UiKit.text_scale >= 1.2 or UiKit.view_width(host) <= 360.0)
+	var small := UiKit.text_scale >= 1.2 or UiKit.view_width(host) <= 360.0
+	var board := Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts), false, false, small)
 	page.add_child(board)
-	var under := UiKit.vbox(UiKit.Space.PAD if UiKit.text_scale < 1.2 else UiKit.GAP)
+	var under := UiKit.vbox(UiKit.GAP if small else UiKit.Space.PAD)
 	_man(under, p, parts)
 	_dna(under, p, false, false)
 	_best(under, p)

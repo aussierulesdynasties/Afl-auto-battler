@@ -2283,7 +2283,9 @@ func _mount_one_line(c: Dictionary) -> void:
 		elif wide:
 			r.least = 36.0 if tall else 28.0
 			r.beside()
-		label_w = maxf(label_w, r.label_width())
+		# The longest name takes its short form rather than push every answer away from its call.
+		if key != "sit" or str(titles[key]) == TALKS_TITLE:
+			label_w = maxf(label_w, r.label_width())
 		tile_of[key] = r
 		rows.add_child(r)
 	if not stacked:
@@ -2490,6 +2492,10 @@ func _mount_one_line(c: Dictionary) -> void:
 		put.call(page, take.call("LegsView"))
 	elif facts != null:
 		_fit_break_facts(facts)
+	if not wide and UiKit.text_scale > 1.15 and UiKit.view_width(self) < 380.0:
+		# A small phone with large text: a size down each, the two stand in one row and the calls keep theirs.
+		UiKit.set_font_size(c["skip"], UiKit.SECONDARY)
+		UiKit.set_font_size(c["start"], UiKit.NAME)
 	UiParts.foot(foot, null, [c["skip"], c["start"]], wide)
 	foot.get_child(-1).name = "BreakActions"
 	if wide and UiKit.view_width(self) < WHOLE_BREAK_W:
@@ -3396,7 +3402,9 @@ func _calls_record(kind: String) -> Control:
 			var pair := UiKit.hbox(UiKit.Space.TIGHT)
 			# The club in its own ink, both clubs alike (director A1, 2026-10-14), and
 			# named in full as the break's title names it (Fremantle, not Dockers).
-			var who := GameDB.club_name(code) + ": " if kind == "gameplan" else GameDB.club_short(code) + " call: "
+			# A small phone with large text has no room for "Greater Western Sydney" and its plan on one line.
+			var small := UiKit.text_scale > 1.15 and UiKit.view_width(self) < 380.0
+			var who := (GameDB.club_short(code) if small else GameDB.club_name(code)) + ": " if kind == "gameplan" else GameDB.club_short(code) + " call: "
 			var nm := UiKit.line(who, UiKit.SECONDARY, UiKit.club_name_colour(inks[side]), true)
 			nm.name = "ClubName%d" % i
 			pair.add_child(nm)
@@ -5931,7 +5939,7 @@ func _result_card(mine: bool, me: int, winner: int, margin: int) -> Control:
 	var vl := UiKit.figure(verdict, UiKit.HERO,
 			Color.WHITE if won else UiKit.TEXT)
 	vl.name = "Verdict"
-	var where := PackedStringArray(["Full time", str(_res.get("label", "Match"))])
+	var where := PackedStringArray([str(_res.get("label", "Match"))])
 	if bool(_res.get("extra_time", false)):
 		where.append("after extra time")
 	var wl := ScoreBug.FactLines.new().setup(where, UiKit.BODY, Color.WHITE if won else UiKit.TEXT, true)

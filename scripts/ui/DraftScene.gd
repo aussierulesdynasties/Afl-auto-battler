@@ -1892,7 +1892,7 @@ func _pc_sync_sel() -> void:
 	_pc_card_refresh()
 
 
-## The pool's page changed: its line ("1-14 of 37"), the page
+## The pool's page changed: its line ("DEF  ·  1-14 of 37"), the page
 ## buttons and the card.
 func _pc_pool_paged() -> void:
 	if not is_instance_valid(_board_box) or not is_instance_valid(_pc_next):
@@ -1920,7 +1920,8 @@ func _pc_pool_next() -> void:
 		box.next_page(true)
 
 
-## The pool's page line: the position and the search, then the rows shown of all.
+## The pool's page line: the position and the search, then the rows shown of all they find; with
+## neither, the rows alone ("Prospects 1-15").
 func _pc_page_words(n: int) -> String:
 	var said := PackedStringArray()
 	if not _role.is_empty():
@@ -1929,7 +1930,9 @@ func _pc_page_words(n: int) -> String:
 		said.append("\"%s\"" % _search.strip_edges())
 	var box := _board_box as PagedRows
 	if n > 0 and box != null and box.shown > 0:
-		said.append("%d-%d of %d" % [box.first + 1, mini(box.first + box.shown, n), n])
+		var at := "%d-%d" % [box.first + 1, mini(box.first + box.shown, n)]
+		# The band over the board already says how many are left in all.
+		said.append(("Prospects " if _draft.intake_mode else "Players ") + at if said.is_empty() else "%s of %d" % [at, n])
 	return "  ·  ".join(said)
 
 
@@ -6046,7 +6049,8 @@ func _order_row(index: int, clock: int, called: Dictionary) -> Control:
 			plate.name = "OrderOutlook_%d" % index
 		if plate != null:
 			b.row.add_child(Parts.plain(plate))
-	var fold := _order_fold(index, code, outlook)
+	# Where its list stands is on a phone's row already, unless the man it took is there.
+	var fold := _order_fold(index, code, outlook if _pc or took != "" else {})
 	if fold.get_child_count() > 0:
 		# As clear of the row's foot as its first line is of its top.
 		fold.add_child(UiKit.spacer(UiKit.Space.TIGHT if _pc else UiKit.Space.SLIM))
