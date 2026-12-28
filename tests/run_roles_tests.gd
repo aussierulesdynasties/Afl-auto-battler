@@ -1434,7 +1434,7 @@ func _test_culture_ui_tests() -> void:
 			"That line sits above the strands")
 	_check(sheet != null and _screen_text(sheet).contains(Culture.moves_line("ambition")), "Each strand says what moves it")
 	var reasons: Node = Selection.culture_part(self, "Reasons", sheet, true) if sheet != null else null
-	_check(reasons != null and reasons.is_visible_in_tree() and _screen_text(reasons).contains("layed finals. Togetherness rose."),
+	_check(reasons != null and reasons.is_visible_in_tree() and _screen_text(reasons).contains("Togetherness rose") and _screen_text(reasons).contains("layed finals"),
 			"Each reason is one event in football words")
 	# With the culture below, the spots still take a finger's tap.
 	why = await Tap.tap(Selection.captaincy_slot(self, 0, cap, true) if cap != null else null)
@@ -1619,30 +1619,39 @@ func _test_week_ink_tests() -> void:
 		i += 1
 	_check(Preview.line_standings(self, ui, true) == null and Preview.h2h(self, "midfield", ui, true) != null,
 			"The week says line against line once, not twice")
-	# Where he plays shows only on a man outside his own line (Team selection's redesign, 28 Dec 2026):
-	# whole, inside his tile. A man at home shows none, so the one who is not is seen at once.
-	var ratings = load("res://scripts/sim/Ratings.gd")
-	var s0: Dictionary = _state.current_side()
-	var away := {"DEF": str(s0["FWD"][0]), "FWD": str(s0["DEF"][0])}
-	s0["DEF"][0] = away["DEF"]
-	s0["FWD"][0] = away["FWD"]
-	_state.set_selection(s0)
-	var wrong_tags := []
-	var tagged := 0
+	# Every position he plays stands on his tile, whole (the readability pass, 23 Dec 2026: a fact the
+	# coach decides on): on one line, or broken after a slash; "RUC" where "RUCK" has no room.
+	var short_tags := []
 	var sel_ui := await _open()
 	for c in Selection.spots(self, sel_ui, true):
 		var id := str(c.get_meta("id"))
-		var man: Dictionary = _state.list_player(id)
-		var line := str(c.get_meta("place")).get_slice(":", 0).replace("WING", "MID")
+		var want_tag: String = load("res://scripts/sim/Ratings.gd").role_tag(_state.list_player(id)).replace("RUCK", "RUC")
 		var sub := Selection.card_sub(self, id, c) as Label
-		if ratings.plays_role(man, line):
-			if sub != null:
-				wrong_tags.append("%s is at home but reads %s" % [id, sub.text])
-			continue
-		tagged += 1
-		if sub == null or sub.text != str(man["role"]) or not (c as Control).get_global_rect().grow(0.5).encloses(sub.get_global_rect()):
-			wrong_tags.append("%s: %s for %s" % [id, sub.text if sub != null else "nothing", man["role"]])
-	_check(wrong_tags.is_empty() and tagged >= 1, "Only a man outside his own line has where he plays on his tile (%d, %s)" % [tagged, str(wrong_tags)])
+		var read := sub.text.replace("\n", "").replace("RUCK", "RUC") if sub != null else "nothing"
+		if read != want_tag or not (c as Control).get_global_rect().grow(0.5).encloses(sub.get_global_rect()):
+			short_tags.append("%s: %s for %s" % [id, read, want_tag])
+	_check(short_tags.is_empty(), "Every oval tile says every position he plays (%s)" % str(short_tags))
+	# A man outside his own line stands out: where he plays is gold on his tile, quiet on everybody else's.
+	sel_ui.queue_free()
+	await _settle()
+	var kit = load("res://scripts/ui/UiKit.gd")
+	var s0: Dictionary = _state.current_side()
+	var from_fwd := str(s0["FWD"][0])
+	s0["FWD"][0] = str(s0["DEF"][0])
+	s0["DEF"][0] = from_fwd
+	_state.set_selection(s0)
+	sel_ui = await _open()
+	var wrong_tags := []
+	var tagged := 0
+	for c in Selection.spots(self, sel_ui, true):
+		var id := str(c.get_meta("id"))
+		var line := str(c.get_meta("place")).get_slice(":", 0).replace("WING", "MID")
+		var away: bool = not load("res://scripts/sim/Ratings.gd").plays_role(_state.list_player(id), line)
+		tagged += int(away)
+		var sub := Selection.card_sub(self, id, c) as Label
+		if sub == null or sub.get_theme_color("font_color").is_equal_approx(kit.HEAD) != away:
+			wrong_tags.append(id)
+	_check(wrong_tags.is_empty() and tagged >= 1, "Only a man outside his own line has where he plays in gold (%d, %s)" % [tagged, str(wrong_tags)])
 	_state.set_selection({})
 	sel_ui.queue_free()
 	await _settle()

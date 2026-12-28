@@ -2798,6 +2798,7 @@ func _test_menu_and_career() -> void:
 	Trust.change(_state.relations, Trust.player_key(str(trusted["id"])), 10, "You promised him his spot back", _state.season_year, "Round 5")
 	var tsheet: Control = load("res://scripts/ui/PlayerSheet.gd").open(current_scene, trusted)
 	await _settle()
+	await Sheets.turn_profile(self, "club", tsheet)
 	var twords: Label = Sheets.trust_words(self, tsheet, true)
 	var twhy: Button = Sheets.trust_why(self, tsheet, true)
 	var treasons: Control = Sheets.trust_reasons(self, tsheet, true)
