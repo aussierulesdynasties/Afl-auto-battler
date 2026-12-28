@@ -147,7 +147,7 @@ func _test_plan_at_first_bounce() -> void:
 			m.queue_free()
 			continue
 		var shown: Button = Match.plan_choice(self, chosen, box, true)
-		_check(shown != null and shown.get_theme_stylebox("normal").border_width_left == 2,
+		_check(shown != null and bool(shown.get_meta("picked", false)),
 				"The pre-bounce box shows the plan you took in (%s)" % chosen)
 		if change != "":
 			var other: Button = Match.plan_choice(self, change, box, true)
@@ -1325,11 +1325,11 @@ func _test_one_line_break(sz: Vector2i) -> void:
 			seen += 1
 			if (b as Button).get_theme_color("font_color") != uk.TEXT:
 				grey.append("%s is not body ink" % b.name)
-			if ((b as Button).get_theme_stylebox("normal") as StyleBoxFlat).border_width_left >= 2:
+			if bool(b.get_meta("picked", false)):
 				outlined += 1
 		if seen < 2 or outlined != 1:
-			grey.append("%s: %d choices, %d outlined" % [grid_name, seen, outlined])
-	_check(grey.is_empty(), "Game plan, Tag and Loose interceptor choices all read at body strength, only the chosen one outlined (%s: %s)" % [tag, str(grey)])
+			grey.append("%s: %d choices, %d marked" % [grid_name, seen, outlined])
+	_check(grey.is_empty(), "Game plan, Tag and Loose interceptor choices all read at body strength, only the chosen one marked (%s: %s)" % [tag, str(grey)])
 	var other_tagger: Button = Match.tagger_other(self, m, true)
 	_check(other_tagger == null or other_tagger.text == "Other tagger…",
 			"Who tags names its own list Other tagger (%s: %s)" % [tag, other_tagger.text if other_tagger != null else "-"])
@@ -3746,10 +3746,10 @@ func _tap_named(scene: Node, node_name: String, taps: Array) -> void:
 	await _settle()
 
 
-## Whether the named choice is the outlined (chosen) one.
+## Whether the named choice is the one marked as chosen.
 func _is_chosen(scene: Node, node_name: String) -> bool:
 	var b: Button = scene.find_child(node_name, true, false) if scene != null else null
-	return b != null and b.get_theme_stylebox("normal").border_width_left == 2
+	return b != null and bool(b.get_meta("picked", false))
 
 
 # ---------------------------------------------------------------------------
@@ -4493,8 +4493,10 @@ func _test_event_card_then_the_week(sz: Vector2i) -> void:
 	await _settle()
 
 
-## A choice painted as chosen (UiKit.paint_choice): the 2 px outline.
+## A choice painted as chosen: marked on match day, UiKit.paint_choice's 2 px outline elsewhere.
 func _chosen(b: Button) -> bool:
+	if b.has_meta("picked"):
+		return bool(b.get_meta("picked"))
 	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
 	# A card's outline, or on a PC a switch's rule under it.
 	return sb != null and (sb.border_width_left == 2 or sb.border_width_bottom >= 2)

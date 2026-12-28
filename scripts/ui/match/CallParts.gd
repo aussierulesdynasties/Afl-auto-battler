@@ -333,7 +333,7 @@ const TICK := '<path d="M20 6 9 17l-5-5" />'
 ## Marks an option of a flat list picked or not ("picked"): a tick at its right end and its name in our ink.
 ## Every option's words stay at full strength: each is one he could take.
 static func paint_option(b: Button, on: bool) -> void:
-	bare(b)
+	Flat.bare(b)
 	b.set_meta("picked", on)
 	if not b.has_meta("ruled"):
 		b.set_meta("ruled", true)
@@ -366,39 +366,40 @@ static func _tick() -> TextureRect:
 	return t
 
 
-## A button with no face of its own: it lifts a little under a pointer and sinks under a finger.
-static func bare(b: Button) -> void:
-	var clear := UiKit.style(Color.TRANSPARENT, 0, 0)
-	clear.set_border_width_all(0)
-	for state in ["normal", "disabled", "hover", "pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(state, clear)
-	for state in [["hover", 0.05], ["pressed", 0.09], ["hover_pressed", 0.09]]:
-		var lit := clear.duplicate() as StyleBoxFlat
-		lit.bg_color = Color(UiKit.TEXT, float(state[1]))
-		b.add_theme_stylebox_override(str(state[0]), lit)
-	b.add_theme_stylebox_override("focus", UiKit.focus_ring())
-
-
 ## Marks one of a few short choices (the five game plans) picked or not ("picked"), as the pages' tabs are
 ## marked: words over a thin line, the picked one's thick and in our ink.
 static func paint_word(b: Button, on: bool) -> void:
-	bare(b)
+	Flat.bare(b)
 	b.set_meta("picked", on)
-	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(state, UiKit.TEXT)
 	var corner := b.get_node_or_null("ChoiceTick") as Control
 	if corner != null:
 		corner.visible = false
 	if not b.has_meta("ruled"):
 		b.set_meta("ruled", true)
-		b.draw.connect(func() -> void: underline(b, bool(b.get_meta("picked"))))
+		b.draw.connect(func() -> void: Flat.underline(b, bool(b.get_meta("picked"))))
 	b.queue_redraw()
 
 
-## The line along the foot of a tab or a short choice, thick and in our ink under the one that is `on`.
-static func underline(b: Control, on: bool) -> void:
-	var tall := 3.0 if on else 1.0
-	b.draw_rect(Rect2(0, b.size.y - tall, b.size.x, tall), UiKit.label_ink() if on else UiKit.LINE)
+## How a flat button is drawn: no face of its own, a line along its foot.
+class Flat:
+	## A button with no face of its own: it lifts a little under a pointer and sinks under a finger.
+	static func bare(b: Button) -> void:
+		var clear := UiKit.style(Color.TRANSPARENT, 0, 0)
+		clear.set_border_width_all(0)
+		for state in ["normal", "disabled", "hover", "pressed", "hover_pressed"]:
+			b.add_theme_stylebox_override(state, clear)
+		for state in [["hover", 0.05], ["pressed", 0.09], ["hover_pressed", 0.09]]:
+			var lit := clear.duplicate() as StyleBoxFlat
+			lit.bg_color = Color(UiKit.TEXT, float(state[1]))
+			b.add_theme_stylebox_override(str(state[0]), lit)
+		b.add_theme_stylebox_override("focus", UiKit.focus_ring())
+		for ink in ["font_color", "font_hover_color", "font_pressed_color"]:
+			b.add_theme_color_override(ink, UiKit.TEXT)
+
+	## The line along the foot of a tab or a short choice, thick and in our ink under the one that is `on`.
+	static func underline(b: Control, on: bool) -> void:
+		var tall := 3.0 if on else 1.0
+		b.draw_rect(Rect2(0, b.size.y - tall, b.size.x, tall), UiKit.label_ink() if on else UiKit.LINE)
 
 
 ## One call on the break as a line of a flat list, the whole line the tap: what the call is ("RowLabel") and
@@ -463,7 +464,7 @@ class Tile extends UiParts.RowButton:
 		var line := form == Form.LINE
 		(row.get_parent() as BoxContainer).add_theme_constant_override("separation", UiKit.Space.HAIR)
 		row.add_theme_constant_override("separation", UiKit.Space.PAD if line else UiKit.Space.CLOSE)
-		CallParts.bare(self)
+		Flat.bare(self)
 		inset(0, 0, UiKit.Space.THIN if line else UiKit.Space.TIGHT)
 		_label = UiKit.fit_line(PackedStringArray(what), UiKit.BODY if line else UiKit.SECONDARY, UiKit.TEXT)
 		_label.name = "RowLabel"
@@ -478,6 +479,8 @@ class Tile extends UiParts.RowButton:
 		if line:
 			for part: Control in [_label, _answer, _changed]:
 				part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			# Its own width only, so the answer stands close beside it.
+			_label.size_flags_horizontal = Control.SIZE_FILL
 			stand_label(label_width())
 			row.add_child(_answer)
 			row.add_child(_changed)
@@ -513,11 +516,11 @@ class Tile extends UiParts.RowButton:
 
 	func _draw() -> void:
 		if _form == Form.TAB:
-			CallParts.underline(self, _open)
+			Flat.underline(self, _open)
 			return
 		draw_rect(Rect2(0, 0, size.x, 1), UiKit.LINE)
 		if _open:
-			CallParts.underline(self, true)
+			Flat.underline(self, true)
 
 
 ## The calls in rows of one height, `columns` across, one left over across the whole width. Given

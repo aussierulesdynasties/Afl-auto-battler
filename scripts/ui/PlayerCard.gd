@@ -100,7 +100,7 @@ static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts:
 	var board := Board.new().setup(p, str(parts["club"]), face_of(str(parts["club"])), _words(parts),
 			false, false, UiKit.text_scale >= 1.2 or UiKit.view_width(host) <= 360.0)
 	page.add_child(board)
-	var under := UiKit.vbox(UiKit.GAP)
+	var under := UiKit.vbox(UiKit.Space.PAD if UiKit.text_scale < 1.2 else UiKit.GAP)
 	_man(under, p, parts)
 	_dna(under, p, false, false)
 	_best(under, p)
@@ -297,6 +297,10 @@ static func _foot(foot: VBoxContainer, overlay: Control, on_close: Callable, act
 		var says := _detail(actions[i])
 		if wide:
 			says.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT   # beside the action it explains
+		else:
+			act.alignment = HORIZONTAL_ALIGNMENT_LEFT   # under it, at the page's left edge
+			for state in ["normal", "hover", "pressed", "hover_pressed"]:
+				(act.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = 0.0
 		UiParts.foot(foot, says, [act, close] if i == actions.size() - 1 else [act], wide)
 	if actions.is_empty():
 		UiParts.foot(foot, null, [close], wide)
@@ -337,6 +341,7 @@ static func _man(v: VBoxContainer, _p: Dictionary, parts: Dictionary, full := tr
 		plate.custom_minimum_size.x = UiKit.px(one[2])
 		if one[0] == "ProfilePOT" or not UiKit.lit_rating(float(figure.text)):
 			_bare(plate)
+		plate.size_flags_vertical = Control.SIZE_SHRINK_END   # both words on one line
 		nums.add_child(plate)
 	(parts["HeadLines"] as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	nums.add_child(parts["HeadLines"])
@@ -346,7 +351,9 @@ static func _man(v: VBoxContainer, _p: Dictionary, parts: Dictionary, full := tr
 
 ## Takes the ground from under a figure and its word: they stand on the page, at its left edge.
 static func _bare(plate: Control) -> void:
-	plate.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var none := StyleBoxEmpty.new()
+	none.content_margin_bottom = UiKit.Space.TIGHT
+	plate.add_theme_stylebox_override("panel", none)
 	plate.custom_minimum_size.x = 0.0
 	for l: Label in plate.find_children("*", "Label", true, false):
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -436,6 +443,10 @@ static func _stamps(p: Dictionary) -> Control:
 		var top := UiKit.hbox(UiKit.Space.CLOSE)
 		var what := UiKit.line(PlayerCondition.WORDS[k], UiKit.SECONDARY, UiKit.TEXT)
 		what.size_flags_vertical = Control.SIZE_SHRINK_END
+		var low := StyleBoxEmpty.new()   # the smaller type stands on the number's line
+		low.content_margin_bottom = maxf(0.0, roundf(UiKit.DISPLAY.get_descent(UiKit.px(UiKit.H2))
+				- UiKit.FONT.get_descent(UiKit.px(UiKit.SECONDARY))))
+		what.add_theme_stylebox_override("normal", low)
 		top.add_child(what)
 		var n := UiKit.figure("-" if none else str(int(one["value"])), UiKit.H2, one["colour"])
 		n.name = "Sheet%s_%s" % [PlayerCondition.WORDS[k], str(p.get("id", ""))]
@@ -684,7 +695,6 @@ static func _life(p: Dictionary, host: Control) -> Control:
 	v.name = "ProfileLife"
 	var nickname := PlayerSheet._off_field(v, p, host)
 	if nickname != null:
-		v.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		v.add_child(nickname)
 		if UiKit.view_width(host) >= WIDE:
 			nickname.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
