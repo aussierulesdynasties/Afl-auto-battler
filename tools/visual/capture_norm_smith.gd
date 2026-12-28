@@ -43,6 +43,9 @@ func _run() -> void:
 	root.add_child(scene)
 	for i in range(12):
 		await process_frame
+	(scene.find_child("ReviewView_awards", true, false) as Button).emit_signal("pressed")
+	for i in range(6):
+		await process_frame
 	var sc := scene.find_children("*", "ScrollContainer", true, false)
 	var ns := scene.find_child("NormSmithMedal", true, false)
 	if ns != null and not sc.is_empty():

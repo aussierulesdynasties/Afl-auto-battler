@@ -59,11 +59,11 @@ const SENIOR_SPOTS := Contracts.MAX_LIST - CAT_A_SPOTS
 ## spots and no rookie list; from GAME_FROM on these equal the constants.
 const KIND := "rookie"
 ## The news line when your pick came up and nobody was left.
-const NOBODY_LEFT_NEWS := "Rookie Draft: nobody was left when your pick came up, so your draft ended."
+const NOBODY_LEFT_NEWS := "Rookie Draft: nobody was left when our pick came up, so our draft ended."
 ## Nobody to take from the start: one line instead of two.
-const NOBODY_AT_ALL_NEWS := "Rookie Draft: there was nobody to take, so no club made a pick, yours included."
+const NOBODY_AT_ALL_NEWS := "Rookie Draft: there was nobody to take, so no club made a pick, ours included."
 ## No cap room for a rookie wage when your pick came up (director, 2026-11-25).
-const NO_ROOM_NEWS := "Rookie Draft: there was no cap room for a rookie's wage, so your draft ended."
+const NO_ROOM_NEWS := "Rookie Draft: there was no cap room for a rookie's wage, so our draft ended."
 ## Under this age a Rookie Draft pick signs for two seasons, otherwise one.
 const TWO_YEAR_UNDER := 21.0
 ## Rival clubs leave their last Rookie Draft picks unused (the director,
@@ -173,18 +173,18 @@ static func block_words(list: Array, why: String) -> String:
 		"list":
 			return over_words(list_size(list))
 		"senior":
-			return "Your senior list is full (%d)." % senior_spots()
+			return "Our senior list is full (%d)." % senior_spots()
 		"rookie":
-			return "Your rookie list is full (%d)." % cat_a_spots()
+			return "Our rookie list is full (%d)." % cat_a_spots()
 	return ""
 
 
 ## The 44 said in full, for a list of `n` (senior and Category A) at or over it.
 static func over_words(n: int) -> String:
 	if n > Contracts.max_list():
-		return "Your list holds %d and the limit is %d%s, so nobody joins until it is back under %d." % [
+		return "Our list holds %d and the limit is %d%s, so nobody joins until it is back under %d." % [
 				n, Contracts.max_list(), together_words(" (", ")"), Contracts.max_list()]
-	return "Your list is full (%d%s)." % [Contracts.max_list(), together_words(": ", "")]
+	return "Our list is full (%d%s)." % [Contracts.max_list(), together_words(": ", "")]
 
 
 ## "senior list and Category A rookies together" between `open` and `close`,
@@ -557,7 +557,7 @@ static func _finish(gs) -> void:
 			var bits: PackedStringArray = []
 			for k in mine:
 				bits.append("%s (%s)" % [k["name"], k["from"]])
-			line += " Your rookies: %s." % ", ".join(bits)
+			line += " Our rookies: %s." % ", ".join(bits)
 		gs.add_news("draft", line)
 		if nobody:
 			gs.add_news("draft", NOBODY_LEFT_NEWS)

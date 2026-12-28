@@ -8,8 +8,9 @@ extends Control
 ## No scrolling (director, 2026-10-13: "team selection being scrollable doesnt
 ## feel good"): "The side" is the oval, the interchange and the players not
 ## picked. A PC puts the players not picked in a column beside the oval, with
-## your own news under them (director, 2026-11-11); a phone
-## stacks them under the interchange. The week (the match-up line against line
+## your own news under them (director, 2026-11-11); a phone keeps them in a
+## sheet at the oval's foot that pulls up. What acts on the side stands under
+## it, always in view. The week (the match-up line against line
 ## and the assistant's report) has its own step between Play match and the
 ## setup on every screen (the match preview, director 2026-11-07). Player roles,
 ## game plan and tags are not asked here: they are set on the match-day setup
@@ -52,6 +53,8 @@ var _chemistry: Control           # the Team Chemistry sheet, open over the side
 var _list_host: VBoxContainer = null  # a wide screen's column for the players not picked
 ## The interchange's place in that column.
 var _bench_host: VBoxContainer = null  # the interchange's place in that column, under ACROSS_BELOW wide
+## On the stage of the players not picked, the place of its own switch for the figures shown.
+var _figure_host: VBoxContainer = null
 ## True once the page was built this visit.
 var _settled := false   # built once this visit: a move or a switch rebuilds without the arrival
 ## Under ACROSS_BELOW wide the screen is two stages (director's board, Batch 5):
@@ -64,8 +67,11 @@ var _stage_bars: Array = []
 var _side_cols: Control = null
 ## The stage of the players not picked.
 var _rest_page: Control = null
-## The picked player's line on the side stage.
-var _note_host: VBoxContainer = null  # the picked player's line on the side stage
+## What acts on the side, always in view under it (a PC says the last move at its left). The bar of
+## the player you hold takes its place.
+var _foot: VBoxContainer = null
+## The figure the plates and rows show, kept from build to build (a key of TeamBuilder.FIGURES).
+var _figure := "rating"
 
 
 ## Back to the main menu with no season or list; otherwise builds the page over your club's
@@ -112,6 +118,13 @@ func _build() -> void:
 	var menu := pick.get_popup()
 	menu.add_theme_font_override("font", UiKit.FONT)
 	UiKit.set_font_size(menu, UiKit.NAME)
+	menu.add_theme_constant_override("v_separation", UiKit.Space.WIDER)
+	menu.add_theme_constant_override("item_start_padding", UiKit.Space.ROOM)
+	menu.add_theme_constant_override("item_end_padding", UiKit.Space.ROOM)
+	menu.add_theme_stylebox_override("panel", UiKit.style(UiKit.PANEL_ALT, UiKit.Space.CLOSE, UiKit.RADIUS, UiKit.OUTLINE))
+	menu.add_theme_stylebox_override("hover", UiKit.style(UiKit.SURFACE, 0, 4, UiKit.SURFACE))
+	menu.add_theme_color_override("font_color", UiKit.TEXT)
+	menu.add_theme_color_override("font_hover_color", UiKit.TEXT)
 	var strategies := [["best", "Best side"], ["rest", "Rest tired players"], ["youth", "Blood the youth"],
 			["mine", "My Selected Best 23"]]
 	for i in range(strategies.size()):
@@ -150,28 +163,32 @@ func _build() -> void:
 		_list_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var across := UiKit.view_width(self) < ACROSS_BELOW
 		_bench_host = null
-		_note_host = null
 		_stage_bars = []
 		_side_cols = cols
 		_rest_page = null
+		_figure_host = null
 		if across:
 			_bench_host = UiKit.vbox(UiKit.Space.CLOSE)
 			_bench_host.name = "BenchHost"
-			_note_host = UiKit.vbox(UiKit.Space.CLOSE)
-			_note_host.name = "StageNote"
-			_note_host.visible = false
+			_figure_host = UiKit.vbox(0)
+			_figure_host.name = "RestSwitch"
 		else:
 			_stage = "side"
+		_make_foot()
 		var side_page := _side_page(auto)
 		if across:
 			side_page.custom_minimum_size.x = ACROSS_OVAL_W
-		var side := _scroller(side_page, "SelectionScroll")
+		var side := UiKit.vbox(UiKit.GAP)
+		side.name = "SideColumn"
+		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side.add_child(_scroller(side_page, "SelectionScroll"))
+		side.add_child(_foot)
 		cols.add_child(side)
 		# The week keeps a readable measure: it does not stretch with the window.
 		var right := UiKit.vbox(UiKit.Space.ROOM)
 		right.name = "WeekColumn"
 		right.size_flags_horizontal = Control.SIZE_FILL
-		var measure := clampf(UiKit.view_width(self) * 0.4, WEEK_W_MIN, WEEK_W_MAX)
+		var measure := clampf(UiKit.view_width(self) * 0.47, WEEK_W_MIN, WEEK_W_MAX)
 		right.custom_minimum_size.x = measure
 		# ...but gives way before the oval's column is pushed past the window:
 		# at 960 wide the two came to 49 more than the screen, and Auto-pick
@@ -189,7 +206,6 @@ func _build() -> void:
 			# week has the column under the interchange.
 			var stages := _stage_bar("SelectionStages")
 			right.add_child(stages)
-			right.add_child(_note_host)
 			right.add_child(_bench_host)
 			week.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			right.add_child(week)
@@ -199,10 +215,8 @@ func _build() -> void:
 			_rest_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			# The switch keeps its place on the page from stage to stage.
 			var top := UiKit.hbox(UiKit.Space.CLOSE)
-			var gap := Control.new()
-			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			top.add_child(gap)
+			_figure_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			top.add_child(_figure_host)
 			var stages_rest := _stage_bar("SelectionStagesRest")
 			var keep_x := func(): stages_rest.custom_minimum_size.x = right.custom_minimum_size.x
 			right.minimum_size_changed.connect(keep_x)
@@ -227,44 +241,33 @@ func _build() -> void:
 	else:
 		_list_host = null
 		_bench_host = null
-		_note_host = null
+		_figure_host = null
 		_stage_bars = []
 		_side_cols = null
 		_rest_page = null
 		_stage = "side"
 		# A phone scrolls the page by drag, with no bar (as Training): the bar's
 		# strip pushed the page 20 px past a 390 px screen, and the Auto-pick
-		# button's right border with it.
+		# button's right border with it. A small PC window's page is longer than
+		# the window, so there the bar shows, in a lane of its own.
+		_make_foot()
 		var sc := _scroller(_side_page(auto), "SelectionScroll")
-		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if UiKit.view_height(self) > UiKit.view_width(self) \
+				else ScrollContainer.SCROLL_MODE_RESERVE
 		_root.add_child(sc)
-	if GameState.side_from_match and GameState.match_day_setup_open():
-		# Reached from the match-day setup: the way back is the primary action.
-		var row := UiKit.hbox(UiKit.GAP)
-		row.alignment = BoxContainer.ALIGNMENT_END
-		var back := UiKit.btn("Back to match day", UiKit.NAME, true)
-		back.name = "BackToMatchDay"
-		back.custom_minimum_size = Vector2(minf(240.0, UiKit.view_width(self) - 24.0), 48)
-		back.pressed.connect(Router.back)
-		row.add_child(back)
-		_root.add_child(row)
+		_root.add_child(_foot)
 	UiKit.restore_places(_root, places)
 
 
-## "Confirm side" ticks the Hub checklist's "Look over the side" job
-## (director, 2026-11-03: an explicit button, not merely opening Team). It
-## sits at the end of the Interchange row, beside Save as my Best 23, so it
-## adds no height: Team selection never scrolls as a page. Its words are no
-## wider than "Confirm side" (a phone's row has no room to grow: "Confirmed"
-## once pressed, "Confirm" while Undo shares the row). null once the season
-## is over.
-func _confirm_button(short := false) -> Button:
+## "Confirm side" ticks the Hub checklist's "Look over the side" job (director, 2026-11-03: an
+## explicit button, not merely opening Team). It reads "Confirmed" once pressed. null once the
+## season is over.
+func _confirm_button(primary: bool) -> Button:
 	if GameState.season.is_season_over():
 		return null
 	var done := WeekChecklist.is_done(GameState, "team")
-	var b := UiKit.btn("Confirmed" if done else ("Confirm" if short else "Confirm side"), UiKit.SECONDARY, not done)
+	var b := UiKit.btn("Confirmed" if done else "Confirm side", UiKit.BODY, primary and not done)
 	b.name = "ConfirmSide"
-	b.custom_minimum_size = Vector2(0, 44)
 	b.disabled = done
 	b.pressed.connect(func():
 		WeekChecklist.mark(GameState, "team")
@@ -289,116 +292,184 @@ func _scroller(page: Control, node_name: String) -> ScrollContainer:
 	return sc
 
 
-## The side: the oval you can look at theirs on, your 18 and the bench, and
-## the players not picked, with what acts on the side beside the interchange.
+## The side: the oval you can look at theirs on, your 18 and the bench, and the players not picked.
+## What acts on the side stands in the foot.
 func _side_page(auto: bool) -> Control:
 	var page := UiKit.vbox(UiKit.GAP)
 	page.name = "SidePage"
 	var nxt := GameState.my_next_opponent()
 	if not nxt.is_empty():
 		# Look at them on the same oval (director, 2026-10-07).
-		var opp_name := GameDB.club_short(str(nxt["code"]))
-		page.add_child(UiKit.segmented("OvalView", [["mine", "Our team"], ["opp", opp_name]], _view, _switch_view))
+		page.add_child(UiKit.segmented("OvalView", [["mine", "Our team"], ["opp", GameDB.club_short(str(nxt["code"]))]],
+				_view, _switch_view))
+	_fill_actions()
 	var builder := TeamBuilder.new()
 	builder.name = "TeamBuilder"
 	builder.stacked = true
 	builder.rest_host = _list_host if _wide else null
 	builder.bench_host = _bench_host if _wide else null
+	builder.figure_host = _figure_host if _wide else null
 	builder.list_rows = _wide
-	if _note_host != null:
-		UiKit.clear(_note_host)
-		_note_host.visible = false
-		builder.note_lift_host = _note_host if _stage == "side" else null
-	# A click on a player not picked takes him back to the oval, held, as a
-	# phone's raised list drops once a player is tapped.
-	builder.tapped.connect(func():
-		if _stage == "rest":
-			_show_stage("side"))
 	builder.pull_up = not _wide
 	builder.condition = true
+	builder.figure = _figure
+	builder.figure_picked.connect(func(key: String): _figure = key)
 	builder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	builder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	builder.start_note = _notice
-	builder.memory_note = str(_memory[1]) if str(_memory[0]) == _notice else ""
-	var opp_code := str(nxt.get("code", ""))
-	if _view == "opp" and opp_code != "":
-		var proj := _week.para("Projected: %s as they would line up this week. They name their side on match day. They kick the other way." % GameDB.club_name(opp_code), 13, UiKit.MUTED)
+	if _shows_theirs():
+		var opp_code := str(nxt["code"])
+		var proj := UiKit.lbl("Projected: %s as they would line up this week. They name their side on match day. They kick the other way." % GameDB.club_name(opp_code),
+				UiKit.SECONDARY, UiKit.TEXT)
 		proj.name = "OppProjected"
 		page.add_child(proj)
 		page.add_child(builder)
 		var their: Dictionary = GameState.opponent_side(opp_code)
 		builder.setup(their["side"], _wide, their["list"], true)
 		builder.inspect.connect(_open_opponent.bind(their["list"]))
+		return page
+	# A click on a player not picked takes him back to the oval, held, as a
+	# phone's raised list drops once a player is tapped.
+	builder.tapped.connect(func():
+		if _stage == "rest":
+			_show_stage("side"))
+	builder.foot_host = _foot
+	builder.note_host = _foot.find_child("StageNote", true, false) as Control
+	builder.start_note = _notice
+	builder.memory_note = str(_memory[1]) if str(_memory[0]) == _notice else ""
+	builder.hint_extra = "Auto-pick names our side until you move someone." if auto else ""
+	# Team Chemistry (row 125), read at a glance above the oval; a tap says
+	# why. It shares the line of the Our team / opponent switch, so the
+	# height it used goes to the players not picked.
+	var meter := ChemistryMeter.meter(_open_chemistry)
+	if not _settled:
+		ChemistryMeter.arrive(meter)
+	var tabs: Control = page.get_node_or_null("OvalView")
+	# (A larger text size, Settings, has no room for both on a phone's line.)
+	if tabs != null and (_wide or UiKit.text_scale <= 1.0):
+		var top := UiKit.hbox(UiKit.Space.PAD)
+		top.name = "SideTop"
+		tabs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		page.remove_child(tabs)
+		top.add_child(tabs)
+		if _wide:
+			# Beside a wide oval the bar is a meter, not a rule across the page.
+			meter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			meter.custom_minimum_size.x = 360
+		top.add_child(meter)
+		page.add_child(top)
 	else:
-		var actions := HBoxContainer.new()
-		actions.name = "SideActions"
-		actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		actions.add_theme_constant_override("separation", UiKit.GAP)
-		_fill_actions(actions)
-		builder.interchange_actions = actions
-		builder.hint_extra = "Auto-pick names our side until you move someone." if auto else ""
-		# Team Chemistry (row 125), read at a glance above the oval; a tap says
-		# why. It shares the line of the Your team / opponent switch, so the
-		# height it used goes to the players not picked.
-		var meter := ChemistryMeter.meter(_open_chemistry)
-		if not _settled:
-			ChemistryMeter.arrive(meter)
-		var tabs: Control = page.get_node_or_null("OvalView")
-		# (A larger text size, Settings, has no room for both on a phone's line.)
-		if tabs != null and (_wide or UiKit.text_scale <= 1.0):
-			var top := UiKit.hbox(UiKit.Space.PAD)
-			top.name = "SideTop"
-			tabs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			page.remove_child(tabs)
-			top.add_child(tabs)
-			if _wide:
-				# Beside a wide oval the bar is a meter, not a rule across the page.
-				meter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-				meter.custom_minimum_size.x = 360
-			top.add_child(meter)
-			page.add_child(top)
-		else:
-			page.add_child(meter)
-		page.add_child(builder)
-		builder.setup(GameState.current_side(), _wide)
+		page.add_child(meter)
+	page.add_child(builder)
+	builder.setup(GameState.current_side(), _wide)
 	builder.inspect.connect(_open_profile)
 	builder.changed.connect(func(note: String):
 		_notice = note
 		_memory = [note, builder.memory_note]
-		builder.start_note = note
 		_undo = {}
-		var hint: Label = builder.find_child("BuilderHint", true, false)
-		if hint != null:
-			hint.text = note
-			hint.add_theme_color_override("font_color", UiKit.GOOD)
 		_refresh_facts())
 	return page
 
 
-## Save as my Best 23 and Undo, beside the interchange they act on.
-func _fill_actions(actions: HBoxContainer) -> void:
-	var save := UiKit.text_action("Save as my Best 23", UiKit.SECONDARY)
-	save.name = "SaveBest23"
-	save.pressed.connect(func():
-		GameState.set_best23(GameState.current_side())
-		_say("Saved as your Best 23. Choose it any week from Auto-pick."))
-	actions.add_child(save)
-	if not _undo.is_empty():
-		var undo := UiKit.text_action("Undo", UiKit.SECONDARY)
-		undo.name = "UndoPick"
-		undo.pressed.connect(func():
-			GameState.set_selection(_undo)
-			_undo = {}
-			_notice = "Back to our side from before Auto-pick."
-			_build())
-		actions.add_child(undo)
-	var confirm := _confirm_button(not _undo.is_empty())
-	if confirm != null:
-		var gap := Control.new()
-		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		actions.add_child(gap)
-		actions.add_child(confirm)
+## True while the oval shows the opponent's side.
+func _shows_theirs() -> bool:
+	return _view == "opp" and not GameState.my_next_opponent().is_empty()
+
+
+## The foot under the side: what the last move did (a PC), then what acts on the side.
+func _make_foot() -> void:
+	_foot = UiKit.vbox(0)
+	_foot.name = "SideFoot"
+	var row := UiKit.hbox(UiKit.Space.PAD)
+	row.name = "FootRow"
+	_foot.add_child(row)
+	if _wide:
+		var note := UiKit.vbox(0)
+		note.name = "StageNote"
+		note.alignment = BoxContainer.ALIGNMENT_CENTER
+		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(note)
+		note.child_order_changed.connect(func():
+			if note.is_inside_tree():
+				_fit_actions.call_deferred(row.get_node("SideActions")))
+	var actions := UiKit.hbox(UiKit.GAP)
+	actions.name = "SideActions"
+	actions.size_flags_horizontal = Control.SIZE_SHRINK_END if _wide else Control.SIZE_EXPAND_FILL
+	actions.resized.connect(_fit_actions.bind(actions))
+	row.add_child(actions)
+
+
+## Sets the foot's words on one line where that leaves the note beside them (a PC) a note's room, or
+## the row holds them all (a phone); else over two.
+func _fit_actions(actions: HBoxContainer) -> void:
+	if not is_instance_valid(actions) or actions.size.x <= 1.0:
+		return
+	var need := -float(UiKit.GAP)
+	var row: Array[Button] = []
+	for b in actions.get_children():
+		if b is Button and not str(b.name).begins_with("Leaving_"):
+			row.append(b)
+	for b in row:
+		need += UiKit.GAP + b.get_theme_stylebox("normal").get_minimum_size().x + b.get_theme_font("font").get_string_size(
+				b.text.replace("\n", " "), HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
+	var note := actions.get_parent().get_node_or_null("StageNote") as Control
+	var fits := need <= actions.size.x + 0.5
+	if note != null:
+		var room := (actions.get_parent() as Control).size.x - need - UiKit.Space.PAD
+		var deep := 0.0
+		for l in note.get_children():
+			if l is Label and not str(l.name).begins_with("Leaving_"):
+				deep += l.get_theme_font("font").get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, maxf(1.0, room),
+						l.get_theme_font_size("font_size")).y
+		fits = room > 0.0 and deep <= 50.0 * UiKit.text_scale
+	for b in row:
+		var words := b.text.replace("\n", " ")
+		if not fits and words.contains(" "):
+			# Broken at the space nearest its middle.
+			var at := -1
+			for i in range(words.length()):
+				if words[i] == " " and (at < 0 or absi(i * 2 - words.length()) < absi(at * 2 - words.length())):
+					at = i
+			words = words.left(at) + "\n" + words.substr(at + 1)
+		b.text = words
+
+
+## Fills the foot: Undo (after Auto-pick), Save as my Best 23, Confirm side and, reached from the
+## match-day setup, the way back there, which is then the main button. Theirs has only that one.
+func _fill_actions() -> void:
+	var actions := _foot.find_child("SideActions", true, false) as HBoxContainer
+	UiKit.clear(actions)
+	var from_match: bool = GameState.side_from_match and GameState.match_day_setup_open()
+	var row: Array[Button] = []
+	if not _shows_theirs():
+		if not _undo.is_empty():
+			var undo := UiKit.btn("Undo", UiKit.BODY)
+			undo.name = "UndoPick"
+			undo.pressed.connect(func():
+				GameState.set_selection(_undo)
+				_undo = {}
+				_notice = "Back to our side from before Auto-pick."
+				_build())
+			row.append(undo)
+		var save := UiKit.btn("Save as my Best 23", UiKit.BODY)
+		save.name = "SaveBest23"
+		save.pressed.connect(func():
+			GameState.set_best23(GameState.current_side())
+			_say("Saved as your Best 23. Choose it any week from Auto-pick."))
+		row.append(save)
+		var confirm := _confirm_button(not from_match)
+		if confirm != null:
+			row.append(confirm)
+	if from_match:
+		var back := UiKit.btn("Back to match day", UiKit.BODY, true)
+		back.name = "BackToMatchDay"
+		back.pressed.connect(Router.back)
+		row.append(back)
+	for b in row:
+		b.custom_minimum_size = Vector2(0, 48)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(b)
+	_foot.visible = not row.is_empty()
+	_fit_actions.call_deferred(actions)
 
 
 ## Opens the Team Chemistry sheet.
@@ -416,10 +487,9 @@ func _close_chemistry() -> bool:
 	return was
 
 
-## Save as my Best 23 and Confirm side change the line under the interchange,
-## the actions beside it and the week, never the oval or the list: only those
-## are built again (bug bash 2026-11-25, M-2: building the page again froze
-## each tap 250-565 ms).
+## Save as my Best 23 and Confirm side change the screen's line, the foot and
+## the week, never the oval or the list: only those are built again (bug bash
+## 2026-11-25, M-2: building the page again froze each tap 250-565 ms).
 func _say(note: String) -> void:
 	_notice = note
 	var builder: TeamBuilder = _root.find_child("TeamBuilder", true, false)
@@ -485,25 +555,16 @@ func _show_stage(k: String) -> void:
 		if is_instance_valid(bar):
 			for key in ["side", "rest"]:
 				UiKit.paint_tab(bar.get_node("%s_%s" % [bar.name, key]) as Button, key == k)
-	var builder: TeamBuilder = _root.find_child("TeamBuilder", true, false)
-	if builder != null and _note_host != null:
-		builder.note_lift_host = _note_host if k == "side" else null
-		if k != "side":
-			_note_host.visible = false
-		builder.refill_note()
 
 
-## After a move: the week and the actions beside the interchange, without
-## rebuilding the builder (or losing your place in it).
+## After a move: the week and the foot, without rebuilding the builder (or
+## losing your place in it).
 func _refresh_facts() -> void:
 	var v: VBoxContainer = _root.find_child("WeekPage", true, false)
 	if v != null:
 		UiKit.clear(v)
 		_week.fill(v)
-	var actions: HBoxContainer = _root.find_child("SideActions", true, false)
-	if actions != null:
-		UiKit.clear(actions)
-		_fill_actions(actions)
+	_fill_actions()
 	var meter: Button = _root.find_child("ChemistryMeter", true, false)
 	if meter != null:
 		ChemistryMeter.refresh(meter)
@@ -625,20 +686,3 @@ func handle_back() -> bool:
 		_show_stage("side")
 		return true
 	return false
-
-
-## The club's readable ink on the dark page (4.5:1 or better, UiKit.club_ink):
-## the heading text must always read, and the guernsey beside it carries
-## whose side it is (director, 2026-10-14).
-func _side_ink(code: String) -> Color:
-	return UiKit.club_name_colour(UiKit.club_ink(code))
-
-
-## A club's guernsey and name in its ink.
-func _side_name(code: String, fs: int, marker := 18.0) -> Control:
-	var h := UiKit.hbox(UiKit.Space.CLOSE)
-	h.add_child(UiKit.club_marker(code, marker))
-	h.add_child(UiKit.line(GameDB.club_name(code), fs, _side_ink(code), true))
-	return h
-
-

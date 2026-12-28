@@ -11,6 +11,7 @@ const SUITE_SEED := 2027
 
 ## The screens' controls, by name, in one place (tests/screens).
 const Hub := preload("res://tests/screens/hub.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
 const Training := preload("res://tests/screens/training.gd")
 
 var _checks := 0
@@ -81,11 +82,8 @@ func _sheet(host: Node) -> Control:
 
 
 func _sheet_name(sheet: Control) -> String:
-	if sheet == null:
-		return ""
-	for c in sheet.find_children("*", "Label", true, false):
-		return (c as Label).text
-	return ""
+	var said := Sheets.profile_name(self, sheet, true) as Label if sheet != null else null
+	return said.text if said != null else ""
 
 
 func _test_training(club: String, sz: Vector2i) -> void:
@@ -115,7 +113,7 @@ func _test_training(club: String, sz: Vector2i) -> void:
 			await _settle()
 			_check(why == "" and bool(scene.get("_showing_detail")), "%s: a row still selects him (%s)" % [tag, why])
 	var selected := str(scene.get("_selected"))
-	var header: Button = Training.player_name_link(self, scene, true)
+	var header: Control = Training.player_name_link(self, scene, true)
 	_check(header != null, "%s: the plan's name header is a tap" % tag)
 	if header != null:
 		_check(header.size.y >= 44.0, "%s: the name header is thumb tall (%d)" % [tag, int(header.size.y)])
@@ -266,6 +264,9 @@ func _test_hub_tribunal(sz: Vector2i) -> void:
 	root.add_child(scene)
 	current_scene = scene
 	await _settle()
+	var case_up: String = await Hub.open_tribunal_case(self)
+	await _settle()
+	_check(case_up == "", "%s: the tribunal case opens from the home page (%s)" % [tag, case_up])
 	var line := Hub.tribunal_line(self, scene, true)
 	_check(line is RichTextLabel, "%s: the tribunal case names the player as a tap" % tag)
 	if line is RichTextLabel:

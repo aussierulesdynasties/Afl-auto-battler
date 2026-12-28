@@ -59,7 +59,7 @@ Route listing: not run (no router or server exists). The inventory was built by 
 git grep -nE "JavaScriptBridge\.(create_callback|eval|download_buffer)|func _notification|func _(unhandled_)?input\(|get_cmdline_args|OS\.get_environment|load_resource_pack|FileDialog\.new|clipboard_set|HTTPRequest\.new" -- scripts
 ```
 
-Eight of the 18 files (`FormationView`, `MatchScene`, `PagedRows`, `PitchView`, `SkipTap`, `WordPress`, `BenchDrawer`, and `Main`'s resize handler) handle on-screen gestures and resizes inside one screen. Those belong to the user flows, not this inventory. The rows below also cover the menu buttons that reach the career files, found from the callers of `scripts/ui/SaveFiles.gd` and `scripts/state/CareerSave.gd`.
+Eight of the 18 files (`FormationView`, `MatchScene`, `PagedRows`, `PitchView`, `SkipTap`, `WordPress`, `BenchDrawer`, and `Main`'s resize handler) handle on-screen gestures and resizes inside one screen. Those belong to the user flows, not this inventory. So do the handlers that lay a line or a row out at its own width, added when the menus were rebuilt in December 2026, in `UiKit`, `UiParts`, `DealParts`, `DraftParts`, `ScoutingScene` and `CallParts`. The rows below also cover the menu buttons that reach the career files, found from the callers of `scripts/ui/SaveFiles.gd` and `scripts/state/CareerSave.gd`.
 
 | Id | Method | Path | Source | Handler | Authentication | Permission (resolved) |
 |----|--------|------|--------|---------|----------------|------------------------|

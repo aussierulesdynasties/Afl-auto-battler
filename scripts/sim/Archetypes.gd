@@ -63,21 +63,21 @@ const SWING_LOSS := -2
 
 ## What each archetype does, in football words (the reveal and the coach sheet).
 const UPSIDE := {
-	"DS": "On High Press your press bites harder and they kick fewer of their shots.",
-	"TA": "On Attack Corridor you kick more of your shots and gain more ground.",
-	"CC": "On Win Contest you win more of the stoppages.",
-	"PC": "On Controlled Tempo you turn it over less and your legs last longer.",
+	"DS": "On High Press our press bites harder and they kick fewer of their shots.",
+	"TA": "On Attack Corridor we kick more of our shots and gain more ground.",
+	"CC": "On Win Contest we win more of the stoppages.",
+	"PC": "On Controlled Tempo we turn it over less and our legs last longer.",
 	"HARD": "Fewer clangers, fewer 50m penalties and reports, and legs that last a little longer.",
-	"ANA": "Your game plan is carried out better, whichever plan you run.",
+	"ANA": "Our game plan is carried out better, whichever plan we run.",
 	"FATH": "Higher morale, and kids 22 and under develop a little faster.",
-	"GAMB": "You kick more of your shots, and wins lift the group more.",
+	"GAMB": "We kick more of our shots, and wins lift the group more.",
 }
 ## What each archetype costs, in football words.
 const COST := {
-	"DS": "On High Press you kick fewer of your own, gain less ground and burn more legs.",
-	"TA": "On Attack Corridor you give away more clangers, burn more legs and leave more open on the turnover.",
-	"CC": "On Win Contest you gain less ground and leave more open on the turnover.",
-	"PC": "On Controlled Tempo you gain less ground.",
+	"DS": "On High Press we kick fewer of our own, gain less ground and burn more legs.",
+	"TA": "On Attack Corridor we give away more clangers, burn more legs and leave more open on the turnover.",
+	"CC": "On Win Contest we gain less ground and leave more open on the turnover.",
+	"PC": "On Controlled Tempo we gain less ground.",
 	"HARD": "Lower morale, and a few more injuries.",
 	"ANA": "Lower morale, and being left out stings more.",
 	"FATH": "More clangers, more 50m penalties and reports.",

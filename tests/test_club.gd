@@ -2311,15 +2311,15 @@ func _test_goal_follows_rank_by_clubs() -> void:
 	var r14 := ClubLife.goal_reason(ClubLife.board_goal(14, 0, 21), 14, 21)
 	var r21 := ClubLife.goal_reason(ClubLife.board_goal(21, 0, 21), 21, 21)
 	var r1 := ClubLife.goal_reason(ClubLife.board_goal(1, 2, 18), 1, 18)
-	_check(r6.begins_with("Going into the season your list ranked 6th of 18 on paper") and r6.contains("finals"),
+	_check(r6.begins_with("Going into the season our list ranked 6th of 18 on paper") and r6.contains("finals"),
 			"The board says where the list ranks (%s)" % r6)
-	_check(r14 == "Going into the season your list ranked 14th of 21 on paper, in the middle of the pack: the board wants it out of the bottom seven.",
+	_check(r14 == "Going into the season our list ranked 14th of 21 on paper, in the middle of the pack: the board wants it out of the bottom seven.",
 			"At 21 clubs the middle goal says why: out of the bottom seven (%s)" % r14)
 	var r10 := ClubLife.goal_reason(ClubLife.board_goal(10, 0, 18), 10, 18)
 	var r13 := ClubLife.goal_reason(ClubLife.board_goal(13, 0, 20), 13, 20)
-	_check(r10 == "Going into the season your list ranked 10th of 18 on paper, in the middle of the pack: the board wants it out of the bottom six.",
+	_check(r10 == "Going into the season our list ranked 10th of 18 on paper, in the middle of the pack: the board wants it out of the bottom six.",
 			"At 18 clubs the board wants the list out of the bottom six (%s)" % r10)
-	_check(r13 == "Going into the season your list ranked 13th of 20 on paper, in the middle of the pack: the board wants it out of the bottom seven.",
+	_check(r13 == "Going into the season our list ranked 13th of 20 on paper, in the middle of the pack: the board wants it out of the bottom seven.",
 			"At 20 clubs the board wants the list out of the bottom seven (%s)" % r13)
 	# The words are true to the number: the places named are exactly the ones that miss the goal.
 	var true_words := true
@@ -2399,7 +2399,7 @@ func _test_board_goal_said_aloud() -> void:
 	_check(GameState.club_goals.size() == n and off.is_empty(), "Every club's goal follows its rank of %d (%s)" % [n, str(off)])
 	var rank := int(GameState.board["rank"])
 	var said := GameState.board_goal_reason()
-	_check(said.begins_with("Going into the season your list ranked %s of 18 on paper" % PreSeason.ordinal(rank)),
+	_check(said.begins_with("Going into the season our list ranked %s of 18 on paper" % PreSeason.ordinal(rank)),
 			"The board says where your list ranks (%s)" % said)
 	# Three more clubs in the competition (copies of real lists, as a created
 	# club or the expansion sides would be): the goals are set out of 21.

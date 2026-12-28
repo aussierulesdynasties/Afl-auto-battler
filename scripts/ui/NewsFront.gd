@@ -36,7 +36,7 @@ const BRIEF_ORDER := [_FIRST_GOAL, _INJURY, _MRO, _MILESTONE, _YOURS, _AROUND]
 ## Each brief's title by key.
 const BRIEF_TITLE := {
 	_FIRST_GOAL: "First AFL goals", _INJURY: "Injuries", _MRO: "Tribunal and MRO",
-	_MILESTONE: "Milestones", _YOURS: "Your club", _AROUND: "Around the league",
+	_MILESTONE: "Milestones", _YOURS: "Our club", _AROUND: "Around the league",
 }
 ## The numbers 0 to 10 in words.
 const WORDS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
@@ -192,7 +192,7 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 				"standfirst": ("Your word on %s after the match." % on) if on != "" else "Your word after the match."}, true)
 		return s
 	elif kind == "board":
-		s.merge({"club": my_club, "weight": 75, "mine": true, "standfirst": "From your board."}, true)
+		s.merge({"club": my_club, "weight": 75, "mine": true, "standfirst": "From our board."}, true)
 		return s
 	elif kind in ["club", "captaincy", "coaching", "achievement"]:
 		# Your own club's business, told as yours.
@@ -376,9 +376,9 @@ static func _headline(st: Dictionary, fs: int, surface := UiKit.AUTO_COLOUR) -> 
 	return l
 
 
-## The small "Your club" tag.
+## The small "Our club" tag.
 static func _yours_tag() -> Label:
-	var t := UiKit.lbl("Your club", UiKit.FINE, UiKit.EMPH, true)
+	var t := UiKit.lbl("Our club", UiKit.FINE, UiKit.EMPH, true)
 	t.name = "YoursTag"
 	return t
 
@@ -499,6 +499,7 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 	if wide:
 		# Two columns that each end where their own stories end: the lead and
 		# some briefs on the left, the secondary stories and the rest on the right.
+		# With nothing for the right, the lead takes the whole width.
 		var cols := UiKit.hbox(UiKit.Space.GUTTER)
 		var left := UiKit.vbox(UiKit.Space.COLUMN)
 		var right := UiKit.vbox(UiKit.Space.COLUMN)
@@ -514,7 +515,10 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		for i in range(blocks.size()):
 			(left if i % 2 == 0 else right).add_child(blocks[i])
 		cols.add_child(left)
-		cols.add_child(right)
+		if right.get_child_count() > 0:
+			cols.add_child(right)
+		else:
+			right.free()
 		body.add_child(cols)
 		if long_one != null:
 			body.add_child(long_one)
@@ -562,7 +566,7 @@ static func _wash(club: String) -> Color:
 
 ## The hub's small front page: the lead and up to three more headlines, the
 ## whole card one tap (the button named NewsMore sits behind the words).
-static func mini(items: Array, my_club: String, on_open: Callable, names := {}, now := "") -> Control:
+static func mini(items: Array, my_club: String, on_open: Callable, names := {}, now := "", fits := false) -> Control:
 	_names = names
 	var page := front(items, my_club)
 	if now != "":
@@ -581,23 +585,29 @@ static func mini(items: Array, my_club: String, on_open: Callable, names := {}, 
 	var v := UiKit.vbox(UiKit.GAP)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(v)
-	var top := UiKit.hbox(UiKit.GAP)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := UiKit.section("League news")
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var d := UiKit.lbl(str(page["dateline"]), UiKit.SECONDARY, UiKit.MUTED)
+	# "2027  Round 7", or the round alone where the two don't fit beside the heading.
+	var top := UiKit.section_row("League news", str(page["dateline"]), str(page["dateline"]).get_slice("  ", 1))
+	var d := top.find_child("Side", true, false) as Label
 	d.name = "Dateline"
-	d.autowrap_mode = TextServer.AUTOWRAP_OFF
-	top.add_child(d)
-	top.add_child(UiKit.lbl("›", UiKit.NAME, UiKit.MUTED))
+	var more := UiKit.chevron()
+	more.size_flags_vertical = Control.SIZE_SHRINK_END
+	d.get_parent().add_child(more)
 	v.add_child(top)
+	# In a page that holds the week in one view, as many stories as there is room for.
+	var stories: Container = v
+	if fits:
+		stories = UiParts.FitRows.new(UiKit.Space.PAD)
+		v.add_child(stories)
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if not (page["lead"] as Dictionary).is_empty():
 		var lead := UiKit.panel(_wash(str(page["lead"]["club"])), UiKit.Space.PAD)
 		lead.add_child(_story_block(page["lead"], true, true))
-		v.add_child(lead)
+		stories.add_child(lead)
 		for st in page["secondary"]:
-			v.add_child(_story_block(st, false, true))
+			stories.add_child(_story_block(st, false, true))
+		# Too little room for the lead's own panel: its headline as the others stand.
+		if fits:
+			(stories as UiParts.FitRows).brief(_story_block(page["lead"], false, true))
 	_ignore_mouse(v)
 	return card
 

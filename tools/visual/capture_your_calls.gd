@@ -106,6 +106,11 @@ func _run() -> void:
 	var full = load("res://scenes/MatchScene.tscn").instantiate()
 	root.add_child(full)
 	await _frames(20)
+	# Our calls stand on full time's tab of that name.
+	var calls_tab := full.find_child("ReviewTab_calls", true, false) as Button
+	if calls_tab != null:
+		calls_tab.pressed.emit()
+		await _frames(12)
 	var box: Control = full.find_child("FullTimeCalls", true, false)
 	if box == null:
 		push_error("Your calls is not on the screen")

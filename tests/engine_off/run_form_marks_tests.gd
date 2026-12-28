@@ -229,7 +229,8 @@ func _senior_sig() -> String:
 ## (director, 2026-11-25: no extra line, every card one size) with both
 ## numbers in the tooltip, and three cards in the twos carry their reserves
 ## form; a real tap on a marked tile, then on Profile, opens his numbers.
-## No advice anywhere.
+## The tiles show form once the switch over the oval is on it, and the
+## switch counts the reds before that. No advice anywhere.
 func _test_selection_marks_taps() -> void:
 	# Three rounds in is the career _test_recorded_and_saved saved; three more
 	# make six. A fresh career is the fallback when that save is missing.
@@ -249,6 +250,11 @@ func _test_selection_marks_taps() -> void:
 	_router.go("selection")
 	await _settle(10)
 	var scene: Node = current_scene
+	_check(Selection.reds(self, "form", scene) >= (expect["cold"] as Dictionary).size(),
+			"The Form switch counts them before it is turned (%d)" % Selection.reds(self, "form", scene))
+	var turned: String = await Selection.show_figure(self, "form", scene)
+	_check(turned == "", "A real tap turns the tiles to form (%s)" % turned)
+	await _settle()
 	var colds: Array = Selection.form_colds(self, scene, true).filter(func(l): return l.has_meta("form_cold"))
 	var hots: Array = Selection.form_hots(self, scene, true)
 	var cold_ids := colds.map(func(l): return str(l.name).trim_prefix("Form_"))

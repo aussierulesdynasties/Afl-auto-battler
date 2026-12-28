@@ -153,7 +153,8 @@ func _test_screen_real_taps() -> void:
 	_check(open != null and open.size.y >= 44, "My list has a thumb-sized way to the scouting list")
 	if open == null:
 		return
-	_check(open.tooltip_text.begins_with("0 of %d" % SL.LIMIT), "It says how many are on it: %s" % open.tooltip_text)
+	var says := List.link_detail(self, open)
+	_check(says.begins_with("0 of %d" % SL.LIMIT), "It says how many are on it: %s" % says)
 	var missed: String = await Tap.tap(open)
 	_check(missed == "", "Scouting list takes a finger: %s" % missed)
 	await _settle()

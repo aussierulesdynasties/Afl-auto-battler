@@ -52,6 +52,10 @@ func _run() -> void:
 	off.call("_build")
 	for i in range(8):
 		await process_frame
+	if off.find_child("Request_*", true, false) == null:   # a phone: behind their tile
+		off.call("_show_waiting", "requests")
+		for i in range(24):
+			await process_frame
 	# Bring the section to the top of the screen.
 	var head: Control = off.find_child("Request_*", true, false)
 	var box: ScrollContainer = off.find_children("*", "ScrollContainer", true, false)[0]

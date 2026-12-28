@@ -25,7 +25,7 @@ static func candidates(gs) -> Dictionary:
 		out["press"] = {"text": "Face the press", "route": "hub", "ref": ""}
 	for a in gs.coach_approaches:
 		if str((a as Dictionary).get("choice", "")) == "":
-			out["approach"] = {"text": "Answer %s's approach for your %s" % [GameDB.club_name(str(a["club"])),
+			out["approach"] = {"text": "Answer %s's approach for our %s" % [GameDB.club_name(str(a["club"])),
 					CoachMarket._job_word(str(a["from_job"]))], "route": "hub", "ref": str(a["cid"])}
 			break
 	var rec: Dictionary = gs.captaincy_record(gs.my_club)

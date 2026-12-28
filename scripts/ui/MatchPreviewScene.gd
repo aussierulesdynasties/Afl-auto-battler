@@ -9,15 +9,21 @@ extends Control
 
 ## The page's widest measure on a wide window.
 const MEASURE := 600.0      # the page keeps a readable measure on a wide window
+## The least Continue is wide on a PC, as the last button of any sheet there.
+const WAY_ON_W := 240.0
 
 ## The week preview that fills the page.
 var _week: WeekPreview
 ## The page's column.
 var _page: VBoxContainer
+## What the page scrolls in.
+var _scroll: ScrollContainer
 ## The Continue button.
 var _continue: Button
 ## True while the page is laid out for a PC window.
 var _wide := false          # laid out for a PC window (Preview B)
+## The window the page was laid out for.
+var _laid_for := Vector2.ZERO
 
 
 ## Builds the preview over the club's backdrop; with no match to play it goes back to the hub.
@@ -40,10 +46,10 @@ func _ready() -> void:
 	_week = WeekPreview.new(self)
 	root.add_child(UiKit.top_bar("Match preview", true))
 	_page = _week.page()
-	var sc := UiKit.scroll(_page)
-	sc.name = "PreviewScroll"
-	root.add_child(sc)
-	UiKit.edge_fade(sc)
+	_scroll = UiKit.scroll(_page)
+	_scroll.name = "PreviewScroll"
+	_scroll.vertical_scroll_mode = _bar_mode()
+	root.add_child(_scroll)
 	_continue = UiKit.btn("Continue", UiKit.HEADING, true)
 	_continue.name = "PreviewContinue"
 	_continue.custom_minimum_size = Vector2(0, 56)
@@ -64,8 +70,8 @@ func _is_wide() -> bool:
 ## A phone, or a window too narrow for the PC layout: the column stays at the
 ## measure, centred, the club's colour either side, Continue across it. A PC
 ## window (director, 2026-11-27, Preview B): the page across the window, 32 from
-## each edge, Continue sized to its word at the right. A window that crosses
-## between the two rebuilds the page.
+## each edge, Continue at the right, no wider than a button needs. A window that
+## crosses between the two, or changes its size on a PC, lays the page out again.
 func _fit(margin: MarginContainer) -> void:
 	var wide := _is_wide()
 	var spare := maxf(0.0, UiKit.view_width(self) - 24.0 - MEASURE)
@@ -75,16 +81,25 @@ func _fit(margin: MarginContainer) -> void:
 		margin.add_theme_constant_override("margin_left", margin.get_theme_constant("margin_left") + side)
 		margin.add_theme_constant_override("margin_right", margin.get_theme_constant("margin_right") + side)
 	_continue.size_flags_horizontal = Control.SIZE_SHRINK_END if wide else Control.SIZE_EXPAND_FILL
-	_continue.custom_minimum_size = Vector2(0, (44 if UiKit.view_height(self) < 600.0 else 52) if wide else 56)
-	if wide != _wide:
+	_continue.custom_minimum_size = Vector2(WAY_ON_W if wide else 0.0, (44.0 if UiKit.view_height(self) < WeekPreview.LOW else 52.0) if wide else 56.0)
+	var view := Vector2(UiKit.view_width(self), UiKit.view_height(self))
+	if wide != _wide or (wide and _laid_for != Vector2.ZERO and view != _laid_for):
 		_wide = wide
 		_refill()
+	_laid_for = view
 
 
 ## Lays the page out again (the window changed size).
 func _refill() -> void:
+	_scroll.vertical_scroll_mode = _bar_mode()
 	UiKit.clear(_page)
 	_week.fill(_page)
+
+
+## A phone's page scrolls in most weeks: its bar has its own lane, so nothing moves when it comes. A PC's
+## is one page, as wide as Continue under it, and has a bar only where larger text needs one.
+func _bar_mode() -> ScrollContainer.ScrollMode:
+	return ScrollContainer.SCROLL_MODE_AUTO if _wide else ScrollContainer.SCROLL_MODE_RESERVE
 
 
 ## Starts the match (MatchKickoff.start); when there is nothing to play live it goes to the hub.

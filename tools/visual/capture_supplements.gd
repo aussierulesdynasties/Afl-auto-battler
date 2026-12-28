@@ -5,6 +5,8 @@ extends SceneTree
 ##   godot --path . --script tools/visual/capture_supplements.gd -- --out PREFIX [--size 390x844]
 ## Writes <prefix>_on.png (both on) and <prefix>_apart.png (Controversies off, saga on).
 
+const NewCareer := preload("res://tests/screens/new_career.gd")
+
 var W := 390
 var H := 844
 
@@ -69,18 +71,13 @@ func _run() -> void:
 	if year != null:
 		year.emit_signal("pressed")
 		await _frames(30)
-	for info in ["ControversiesInfo", "SupplementsInfo"]:
-		var b = main.find_child(info, true, false)
-		if b == null:
-			push_error("capture_supplements: no %s" % info)
-		else:
-			b.emit_signal("pressed")
-	await _frames(10)
 	var row = main.find_child("Supplements_on", true, false)
 	if row == null:
 		push_error("capture_supplements: no Supplements saga switch")
 		quit(1)
 		return
+	NewCareer.turn_to(self, row)
+	await _frames(10)
 	var n: Node = row.get_parent()
 	while n != null and not (n is ScrollContainer):
 		n = n.get_parent()

@@ -285,6 +285,9 @@ func _open_club_form() -> void:
 	if b != null:
 		await Tap.tap(b)
 		await _settle()
+		# The club's name is on a page of its own on a phone.
+		Forge.club_name_field(self)
+		await _settle()
 
 
 ## On a phone Team selection's list rests as one line (director, 2026-11-25):

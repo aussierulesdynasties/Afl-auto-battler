@@ -36,6 +36,8 @@ var _failures: Array[String] = []
 ## speed for a few pictures in the middle of its step, m/s, planted: [left, right] pictures planted, keys: the fewest any of its
 ## tracks has}.
 var _loops: Dictionary = {}
+## The fewest keys any track of the sprint as filmed has in the game; 0 when it is missing or would loop.
+var _once_keys := 0
 
 
 func _initialize() -> void:
@@ -68,7 +70,7 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _names() -> Array:
-	return ["jog", STAND, "sprint"] + Array(load("res://scripts/ui/match/ClipLimits.gd").GAITS)
+	return ["jog", STAND, "sprint", "sprint_flat_out_stride"] + Array(load("res://scripts/ui/match/ClipLimits.gd").GAITS)
 
 
 func _read() -> void:
@@ -78,6 +80,9 @@ func _read() -> void:
 	var skel: Skeleton3D = man.find_children("*", "Skeleton3D", true, false)[0]
 	var ap: AnimationPlayer = man.find_children("*", "AnimationPlayer", true, false)[0]
 	var given: Dictionary = o3._loop_anims(ap.get_node(ap.root_node).get_path_to(skel))
+	var once: Animation = given.get(o3.FILM_RUN)
+	if once != null and once.loop_mode == Animation.LOOP_NONE:
+		_once_keys = range(once.get_track_count()).map(func(t: int) -> int: return once.track_get_key_count(t)).min()
 	var lib := AnimationLibrary.new()
 	for n: String in _names():
 		if given.has(n):
@@ -189,11 +194,13 @@ func _test_every_loop_is_there() -> void:
 
 
 ## Left to itself the import thinned the bought clips, and read the sprint at half its rate: a boot was up to 2.5 cm off
-## (23 Dec 2026). `optimizer/enabled` false and `animation/fps` in the two files' .import keep every key.
+## (23 Dec 2026). `optimizer/enabled` false and `animation/fps` in the three files' .import keep every key.
 func _test_no_key_is_lost_on_the_way_in() -> void:
 	var o3 = load("res://scripts/ui/match/Oval3D.gd")
 	var file := _file_keys(o3.MOBILITY_GLB)
 	file.merge(_file_keys(o3.SPRINT_GLB))
+	file.merge(_file_keys(o3.FILM_RUN_GLB))
+	_check(file.has(o3.FILM_RUN) and _once_keys == int(file[o3.FILM_RUN]), "%s: a bone has %d keys in the game, the clip's file has %d" % [o3.FILM_RUN, _once_keys, file.get(o3.FILM_RUN, 0)])
 	for n: String in _names():
 		_check(file.has(n) and _loops.has(n) and int(_loops[n]["keys"]) >= int(file[n]),
 				"%s: a bone has %d keys in the game, the clip's file has %d" % [n, _loops.get(n, {}).get("keys", 0), file.get(n, 0)])

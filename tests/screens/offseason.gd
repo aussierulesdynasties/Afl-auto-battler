@@ -489,6 +489,22 @@ static func trade_with(t: SceneTree, club: String, under: Node = null) -> String
 
 # --- Trade requests ------------------------------------------------------------
 
+## The way to the requests: their tile (a phone and a low PC window), or their tab beside the
+## offers under the deal (a full PC).
+static func requests_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	for way in ["TradeRequests", "Waiting_requests"]:
+		var b: Control = S.find(t, way, under, hidden)
+		if b != null:
+			return b
+	return null
+
+
+## Brings the requests up.
+static func open_requests(t: SceneTree, under: Node = null) -> String:
+	var b := requests_button(t, under)
+	return "" if b == null else await S.tap(t, str(b.name), under)
+
+
 static func request_rows(t: SceneTree, under: Node = null) -> Array:
 	return _all(t, "Request_*", under)
 
@@ -560,11 +576,6 @@ static func rating(t: SceneTree, key: String, under: Node = null) -> Control:
 	return S.find(t, "Rating_" + key, under)
 
 
-## The actions slot on a row.
-static func actions(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "Actions", under)
-
-
 # --- Budget ----------------------------------------------------------------------
 
 ## A row of our money: "wages", "dials", "tax" or "left" (DepartmentMoney.PARTS).
@@ -577,17 +588,37 @@ static func budget_fine(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "BudgetFine", under)
 
 
-## An area's card, its current benefit, the next step, and Lower / Raise.
+## An area's card, what it does at each step, and Lower / Raise.
 static func budget_card(t: SceneTree, area: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Budget_" + area, under, hidden)
 
 
-static func budget_benefit(t: SceneTree, area: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "BudgetBenefit_" + area, under, hidden)
+## The labels that hold what an area does at `step`: "Down" (a step lower), "Now" or "Up", a fact
+## each, in the card's order.
+static func budget_values(t: SceneTree, area: String, step: String, under: Node = null, hidden := false) -> Array:
+	var facts := S.find(t, "BudgetFacts_" + area, under, hidden)
+	var out := []
+	for fact: Node in ([] if facts == null else facts.get_children()):
+		var cell := fact.find_child(step, true, false)
+		if cell != null:
+			out.append(cell.find_child("Value", true, false))
+	return out
 
 
-static func budget_next(t: SceneTree, area: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "BudgetNext_" + area, under, hidden)
+## Those facts in words, "what it is: its value", a line each.
+static func budget_says(t: SceneTree, area: String, step: String, under: Node = null, hidden := false) -> String:
+	var facts := S.find(t, "BudgetFacts_" + area, under, hidden)
+	var out := PackedStringArray()
+	for fact: Node in ([] if facts == null else facts.get_children()):
+		var cell := fact.find_child(step, true, false)
+		if cell != null:
+			out.append("%s: %s" % [(fact.find_child("What", true, false) as Label).text, (cell.find_child("Value", true, false) as Label).text])
+	return "\n".join(out)
+
+
+## Opens every club's money from its row (a phone and a low PC window; a full PC shows it beside).
+static func open_every_club(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "OpenEveryClub", under)
 
 
 static func budget_lower_button(t: SceneTree, area: String, under: Node = null, hidden := false) -> Control:
@@ -621,6 +652,9 @@ static func _all(t: SceneTree, pattern: String, under: Node, hidden := false) ->
 	return S.find_all(t, pattern, under, "Control", hidden)
 
 
-## A decide card's stage box (e.g. "ratings", "contract").
-static func card_stage(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "CardStage_" + key, under, hidden)
+## Every word on a row of the trade desk's lists, in reading order, a space between parts.
+static func asset_words(row: Control) -> String:
+	var out := PackedStringArray()
+	for l in [] if row == null else row.find_children("*", "Label", true, false):
+		out.append((l as Label).text)
+	return " ".join(out)

@@ -50,6 +50,8 @@ func _run() -> void:
 	state.settings_path = "user://capture_settings.cfg"
 	state.replay_seed = seed
 	state.reset()
+	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
+		state.set_setting("seen_%s_intro" % key, true)
 	state.start_season(club, db.club_list(club))
 	state.season.round_index = state.season.fixture.size()
 	state.open_offseason()

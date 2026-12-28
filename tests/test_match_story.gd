@@ -326,6 +326,16 @@ func _test_old_save() -> void:
 	GameState.delete_saved_career()
 
 
+## True when `a` reads before `b`: above it where they share a column, else in an earlier part of the page (a PC sets
+## the Summary's parts in two columns).
+func _reads_before(a: Control, b: Control) -> bool:
+	var ra := a.get_global_rect()
+	var rb := b.get_global_rect()
+	if ra.position.x < rb.end.x and rb.position.x < ra.end.x:
+		return ra.position.y < rb.position.y
+	return a.is_greater_than(b)
+
+
 func _test_summary(size: Vector2i) -> void:
 	var tag := "%dx%d" % [size.x, size.y]
 	_round_one()
@@ -338,19 +348,20 @@ func _test_summary(size: Vector2i) -> void:
 	var rec := GameState.last_match_story()
 	var hl: Label = Match.match_hero(_tree, box, true)
 	_check(hl != null and hl.text == str(rec["hero_name"]), "%s: the hero is named" % tag)
-	var why: Node = Match.why_reasons(_tree, box, true)
+	var why: Node = Match.why_reasons(_tree, ft, true)
 	_check(why != null and why.get_child_count() == (rec["reasons"] as Array).size(), "%s: the reasons are listed" % tag)
 	var factors: Control = Match.match_factors(_tree, ft, true)
 	_check(factors != null, "%s: How it went is built" % tag)
 	if factors != null and factors.visible:
-		_check(box.get_global_rect().position.y < factors.get_global_rect().position.y,
-				"%s: the story sits above How it went" % tag)
+		_check(_reads_before(box, factors), "%s: the story reads before How it went" % tag)
 	var r := box.get_global_rect()
 	_check(r.position.x >= -0.5 and r.end.x <= size.x + 0.5, "%s: the story fits the screen" % tag)
-	# Our calls (row 144): a row per MatchStory.calls row, then the final margin.
+	# Our calls (row 144), a tab of their own: a row per MatchStory.calls row, then the final margin.
 	var c := MatchStory.calls(GameState.last_match, _side(GameState.last_match))
-	var grid: GridContainer = Match.calls_story(_tree, box, true)
-	_check(not c.is_empty() and grid != null, "%s: the story shows our calls" % tag)
+	var turned: String = await Match.show_review(_tree, "calls")
+	await _settle(4)
+	var grid: GridContainer = Match.calls_story(_tree, ft, true)
+	_check(not c.is_empty() and turned == "" and grid != null, "%s: a tap on Our calls shows what each call added (%s)" % [tag, turned])
 	if grid != null and not c.is_empty():
 		_check(grid.get_child_count() == 2 * ((c["rows"] as Array).size() + 1),
 				"%s: a row per call plus the margin (%d children)" % [tag, grid.get_child_count()])
@@ -637,13 +648,6 @@ func _check_once(r: Dictionary, tag: String) -> void:
 		for bit in str(rows[str(who["id"])]).split(", ", false):
 			_check(not str(node.text).to_lower().contains(bit.to_lower()),
 					"%s: %s does not repeat %s from Best players (%s)" % [tag, str(pair[0]), bit, str(node.text)])
-	# The coaching notes do not say a reason again in other words.
-	var notes := _labels_text(Match.report_notes(_tree, ft, true))
-	var topics := CoachReport.told_topics()
-	for reason in st["reasons"]:
-		var topic := str(topics.get(str(reason["stat"]), ""))
-		_check(topic == "" or not notes.contains(topic),
-				"%s: the coaching notes do not repeat the %s reason (%s)" % [tag, str(reason["stat"]), notes.strip_edges()])
 	var head: Control = Match.how_it_went_head(_tree, ft, true)
 	_check(factors != null and head != null, "%s: How it went is built" % tag)
 	if factors != null and head != null:
@@ -651,6 +655,23 @@ func _check_once(r: Dictionary, tag: String) -> void:
 		_check(factors.visible == (not empty) and head.visible == (not empty),
 				"%s: How it went shows only with something left to say (%d lines)" % [tag, factors.get_child_count()])
 	print("  %s: %s" % [tag, " | ".join(_summary_sentences(ft))])
+	# Our calls, the next tab: it says nothing the Summary has said, and the coaching notes do not say a reason
+	# again in other words.
+	var turned: String = await Match.show_review(_tree, "calls")
+	await _settle(4)
+	_check(turned == "" and Match.calls_readout(_tree, ft, true) != null, "%s: Our calls opens on a tap (%s)" % [tag, turned])
+	twice = []
+	for n in _summary_sentences(ft):
+		if seen.has(n):
+			twice.append(n)
+		seen[n] = true
+	_check(twice.is_empty(), "%s: Our calls repeats no sentence of its own or the Summary's (%s)" % [tag, str(twice.slice(0, 2))])
+	var notes := _labels_text(Match.report_notes(_tree, ft, true))
+	var topics := CoachReport.told_topics()
+	for reason in st["reasons"]:
+		var topic := str(topics.get(str(reason["stat"]), ""))
+		_check(topic == "" or not notes.contains(topic),
+				"%s: the coaching notes do not repeat the %s reason (%s)" % [tag, str(reason["stat"]), notes.strip_edges()])
 	Router.stack = []
 	Router.go("hub")
 	await _settle(4)
@@ -1092,21 +1113,23 @@ func _test_calls_new_call_before_carried() -> void:
 	_check(all.find(want) < all.find("Q2  ·  " + str(q2[0])), "calls: in Q2 the new call reads before the carried tag")
 
 
-## On the screen: the full-time Summary's Your calls lists Q3 and Q4.
+## On the screen: full time's Our calls lists every quarter's call, Q3 and Q4 too.
 func _test_calls_every_quarter_screen() -> void:
 	_tree.root.size = Vector2i(390, 844)
 	var res := _calls_every_quarter_result()
 	GameState.last_match = res
 	var ft := await _review()
+	var turned: String = await Match.show_review(_tree, "calls")
+	await _settle(4)
 	var box: Node = Match.full_time_calls(_tree, ft, true) if ft != null else null
-	_check(box != null and (box as Control).is_visible_in_tree, "calls: the Summary shows Your calls")
+	_check(turned == "" and box != null and (box as Control).is_visible_in_tree(), "calls: Our calls lists them by quarter (%s)" % turned)
 	# A line naming a player is a RichTextLabel; its words ride as "plain".
 	var text := ""
 	if box != null:
 		for c in box.get_children():
 			text += str(c.get_meta("plain", c.get("text"))) + "\n"
 	for q in range(1, 5):
-		_check(text.contains("Q%d  ·  " % q), "calls: Your calls lists a Q%d call:\n%s" % [q, text])
+		_check(text.contains("Q%d  ·  " % q), "calls: Our calls lists a Q%d call:\n%s" % [q, text])
 	Router.stack = []
 	Router.go("hub")
 	await _settle(4)

@@ -4041,6 +4041,11 @@ func _test_three_d_cameras(res: Dictionary) -> void:
 			"The main camera stands on the centre line, 15 m up and 25 m back from the boundary (%s)" % [cam.global_position])
 	_check(is_equal_approx(cam.near, 20.0) and cam.keep_aspect == Camera3D.KEEP_WIDTH,
 			"Nobody within 20 m of the lens is drawn, and the picture's width sets the zoom")
+	var clear: Array = GroundModels.GROUNDS.values().filter(func(g: String) -> bool: return Oval3DBroadcast.near_at(g) > 20.0)
+	clear.sort()
+	_check(clear == ["blacktown", "cazalys", "gmhba", "mars", "norwood", "riverway", "summit", "traeger"]
+			and is_equal_approx(Oval3DBroadcast.near_at("traeger"), 27.0) and is_equal_approx(Oval3DBroadcast.near_at(""), 20.0),
+			"Only the director's eight grounds cut the near stand away to 27 m (%s)" % [clear])
 	pv.set_speed(4.0)
 	pv.play()
 	var frames := 0

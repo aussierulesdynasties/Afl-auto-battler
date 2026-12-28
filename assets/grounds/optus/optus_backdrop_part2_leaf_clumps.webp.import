@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dct5lxpgbv8cx"
+uid="uid://u3bagceiwb24"
 path="res://.godot/imported/optus_backdrop_part2_leaf_clumps.webp-9206526eb26e38ec85eb9b8679033269.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "44750d5d410c913c4bf14e864472295f"
 }
 
 [deps]
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

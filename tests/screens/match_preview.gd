@@ -56,14 +56,25 @@ static func club_side(t: SceneTree, side: String, under: Node = null, hidden := 
 
 
 ## Head to head, a line of it by key (overall, midfield, ruck, attack,
-## defence), and on a line (pass it as `under`) each side's words by `side`
-## (mine, theirs).
+## defence), and on a line (pass it as `under`) each side's league place by
+## `side` (mine, theirs).
 static func head_to_head(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "HeadToHead", under, hidden)
 
 
 static func h2h(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "H2H_" + key, under, hidden)
+
+
+## And on a line (pass it as `under`) the word under each side's place ("Good"), by `side` (mine, theirs);
+## the overall line has none.
+static func h2h_word(t: SceneTree, side: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "H2HWord_" + side, under, hidden)
+
+
+## The bar of a line (pass it as `under`), the two sides' shares meeting in its middle.
+static func h2h_bar(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Bar", under, hidden)
 
 
 ## The tipsters: the box, every tip (hidden ones too), the pick on a tip

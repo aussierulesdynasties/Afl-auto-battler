@@ -58,7 +58,7 @@ needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan
 | Item | Have | Source | Order |
 |---|---|---|---|
 | Stand idle loop and 6-12 idle breaks, two moods | neutral and relaxed sets (36 clips, GASP) | Rokoko | A |
-| Walk, jog, run, sprint loops, without and with the ball | mocap jog, run, carry loops (#1689, approved); with the ball, a real carrier's arms on the bought jog and sprint (23 Dec 2026) | his Rokoko | A |
+| Walk, jog, run, sprint loops, without and with the ball | mocap jog, run, carry loops (#1689, approved); with the ball, a real carrier's arms on the bought jog and sprint (23 Dec 2026); sprint_flat_out and its loop, without the ball, off footage, on the players, nothing plays them yet (27 Dec 2026) | his Rokoko | A |
 | Backpedal and side-step loops | `backpedal`, `backstep` (`mobility_clips.glb`, bought); no side step (the old ones are out, director 23 Dec) | Rokoko | A |
 | Starts, stops, plant-and-turn 90 and 180 at walk, jog and run | stand turns 45-180 (16 clips) | Rokoko for the running turns | A |
 | Sidestep a man at pace | 12 avoid clips (GASP) | Rokoko | B |
@@ -89,7 +89,7 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 | tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP); fended off: fend_off_01 (off footage, 2026-12-23), on the players, nothing plays it yet and the defender has no landing; tackle_sling_01, tackle_swing_01 and tackle_drag_01 (off footage, 2026-12-24), on the players, nothing plays them yet | A |
 | pressure | chase, arms out, a corralling run | none | B |
 | bump, shepherd | bump, shepherd for a teammate | bump_contest_01, bump_finals_01 | B |
-| ruck (centre bounce, ball-up, throw-in) | run-up and leap, tap forward, to either side, grab, jostle before the bounce | ruck_jump_01; loose_ball_ruck_fingertips_01 (two men at a ball-up, won off the fingertips, the ball drops at their feet) and loose_ball_ruck_front_01 (two men, tapped away in front); off footage, 2026-12-26, on the players, nothing plays them yet | A |
+| ruck (centre bounce, ball-up, throw-in) | run-up and leap, tap forward, to either side, grab, jostle before the bounce | ruck_jump_01; loose_ball_ruck_fingertips_01 (two men at a ball-up, won off the fingertips, the ball drops at their feet), loose_ball_ruck_front_01 (two men, tapped away in front), loose_ball_ruck_left_01 (two men, arms locked and pushing before the leap, tapped away to his left) and loose_ball_ruck_throw_in_01 (two men running to a boundary throw-in, tapped away); off footage, 2026-12-26, on the players, nothing plays them yet | A |
 | stoppage set-up | mids jostling at the drop, wrestles, blocks | loose_ball_wait_01 (one man waiting at a contest) and loose_ball_watch_01 (one man watching a high ball in); off footage, 2026-12-25; loose_ball_hold_kick_01 (two mids holding each other at a centre bounce, then one breaks to the ball and kicks it off the ground, the other on him; off footage, 2026-12-27); on the players, nothing plays them yet; that one hold is all: no other jostle, wrestle or block | A |
 | get up | from a tackle, roll left and right | getup_roll_l, _r (GASP) | A |
 

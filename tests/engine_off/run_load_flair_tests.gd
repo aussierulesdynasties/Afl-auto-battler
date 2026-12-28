@@ -163,7 +163,7 @@ func _test_flair_only_with_a_line() -> void:
 func _test_cover_shown_before_work() -> void:
 	_wipe.set("test_cover", true)
 	var seen := {}
-	await _wipe.call("run", "Loading your list...", func():
+	await _wipe.call("run", "Loading our list...", func():
 		seen["frame"] = Engine.get_process_frames()
 		seen["line_frame"] = int(_wipe.get("line_frame"))
 		seen["shot"] = _flair().visible and bool(_wipe.call("line_visible"))
@@ -320,12 +320,20 @@ func _test_no_frames_by_hand_headless() -> void:
 func _test_boot_splash_is_ours() -> void:
 	var path := str(ProjectSettings.get_setting("application/boot_splash/image", ""))
 	_check(path.ends_with("boot_splash.png") and FileAccess.file_exists(path), "the boot splash is our image (%s)" % path)
-	var ui: GDScript = load("res://scripts/ui/UiKit.gd")
-	ui.call("apply_palette")
-	var cover: Color = ui.get("PANEL_ALT")
+	# The square stands in the middle of the window, the rest painted in bg_color: the picture's own
+	# edge is that colour all the way round, so no window shows where it ends.
+	var picture := Image.new()
+	var read := picture.load_png_from_buffer(FileAccess.get_file_as_bytes(path))
 	var bg: Color = ProjectSettings.get_setting("application/boot_splash/bg_color", Color.BLACK)
-	_check(absf(bg.r - cover.r) < 0.01 and absf(bg.g - cover.g) < 0.01 and absf(bg.b - cover.b) < 0.01,
-			"on the loading cover's colour (%s, %s)" % [bg, cover])
+	var off: Array[String] = []
+	var far := picture.get_size() - Vector2i.ONE
+	for i in 21:
+		var along := Vector2i(Vector2(far) * float(i) / 20.0)
+		for at in [Vector2i(along.x, 0), Vector2i(along.x, far.y), Vector2i(0, along.y), Vector2i(far.x, along.y)]:
+			var edge := picture.get_pixelv(at)
+			if absf(bg.r - edge.r) >= 0.01 or absf(bg.g - edge.g) >= 0.01 or absf(bg.b - edge.b) >= 0.01:
+				off.append("%s %s" % [at, edge.to_html(false)])
+	_check(read == OK and off.is_empty(), "its edge is the window's colour round it, %s (%s)" % [bg.to_html(false), ", ".join(off.slice(0, 4))])
 
 
 func _test_lines() -> void:
@@ -466,7 +474,7 @@ func _test_tap_after_cover() -> void:
 	sim.pressed.connect(func(): pressed[0] += 1)
 	root.add_child(sim)
 	_wipe.set("test_cover", true)
-	await _wipe.call("run", "Loading your list...", func(): await process_frame)
+	await _wipe.call("run", "Loading our list...", func(): await process_frame)
 	await _down()
 	_wipe.set("test_cover", false)
 	var why: String = await Tap.tap(sim)

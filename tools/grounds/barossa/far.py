@@ -152,7 +152,8 @@ def main():
     print("cells", c1, c2, "tris", m.tris())
     tex = paint_texture(maps)
     # uv already spans the texture once: one tile of 1 x 1
-    mats = {"far": {"tex": (tex, 1.0, 1.0), "rough": 1.0}}
+    # col: sunlit land films at about twice its paint, so the texture goes down to what the aerial shows of the hills (average 98, was 134)
+    mats = {"far": {"tex": (tex, 1.0, 1.0), "rough": 1.0, "col": (.46, .45, .42)}}
     write_glb(os.path.join(OUT, "barossa_far.glb"), [("far", m)], mats, jpeg=True)
 
 

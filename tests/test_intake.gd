@@ -358,7 +358,7 @@ func _test_full_list_picks_said() -> void:
 	_check(d.count_for("A") == 2, "A full list signs only two (%d)" % d.count_for("A"))
 	_check(not d.user_passed.is_empty() and int(d.user_passed[0]["pick"]) == 5,
 			"The pass is recorded at pick 5 (%s)" % str(d.user_passed))
-	_check(d.user_passed_line().begins_with("Pick 5 passed: your list is full (%d)" % full)
+	_check(d.user_passed_line().begins_with("Pick 5 passed: our list is full (%d)" % full)
 			or d.user_passed_line().begins_with("Picks 5"),
 			"The pass is said in words (%s)" % d.user_passed_line())
 	_check(d.open_spots("A") == 0 and d.spots_plan("A")["usable"].is_empty(), "No spot is left after the draft")
@@ -649,7 +649,7 @@ func _test_draft_rules() -> void:
 	_check(by_id.size() == 6 and str(by_id["tiny_0"]["role"]) == "MID" and str(by_id["tiny_2"]["role"]) == "RUCK", "The test class has its midfielder and ruck")
 	_check(k._forced_role("A") == "RUCK" and k._forced_role("B") == "", "No ruck and one place left forces a ruck; one ruck forces nothing")
 	_check(not k.can_pick_player(by_id["tiny_0"])
-			and k.pick_block_reason(by_id["tiny_0"]) == "Your last place must go to a ruck: every list needs one.",
+			and k.pick_block_reason(by_id["tiny_0"]) == "Our last place must go to a ruck: every list needs one.",
 			"Your midfielder pick is refused with the reason (%s)" % k.pick_block_reason(by_id["tiny_0"]))
 	_check(k.can_pick_player(by_id["tiny_2"]), "Your ruck pick is allowed")
 	var m := _blank(["B", "A"], {"B": full - 1, "A": full}, 6, {"B": no_ruck, "A": one_ruck})

@@ -193,8 +193,7 @@ func _test_drop_preview() -> void:
 	var rel_before: Dictionary = _gs.relations.duplicate(true)
 	var stand_before = _gs.get("coach_standing")
 	stand_before = (stand_before as Dictionary).duplicate(true) if stand_before is Dictionary else null
-	var strip: Control = Selection.condition_strip(self, pid, scene, true)
-	var tile: Control = strip.get_parent().get_parent() as Control if strip != null else null
+	var tile: Control = Selection.tile_of(self, pid, scene, true)
 	var tap: String = await Tap.tap(tile) if tile != null else "no tile"
 	await _settle()
 	var prof: Button = Selection.picked_profile_button(self, scene, true)
@@ -254,8 +253,7 @@ func _test_preview_is_live() -> void:
 	p["expects_game"] = 12
 	prom.made(_gs, p, "game")
 	scene = current_scene
-	var strip: Control = Selection.condition_strip(self, pid, scene, true)
-	var tile: Control = strip.get_parent().get_parent() as Control if strip != null else null
+	var tile: Control = Selection.tile_of(self, pid, scene, true)
 	var tap: String = await Tap.tap(tile) if tile != null else "no tile"
 	await _settle()
 	var prof: Button = Selection.picked_profile_button(self, scene, true)

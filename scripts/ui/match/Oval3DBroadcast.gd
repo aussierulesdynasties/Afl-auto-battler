@@ -69,6 +69,11 @@ const MAIN_SMOOTH := 0.5      # s of play the main camera's aim is averaged over
 const AIM_Y := 1.0            # m: the camera aims this high over the ball's spot
 ## The lens's near plane (m): nobody nearer is drawn.
 const NEAR := 20.0            # m: nobody nearer the lens is drawn (rule 2.101)
+## The near plane at the grounds whose stand hangs a roof or an upper deck across the play from the match camera (the director,
+## 27 Dec 2026: "Only those eight"). A man on the near boundary line is still drawn whole.
+const NEAR_CLEAR := 27.0
+## The model folders of those eight grounds.
+const NEAR_CLEAR_AT := ["traeger", "blacktown", "cazalys", "norwood", "riverway", "mars", "gmhba", "summit"]
 ## The goals camera: metres across the picture at the goal line.
 const GOALS_WIDTH := 42.0     # m across the picture at the goal line it is kicked at
 ## How high up the goal line (m) the goals camera aims.
@@ -273,7 +278,12 @@ func _init(p_oval: Oval3D) -> void:
 	oval = p_oval
 	camera = oval.camera
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
-	camera.near = NEAR
+	camera.near = near_at(GroundModels.slug_for(oval.ground) if oval.ground != "" else "")
+
+
+## How near the lens anything is drawn at the ground of model folder `slug` (m).
+static func near_at(slug: String) -> float:
+	return NEAR_CLEAR if slug in NEAR_CLEAR_AT else NEAR
 
 
 ## The main camera's mount, in the world (the ground turns under it at a change of ends; the

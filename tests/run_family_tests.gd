@@ -371,7 +371,7 @@ func _test_relations() -> void:
 		var ranked := -1
 		for i in range(body.get_child_count()):
 			var c := body.get_child(i)
-			if c is Label and (c as Label).text.begins_with("Ranked #50"):
+			if c is Label and (c as Label).text.begins_with("Ranked 50th"):
 				ranked = i
 		_check(ranked >= 0 and body.get_child(ranked + 1) == ft, "The family line sits under the Ranked line")
 		_check(_has_text(ft, "Brother of") and _has_text(ft, "Jacob van Rooyen"), "The card says brother of Jacob van Rooyen")

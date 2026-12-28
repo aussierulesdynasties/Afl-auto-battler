@@ -144,6 +144,7 @@ def main():
     ap.add_argument("inp")
     ap.add_argument("out")
     ap.add_argument("--keep-node", action="append", default=[])
+    ap.add_argument("--sheet", default="atlas", help="what new sheets are called (a model that already has atlas1.. needs another word)")
     ap.add_argument("--merge-as", action="append", default=[])
     ap.add_argument("--no-atlas", action="store_true")
     o = ap.parse_args()
@@ -474,7 +475,7 @@ def main():
                 Image.fromarray(canvas, "RGBA").save(buf, "PNG", optimize=True)
                 fam, ds, rough, metal, ext = key[:5]
                 n_sheet[0] += 1
-                base = "atlas%d" % n_sheet[0]
+                base = "%s%d" % (o.sheet, n_sheet[0])
                 name = {"lm_sign_": "lm_sign_" + base, "_leaf": base + "_leaf", "pine_": "pine_" + base}.get(fam, base)
                 out["images"].append({"bufferView": add_view(buf.getvalue()), "mimeType": "image/png", "name": name})
                 out["textures"].append({"source": len(out["images"]) - 1, "sampler": sheet_sampler})

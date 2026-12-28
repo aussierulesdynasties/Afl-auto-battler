@@ -564,10 +564,10 @@ func full_words(code: String) -> String:
 	if full_at_44(code):
 		var n := list_now(code)
 		if n > Contracts.max_list():
-			return "your list holds %d and the limit is %d%s, so nobody joins until it is back under %d." % [
+			return "our list holds %d and the limit is %d%s, so nobody joins until it is back under %d." % [
 					n, Contracts.max_list(), RookieList.together_words(" (", ")"), Contracts.max_list()]
-		return "your list is full (%d%s)." % [Contracts.max_list(), RookieList.together_words(": ", "")]
-	return "your %slist is full (%d)." % ["senior " if senior_cap > 0 else "", list_cap()]
+		return "our list is full (%d%s)." % [Contracts.max_list(), RookieList.together_words(": ", "")]
+	return "our %slist is full (%d)." % ["senior " if senior_cap > 0 else "", list_cap()]
 
 
 ## Intake: `code`'s picks still to come, split by whether a list spot is left
@@ -658,14 +658,14 @@ func pass_block_reason() -> String:
 	if bid_waiting():
 		return "Answer the bid first."
 	if not intake_mode or not is_user_turn():
-		return "You can only pass on your own pick."
+		return "We can only pass on our own pick."
 	var gone := int(leaving.get(user_club, 0))
 	var have := int(existing_sizes.get(user_club, 0)) + count_for(user_club) - gone
 	# A club with no cap room for the pick may always pass.
 	if have < Contracts.min_list() and pick_wage() <= room_left(user_club):
 		if gone > 0:
-			return "With %d retiring, your list has %d players for next season and needs at least %d, so you cannot pass yet." % [gone, have, Contracts.min_list()]
-		return "Your list has %d players and needs at least %d, so you cannot pass yet." % [have, Contracts.min_list()]
+			return "With %d retiring, our list has %d players for next season and needs at least %d, so we can't pass yet." % [gone, have, Contracts.min_list()]
+		return "Our list has %d players and needs at least %d, so we can't pass yet." % [have, Contracts.min_list()]
 	return ""
 
 
@@ -874,13 +874,13 @@ func _note_wanted(code: String, p: Dictionary, why: Dictionary, at: int) -> void
 				"code": str(why[id]), "gap": gap})
 
 
-## "one pick before yours", "two picks before yours", "12 picks before yours".
+## "one pick before ours", "two picks before ours", "12 picks before ours".
 static func gap_words(n: int) -> String:
 	if n <= 0:
-		return "before your pick"
+		return "before our pick"
 	var words := ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 	var num: String = words[n - 1] if n <= words.size() else str(n)
-	return "%s pick%s before yours" % [num, "" if n == 1 else "s"]
+	return "%s pick%s before ours" % [num, "" if n == 1 else "s"]
 
 
 ## The sentence for one wanted_news entry (AiReasons), with names from
@@ -1454,10 +1454,10 @@ func invalid_reason() -> String:
 	if intake_mode or is_valid():
 		return ""
 	if count() != target_size:
-		return "You have %d of %d players." % [count(), target_size]
+		return "We have %d of %d players." % [count(), target_size]
 	if spent() > budget:
-		return "You are %s over the salary cap." % Contracts.money(spent() - budget)
-	return "You have no ruck. Every list needs one."
+		return "We're %s over the salary cap." % Contracts.money(spent() - budget)
+	return "We have no ruck. Every list needs one."
 
 
 ## [[role, role2], ...] for everyone on `code`'s list (kept players too).
@@ -2666,7 +2666,7 @@ func pick_block_reason(p: Dictionary) -> String:
 		var entry := pick_details(id)
 		var club := drafted_by(id)
 		if club == "" or not league_mode:
-			return "Already on your list."
+			return "Already on our list."
 		return "Drafted #%d by %s." % [int(entry.get("pick", 0)),
 				Engine.get_main_loop().root.get_node("GameDB").club_name(club)]
 	if too_old_for_user(p):
@@ -2678,26 +2678,26 @@ func pick_block_reason(p: Dictionary) -> String:
 		if bid_waiting():
 			return "Answer the bid first."
 		if not is_user_turn():
-			return "Not your pick yet - rival clubs are still choosing."
+			return "Not our pick yet. Rival clubs are still choosing."
 		if count() >= pick_limit(user_club):
-			return "Your list is full."
+			return "Our list is full."
 		if intake_mode and not _can_afford_for(user_club, p):
 			return "Not enough cap room: pick %d is paid %s.\nWe have %s left." % [
 					pick_index + 1, Contracts.money(pick_wage()), Contracts.money(maxi(0, room_left(user_club)))]
 		if not _can_afford_for(user_club, p):
 			var slots_after := target_size - count() - 1
 			if slots_after <= 0:
-				return "Not enough salary cap: he costs %s and you have %s left." % [Contracts.money(price(p)), Contracts.money(remaining())]
-			return "This selection would leave too little salary cap to complete your list. He costs %s; you have %s left, and after keeping about %s for your other %d places, %s is free for this pick." % [
+				return "Not enough salary cap: he costs %s and we have %s left." % [Contracts.money(price(p)), Contracts.money(remaining())]
+			return "This selection would leave too little salary cap to complete our list. He costs %s; we have %s left, and after keeping about %s for our other %d places, %s is free for this pick." % [
 					Contracts.money(price(p)), Contracts.money(remaining()), Contracts.money(reserve_for(user_club)), slots_after, Contracts.money(maxi(0, usable_cap_for(user_club)))]
 		var forced := _forced_role(user_club)
 		if forced != "" and not Ratings.plays_role(p, forced):
-			return "Your last place must go to a ruck: every list needs one."
+			return "Our last place must go to a ruck: every list needs one."
 		return ""
 	if count() >= target_size:
-		return "Your list is full."
+		return "Our list is full."
 	if remaining() < cost_of(p):
-		return "Not enough salary cap: he costs %s and you have %s left." % [Contracts.money(cost_of(p)), Contracts.money(remaining())]
+		return "Not enough salary cap: he costs %s and we have %s left." % [Contracts.money(cost_of(p)), Contracts.money(remaining())]
 	return ""
 
 

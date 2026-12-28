@@ -669,7 +669,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 			_leave_job(c, year, "retired")
 			if was_club == my_club:
 				my_vacancies.append({"job": was_job, "reason": "%s has retired." % _name(c)})
-				news.append([1, "Your %s, %s, has retired." % [_job_word(was_job), _name(c)]])
+				news.append([1, "Our %s, %s, has retired." % [_job_word(was_job), _name(c)]])
 			elif was_job == "SC":
 				news.append([2, "%s coach %s has retired." % [GameDB.club_name(was_club), _name(c)]])
 		c["status"] = "retired"
@@ -842,7 +842,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 				log["poached_from_you"] += 1
 				my_vacancies.append({"job": from_job, "reason": "%s left to become %s at %s." % [
 						_name(best), _job_phrase(job), GameDB.club_name(club)]})
-				news.append([1, "Your %s, %s, has accepted the %s role at %s." % [
+				news.append([1, "Our %s, %s, has accepted the %s role at %s." % [
 						_job_word(from_job), _name(best), _job_word(job), GameDB.club_name(club)]])
 		if job == "SC":
 			log["sc_changes"] += 1
@@ -869,7 +869,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 	# A job agreed in the finals that never came open: he stays where he is.
 	for cid in promised:
 		if not moved.has(cid) and coaches.has(cid):
-			news.append([1, "%s's move to %s fell through when the job never came up. He stays with you." % [
+			news.append([1, "%s's move to %s fell through when the job never came up. He stays with us." % [
 					_name(coaches[cid]), GameDB.club_name(str((promised[cid] as Array)[0]))]])
 
 	# Promises whose time ran out: the job never came, and he remembers.
@@ -1040,7 +1040,7 @@ static func _room_move(coaches: Dictionary, inc: Dictionary, who: Dictionary, cl
 	if from == my_club:
 		my_vacancies.append({"job": from_job, "reason": "%s left to become %s at %s." % [
 				_name(who), _job_phrase(job), GameDB.club_name(club)]})
-		news.append([1, "Your %s, %s, has accepted the %s role at %s." % [
+		news.append([1, "Our %s, %s, has accepted the %s role at %s." % [
 				_job_word(from_job), _name(who), _job_word(job), GameDB.club_name(club)]])
 	elif job == "SA":
 		var went := "moves down to %s" % _job_word(lower) if lower != "" else "has left"
@@ -1461,7 +1461,7 @@ static func _first_job_news(c: Dictionary, club: String, job: String, my_club: S
 	var who := "%s, who played %d game%s for %s," % [_name(c), n, "" if n == 1 else "s", GameDB.club_name(home)]
 	var where := "%s's %s" % [GameDB.club_name(club), _job_word(job)]
 	if club == my_club:
-		where = "your %s" % _job_word(job)
+		where = "our %s" % _job_word(job)
 	news.append([1 if mine or club == my_club else 3, "%s has been appointed %s." % [who, where]])
 
 
