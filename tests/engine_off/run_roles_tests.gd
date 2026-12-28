@@ -374,7 +374,7 @@ func _test_selection_narrow_phones() -> void:
 		var odd := cards.filter(func(c): return not (c as Control).size.is_equal_approx(one))
 		_check(odd.is_empty(), "%s: every card on the oval is one size, %s (%d differ)" % [tag, str(one), odd.size()])
 		# The white line as _draw_pitch draws it.
-		var line := Rect2(Vector2.ZERO, pitch.size).grow(-2.0)
+		var line := Rect2(Vector2.ZERO, pitch.size).grow(-float(consts["LINE_INSET"]))
 		if narrow:
 			var out: float = pitch.size.x * (float(consts["NARROW_GROUND"]) - 1.0) * 0.5
 			line = line.grow_individual(out, 0.0, out, 0.0)
@@ -1631,6 +1631,28 @@ func _test_week_ink_tests() -> void:
 		if read != want_tag or not (c as Control).get_global_rect().grow(0.5).encloses(sub.get_global_rect()):
 			short_tags.append("%s: %s for %s" % [id, read, want_tag])
 	_check(short_tags.is_empty(), "Every oval tile says every position he plays (%s)" % str(short_tags))
+	# A man outside his own line stands out: where he plays is gold on his tile, quiet on everybody else's.
+	sel_ui.queue_free()
+	await _settle()
+	var kit = load("res://scripts/ui/UiKit.gd")
+	var s0: Dictionary = _state.current_side()
+	var from_fwd := str(s0["FWD"][0])
+	s0["FWD"][0] = str(s0["DEF"][0])
+	s0["DEF"][0] = from_fwd
+	_state.set_selection(s0)
+	sel_ui = await _open()
+	var wrong_tags := []
+	var tagged := 0
+	for c in Selection.spots(self, sel_ui, true):
+		var id := str(c.get_meta("id"))
+		var line := str(c.get_meta("place")).get_slice(":", 0).replace("WING", "MID")
+		var away: bool = not load("res://scripts/sim/Ratings.gd").plays_role(_state.list_player(id), line)
+		tagged += int(away)
+		var sub := Selection.card_sub(self, id, c) as Label
+		if sub == null or sub.get_theme_color("font_color").is_equal_approx(kit.HEAD) != away:
+			wrong_tags.append(id)
+	_check(wrong_tags.is_empty() and tagged >= 1, "Only a man outside his own line has where he plays in gold (%d, %s)" % [tagged, str(wrong_tags)])
+	_state.set_selection({})
 	sel_ui.queue_free()
 	await _settle()
 	ui.queue_free()

@@ -377,6 +377,40 @@ class Tile extends UiParts.RowButton:
 	var _changed: Label
 	var _go: Control
 	var _look := []
+	var _ink := UiKit.MUTED
+	## The answer's words, and the size they stand at.
+	var _said := ""
+	var _answer_fs := 0
+
+	## An answer of more letters than this is set at reading size, so it stays on its lines.
+	const SHORT := 17
+	## The tick that stands in place of the icon on a call changed at this break.
+	const TICK := '<path d="M20 6 9 17l-5-5" />'
+
+	## The call's pick now, the largest words on the tile; the players it names in their clubs' ink (`names`).
+	func say(answer: String, names: Dictionary) -> void:
+		_said = answer
+		_size_answer()
+		NameInk.set_line(_answer, answer, names)
+
+	## The answer as large as it may be; a long one a size down where that keeps it on one line.
+	func _size_answer() -> void:
+		var fs := UiKit.NAME if _said.length() <= SHORT else UiKit.BODY
+		var wide := func(at: int) -> float: return UiKit.BOLD.get_string_size(_said, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(at)).x + 2.0
+		if _low and fs == UiKit.BODY and _answer.size.x > 1.0 and wide.call(fs) > _answer.size.x and wide.call(UiKit.SECONDARY) <= _answer.size.x:
+			fs = UiKit.SECONDARY
+		if fs == _answer_fs:
+			return
+		_answer_fs = fs
+		for role in ["normal_font_size", "bold_font_size"]:
+			UiKit.set_font_size(_answer, fs, role)
+
+	## Ticks the call when its pick is not what it was when the break began.
+	func mark(on: bool) -> void:
+		if _changed.visible == on:
+			return
+		_changed.visible = on
+		_set_pic(_ink)
 
 	## Sets the tile up for the call `key`, labelled `what` (its forms, longest first), with its icon
 	## unless `pic` is off.
@@ -390,15 +424,16 @@ class Tile extends UiParts.RowButton:
 		_pic = new_icon(key, 18 if low else 26)
 		_pic.visible = pic
 		row.add_child(_pic)
-		_label = UiKit.fit_line(PackedStringArray(what), UiKit.SECONDARY, UiKit.TEXT, true)
+		_label = UiKit.fit_line(PackedStringArray(what), UiKit.SECONDARY, UiKit.TEXT)
 		_label.name = "RowLabel"
 		_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_changed = UiKit.line("changed", UiKit.FINE, UiKit.label_ink(UiKit.SURFACE))
 		_changed.name = "RowChanged"
 		_changed.visible = false
-		_answer = NameInk.rich(UiKit.BODY, UiKit.TEXT)
+		_answer = NameInk.rich(UiKit.NAME, UiKit.TEXT, true)
 		_answer.name = "RowAnswer"
 		_answer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_answer.resized.connect(_size_answer)
 		if low:
 			row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(_label)
@@ -444,21 +479,26 @@ class Tile extends UiParts.RowButton:
 		_look = [away, open]
 		var club := UiKit.my_club()
 		var ink := UiKit.club_ink(club, UiKit.SURFACE if open else UiKit.PANEL_ALT) if club != "" else UiKit.TEXT
-		dress(ink if away else Color.TRANSPARENT, UiKit.SURFACE if open else UiKit.AUTO_COLOUR,
+		# A call still where it starts is a quiet line on the page; one set away from it stands on our colour.
+		var face := UiKit.SURFACE if open else (UiKit.tinted("card", ink) if away else UiKit.AUTO_COLOUR)
+		dress(Color.TRANSPARENT, face,
 				UiKit.GAP if _low else UiKit.Space.ROOM)
 		# The words start at the same place with the edge and without it.
 		inset(UiKit.Space.PAD if _low else UiKit.Space.LOOSE, UiKit.GAP if _low else UiKit.Space.ROOM,
-				UiKit.Space.CLOSE)
-		_answer.add_theme_font_override("normal_font", UiKit.BOLD if away else UiKit.FONT)
+				UiKit.Space.TIGHT if _low else UiKit.Space.CLOSE)
 		_set_pic(ink if away else (UiKit.TEXT if open else UiKit.MUTED))
 
 	func _set_pic(ink: Color) -> void:
+		_ink = ink
+		if _changed.visible:
+			_pic.texture = StakeIcons.draw("call:tick", TICK, UiKit.px(int(_pic.get_meta("size"))), UiKit.TEXT, 3.0)
+			return
 		var shape := str(OF.get(str(_pic.get_meta("what")), OF["none"]))
 		_pic.texture = StakeIcons.draw(shape if StakeIcons.LUCIDE.has(shape) else "call:" + shape,
 				str(StakeIcons.LUCIDE.get(shape, SHAPES.get(shape, ""))), UiKit.px(int(_pic.get_meta("size"))), ink, 2.0)
 
 
-## The calls' tiles in even rows, `columns` across, the last one alone across the whole width. Given
+## The calls' tiles in rows of one height, `columns` across, one left over across the whole width. Given
 ## more height than they need the rows grow into it, by GROW at most, so a break fills its sheet
 ## instead of leaving a hole over its buttons.
 class TileGrid extends Container:
@@ -484,22 +524,23 @@ class TileGrid extends Container:
 			(out[-1] as Array).append(c)
 		return out
 
-	func _tall(r: Array) -> float:
+	## How tall every row is: as tall as the tallest tile.
+	func _tall(rows: Array) -> float:
 		var h := 0.0
-		for c: Control in r:
-			h = maxf(h, c.get_combined_minimum_size().y)
+		for r: Array in rows:
+			for c: Control in r:
+				h = maxf(h, c.get_combined_minimum_size().y)
 		return h
 
 	func _get_minimum_size() -> Vector2:
 		var out := Vector2.ZERO
 		var rows := _rows()
 		for r: Array in rows:
-			out.y += _tall(r)
 			var w := 0.0
 			for c: Control in r:
 				w = maxf(w, c.get_combined_minimum_size().x)
 			out.x = maxf(out.x, w * r.size() + GAP * (r.size() - 1))
-		out.y += GAP * maxi(0, rows.size() - 1)
+		out.y = _tall(rows) * rows.size() + GAP * maxi(0, rows.size() - 1)
 		return out
 
 	func _notification(what: int) -> void:
@@ -510,8 +551,8 @@ class TileGrid extends Container:
 			return
 		var grow := clampf((size.y - get_combined_minimum_size().y) / float(rows.size()), 0.0, GROW)
 		var y := 0.0
+		var h := _tall(rows) + grow
 		for r: Array in rows:
-			var h := _tall(r) + grow
 			var w := (size.x - GAP * (r.size() - 1)) / float(r.size())
 			for i in range(r.size()):
 				fit_child_in_rect(r[i], Rect2((w + GAP) * i, y, w, h))
@@ -524,7 +565,7 @@ class TileGrid extends Container:
 ## nothing where there is too little.
 class PlanBoard extends Control:
 	## The least height worth drawing in, and the most the ground is wider than it is high.
-	const LEAST := 160.0
+	const LEAST := 130.0
 	const WIDEST := 1.62
 	## Our eighteen when every line is held, our goal at the left, back line first (-1 to 1 each way).
 	const EVEN := [Vector2(-0.84, 0.0), Vector2(-0.67, -0.40), Vector2(-0.67, 0.40), Vector2(-0.42, -0.62),
