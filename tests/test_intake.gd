@@ -1618,8 +1618,9 @@ func _test_real_lists_start() -> void:
 	var real_size := 0
 	for code in active:
 		real_size += GameDB.club_list(code).size() + GameDB.club_additions(code).size()
-	# 807 on DraftGuru's 2026 lists (Kobe McDonald, St Kilda's Category B rookie, included 17 Dec 2026).
-	_check(real_size == 809, "The real lists are complete: 809 registered players, the 807 of 2026 and two signed in the trade period (%d)" % real_size)
+	# 807 on DraftGuru's 2026 lists (Kobe McDonald, St Kilda's Category B rookie, included 17 Dec 2026)
+	# and Patrick Carr, whom Richmond signed on 28 May 2026; Finnbarr Roarty (Collingwood) signed in October.
+	_check(real_size == 811, "The real lists are complete: 811 registered players, the 808 of 2026 and three signed before the draft (%d)" % real_size)
 	var untried: Array = GameDB.club_additions("GEE")
 	var all_ok := untried.size() == 12
 	for q in untried:
