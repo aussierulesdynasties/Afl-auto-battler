@@ -843,14 +843,24 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# No wider than its words, so Why stands beside them.
-	tl.custom_maximum_size.x = ceilf(tl.get_theme_font("font").get_string_size(tl.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			tl.get_theme_font_size("font_size")).x) + 2.0
 	row.add_child(tl)
 	var why := UiKit.text_action("Why", UiKit.BODY)
 	why.name = "TrustWhy"
 	why.custom_minimum_size = Vector2(72, 48)
 	row.add_child(why)
+	# The room past his words goes after Why, so Why stands beside them. Shared out by ratio: a width set on the
+	# words would hold the page wider than a small phone.
+	var rest := Control.new()
+	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(rest)
+	row.resized.connect(func() -> void:
+		var words := ceilf(tl.get_theme_font("font").get_string_size(tl.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				tl.get_theme_font_size("font_size")).x) + 2.0
+		var spare := row.size.x - why.get_combined_minimum_size().x - UiKit.GAP * 2.0 - words
+		rest.visible = spare > 1.0
+		tl.size_flags_stretch_ratio = words
+		rest.size_flags_stretch_ratio = maxf(1.0, spare))
 	block.add_child(row)
 	# How much of 100, with a line where he starts to think of leaving.
 	var bar := UiKit.meter(float(o["shown"]) / 100.0, UiKit.BAD if int(o["shown"]) < Contracts.REFUSE_BELOW
