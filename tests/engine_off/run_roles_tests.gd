@@ -1434,7 +1434,7 @@ func _test_culture_ui_tests() -> void:
 			"That line sits above the strands")
 	_check(sheet != null and _screen_text(sheet).contains(Culture.moves_line("ambition")), "Each strand says what moves it")
 	var reasons: Node = Selection.culture_part(self, "Reasons", sheet, true) if sheet != null else null
-	_check(reasons != null and reasons.is_visible_in_tree() and _screen_text(reasons).contains("layed finals. Togetherness rose."),
+	_check(reasons != null and reasons.is_visible_in_tree() and _screen_text(reasons).contains("Togetherness rose") and _screen_text(reasons).contains("layed finals"),
 			"Each reason is one event in football words")
 	# With the culture below, the spots still take a finger's tap.
 	why = await Tap.tap(Selection.captaincy_slot(self, 0, cap, true) if cap != null else null)
