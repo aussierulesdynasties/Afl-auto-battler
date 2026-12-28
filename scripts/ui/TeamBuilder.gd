@@ -1186,12 +1186,13 @@ func _row(id: String) -> UiParts.RowButton:
 		facts.insert(0, tag)
 	if _board():
 		# How he stands (out, or flying in the twos) leads who he is, and none of it is left out: what one
-		# line can't hold goes on the next. Then as many of his best attributes as fit.
+		# line can't hold goes on the next. Then his best attributes: all three on a phone, on two lines
+		# where they need them (director, 2026-11-10), as many as fit on a PC.
 		who.add_theme_constant_override("separation", 0)
 		who.add_child(FactFlow.new(state, facts, UiKit.MUTED.lerp(UiKit.TEXT, 0.45)))
 		var best := PlayerSheet.top_three(p, UiKit.SECONDARY, true)
 		best.add_theme_constant_override("h_separation", UiKit.GAP)
-		who.add_child(OneLine.new(best))
+		who.add_child(OneLine.new(best) if list_rows else best)
 	elif _slim:
 		var under := UiKit.hbox(UiKit.GAP)
 		if state != null:
@@ -1439,7 +1440,7 @@ func _dress_board(b: Board, p: Dictionary, id: String, place: String) -> void:
 	else:
 		# Gold on a man outside his own line.
 		b.show_where(tag, "Sub_" + id, UiKit.HEAD if away else UiKit.MUTED.lerp(UiKit.TEXT, 0.45), away)
-		if away:
+		if away or tag.count("/") > 1:
 			says.append("Plays " + tag)
 	b.show_number(str(shown[0]), shown[1], str(shown[2]), str(shown[3]), "Pot_" + id)
 	if bool(shown[4]):

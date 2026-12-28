@@ -154,6 +154,12 @@ func _build() -> void:
 	if not auto and not GameState.my_selection().has("WING"):
 		GameState.set_selection(GameState.current_side())
 	if _wide:
+		if UiKit.view_width(self) < ACROSS_BELOW:
+			# The chosen stage's outline stands clear of the bar.
+			var clear := Control.new()
+			clear.custom_minimum_size.y = UiKit.Space.CLOSE
+			clear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_root.add_child(clear)
 		var cols := UiKit.hbox(UiKit.Space.LOOSE)
 		cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_root.add_child(cols)
