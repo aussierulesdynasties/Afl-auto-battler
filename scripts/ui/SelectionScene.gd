@@ -240,12 +240,6 @@ func _build() -> void:
 			right.resized.connect(fit)
 			fit.call_deferred()
 			right.add_child(_list_host)
-			# A line closes the list, and the week's news stands under it.
-			var rule := ColorRect.new()
-			rule.color = UiKit.OUTLINE
-			rule.custom_minimum_size.y = 1.0
-			rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			right.add_child(rule)
 			right.add_child(week)
 			cols.add_child(right)
 	else:
