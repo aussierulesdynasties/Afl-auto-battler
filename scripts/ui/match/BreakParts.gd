@@ -216,8 +216,12 @@ class Stretch extends Container:
 	func _get_minimum_size() -> Vector2:
 		return (get_child(0) as Control).get_combined_minimum_size() if get_child_count() > 0 else Vector2.ZERO
 
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_SORT_CHILDREN and get_child_count() > 0:
+	func _init() -> void:
+		sort_children.connect(_place)
+
+	## Stands the block at the top, as tall as it may grow.
+	func _place() -> void:
+		if get_child_count() > 0:
 			var held := get_child(0) as Control
 			fit_child_in_rect(held, Rect2(Vector2.ZERO, Vector2(size.x, minf(size.y, held.get_combined_minimum_size().y + most))))
 

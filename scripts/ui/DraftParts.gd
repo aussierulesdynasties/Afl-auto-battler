@@ -607,8 +607,8 @@ class Band extends HBoxContainer:
 
 
 ## Our turn, said once: our painted board drops over the whole window with the pick on it as large as
-## it goes and our guernsey under it, holds long enough to read, and folds up into the band. It takes
-## no tap and asks for none.
+## it goes and our guernsey under it, holds long enough to read, and folds up into the band. While it
+## is up no tap, click or key reaches the page it hides; the first one ends it early.
 class Turn extends Control:
 	## Seconds it takes to drop, how long it holds, and how long it takes to fold away.
 	const DROP := 0.18
@@ -632,10 +632,16 @@ class Turn extends Control:
 	var _low := 0.0
 	## The width it was last laid out for.
 	var _laid := 0.0
+	## The longest it waits, ended early, for the finger that ended it to lift (seconds).
+	const LIFT := 0.5
+	## Its drop, hold and fold; whether it was ended early; and the presses it took, till they lift.
+	var _show: Tween
+	var _ended := false
+	var _held := {}
 
 	func _init(club: String, pick: int, full: float, low: float) -> void:
 		name = "OurTurn"
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mouse_filter = Control.MOUSE_FILTER_STOP
 		_full = full
 		_low = low
 		_face = Band.painted(club)
@@ -706,8 +712,9 @@ class Turn extends Control:
 				var up := y - float(band[1])
 				_board.draw_colored_polygon(PackedVector2Array([Vector2(0, up + fall), Vector2(w, up - fall),
 						Vector2(w, y - fall), Vector2(0, y + fall)]), _stripe)
-		# The painted edge along its foot, seen as it drops and folds.
-		_board.draw_rect(Rect2(0, _board.size.y - FOOT, w, FOOT), _stripe)
+		# The painted edge along its foot, seen as it drops and folds; down, it runs off the window.
+		if _board.size.y < _full - 0.5:
+			_board.draw_rect(Rect2(0, _board.size.y - FOOT, w, FOOT), _stripe)
 
 	## Plays it once; with motion off it never shows.
 	func play() -> void:
@@ -716,6 +723,7 @@ class Turn extends Control:
 			return
 		_board.size = Vector2(size.x, _low)
 		var tw := create_tween()
+		_show = tw
 		tw.tween_property(_board, "size:y", _full, DROP).set_trans(UiKit.Motion.TRANS_IN).set_ease(UiKit.Motion.EASE_IN)
 		tw.tween_interval(HOLD)
 		tw.tween_property(_board, "size:y", _low, FOLD).set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
@@ -723,6 +731,40 @@ class Turn extends Control:
 		tw.tween_callback(queue_free)
 		# The pick lands as the board does, with the kit's own weight, sound and buzz.
 		UiKit.land(_pick, DROP * 0.8)
+
+	## Every press goes no further than this, with its lift: a finger's touch comes as a click too,
+	## and neither may land on a button the board hides. A press begun before the board came keeps its lift.
+	func _input(e: InputEvent) -> void:
+		var which := ""
+		if e is InputEventScreenTouch:
+			which = "touch%d" % (e as InputEventScreenTouch).index
+		elif e is InputEventMouseButton:
+			which = "mouse%d" % (e as InputEventMouseButton).button_index
+		elif e is InputEventKey:
+			which = "key%d" % (e as InputEventKey).physical_keycode
+		elif e is InputEventJoypadButton:
+			which = "pad%d" % (e as InputEventJoypadButton).button_index
+		if which == "":
+			return
+		if e.is_pressed():
+			get_viewport().set_input_as_handled()
+			if not e.is_echo():
+				_held[which] = true
+				end()
+		elif _held.erase(which):
+			get_viewport().set_input_as_handled()
+			if _held.is_empty():
+				queue_free()
+
+	## Ends it early: the band shows at once, and this goes when the press that ended it lifts.
+	func end() -> void:
+		if _ended:
+			return
+		_ended = true
+		if _show != null:
+			_show.kill()
+		_board.hide()
+		get_tree().create_timer(LIFT).timeout.connect(queue_free)
 
 
 ## The head of a prospect's page on a PC: a board painted in his position's colour across the top of
