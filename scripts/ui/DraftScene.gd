@@ -1126,15 +1126,26 @@ func _board_top() -> Parts.Band:
 	var back := UiKit.btn("‹", 26)
 	back.name = "BackToMenu"
 	back.flat = true
-	back.custom_minimum_size = Vector2(44, 44)
-	if not _pc:
-		back.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	back.custom_minimum_size = Vector2(44, 44) if _pc else Vector2(48, 48)
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.tooltip_text = "Back to the menu. The draft waits for you to come back."
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		back.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	back.pressed.connect(back_to_menu)
-	top.add_child(back)
+	if _pc:
+		top.add_child(back)
+	else:
+		# A thumb wide, it reaches over the page's margin to the window's edge.
+		var edge := float(_margin.get_theme_constant("margin_left"))
+		var seat := Control.new()
+		seat.name = "BackSeat"
+		seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seat.custom_minimum_size = Vector2(48.0 - edge, 48)
+		seat.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		seat.add_child(back)
+		back.position.x = -edge
+		back.size = back.custom_minimum_size
+		top.add_child(seat)
 	_back = back
 	_board = _live_board()
 	_board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1255,11 +1266,21 @@ func _stage() -> Control:
 	_hung.clip_contents = true
 	_hung.custom_minimum_size = Vector2(round(_crest_size() * (0.8 if _pc else 0.68)), 0)
 	h.add_child(_hung)
-	# The narrowest phone keeps the room for the words and the Combine; the band has the club's colour.
-	h.visible = _pc or _usable_size().x >= 344.0
+	# The narrowest phone, or a small one at the largest text, keeps the room for the words and the
+	# Combine; the band has the club's colour.
+	h.visible = _pc or _usable_size().x >= _band_least()
 	_hung_code = ""
 	_hang(_club)
 	return h
+
+
+## The least width a phone's band holds everything in: its fixed parts, the longest of the plain
+## words beside the guernsey, and the Combine.
+func _band_least() -> float:
+	var fs := UiKit.px(UiKit.SECONDARY)
+	var words := UiKit.BOLD.get_string_size("100 prospects left", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var combine := UiKit.BOLD.get_string_size("Combine", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 24.0
+	return 164.0 + words + (combine if _draft.intake_mode else 0.0)
 
 
 ## Show `code`'s guernsey on the stage.
@@ -3259,7 +3280,7 @@ func _star_low(p: Dictionary) -> bool:
 func _board_from(where: String) -> Label:
 	var said := where
 	var room := (_usable_size().x - 90.0) * 0.5
-	if UiKit.line(where, UiKit.SECONDARY).get_minimum_size().x > room:
+	if UiKit.BOLD.get_string_size(where, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x > room:
 		said = where.get_slice(", ", 0)
 	var l := UiKit.line(said, UiKit.SECONDARY, UiKit.TEXT, said.contains("Academy"))
 	l.name = "From"
