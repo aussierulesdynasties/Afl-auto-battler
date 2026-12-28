@@ -122,7 +122,7 @@ Small sizes: ARD Signwriter 0.4 (23 Dec 2026) has a lighter, wider reading cut f
 longer read as 8 and 0 (`tools/typeface/reading_cut.py`); it draws → ← and accented capitals itself
 (`tools/typeface/more_marks.py`), so no character falls back to another face. ARD Regular stays for small
 body text, no Barlow pairing and no A/B (director, 2026-11-04). SECONDARY is 14 and nothing the
-player decides on is set in FINE. Nothing renders under 13 at Standard: `UiKit.px()` lifts any
+player decides on is set in FINE. Nothing renders under 14 at Standard: `UiKit.px()` lifts any
 smaller size to `MIN_TEXT` (director, 2026-11-25).
 
 One line that may not fit says something shorter, whole (`UiKit.person_line`: "Andrew Brayshaw", "A. Brayshaw",
@@ -405,7 +405,7 @@ with us. His opinion of you: 31 out of 100."
 - A real tap on any new or changed touch flow.
 - **The screen lint, before any capture reaches the director.** Run `tools/run_screen_lint.sh <yourname>`
   (hub, draft and pre-bounce pane at 390x844 and 1280x720; headless, no capture needed) and fix every FIX
-  line: tap targets under 44 px at phone width, text under 13 px, the same fact drawn twice, text under 4.5:1
+  line: tap targets under 44 px at phone width, text under 14 px, the same fact drawn twice, text under 4.5:1
   against its panel. Lines marked "eyeball" (counts that share words but differ, like "26 prospects left" next
   to "8 available") are yours to judge. For a screen the script does not reach, run
   `tools/visual/screen_lint.gd` with `--screen res://scenes/X.tscn` and `--setup` (see its header). Contrast

@@ -352,11 +352,14 @@ func _test_sheet_shows_it_once() -> void:
 	var sheet := PlayerSheet.open(host, p)
 	await _settle()
 	var story: Label = Sheets.career_story(_tree, sheet, true)
-	_check(story != null and story.text.contains("27 votes"), "The sheet tells his story")
+	# His highest honour stands beside its medal above the passage: the two together are his story.
+	var honour: Label = Sheets.career_honour(_tree, sheet, true)
+	var told := "%s %s" % [story.text if story != null else "", honour.text if honour != null else ""]
+	_check(story != null and told.contains("27 votes"), "The sheet tells his story")
 	if story != null:
-		_check(story.text.contains("to us at pick 41") or story.text.begins_with("We took"), "The pick is ours: %s" % story.text)
-		_check(story.text.contains("From pick 41, he won the %d Brownlow with 27 votes." % (GameState.season_year - 1)),
-				"Told from his pick: %s" % story.text)
+		_check(told.contains("to us at pick 41") or told.begins_with("We took"), "The pick is ours: %s" % told)
+		_check(told.contains("From pick 41, he won the %d Brownlow with 27 votes." % (GameState.season_year - 1)),
+				"Told from his pick: %s" % told)
 	var repeated := false
 	for n in Sheets.career_facts(_tree, sheet, true):
 		if (n as Label).text.begins_with("Brownlow Medal") and (n as Label).text.contains(str(GameState.season_year - 1)):

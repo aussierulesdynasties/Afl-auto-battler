@@ -357,6 +357,15 @@ func _act(id: String, adding: bool) -> Button:
 	b.custom_minimum_size = Vector2(56 if adding else 82, 44)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(_change.bind(id, adding), CONNECT_DEFERRED)
+	if _on_pc() or not adding:
+		# An outline only: a column of them, or the way off the list, never outweighs the names.
+		var line := b.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+		line.bg_color = Color.TRANSPARENT
+		line.border_color = UiKit.OUTLINE
+		line.set_border_width_all(1)
+		b.add_theme_stylebox_override("normal", line)
+	else:
+		UiKit.edged(b)
 	if adding:
 		_paint_add(b)
 	return b
@@ -421,7 +430,8 @@ func _age(p: Dictionary) -> String:
 func _marks(into: VBoxContainer, id: String) -> void:
 	var ink := Parts.fit_colour(GameState.my_club)
 	for m in _fit.get(id, []):
-		var mark := UiKit.lbl(str(m.get("text", "")), UiKit.SECONDARY, ink, true)
+		var words := str(m.get("text", ""))
+		var mark := UiKit.lbl(words, UiKit.SECONDARY, ink, true)
 		Parts.hold(mark, [Parts.tail(mark.text)])
 		into.add_child(UiParts.point(mark, ink))
 
@@ -543,9 +553,9 @@ func _list_places(listed: Array) -> void:
 			var row := _listed_line(r["p"], r["entry"], tall >= UiKit.px(PLACE_TALL))
 			row.custom_minimum_size.y = tall if all else 0.0
 			rows.add_child(row)
-		for i in range(listed.size(), ScoutingList.LIMIT if all else mini(1, ScoutingList.LIMIT)):
-			var free := _free_place(_nobody() if i == 0 else null)
-			free.custom_minimum_size.y = tall if all else 0.0
+		if listed.size() < ScoutingList.LIMIT and (all or listed.is_empty()):
+			var free := _free_place(listed.size())
+			free.custom_minimum_size.y = minf(tall, UiKit.px(64)) if all else 0.0
 			rows.add_child(free)
 		rows.repage()
 	rows.resized.connect(fill)
@@ -563,19 +573,23 @@ func _list_page(listed: Array) -> void:
 	grid.add_theme_constant_override("v_separation", PLACE_GAP)
 	_mine.add_child(grid)
 	for i in ScoutingList.LIMIT:
-		var place: PanelContainer
+		var place: Control
 		if i < listed.size():
 			place = _listed_half(listed[i]["p"], listed[i]["entry"])
-		else:
-			place = _free_place(_nobody() if i == 0 else null)
+		elif i == listed.size():
+			place = _free_place(i)
+		else:   # those rows keep their height with nothing drawn in them
+			place = UiKit.spacer(0)
 		place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		place.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		grid.add_child(place)
 	_mine.add_child(_intro())
 
 
-## A place on the list still free: a hollow star (and `says`, on an empty list).
-func _free_place(says: Label) -> PanelContainer:
+## The places on the list still free, with `taken` men on it: one line for all of them.
+func _free_place(taken: int) -> PanelContainer:
+	var free := ScoutingList.LIMIT - taken
+	var says := _nobody() if taken == 0 else UiKit.lbl("%s free. Add from the class." % ("1 spot" if free == 1 else "%d spots" % free), UiKit.BODY, UiKit.TEXT)
 	var p := PanelContainer.new()
 	p.name = "FreePlace"
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -583,10 +597,9 @@ func _free_place(says: Label) -> PanelContainer:
 	var h := UiKit.hbox(UiKit.Space.PAD)
 	p.add_child(h)
 	h.add_child(Parts.Star.new(false, UiKit.MUTED))
-	if says != null:
-		says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(says)
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(says)
 	return p
 
 

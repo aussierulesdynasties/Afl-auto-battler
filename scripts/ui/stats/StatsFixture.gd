@@ -548,8 +548,6 @@ static func _row(host: Control, season: Season, m: Dictionary, index: int, band:
 	b.inset(ends, ends, int(look["air"]))
 	b.least = float(look["tall"])
 	b.row.add_theme_constant_override("separation", UiKit.GAP)
-	b.draw.connect(func() -> void:
-		b.draw_rect(Rect2(b.size.x - StatsSide.EDGE, 0.0, StatsSide.EDGE, b.size.y), UiKit.club_ink(away)))
 	UiKit.feel(b, "soft")
 	var middle := UiKit.vbox(0)
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL

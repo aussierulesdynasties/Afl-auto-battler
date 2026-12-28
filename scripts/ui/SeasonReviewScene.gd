@@ -240,7 +240,7 @@ func _build() -> void:
 		return true)
 	if not pages.any(func(p: Array) -> bool: return str(p[0]) == _view):
 		_view = "season"
-	_root.add_child(UiKit.top_bar("Season Review", true))
+	_root.add_child(UiKit.top_bar("Season review", true))
 	_root.add_child(_head(pages))
 	var foot := UiKit.vbox(UiKit.Space.CLOSE)
 	_actions(foot)
@@ -309,7 +309,7 @@ func _actions(foot: Container) -> void:
 	var draft_btn := UiKit.btn(draft_text, UiKit.NAME, true)
 	draft_btn.name = "NationalDraft"
 	draft_btn.pressed.connect(_on_intake_draft)
-	var menu := UiKit.btn("Main Menu", UiKit.NAME)
+	var menu := UiKit.btn("Main menu", UiKit.NAME)
 	menu.name = "MainMenu"
 	menu.pressed.connect(func(): Router.to_main_menu())
 	UiParts.foot(foot, null, [menu, draft_btn], wide())
@@ -1260,6 +1260,14 @@ class Run extends Control:
 		var said := true
 		for g in _games:
 			said = said and _wide(g, fs) <= _column(0).y - 1.0
+		# Too many games for a number on each: the best win and the worst loss named over and under the
+		# chart say theirs, finals left out as they are there.
+		var best := 0
+		var worst := 0
+		for g in _games:
+			if not bool(g["final"]):
+				best = maxi(best, int(g["margin"]))
+				worst = mini(worst, int(g["margin"]))
 		for i in range(_games.size()):
 			var at := _column(i)
 			if i > 0 and bool(_games[i]["final"]) and not bool(_games[i - 1]["final"]):
@@ -1271,9 +1279,12 @@ class Run extends Control:
 				draw_rect(Rect2(at.x, middle - 2.0, wide, 5.0), UiKit.MUTED)
 				continue
 			draw_rect(Rect2(at.x, middle - tall if m > 0.0 else middle + 1.0, wide, tall), UiKit.GOOD if m > 0.0 else UiKit.BAD)
-			if said:
+			var named := not bool(_games[i]["final"]) and (int(m) == best or int(m) == worst)
+			if said or named:
 				var y := middle - tall - 3.0 if m > 0.0 else middle + tall + line
-				draw_string(UiKit.BOLD, Vector2(roundf(at.x + (wide - _wide(_games[i], fs)) / 2.0), y), str(int(absf(m))),
+				var across := _wide(_games[i], fs)
+				var x := clampf(at.x + (wide - across) / 2.0, 0.0, maxf(0.0, size.x - across))
+				draw_string(UiKit.BOLD, Vector2(roundf(x), y), str(int(absf(m))),
 						HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.TEXT)
 		var last := _column(_games.size() - 1)
 		draw_rect(Rect2(0, middle, last.x + last.y, 1.0), UiKit.TEXT)

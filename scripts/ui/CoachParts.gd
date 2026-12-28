@@ -95,9 +95,27 @@ static func level_plate(v: int, caption: String, mark := -1, ink := UiKit.AUTO_C
 	return p
 
 
-## His loyalty to us, out of 100: the line across its bar is where he leaves.
+## His loyalty to us, out of 100, in blocks as wide as the loyalty he leaves at: down to the
+## first of them, he walks.
 static func loyalty_plate(v: int, least := 58) -> PanelContainer:
-	return level_plate(v, "Loyalty", Council.WALK_LINE, loyalty_ink(v), least)
+	var p := level_plate(v, "Loyalty", -1, loyalty_ink(v), least)
+	var col := p.get_child(0)
+	var bar := col.get_node("Level")
+	col.remove_child(bar)
+	bar.free()
+	var blocks := loyalty_steps(v)
+	blocks.name = "Level"
+	col.add_child(blocks)
+	col.move_child(blocks, 1)
+	return p
+
+
+## His loyalty as those blocks, sharing the width they are given.
+static func loyalty_steps(v: int) -> Deal.Steps:
+	var one := float(Council.WALK_LINE)
+	var s := Deal.Steps.new(float(v) / one, ceili(100.0 / one), loyalty_ink(v), Vector2(6, 6))
+	s.across = true
+	return s
 
 
 ## The colour of what his loyalty comes to, always beside its word: BAD where he is ready to walk.

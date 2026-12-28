@@ -221,6 +221,11 @@ static func _facts(key: String, by_dim: Dictionary) -> Array:
 
 ## How wide the widest plan's row is with its facts beside its name.
 static func _face_w(by_dim: Dictionary) -> float:
+	return UiKit.px(NAME_W) + UiKit.Space.ROOM + STEPS_W + UiKit.Space.CLOSE + _words_w(by_dim)
+
+
+## How wide the widest thing said of any plan is.
+static func _words_w(by_dim: Dictionary) -> float:
 	var widest := 0.0
 	for key in GameState.CLUB_PLANS:
 		var said := [strength_line(str(key), by_dim)]
@@ -228,7 +233,7 @@ static func _face_w(by_dim: Dictionary) -> float:
 			said.append(GameState.plan_known_line(str(key)))
 		for t: String in said:
 			widest = maxf(widest, UiKit.FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x)
-	return UiKit.px(NAME_W) + UiKit.Space.ROOM + STEPS_W + UiKit.Space.CLOSE + widest
+	return ceilf(widest)
 
 
 ## A plan's row: its name, then its facts, which go `under` the name where the rows are too narrow
@@ -247,24 +252,27 @@ static func _face(key: String, by_dim: Dictionary, under: bool) -> Container:
 	var facts := UiKit.vbox(UiKit.Space.THIN)
 	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	flow.add_child(facts)
+	# Every plan's words take the widest one's room, so the steps after them line up.
+	var words_w := _words_w(by_dim)
 	for f in _facts(key, by_dim):
 		f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(f.get_child(0) as Control).custom_minimum_size.x = words_w
 		facts.add_child(f)
 	return flow
 
 
-## Something said in words (the Label named `node`) after how far up its steps it is: `lit` of
-## `of`. None lit draws no steps and leaves their room, so the words still line up.
+## Something said in words (the Label named `node`), then how far up its steps it is, so the steps
+## read as those words': `lit` of `of`. None lit draws no steps and leaves their room.
 static func steps_fact(node: String, said: String, lit: float, of: int) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var drawn := Control.new() if lit <= 0.0 else Deal.Steps.new(lit, of, UiKit.label_ink())
 	drawn.custom_minimum_size.x = STEPS_W
 	drawn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(drawn)
 	var l := UiKit.line(said, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = node
 	h.add_child(l)
+	h.add_child(drawn)
 	return h
 
 

@@ -20,6 +20,8 @@ const GROUPS := [
 	["Discipline", [["frees_for", "Frees for"], ["frees_against", "Frees against"],
 			["clangers", "Clangers"]]],
 ]
+## The least room that holds the tabs and the quarters side by side.
+const ONE_ROW_W := 620.0
 ## The least width of a column of groups on a full screen.
 const GROUP_W := 300.0
 
@@ -77,6 +79,15 @@ func _build() -> void:
 	# Scope: the match so far, or one quarter on its own. Offered once a
 	# second quarter exists to tell apart.
 	var qs := _quarters()
+	var tabs := UiKit.hbox(UiKit.Space.SLIM)
+	tabs.name = "StatsViews"
+	# Beside the score on a PC the two choices share a row: a third row of them pushed the numbers down.
+	var host: Container = self
+	if compact and qs.size() >= 2 and room >= ONE_ROW_W * UiKit.text_scale:
+		host = UiKit.hbox(UiKit.Space.WIDE)
+		tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		host.add_child(tabs)
+		add_child(host)
 	if qs.size() >= 2:
 		var opts := [["all", "So far" if _live else "Whole match"]]
 		for i in range(qs.size()):
@@ -86,10 +97,11 @@ func _build() -> void:
 			_build.call_deferred())
 		# The first says two words, so it takes a little more of the row.
 		(scope.get_child(0) as Control).size_flags_stretch_ratio = 1.6
-		add_child(scope)
-	var tabs := UiKit.hbox(UiKit.Space.SLIM)
-	tabs.name = "StatsViews"
-	add_child(tabs)
+		scope.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scope.size_flags_stretch_ratio = 1.5
+		host.add_child(scope)
+	if host == self:
+		add_child(tabs)
 	for t in [["team", "Team stats"], ["players", "Player stats"]]:
 		var key := str(t[0])
 		var b := UiKit.tab(str(t[1]), key == _view)

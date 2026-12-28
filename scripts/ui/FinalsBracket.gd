@@ -154,6 +154,9 @@ func _routes() -> Array:
 	return out
 
 
+## From this height a wide screen stands the final on the board tall, its guernseys this big.
+const HIGH := 640.0
+const NEXT_CREST := 88.0
 ## How tall the page stands before the finals.
 const WAITING_TALL := 320.0
 
@@ -435,25 +438,28 @@ enum Look { LINE, STAND, CUP }
 func _poster(f: Dictionary, wide: bool) -> Control:
 	var cup := str(f["tag"]) == "GF" and not wide and not bool(_season.finals.get("done", false))
 	var said := str(f["label"]) + ("  ·  " + str(f["venue"]) if str(f["venue"]) != "" else "")
-	# Beside the premiers, on a wide screen, it stands as tall as they do.
-	var stands := wide and bool(_season.finals.get("done", false))
+	# On a wide screen with the height for it, and beside the premiers, it stands tall.
+	var tall := wide and not bool(_season.finals.get("done", false)) and UiKit.view_height(self) >= HIGH
+	var stands := tall or (wide and bool(_season.finals.get("done", false)))
 	var out := board(said, f, Look.CUP if cup else (Look.STAND if stands else Look.LINE),
-			wide or (not cup and UiKit.view_width(self) >= CLUBS_IN))
+			wide or (not cup and UiKit.view_width(self) >= CLUBS_IN), NEXT_CREST if tall else 44.0)
 	out.name = "FinalsCupBand" if cup else "FinalsBoard"
 	return out
 
 
 ## A final as a board in both clubs' colours: `said` over each club with its goals and
 ## behinds and the totals between them ("v" before it is played). `f` holds home, away and
-## res (its score, goals and behinds, home first; {} before it is played).
-static func board(said: String, f: Dictionary, look: Look, wide: bool) -> Control:
+## res (its score, goals and behinds, home first; {} before it is played). `crest`: how big the two
+## guernseys are; the names and the totals grow with them.
+static func board(said: String, f: Dictionary, look: Look, wide: bool, crest := 44.0) -> Control:
+	var big := crest > 44.0
 	var res: Dictionary = f["res"]
 	var played := not res.is_empty()
 	var cup := look == Look.CUP
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var head := UiKit.lbl(said, UiKit.SECONDARY, Color.WHITE, true)
+	var head := UiKit.lbl(said, UiKit.BODY if big else UiKit.SECONDARY, Color.WHITE, true)
 	head.name = "FinalsPosterHead"
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ClubDuel.on_colour(head)
@@ -461,7 +467,7 @@ static func board(said: String, f: Dictionary, look: Look, wide: bool) -> Contro
 	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(row)
-	row.add_child(_poster_side(f, 0, look, wide))
+	row.add_child(_poster_side(f, 0, look, wide, crest))
 	if cup:
 		var stage := _cup(STAGE_CUP)
 		stage.name = "FinalsCup"
@@ -479,11 +485,11 @@ static func board(said: String, f: Dictionary, look: Look, wide: bool) -> Contro
 				dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				row.add_child(dash)
 	else:
-		var versus := UiKit.line("v", UiKit.NAME, Color.WHITE)
+		var versus := UiKit.line("v", UiKit.TITLE if big else UiKit.NAME, Color.WHITE)
 		ClubDuel.on_colour(versus)
 		versus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(versus)
-	row.add_child(_poster_side(f, 1, look, wide))
+	row.add_child(_poster_side(f, 1, look, wide, crest))
 	var band := ClubDuel.band(str(f["home"]), str(f["away"]), v, UiKit.Space.ROOM, 0.35)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return band
@@ -491,7 +497,7 @@ static func board(said: String, f: Dictionary, look: Look, wide: bool) -> Contro
 
 ## One club on the board, at its own end: its guernsey, its name and its goals and behinds. On one
 ## line across a wide board it stands up against its total instead.
-static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool) -> Control:
+static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool, tall := 44.0) -> Control:
 	var stacked := look != Look.LINE
 	var code := str(f["home"] if i == 0 else f["away"])
 	var res: Dictionary = f["res"]
@@ -503,7 +509,8 @@ static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool) -> Contr
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var align := HORIZONTAL_ALIGNMENT_CENTER if stacked else (HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
-	var who := UiKit.fit_line(PackedStringArray([GameDB.club_short(code), code]), UiKit.NAME if wide else UiKit.BODY, Color.WHITE, true)
+	var who := UiKit.fit_line(PackedStringArray([GameDB.club_short(code), code]), UiKit.NUMBER if tall > 44.0 else (UiKit.NAME if wide else UiKit.BODY),
+			Color.WHITE, true)
 	who.horizontal_alignment = align
 	ClubDuel.on_colour(who)
 	words.add_child(who)
@@ -516,7 +523,7 @@ static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool) -> Contr
 	# At the largest text a phone's board gives the guernsey's room to the name.
 	var crest: Control = null
 	if stacked or wide or UiKit.text_scale < 1.2:
-		crest = UiKit.club_marker(code, 44.0 if stacked or wide else 34.0)
+		crest = UiKit.club_marker(code, tall if stacked or wide else 34.0)
 		crest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if crest != null and (stacked or i == 0):
@@ -582,8 +589,8 @@ class Series extends Control:
 	var _under := -1.0
 	## A wide screen's drawing is this tall at most, and leaves the rest of its sheet this
 	## much: the title, the lines over it and the button.
-	const TALLEST := 420.0
-	const SHEET := 220.0
+	const TALLEST := 640.0
+	const SHEET := 190.0
 
 	## Makes a box and a name for every final, and the cup until it is won.
 	func setup(fb: FinalsBracket, wide: bool) -> void:

@@ -88,7 +88,7 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 		var res := GameState.set_captaincy((state["draft"] as Array).duplicate(true))
 		if bool(res.get("ok", false)):
 			_build(host, box, state, done))
-	var close := UiKit.btn("Close", UiKit.NAME)
+	var close := UiKit.text_action("Close", UiKit.NAME)
 	close.name = "CaptaincyClose"
 	close.pressed.connect(done)
 	UiParts.foot(footer, _says(pv, draft, changed, confirm.disabled), [close, confirm], wide)
