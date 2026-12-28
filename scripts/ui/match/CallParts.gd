@@ -366,20 +366,6 @@ static func _tick() -> TextureRect:
 	return t
 
 
-## Marks one of a few short choices (the five game plans) picked or not ("picked"), as the pages' tabs are
-## marked: words over a thin line, the picked one's thick and in our ink.
-static func paint_word(b: Button, on: bool) -> void:
-	Flat.bare(b)
-	b.set_meta("picked", on)
-	var corner := b.get_node_or_null("ChoiceTick") as Control
-	if corner != null:
-		corner.visible = false
-	if not b.has_meta("ruled"):
-		b.set_meta("ruled", true)
-		b.draw.connect(func() -> void: Flat.underline(b, bool(b.get_meta("picked"))))
-	b.queue_redraw()
-
-
 ## How a flat button is drawn: no face of its own, a line along its foot.
 class Flat:
 	## A button with no face of its own: it lifts a little under a pointer and sinks under a finger.
