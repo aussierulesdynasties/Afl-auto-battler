@@ -312,9 +312,11 @@ static func _career(v: VBoxContainer, p: Dictionary, mine: bool, his_club: Strin
 		_apart(v)
 		v.add_child(UiKit.section("Career"))
 	if not story.is_empty():
-		# One passage beside a bar in his club's colour, set apart from the facts.
-		var story_box := UiKit.club_section_body(his_club, _story_body(story, his_club),
-				UiKit.club_ink(his_club) if his_club != "" else UiKit.MUTED)
+		var story_box := _story_body(story, his_club)
+		if story_box.name == &"CareerStory":
+			var alone := UiKit.vbox(0)   # the passage keeps its own name
+			alone.add_child(story_box)
+			story_box = alone
 		story_box.name = "CareerStoryBox"
 		v.add_child(story_box)
 		v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
@@ -842,10 +844,23 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(tl)
-	var why := UiKit.btn("Why", UiKit.SMALL)
+	var why := UiKit.text_action("Why", UiKit.BODY)
 	why.name = "TrustWhy"
 	why.custom_minimum_size = Vector2(72, 48)
 	row.add_child(why)
+	# The room past his words goes after Why, so Why stands beside them. Shared out by ratio: a width set on the
+	# words would hold the page wider than a small phone.
+	var rest := Control.new()
+	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(rest)
+	row.resized.connect(func() -> void:
+		var words := ceilf(tl.get_theme_font("font").get_string_size(tl.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				tl.get_theme_font_size("font_size")).x) + 2.0
+		var spare := row.size.x - why.get_combined_minimum_size().x - UiKit.GAP * 2.0 - words
+		rest.visible = spare > 1.0
+		tl.size_flags_stretch_ratio = words
+		rest.size_flags_stretch_ratio = maxf(1.0, spare))
 	block.add_child(row)
 	# How much of 100, with a line where he starts to think of leaving.
 	var bar := UiKit.meter(float(o["shown"]) / 100.0, UiKit.BAD if int(o["shown"]) < Contracts.REFUSE_BELOW
@@ -949,13 +964,16 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 	var mine := not GameState.list_player(str(p.get("id", ""))).is_empty()
 	if mine:
 		var add_text := "Add a nickname"
-		var edit := UiKit.btn(add_text if nick == "" else "Change", UiKit.SMALL)
+		var edit := UiKit.text_action(add_text if nick == "" else "Change", UiKit.BODY)
 		edit.name = "NicknameEdit"
 		edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if nick == "":
-			# No nickname yet: a button across the foot, not a chip.
+			# No nickname yet: it stands at the foot, a thumb high.
 			edit.custom_minimum_size = Vector2(0, 48)
 			edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			edit.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			for state in ["normal", "hover", "pressed", "hover_pressed"]:
+				(edit.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = 0.0
 		var field := UiKit.search_field(nick, "Nickname, or leave it blank")
 		field.name = "NicknameField"
 		field.max_length = GameState.NICKNAME_MAX
