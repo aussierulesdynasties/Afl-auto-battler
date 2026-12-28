@@ -1619,7 +1619,9 @@ func _test_week_ink_tests() -> void:
 	_check(Preview.line_standings(self, ui, true) == null and Preview.h2h(self, "midfield", ui, true) != null,
 			"The week says line against line once, not twice")
 	# Every position he plays stands on his tile, whole (the readability pass, 23 Dec 2026: a fact the
-	# coach decides on): on one line, or broken after a slash; "RUC" where "RUCK" has no room.
+	# coach decides on): on one line, or broken after a slash; "RUC" where "RUCK" has no room. Three
+	# positions or more with no room read "RUCK +3", never squeezed, the whole list on the tile's
+	# tooltip (29 Dec 2026).
 	var short_tags := []
 	var sel_ui := await _open()
 	for c in Selection.spots(self, sel_ui, true):
@@ -1627,7 +1629,10 @@ func _test_week_ink_tests() -> void:
 		var want_tag: String = load("res://scripts/sim/Ratings.gd").role_tag(_state.list_player(id)).replace("RUCK", "RUC")
 		var sub := Selection.card_sub(self, id, c) as Label
 		var read := sub.text.replace("\n", "").replace("RUCK", "RUC") if sub != null else "nothing"
-		if read != want_tag or not (c as Control).get_global_rect().grow(0.5).encloses(sub.get_global_rect()):
+		var more := "%s +%d" % [want_tag.get_slice("/", 0), want_tag.count("/")]
+		var short_way: bool = want_tag.count("/") > 1 and read.replace(" ", "") == more.replace(" ", "") \
+				and (c as Control).tooltip_text.replace("RUCK", "RUC").contains(want_tag)
+		if (read != want_tag and not short_way) or not (c as Control).get_global_rect().grow(0.5).encloses(sub.get_global_rect()):
 			short_tags.append("%s: %s for %s" % [id, read, want_tag])
 	_check(short_tags.is_empty(), "Every oval tile says every position he plays (%s)" % str(short_tags))
 	# A man outside his own line stands out: where he plays is gold on his tile, quiet on everybody else's.

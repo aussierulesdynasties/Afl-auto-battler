@@ -3,6 +3,7 @@ extends RefCounted
 ##   man/<name_with_underscores>   his profile, with My list's action when he is ours
 ##   run/<name>                    the same with Team selection's action
 ##   worn/<name>                   he is worn out, unhappy and out of form
+##   sour/<name>                   his opinion of you is under 50
 ##   out/<name>                    he is out three weeks
 ##   kid/one                       the first draft prospect, with no club
 ##   close                         the profile goes
@@ -57,6 +58,9 @@ static func run(walk: SceneTree, state: String) -> void:
 		man["morale"] = 31
 		var f: Dictionary = gs.form_log.get(str(man["id"]), {})
 		print("FORM ", f)
+	if what == "sour":   # you called him out in the press: his opinion under 50
+		var tr = load("res://scripts/sim/Trust.gd")
+		tr.change(gs.relations, tr.player_key(str(man["id"])), -30, "You called him out in the press", gs.season_year, "Round 6")
 	if what == "out":
 		man["injury_weeks"] = 3
 		man["injury_kind"] = "hamstring"
