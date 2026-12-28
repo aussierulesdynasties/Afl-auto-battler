@@ -1343,7 +1343,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		var hold_me: Button = DraftBoard.pick_for_me_button(self, ui, true)
 		var hold_him := ui.find_child("Pick_*", true, false) as Button
 		_check(hold_me != null and hold_me.disabled and hold_him != null and hold_him.disabled
-				and (bool(ui.get("_pc")) or not hold_him.is_visible_in_tree()),
+				and (bool(ui.get("_pc")) or not hold_him.visible),
 				"Nothing can be picked while the board shows a rival's pick (%s)" % tag)
 		var cap_r: Label = DraftBoard.salary_cap(self, ui, true)
 		_check(cap_r != null and cap_r.text == "%d prospects left" % (draft.remaining_pool() + draft.pick_history.size() - (at + 1)),
@@ -1364,15 +1364,14 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		await create_timer(0.75).timeout
 		_check(DraftBoard.night_stage(self, ui, true) == null and status.text != "Pick %d: %s" % [int(first_rival["pick"]), _db.club_name(str(first_rival["club"]))],
 				"The rival picks fill in one by one, with no stage (%s: %s)" % [tag, status.text])
-		# A tap on the board finishes the replay at once. On the clock's own words: the last picks
-		# under them open the pick log as well.
-		await Tap.tap_at(board, status.get_global_rect().get_center() - board.global_position, false)
+		# A tap on the board finishes the replay at once (and on a phone opens the pick log over the pool).
+		await Tap.tap(board)
 		await _settle()
 		_check(not ui.call("replaying") and status.text == "Pick %d: Fremantle" % next_mine
 				and _line_text(yours) == "We're on the clock",
 				"A tap on the board finishes the replay: you are on the clock again (%s: %s)" % [tag, status.text])
 		hold_him = ui.find_child("Pick_*", true, false) as Button
-		_check(not hold_me.disabled and hold_him != null and not hold_him.disabled and hold_him.is_visible_in_tree(),
+		_check(not hold_me.disabled and hold_him != null and not hold_him.disabled and hold_him.visible,
 				"And the pick buttons are live again (%s)" % tag)
 		picks_tab = DraftBoard.side_tab(self, "picks", ui, true) if size.x >= 760 else DraftBoard.tab(self, "picks", ui, true)
 		_check(picks_tab != null and picks_tab.text == "Picks (%d)" % (draft.pick_history.size() + draft.passed_picks.size()),
