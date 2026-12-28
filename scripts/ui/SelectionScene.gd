@@ -295,7 +295,8 @@ func _scroller(page: Control, node_name: String) -> ScrollContainer:
 ## The side: the oval you can look at theirs on, your 18 and the bench, and the players not picked.
 ## What acts on the side stands in the foot.
 func _side_page(auto: bool) -> Control:
-	var page := UiKit.vbox(UiKit.GAP)
+	# Whose side it is and its chemistry are the quiet line right over the row that turns the cards.
+	var page := UiKit.vbox(UiKit.Space.TIGHT)
 	page.name = "SidePage"
 	var nxt := GameState.my_next_opponent()
 	if not nxt.is_empty():
@@ -351,10 +352,6 @@ func _side_page(auto: bool) -> Control:
 		tabs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		page.remove_child(tabs)
 		top.add_child(tabs)
-		if _wide:
-			# Beside a wide oval the bar is a meter, not a rule across the page.
-			meter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			meter.custom_minimum_size.x = 360
 		top.add_child(meter)
 		page.add_child(top)
 	else:

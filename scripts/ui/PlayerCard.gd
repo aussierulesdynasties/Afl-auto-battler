@@ -1,0 +1,704 @@
+class_name PlayerCard
+extends RefCounted
+## A player's profile as it is opened over a screen (PlayerSheet.open): the man first, his number
+## on his club's painted board, how good he is, whether he can play and his DNA, then tabs for his
+## ratings, his season, his life at the club and his career. A phone gives it the whole screen; a
+## wide window stands the man at the left and his DNA and tabs at the right. What each part says
+## comes from PlayerSheet; this file is how it is laid out and painted.
+
+## The room a wide window needs, and the size of the sheet in one at standard text.
+const WIDE := 900.0
+const SHEET := Vector2(1240.0, 740.0)
+## The widest a full page is set on a tablet.
+const PAGE_W := 640.0
+## The man's share of a wide sheet.
+const MAN := 0.35
+## The heights of a DNA plate: the top two tiers, the others, and a dormant one.
+const PLATE_H := [58, 44, 44]
+## The tiers whose whole plate is metal.
+const METAL := ["Legend", "Hall of Fame"]
+## The type on a bright plate.
+const DARK := Color("14120f")
+## Seconds the sheen takes to cross a plate.
+const SHEEN := 1.6
+## An action that only marks him stands quieter than Close.
+const QUIET := ["Untouchable"]
+## The least two DNA plates side by side are wide, each, at standard text.
+const PLATE_W := 250.0
+
+
+## Opens his profile over `host`; what each argument is, PlayerSheet.open says.
+static func open(host: Control, p: Dictionary, on_close: Callable, actions: Array, lead: Control) -> Control:
+	var wide := UiKit.view_width(host) >= WIDE
+	var overlay := UiKit.cover(host)
+	overlay.name = "PlayerProfile"
+	var parts := _parts(p, host)
+	if lead != null:
+		(parts["now"] as Array).append(lead)
+	var foot := UiKit.vbox(UiKit.Space.TIGHT)
+	foot.name = "SheetFoot"
+	if wide:
+		_wide_sheet(overlay, host, p, parts, foot, on_close)
+	else:
+		_phone_page(overlay, host, p, parts, foot)
+	_foot(foot, overlay, on_close, actions, wide)
+	return overlay
+
+
+## Everything his profile says, made once and sorted by where it stands: his head's pieces by
+## name, "now" (whether he can play), "stamps" (fatigue, morale and form) and "season" (what
+## stands under his season).
+static func _parts(p: Dictionary, _host: Control) -> Dictionary:
+	var club := str(p.get("club", ""))
+	var mine := not GameState.list_player(str(p.get("id", ""))).is_empty()
+	var out := {"club": club, "mine": mine, "now": [], "season": [], "stamps": null}
+	var head := PlayerSheet._head(p, club)
+	for n in ["ProfileName", "ProfileType", "ProfileClub", "ProfileOVR", "ProfilePOT", "HeadLines"]:
+		var piece := head.find_child(n, true, false) as Control
+		if piece != null:
+			piece.owner = null
+			piece.get_parent().remove_child(piece)
+		out[n] = piece
+	head.free()
+	var all := UiKit.vbox()
+	PlayerSheet._now(all, p, PlayerSheet.is_rival(p), mine)
+	for c in all.get_children():
+		all.remove_child(c)
+		if c.name == "ProfileCondition":
+			c.free()
+			out["stamps"] = _stamps(p)
+		elif str(c.name) in ["ProfileState", "ProfileConcussions", "ProfileMood", "ProfileBacking"]:
+			(out["now"] as Array).append(c)
+		else:
+			(out["season"] as Array).append(c)
+	all.free()
+	return out
+
+
+# --- the two layouts ---
+
+## A phone: the whole screen, one page at a time, its tabs and Close under the thumb.
+static func _phone_page(overlay: ColorRect, host: Control, p: Dictionary, parts: Dictionary, foot: VBoxContainer) -> void:
+	overlay.color = UiKit.BG
+	var safe := MarginContainer.new()
+	overlay.add_child(safe)
+	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UiKit.apply_insets(safe, 0)
+	var page := UiKit.vbox(0)
+	page.name = "ProfilePage"
+	page.custom_minimum_size.x = minf(PAGE_W, UiKit.view_width(host))
+	page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	safe.add_child(page)
+	var strip := _strip(p, parts)
+	page.add_child(strip)
+	var card := UiKit.vbox(0)
+	card.add_child(Board.new().setup(p, str(parts["club"]), _words(parts)))
+	var under := UiKit.vbox(UiKit.Space.ROOM)
+	_man(under, p, parts)
+	_dna(under, p, 1)
+	_best(under, p)
+	card.add_child(_in(under))
+	var pages := {"card": card}
+	for one in [["ratings", _ratings(p, host, INF)], ["season", _season(p, parts)], ["club", _life(p, host)],
+			["career", _career(p, parts)]]:
+		if one[1] != null:
+			pages[one[0]] = _in(one[1])
+	var words := {"card": "Card", "ratings": "Ratings", "season": "Season", "club": "Club", "career": "Career"}
+	var tabs := _tabs(page, pages, words, func(key: String) -> void: strip.visible = key != "card")
+	strip.visible = false
+	var low := UiKit.vbox(UiKit.Space.CLOSE)
+	low.add_child(tabs)
+	low.add_child(foot)
+	page.add_child(_in(low, UiKit.Space.ROOM, 0, UiKit.Space.ROOM))
+	for b: Button in tabs.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiKit.set_font_size(b, UiKit.SECONDARY)
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			(b.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = UiKit.Space.THIN
+			(b.get_theme_stylebox(state) as StyleBoxFlat).content_margin_right = UiKit.Space.THIN
+
+
+## A wide window: the man at the left, his DNA across the top at the right over the tabs.
+static func _wide_sheet(overlay: ColorRect, host: Control, p: Dictionary, parts: Dictionary, foot: VBoxContainer,
+		on_close: Callable) -> void:
+	var middle := CenterContainer.new()
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(middle)
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var rise := Control.new()
+	rise.name = "SheetRise"
+	rise.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.add_child(rise)
+	var shell := UiKit.panel(UiKit.PANEL, UiKit.Space.COLUMN)
+	shell.name = "ProfileSheet"
+	rise.add_child(shell)
+	var room := _wide_size(Vector2(UiKit.view_width(host), UiKit.view_height(host)))
+	var fit := func() -> void:
+		var at := _wide_size(overlay.size if overlay.size.x > 40.0 else Vector2(UiKit.view_width(host), UiKit.view_height(host)))
+		rise.custom_minimum_size = at
+		shell.size = at
+	overlay.resized.connect(fit)
+	shell.minimum_size_changed.connect(fit)
+	var v := UiKit.vbox(UiKit.Space.ROOM)
+	shell.add_child(v)
+	var cols := UiKit.hbox(UiKit.Space.GUTTER)
+	cols.name = "ProfileColumns"
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(cols)
+	var across := room.x - UiKit.Space.COLUMN * 2.0 - UiKit.Space.GUTTER
+	var left := UiKit.vbox(UiKit.Space.ROOM)
+	left.add_child(Board.new().setup(p, str(parts["club"]), _words(parts)))
+	_man(left, p, parts)
+	_best(left, p)
+	var man := UiKit.scroll(left)
+	man.name = "ProfileMan"
+	man.size_flags_horizontal = Control.SIZE_FILL
+	man.custom_minimum_size.x = floorf(across * MAN)
+	cols.add_child(man)
+	var right := UiKit.vbox(UiKit.Space.CLOSE)
+	right.name = "ProfileMore"
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(right)
+	var right_w := across - floorf(across * MAN)
+	var n := PlayerDNA.of(p).size()
+	_dna(right, p, clampi(n, 1, 2) if right_w >= UiKit.px(PLATE_W) * 2.0 else 1)
+	var both := UiKit.hbox(UiKit.Space.GUTTER)
+	for half: Control in [_season(p, parts), _career(p, parts)]:
+		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.add_child(half)
+	var pages := {"ratings": _ratings(p, host, right_w - UiKit.SCROLL_RAIL), "career": both, "club": _life(p, host)}
+	for key in ["ratings", "club"]:
+		if pages[key] == null:
+			pages.erase(key)
+	var slot := UiKit.vbox(UiKit.Space.CLOSE)
+	slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var tabs := _tabs(slot, pages, {"ratings": "Ratings", "career": "Season and career", "club": "Life at the club"}, Callable())
+	right.add_child(tabs)
+	right.add_child(slot)
+	v.add_child(foot)
+	fit.call()
+	var box := {"overlay": overlay, "shell": shell, "rise": shell}
+	UiKit.close_on_outside_tap(box, on_close)
+	UiKit.sheet_in(box)
+
+
+## How large the sheet stands in a window this size.
+static func _wide_size(window: Vector2) -> Vector2:
+	return Vector2(minf(SHEET.x * UiKit.text_scale, window.x - UiKit.Space.COLUMN * 2.0),
+			minf(SHEET.y * UiKit.text_scale, window.y - UiKit.Space.PAD * 2.0))
+
+
+## `what` with air at its sides, over and under it.
+static func _in(what: Control, side := int(UiKit.Space.LOOSE), over := int(UiKit.Space.PAD), under := int(UiKit.Space.LOOSE)) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_PASS
+	m.add_theme_constant_override("margin_left", side)
+	m.add_theme_constant_override("margin_right", side)
+	m.add_theme_constant_override("margin_top", over)
+	m.add_theme_constant_override("margin_bottom", under)
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.add_child(what)
+	return m
+
+
+## Puts each of `pages` into `into` as a page of its own that scrolls, the first showing, and
+## returns the tabs that turn to them, named by `words`. `turned` hears which one shows.
+static func _tabs(into: Container, pages: Dictionary, words: Dictionary, turned: Callable) -> HBoxContainer:
+	var views := {}
+	var options := []
+	for key in pages:
+		var view := UiKit.scroll(pages[key])
+		view.name = "ProfileView_" + str(key)
+		view.visible = views.is_empty()
+		into.add_child(view)
+		views[key] = view
+		options.append([key, words[key]])
+	return UiKit.segmented("ProfileTab", options, str(options[0][0]), func(at: String) -> void:
+		for key in views:
+			(views[key] as Control).visible = str(key) == at
+		(views[at] as ScrollContainer).scroll_vertical = 0
+		if turned.is_valid():
+			turned.call(at))
+
+
+## What can be done from here, then Close. An action that changes his season keeps its button and
+## the line that says what it does; one that only marks him is a quiet line beside Close.
+static func _foot(foot: VBoxContainer, overlay: Control, on_close: Callable, actions: Array, wide: bool) -> void:
+	var close := UiKit.btn("Close", UiKit.NAME)
+	close.name = "ProfileClose"
+	close.pressed.connect(func() -> void:
+		overlay.queue_free()
+		if on_close.is_valid():
+			on_close.call())
+	var loud := actions.filter(func(a): return not str(a.get("name", "")) in QUIET)
+	var quiet := actions.filter(func(a): return str(a.get("name", "")) in QUIET)
+	for i in loud.size():
+		var act := _button(loud[i], UiKit.btn(str(loud[i].get("label", "")), UiKit.BODY))
+		UiParts.foot(foot, _detail(loud[i]), [act, close] if i == loud.size() - 1 and quiet.is_empty() else [act], wide)
+	for i in quiet.size():
+		var act := _button(quiet[i], UiKit.text_action(str(quiet[i].get("label", "")), UiKit.BODY))
+		UiParts.foot(foot, _detail(quiet[i]), [act, close] if i == quiet.size() - 1 else [act], wide)
+	if actions.is_empty():
+		UiParts.foot(foot, null, [close], wide)
+
+
+## `b` as the button of `action`.
+static func _button(action: Dictionary, b: Button) -> Button:
+	b.name = str(action.get("name", "Action"))
+	b.disabled = bool(action.get("disabled", false))
+	b.pressed.connect(action["run"])
+	return b
+
+
+## The line that says what `action` does.
+static func _detail(action: Dictionary) -> Label:
+	var l := UiKit.lbl(str(action.get("detail", "")), UiKit.SECONDARY, UiKit.TEXT)
+	l.name = "Detail_" + str(action.get("name", ""))
+	return l
+
+
+# --- the man ---
+
+## The words on his board: his name, what kind of player he is and his club.
+static func _words(parts: Dictionary) -> Array:
+	return [parts["ProfileName"], parts["ProfileType"], parts["ProfileClub"]].filter(func(c): return c != null)
+
+
+## Under his board: how good he is, whether he can play, and how he is travelling.
+static func _man(v: VBoxContainer, _p: Dictionary, parts: Dictionary) -> void:
+	var nums := UiKit.hbox(UiKit.GAP)
+	for one in ["ProfileOVR", "ProfilePOT", "HeadLines"]:
+		nums.add_child(parts[one])
+	v.add_child(nums)
+	for c: Control in parts["now"]:
+		v.add_child(c)
+	if parts["stamps"] != null:
+		v.add_child(parts["stamps"])
+
+
+## The same man on a page that is not his card: his number, his name and how good he is, on a
+## strip of his club's board.
+static func _strip(p: Dictionary, parts: Dictionary) -> Control:
+	var club := str(parts["club"])
+	var box := PanelContainer.new()
+	box.name = "ProfileStrip"
+	var sb := UiKit.style(face_of(club), UiKit.Space.LOOSE, 0)
+	sb.set_border_width_all(0)
+	sb.content_margin_top = UiKit.Space.CLOSE
+	sb.content_margin_bottom = UiKit.Space.CLOSE
+	box.add_theme_stylebox_override("panel", sb)
+	var h := UiKit.hbox(UiKit.Space.PAD)
+	box.add_child(h)
+	if int(p.get("num", 0)) > 0:
+		h.add_child(UiKit.figure(str(int(p["num"])), UiKit.H1, Color.WHITE))
+	var n := UiKit.fit_line(PackedStringArray([GameDB.player_display_name(p)]), UiKit.H2, Color.WHITE, true)
+	n.name = "StripName"
+	h.add_child(n)
+	h.add_child(UiKit.plate(str(int(Rating.ovr(p))), "OVR", UiKit.lit_rating(Rating.ovr(p)), UiKit.H2))
+	return box
+
+
+## The ground of a club's board, one white words read on: its first colour, or its second where
+## that one is yellow or pale.
+static func face_of(club: String) -> Color:
+	if club == "" or not GameDB.clubs.has(club):
+		return UiKit.PANEL_ALT
+	var cols := GameDB.club_colours(club)
+	var face: Color = cols[0]
+	if cols.size() > 1 and (UiKit.is_yellow(face) or face.get_luminance() > 0.6):
+		face = cols[1]
+	while UiKit.contrast(face, Color.WHITE) < 4.6:
+		face = face.darkened(0.08)
+	return face
+
+
+## His fatigue, morale and form side by side: the number, a bar, and what it means.
+static func _stamps(p: Dictionary) -> Control:
+	var c := PlayerCondition.read(p, GameState.form_log, GameState.reserves_log)
+	var row := UiKit.hbox(UiKit.Space.PAD)
+	row.name = "ProfileCondition"
+	for k in PlayerCondition.KEYS:
+		var one: Dictionary = c[k]
+		var none := int(one["value"]) < 0
+		var v := UiKit.vbox(UiKit.Space.THIN)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(v)
+		var top := UiKit.hbox(UiKit.Space.CLOSE)
+		var what := UiKit.line(PlayerCondition.WORDS[k], UiKit.SECONDARY, UiKit.TEXT)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		what.size_flags_vertical = Control.SIZE_SHRINK_END
+		top.add_child(what)
+		var n := UiKit.figure("-" if none else str(int(one["value"])), UiKit.H2, one["colour"])
+		n.name = "Sheet%s_%s" % [PlayerCondition.WORDS[k], str(p.get("id", ""))]
+		top.add_child(n)
+		v.add_child(top)
+		v.add_child(UiKit.meter(float(one["fill"]), one["colour"], 6.0))
+		var said := str(one["word"])
+		if said.begins_with("Rating a game, "):
+			# The season's own figure is on the Season page.
+			said = said.trim_prefix("Rating a game, ").get_slice(" (", 0)
+			said = said.left(1).to_upper() + said.substr(1)
+		v.add_child(UiKit.lbl(said, UiKit.SECONDARY, UiKit.TEXT))
+	return row
+
+
+## His three best attributes. How he sits against his position is said over his ratings.
+static func _best(v: VBoxContainer, p: Dictionary) -> void:
+	PlayerSheet.top_attributes_block(v, p, false, UiKit.BODY, UiKit.SMALL)
+	var says := v.find_child("NeedsWork", true, false)
+	if says != null:
+		v.remove_child(says)
+		says.free()
+
+
+# --- his DNA ---
+
+## His DNA as plates, `across` side by side, then what else he carries. The first Legend or Hall
+## of Fame plate takes one sheen as the page opens.
+static func _dna(v: VBoxContainer, p: Dictionary, across: int) -> void:
+	var list := PlayerDNA.of(p)
+	if not list.is_empty():
+		var box := UiKit.vbox(UiKit.Space.CLOSE)
+		box.name = "DNA"
+		box.add_child(UiKit.section("Football DNA"))
+		var grid := GridContainer.new()
+		grid.columns = across
+		grid.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+		grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_child(grid)
+		for i in list.size():
+			grid.add_child(DnaPlate.new().setup(p, list[i], i == 0))
+		v.add_child(box)
+	for t in PlayerDNA.other_traits(p):
+		var tl := UiKit.lbl("%s. %s" % [UiKit.dna_label(p, str(t)), Traits.scout(str(t))], UiKit.SMALL,
+				UiKit.dna_ink(p, str(t), UiKit.TEXT))
+		tl.name = "Trait_" + str(t)
+		TraitLink.tappable(tl, str(t))
+		v.add_child(tl)
+
+
+# --- the pages behind the tabs ---
+
+## Every rating in its group under one key to the colours, his best three in bold; null with none.
+## `room`: how wide the page is when it stands in two columns, INF on a phone.
+static func _ratings(p: Dictionary, host: Control, room: float) -> Control:
+	if not (p.get("attr") is Dictionary) or (p["attr"] as Dictionary).is_empty():
+		return null
+	var v := UiKit.vbox(UiKit.GAP)
+	v.add_child(_colour_key())
+	var boosts := BrainRules.dna_rating_boosts(p)
+	if not boosts.is_empty():
+		v.add_child(PlayerSheet._boost_note())
+	var wide := room < INF
+	var shape := {"best": PlayerProfile.top_attributes(p).map(func(t): return str(t["key"]))}
+	var columns := []
+	var name_w := PlayerSheet.ATTR_W
+	if wide:
+		columns = [[0, 2], [1, 3]]
+		name_w = minf(name_w, (room / 2.0 - UiKit.Space.GUTTER) / UiKit.text_scale * 0.5)
+		shape["names"] = [name_w * UiKit.text_scale, name_w * UiKit.text_scale]
+		shape["rooms"] = [1.0, 1.0]
+	var lead := PlayerSheet.attr_bar("leadership", "Leadership", float(Leadership.of(p)), {}, not boosts.is_empty(), INF, name_w)
+	lead.name = "ProfileLeadership"
+	var groups := PlayerSheet.attr_groups(host, p["attr"], [lead], boosts, columns, shape)
+	groups.name = "ProfileAttributes"
+	if wide:
+		for grid in groups.find_children("AttrGrid_*", "", true, false):
+			for row: Control in grid.get_children():
+				row.custom_minimum_size.y = UiKit.px(23)
+	v.add_child(groups)
+	var note := UiKit.lbl("Leadership: " + Leadership.basis_text().left(1).to_lower() + Leadership.basis_text().substr(1),
+			UiKit.SECONDARY, UiKit.MUTED)
+	note.name = "ProfileLeadershipNote"
+	var says := PlayerProfile.needs_work_line(p)
+	if says != "":
+		var nl := UiKit.lbl(says, UiKit.BODY, UiKit.TEXT, true)
+		nl.name = "NeedsWork"
+		v.add_child(nl)
+		v.move_child(nl, 0)
+	v.add_child(note)
+	return v
+
+
+## What each colour of a rating's bar covers (PlayerSheet.COLOUR_CUTS).
+static func _colour_key() -> Control:
+	var flow := HFlowContainer.new()
+	flow.name = "RatingsKey"
+	flow.add_theme_constant_override("h_separation", UiKit.Space.LOOSE)
+	flow.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
+	var over := 100
+	for cut in PlayerSheet.COLOUR_CUTS + [0.0]:
+		var least := int(cut)
+		var said := "Under %d" % over if least == 0 else ("%d and over" % least if over == 100 else "%d to %d" % [least, over - 1])
+		var one := UiKit.hbox(UiKit.Space.CLOSE)
+		var chip := ColorRect.new()
+		chip.color = PlayerSheet.attr_colour(float(least))
+		chip.custom_minimum_size = Vector2(UiKit.px(14), UiKit.px(8))
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		one.add_child(chip)
+		one.add_child(UiKit.line(said, UiKit.SECONDARY, UiKit.TEXT))
+		flow.add_child(one)
+		over = least
+	return flow
+
+
+## His season: its figures, then his match ratings, his legs, his chemistry and his training.
+static func _season(p: Dictionary, parts: Dictionary) -> Control:
+	var v := UiKit.vbox(UiKit.Space.ROOM)
+	v.name = "ProfileSeason"
+	PlayerSheet._season(v, p)
+	for c: Control in parts["season"]:
+		v.add_child(c)
+	return v
+
+
+## His career and what the club remembers of him.
+static func _career(p: Dictionary, parts: Dictionary) -> Control:
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "ProfileCareerPage"
+	PlayerSheet._career(v, p, parts["mine"], str(parts["club"]))
+	return v
+
+
+## His life at the club; null when nothing is known of it.
+static func _life(p: Dictionary, host: Control) -> Control:
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "ProfileLife"
+	var nickname := PlayerSheet._off_field(v, p, host)
+	if nickname != null:
+		v.add_child(UiKit.spacer(UiKit.Space.ROOM))
+		v.add_child(nickname)
+	if v.get_child_count() == 0:
+		v.free()
+		return null
+	return v
+
+
+# --- what is painted ---
+
+## His club's painted board: his words at the left in white, his guernsey with his number at the
+## right on the club's other colour, behind a slanted cut.
+class Board extends PanelContainer:
+	## How far the cut leans, and the stripe along it.
+	const SLANT := 34.0
+	const STRIPE := 7.0
+	## The guernsey's square against the board's width, the most it is at standard text, and the
+	## share of its square a guernsey fills across.
+	const KIT := 0.5
+	const KIT_MOST := 216.0
+	const KIT_W := 0.76
+	## The sizes his name may take, as shares of the largest.
+	const NAMES := [1.0, 0.9, 0.8, 0.72, 0.64, 0.56, 0.5, 0.44, 0.38]
+	## The words' ground, the far colour, and the stripe's.
+	var _face := Color.BLACK
+	var _far := Color.BLACK
+	## The guernsey (null without a club) in a picture that cuts off what stands over the edge.
+	var _art := Control.new()
+	var _kit: Control = null
+	## His name, the words' margins, and where the far end starts.
+	var _name: Label
+	var _pad := MarginContainer.new()
+	var _end_w := 0.0
+
+	## Builds the board for `p` with `words` on it, his name first.
+	func setup(p: Dictionary, club: String, words: Array) -> Board:
+		name = "ProfileBoard"
+		var known := club != "" and GameDB.clubs.has(club)
+		_face = PlayerCard.face_of(club)
+		_far = _face
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art.clip_contents = true
+		_art.draw.connect(_paint)
+		add_child(_art)
+		if known:
+			_far = _other(club)
+			_kit = UiParts.worn(club, int(p.get("num", 0)), 200.0)
+			_art.add_child(_kit)
+		_pad.mouse_filter = Control.MOUSE_FILTER_PASS
+		_pad.add_theme_constant_override("margin_left", UiKit.Space.LOOSE)
+		_pad.add_theme_constant_override("margin_top", UiKit.Space.ROOM)
+		_pad.add_theme_constant_override("margin_bottom", UiKit.Space.TIGHT)
+		add_child(_pad)
+		var v := UiKit.vbox(0)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		_pad.add_child(v)
+		for l: Label in words:
+			l.add_theme_color_override("font_color", Color.WHITE)
+			v.add_child(l)
+		_name = words[0]
+		_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_name.add_theme_constant_override("line_spacing", -8)
+		resized.connect(_fit)
+		return self
+
+	## The club's colour furthest from the words' ground.
+	func _other(club: String) -> Color:
+		var out := Color.WHITE
+		var most := -1.0
+		for c: Color in GameDB.club_colours(club):
+			var gap := UiKit.colour_distance(c, _face)
+			if gap > most:
+				most = gap
+				out = c
+		return out
+
+	## The guernsey by the board's width, the board as tall as it, then the largest his name fits.
+	func _fit() -> void:
+		var side := 0.0
+		if _kit != null:
+			side = roundf(minf(size.x * KIT, KIT_MOST))
+			_kit.custom_minimum_size = Vector2(side, side)
+			_kit.size = Vector2(side, side)
+			_kit.position = Vector2(size.x - side * (KIT_W + 1.0) / 2.0 - UiKit.Space.TIGHT, maxf(0.0, (size.y - side) / 2.0))
+			custom_minimum_size.y = roundf(side * 0.94)
+		_end_w = side * KIT_W + UiKit.Space.ROOM if side > 0.0 else 0.0
+		var right := int(_end_w + SLANT / 2.0 + UiKit.Space.TIGHT) if side > 0.0 else int(UiKit.Space.LOOSE)
+		_pad.add_theme_constant_override("margin_right", right)
+		_name_to(size.x - UiKit.Space.LOOSE - right)
+		_art.queue_redraw()
+
+	## Sets his name at the largest size that stands in `room` on two lines with no word broken.
+	func _name_to(room: float) -> void:
+		var face := _name.get_theme_font("font")
+		for share: float in NAMES:
+			var fs := roundi(UiKit.HERO * share)
+			var lines := 1
+			var at := 0.0
+			var gap := face.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+			var widest := 0.0
+			for word in _name.text.split(" ", false):
+				var w := face.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+				widest = maxf(widest, w)
+				if at > 0.0 and at + gap + w > room - 2.0:
+					lines += 1
+					at = w
+				else:
+					at += w + (gap if at > 0.0 else 0.0)
+			if (lines <= 2 and widest <= room - 2.0) or share == NAMES[-1]:
+				if _name.get_theme_font_size("font_size") != UiKit.px(fs):
+					UiKit.set_font_size(_name, fs)
+				return
+
+	## The ground, the far end behind the cut, and the stripe along it.
+	func _paint() -> void:
+		var w := _art.size.x
+		var h := _art.size.y
+		_art.draw_rect(Rect2(0, 0, w, h), _face)
+		if _kit == null:
+			return
+		var x := w - _end_w
+		_slab(x, w + SLANT, h, _far)
+		_slab(x - STRIPE - 5.0, x - 5.0, h, _far)
+
+	## A slanted slab from `from` to `to`.
+	func _slab(from: float, to: float, h: float, ink: Color) -> void:
+		_art.draw_colored_polygon(PackedVector2Array([Vector2(from + SLANT / 2.0, 0), Vector2(to + SLANT / 2.0, 0),
+				Vector2(to - SLANT / 2.0, h), Vector2(from - SLANT / 2.0, h)]), ink)
+
+
+## One DNA as a plate whose material says its tier: Legend and Hall of Fame are metal all over;
+## Gold, Silver and Bronze carry their tier on a metal end; a dormant one is bare, with what
+## wakes it.
+class DnaPlate extends PanelContainer:
+	## How far the cut leans.
+	const SLANT := 14.0
+	## The tier's metal, whether the whole plate is of it, and whether it is dormant.
+	var _metal := Color.WHITE
+	var _whole := false
+	var _bare := false
+	## How wide the end with the tier's name is.
+	var _end := 0.0
+	## The light crossing it, 0 to 1.
+	var _light := 1.0
+	var _sheen := Control.new()
+
+	## Builds the plate of `d`, one of `p`'s DNA. `shines`: it takes the sheen when it is metal.
+	func setup(p: Dictionary, d: Dictionary, shines: bool) -> DnaPlate:
+		var tier := PlayerDNA.tier_of(d)
+		var title := PlayerDNA.name_of(d)
+		name = "DNA_" + title.replace(" ", "")
+		_bare = PlayerDNA.dormant(d)
+		_metal = UiKit.DNA_TIER_INK.get(tier, UiKit.MUTED)
+		_whole = not _bare and tier in PlayerCard.METAL
+		custom_minimum_size.y = UiKit.px(PlayerCard.PLATE_H[0 if _whole else (2 if _bare else 1)])
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		clip_contents = true
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		for word in ["Hall of Fame", PlayerDNA.DORMANT]:
+			_end = maxf(_end, UiKit.BOLD.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x)
+		_end += UiKit.Space.PAD + SLANT
+		var v := UiKit.vbox(0)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var row := UiKit.hbox(UiKit.GAP)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ink := PlayerCard.DARK if _whole else (UiKit.MUTED if _bare else UiKit.TEXT)
+		var n := UiKit.fit_line(PackedStringArray([title]), UiKit.SECTION_HEAD if _whole else UiKit.NAME, ink, not _bare)
+		if _whole:
+			n.add_theme_font_override("font", UiKit.DISPLAY)
+		row.add_child(n)
+		var t := UiKit.line(tier, UiKit.BODY, _metal if _whole else (UiKit.MUTED if _bare else PlayerCard.DARK), not _bare)
+		t.name = "Tier"
+		t.custom_minimum_size.x = _end - SLANT
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(t)
+		v.add_child(row)
+		var wakes := PlayerDNA.wake_line(p, d)
+		if wakes != "":
+			var w := UiKit.lbl(wakes, UiKit.SMALL, UiKit.MUTED)
+			w.name = "DNAWake_" + title.replace(" ", "")
+			w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(w)
+		var pad := PlayerCard._in(v, UiKit.Space.PAD, UiKit.Space.TIGHT, UiKit.Space.TIGHT)
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pad.add_theme_constant_override("margin_right", UiKit.Space.CLOSE)
+		add_child(pad)
+		TraitLink.tappable(self, PlayerDNA.key(d))
+		if _whole and shines:
+			_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_sheen.draw.connect(_paint_light)
+			add_child(_sheen)
+			UiKit.drift(self, func(at: float) -> void:
+				_light = at
+				_sheen.queue_redraw(), PlayerCard.SHEEN)
+		return self
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		if _bare:
+			draw_rect(Rect2(0, 0, w, h), Color(UiKit.PANEL_ALT, 0.55))
+			return
+		if not _whole:
+			draw_rect(Rect2(0, 0, w, h), UiKit.PANEL_ALT.lerp(_metal, 0.14))
+			_metal_over(PackedVector2Array([Vector2(w - _end + SLANT / 2.0, 0), Vector2(w, 0), Vector2(w, h),
+					Vector2(w - _end - SLANT / 2.0, h)]), 0.0)
+			return
+		_metal_over(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, h), Vector2(0, h)]), 0.4)
+		draw_colored_polygon(PackedVector2Array([Vector2(w - _end + SLANT / 2.0, 0), Vector2(w, 0), Vector2(w, h),
+				Vector2(w - _end - SLANT / 2.0, h)]), PlayerCard.DARK)
+
+	## The tier's metal over the four corners `at` (from the top left, clockwise), its upper edge
+	## lighter by `lift`.
+	func _metal_over(at: PackedVector2Array, lift: float) -> void:
+		var hi := _metal.lightened(0.12 + lift)
+		var lo := _metal.darkened(0.14)
+		draw_polygon(at, PackedColorArray([hi, hi, lo, lo]))
+
+	## The light as it crosses: gone before it starts and once it is over.
+	func _paint_light() -> void:
+		if _light <= 0.0 or _light >= 1.0:
+			return
+		var h := size.y
+		var wide := h * 1.2
+		var x := lerpf(-wide * 2.0, size.x + wide, _light)
+		var clear := Color(1, 1, 1, 0.0)
+		var lit := Color(1, 1, 1, 0.75)
+		for half in [[x, x + wide / 2.0, clear, lit], [x + wide / 2.0, x + wide, lit, clear]]:
+			_sheen.draw_polygon(PackedVector2Array([Vector2(half[0] + h * 0.4, 0), Vector2(half[1] + h * 0.4, 0),
+					Vector2(half[1], h), Vector2(half[0], h)]), PackedColorArray([half[2], half[3], half[3], half[2]]))
