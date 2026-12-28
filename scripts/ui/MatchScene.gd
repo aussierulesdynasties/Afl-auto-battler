@@ -2981,6 +2981,7 @@ func _gate_card(parts: Array) -> PanelContainer:
 	for i in parts.size():
 		if i > 0:
 			v.add_child(UiKit.rule())
+		(parts[i] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(parts[i])
 	card.add_child(v)
 	return card
@@ -2996,7 +2997,8 @@ func _speech_block(sim: MatchSim) -> Control:
 	var ask := UiKit.lbl("The whole group, once, at half time. Two dice say how it lands.", UiKit.BODY, UiKit.TEXT)
 	ask.name = "SpeechQuestion"
 	block.add_child(ask)
-	var gc := CallParts.stakes("SpeechGainCost", ["SpeechGain", "SpeechCost"], BreakTalks.gate_texts("speech", e), _names())
+	var gc := CallParts.stakes("SpeechGainCost", ["SpeechGain", "SpeechCost"], BreakTalks.gate_texts("speech", e), _names(), true,
+			UiKit.BODY if _pc_break and UiKit.view_height(self) >= TALL_BREAK_H else UiKit.SECONDARY)
 	var edge_box := UiKit.vbox(UiKit.Space.THIN)
 	edge_box.name = "SpeechEdge"
 	_talk_edge_lines(edge_box, "speech", sq, e, sim.talk_trust(_my_side))
@@ -3818,6 +3820,11 @@ func _men_grid(node_name: String, none_label: String, men: Array, calls: Diction
 			if _break_refresh.is_valid():
 				_break_refresh.call())
 		grid.add_child(cards[k])
+	if _pc_break:
+		# Where its call has height to spare the cards share it (_stretch_calls).
+		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		for k in cards:
+			(cards[k] as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	paint.call()
 	return grid
 

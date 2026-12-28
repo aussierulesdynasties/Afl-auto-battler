@@ -675,7 +675,8 @@ class Turn extends Control:
 		_kit.custom_minimum_size = Vector2(s, s)
 		_kit.size = Vector2(s, s)
 		_kit.position = Vector2(wide - s * 0.97, _full - s * 0.9) if beside else Vector2((wide - s) * 0.5, _full - s * 0.9)
-		var room := (wide - s * 0.95 if beside else wide) - UiKit.Space.GUTTER * 2.0
+		# Beside the guernsey they stop clear of the cut where it leans in lowest.
+		var room := (wide - s * 0.93 - _full * 0.05 if beside else wide) - UiKit.Space.GUTTER * 2.0
 		var tall := 0.0
 		for one in [[_pick, _full * (0.5 if beside else 0.24)], [_said, _full * (0.17 if beside else 0.08)]]:
 			var l: Label = one[0]
@@ -737,13 +738,13 @@ class Head extends PanelContainer:
 	## How far it runs past its own box, to the page's edges.
 	var _bleed := 0.0
 
-	func _init(p: Dictionary, bleed: float) -> void:
+	func _init(tag: String, ink: Color, bleed: float) -> void:
 		name = "HeadBoard"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_bleed = bleed
-		_ink = role_ink(p)
+		_ink = ink
 		_face = ScoreBug.deep(_ink)
-		_tags = Ratings.role_tag(p).split("/", false)
+		_tags = tag.split("/", false)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = _face
 		sb.corner_radius_top_left = UiKit.RADIUS

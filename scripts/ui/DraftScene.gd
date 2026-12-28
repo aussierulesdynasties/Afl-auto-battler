@@ -1253,6 +1253,8 @@ func _stage() -> Control:
 	_hung.clip_contents = true
 	_hung.custom_minimum_size = Vector2(round(_crest_size() * (0.8 if _pc else 0.68)), 0)
 	h.add_child(_hung)
+	# The narrowest phone keeps the room for the words and the Combine; the band has the club's colour.
+	h.visible = _pc or _usable_size().x >= 344.0
 	_hung_code = ""
 	_hang(_club)
 	return h
@@ -3183,7 +3185,10 @@ func _player_row(p: Dictionary) -> Control:
 	all.add_child(top)
 	top.add_child(who)
 	who.add_child(_board_name(p))
-	who.add_child(_board_kind(p, f))
+	var kind := _board_kind(p, f)
+	who.add_child(kind)
+	if _star_low(p) and ScoutingList.has(GameState, id):
+		kind.add_child(Parts.Star.new())
 	var reads := Parts.Reads.new(str(f["ovr"]), str(f["pot"]), UiKit.SECTION_HEAD, 0, _tight())
 	top.add_child(reads)
 	row.set_meta("reads", reads)
@@ -3232,13 +3237,19 @@ func _board_name(p: Dictionary) -> HBoxContainer:
 		both.name = "Positions"
 		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(both)
-	if ScoutingList.has(GameState, id):
+	if ScoutingList.has(GameState, id) and not _star_low(p):
 		h.add_child(Parts.Star.new())
 	if not _draft.has(id) and _draft.bid_ties.has(id):
 		var tie := UiKit.club_marker(str((_draft.bid_ties[id] as Dictionary)["club"]), 20.0)
 		tie.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(tie)
 	return h
+
+
+## Whether his star stands on the second line of his row: beside two positions a small phone, or the
+## largest text, has no room for it and his first name.
+func _star_low(p: Dictionary) -> bool:
+	return Ratings.role_tag(p).contains("/") and (_tight() or _usable_size().x < 380.0)
 
 
 ## Where he comes from, at the right of the foot of his row: his junior club, or a club's academy in
@@ -4709,7 +4720,7 @@ func _who_head(p: Dictionary, prefix: String, beside: bool) -> Control:
 	var fs := UiKit.SECONDARY if beside else UiKit.BODY
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = prefix + "Head"
-	var board := Parts.Head.new(p, UiKit.Space.ROOM) if beside else null
+	var board := Parts.Head.new(Ratings.role_tag(p), Parts.role_ink(p), UiKit.Space.ROOM) if beside else null
 	var top := UiKit.hbox(UiKit.Space.PAD)
 	var who := UiKit.vbox(UiKit.Space.HAIR)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
