@@ -84,6 +84,11 @@ const SIDE := [[0, 1.8], [30, 1.8], [55, 0.3], [60, 0.3], [64, 9.0]]
 const AGAIN := 130
 ## m the skin of a limb a "free" row leaves to the clip may be in the other man on the film: flesh pressed together.
 const SKIN := 0.02
+## Lines are cast at skin in units of 1/FINE m: the engine's ray goes past any face smaller than about 5 of its square mm when
+## the units are metres (it takes a face of under 0.00001 for one seen edge on), and a hand is made of those. After a hit the
+## line goes on from STEP units past it.
+const FINE := 100.0
+const STEP := 0.002
 ## Bones measured, and the bodies as they are drawn: [bone, end bone, radius m] (Oval3DBodies.PARTS).
 const BONES := ["pelvis", "spine_03", "neck_01", "head", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r",
 	"foot_r", "ball_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -131,6 +136,8 @@ var _twos := []
 var _rests := []
 ## m the leg's skin is in the other man at its furthest in, one value.
 var _leg_in := []
+## Per mesh, per surface: which of its faces have another lying back to back on them (_backed).
+var _linings := {}
 
 
 ## Reads a man's bones before the contact changes them: first in the row of modifiers on his skeleton, or last (drawn).
@@ -257,6 +264,7 @@ func _run() -> void:
 	_t("_test_a_limb_left_to_the_clip_is_drawn_on_it")
 	_t("_test_it_is_solid_again_once_they_are_clear")
 	_t("_test_it_is_solid_to_a_third_man")
+	_t("_test_the_way_out_of_skin_is_measured_through_every_face")
 	_t("_test_a_limb_left_to_the_clip_only_touches_him")
 	print(Ran.line("Body contact", self))
 	quit(0 if _failures.is_empty() else 1)
@@ -1360,6 +1368,64 @@ func _test_it_is_solid_to_a_third_man() -> void:
 	_check(off > 0.03, "the leg meets him (%.1f cm)" % (off * 100.0))
 
 
+## Skin with a known way out: corners 8 and 30 mm under the top of a box 10 cm each way: as it is; with that top made of faces of
+## half a square mm; with that and a slab of cloth 4 mm thick lying 0.1 mm over it; and with that and a lined cloth 3 mm over
+## it, its two sides back to back. They are 8 and 30 mm in each time, the one flesh pressed together and the other a fault
+## (SKIN), and 1 mm over the top, or over the slab, is out. As this was measured until 28 Dec 2026 the last three did not come
+## out right: cast in metres the engine's ray goes past the tiny faces and gives the way out through the next side; going on
+## 0.2 mm after a hit it goes past the under side of the slab and gives the way out of that; and of the lined cloth's two sides
+## it gives one, so the corner is out or under one more layer.
+func _test_the_way_out_of_skin_is_measured_through_every_face() -> void:
+	var box := _box(-0.05, 0.05, 100)
+	# (Its faces, m over the top that is out, and what is put back to how it was: units, step, whether a lining is known.)
+	var shapes := {"bare skin": [_box(-0.05, 0.05, 1), 0.001, []],
+		"tiny faces": [box, 0.001, [1.0, 0.0002, true]],
+		"a slab close over them": [box + _box(0.0501, 0.0541, 1), 0.0051, [FINE, 0.02, true]],
+		"a lined cloth": [box + _box(0.053, 0.053, 1), 0.001, [FINE, STEP, false]]}
+	for shape: String in shapes:
+		var faces: PackedVector3Array = shapes[shape][0]
+		var skin := {"faces": faces, "backed": _backed(faces), "mesh": _to_cast_at(faces, FINE)}
+		var top := Vector3(0.0003, 0.05, 0.0004)
+		var deep: Array = [0.008, 0.03].map(func(m): return _depth(top + Vector3.DOWN * m, skin))
+		print("  %s: corners 8 and 30 mm in are %.1f and %.1f mm" % [shape, deep[0] * 1000.0, deep[1] * 1000.0])
+		_check(absf(deep[0] - 0.008) < 0.0003 and deep[0] < SKIN, "%s: 8 mm in is %.1f mm" % [shape, deep[0] * 1000.0])
+		_check(absf(deep[1] - 0.03) < 0.0003 and deep[1] > SKIN, "%s: 30 mm in is %.1f mm" % [shape, deep[1] * 1000.0])
+		var out := _depth(top + Vector3.UP * float(shapes[shape][1]), skin)
+		_check(out == 0.0, "%s: 1 mm over it is %.1f mm in" % [shape, out * 1000.0])
+		var old: Array = shapes[shape][2]
+		if old.is_empty():
+			continue
+		skin["mesh"] = _to_cast_at(faces, old[0])
+		if not old[2]:
+			skin["backed"].fill(0)
+		var was := _depth(top + Vector3.DOWN * 0.008, skin, old[0], old[1])
+		print("    as it was measured before, 8 mm in was %.1f mm" % (was * 1000.0))
+		_check(absf(was - 0.008) > 0.002, "%s: the old way gets this wrong, or the shape shows nothing" % shape)
+
+
+## Three corners a face: a box 10 cm wide and deep round zero from height `low` to `high` (m), its top cut into `cuts` squares
+## each way.
+func _box(low: float, high: float, cuts: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var side := func(mid: Vector3, u: Vector3, v: Vector3, n: int) -> void:
+		for a in range(n):
+			for b in range(n):
+				var c: Array = [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]].map(func(k):
+					return mid + u * (2.0 * k[0] / n - 1.0) + v * (2.0 * k[1] / n - 1.0))
+				out.append_array(PackedVector3Array([c[0], c[1], c[2], c[0], c[2], c[3]]))
+	var x := Vector3.RIGHT * 0.05
+	var y := Vector3.UP * (high - low) / 2.0
+	var z := Vector3.BACK * 0.05
+	var mid := Vector3.UP * (high + low) / 2.0
+	side.call(mid + x, y, z, 1)
+	side.call(mid - x, z, y, 1)
+	side.call(mid + z, x, y, 1)
+	side.call(mid - z, y, x, 1)
+	side.call(mid - y, x, z, 1)
+	side.call(mid + y, z, x, cuts)
+	return out
+
+
 ## Every "free" row of every take in the game, and of the loose-ball moments (loose_ball_clips.json: on the players, nothing
 ## plays them yet): its limb's skin is clear of the other man on the film, both men as big as the film was made for. Prints
 ## the skin's depth all through the row. The leg of _rest, which goes right into the other man's hips, shows that this
@@ -1397,6 +1463,7 @@ func _test_a_limb_left_to_the_clip_only_touches_him() -> void:
 			_check(worst < SKIN, "%s: his skin is %.1f cm inside the other man on the film" % [what, worst * 100.0])
 			for p in men:
 				(p["node"] as Node3D).queue_free()
+			_linings.clear()
 
 
 ## A man as big as the films are made for, playing `role` of take `name`.
@@ -1410,11 +1477,13 @@ func _in_take(name: String, role: String) -> Dictionary:
 
 
 ## His skin as he is posed now: {"at": its corners in the world, "part": the body (Oval3DBodies.PARTS) each goes with, "faces":
-## three corners in a row for each face, "mesh": those faces for casting rays at}.
+## three corners in a row for each face, "backed": 1 for a face with another back to back on it, "mesh": the faces for casting
+## rays at}.
 func _skin(skel: Skeleton3D) -> Dictionary:
 	var at := PackedVector3Array()
 	var part := PackedStringArray()
 	var faces := PackedVector3Array()
+	var backed := PackedByteArray()
 	var names: Array = _parts.map(func(p): return str(p[0]))
 	for mi: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
 		if mi.skin == null or not mi.visible:
@@ -1450,9 +1519,37 @@ func _skin(skel: Skeleton3D) -> Dictionary:
 				part.append(of[bones[most]])
 			for c in (made[Mesh.ARRAY_INDEX] as PackedInt32Array):
 				faces.append(at[first + c])
+			if not _linings.has([mi.mesh, s]):
+				var still := PackedVector3Array()
+				for c in (made[Mesh.ARRAY_INDEX] as PackedInt32Array):
+					still.append(corners[c])
+				_linings[[mi.mesh, s]] = _backed(still)
+			backed.append_array(_linings[[mi.mesh, s]])
+	return {"at": at, "part": part, "faces": faces, "backed": backed, "mesh": _to_cast_at(faces, FINE)}
+
+
+## Per face (three corners in a row), 1 when another has the same three corners and looks the other way: the guernsey's lining
+## lies so on its outside (Oval3D's LINED; only the shader draws it a millimetre lower).
+func _backed(faces: PackedVector3Array) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(floori(faces.size() / 3.0))
+	var at := {}
+	for f in range(out.size()):
+		var three := [faces[f * 3], faces[f * 3 + 1], faces[f * 3 + 2]]
+		three.sort()
+		if at.has(three):
+			out[f] = 1
+			out[at[three]] = 1
+		else:
+			at[three] = f
+	return out
+
+
+## `faces` (m) for casting rays at, in units of 1/`fine` m.
+func _to_cast_at(faces: PackedVector3Array, fine: float) -> TriangleMesh:
 	var mesh := TriangleMesh.new()
-	mesh.create_from_faces(faces)
-	return {"at": at, "part": part, "faces": faces, "mesh": mesh}
+	mesh.create_from_faces(Transform3D(Basis.from_scale(Vector3.ONE * fine), Vector3.ZERO) * faces)
+	return mesh
 
 
 ## m the skin of `one`'s `parts` is inside `other`, or that of `other`'s `bones` inside those parts, whichever is the deeper.
@@ -1470,8 +1567,9 @@ func _skin_in(other: Dictionary, one: Dictionary, parts: Array, bones: Array) ->
 
 
 ## m from `at` to the nearest way out of `skin`, 0 when it is outside. Each way: how often a line from it goes out through
-## the skin more than it comes in is how many layers (shorts over a thigh) it is under.
-func _depth(at: Vector3, skin: Dictionary) -> float:
+## the skin more than it comes in is how many layers (shorts over a thigh) it is under. Two faces back to back are a way in and
+## a way out at one spot, of which the ray gives one: they count for nothing.
+func _depth(at: Vector3, skin: Dictionary, fine := FINE, step := STEP) -> float:
 	var least := INF
 	var inside := 0
 	var ways := 0
@@ -1481,7 +1579,7 @@ func _depth(at: Vector3, skin: Dictionary) -> float:
 				if x == 0 and y == 0 and z == 0:
 					continue
 				var way := Vector3(x + 0.013, y + 0.007, z + 0.011).normalized()
-				var from := at
+				var from := at * fine
 				var hits := []
 				var under := 0
 				while hits.size() < 40:
@@ -1490,9 +1588,11 @@ func _depth(at: Vector3, skin: Dictionary) -> float:
 						break
 					var c := 3 * int(hit["face_index"])
 					var side := signf((skin["faces"][c + 1] - skin["faces"][c]).cross(skin["faces"][c + 2] - skin["faces"][c]).dot(way))
+					if skin["backed"][int(hit["face_index"])] == 1:
+						side = 0.0
 					under += int(side)
-					hits.append([at.distance_to(hit["position"]), int(side)])
-					from = hit["position"] + way * 0.0002
+					hits.append([(at * fine).distance_to(hit["position"]) / fine, int(side)])
+					from = hit["position"] + way * step
 				ways += 1
 				if under == 0:
 					if ways == 3 and inside == 0:
