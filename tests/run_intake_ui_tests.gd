@@ -990,6 +990,55 @@ func _press(b: Button, what: String) -> void:
 func _settle() -> void:
 	for i in range(5):
 		await process_frame
+	await _turn_over()
+
+
+## Our turn's board on draft night takes every tap while it is up: a coach waits it out.
+func _turn_over() -> void:
+	if not load("res://scripts/ui/Feel.gd").test_motion:
+		return
+	var late := Time.get_ticks_msec() + 5000
+	while root.find_child("OurTurn", true, false) != null and Time.get_ticks_msec() < late:
+		await process_frame
+
+
+## Our turn's board hides the page for a second: a finger where a pick button is under it, or a key
+## with that button in focus, drafts no one and ends the board; the page is live again after it.
+func _check_turn_takes_taps(ui: Control, draft, pick: int, tag: String) -> void:
+	var before: int = draft.pick_history.size()
+	var row_pick := ui.find_child("Pick_*", true, false) as Button
+	var tried: Array = []
+	for b: Button in [row_pick, DraftBoard.pick_for_me_button(self, ui, true)]:
+		if b == null or not b.is_visible_in_tree():
+			continue
+		tried.append(str(b.name))
+		_check(not b.disabled, "%s is live under our turn's board (%s)" % [b.name, tag])
+		for way in ["tap", "key"]:
+			ui.set("_turn_said", -1)
+			ui.call("_say_our_turn", pick)
+			for i in range(3):
+				await process_frame
+			_check(ui.find_child("OurTurn", true, false) != null, "Our turn's board is up (%s)" % tag)
+			var why := "a key"
+			if way == "tap":
+				why = await Tap.tap(b)
+			else:
+				b.grab_focus()
+				for down in [true, false]:
+					var key := InputEventKey.new()
+					key.keycode = KEY_ENTER
+					key.physical_keycode = KEY_ENTER
+					key.pressed = down
+					Input.parse_input_event(key)
+					Input.flush_buffered_events()
+					await process_frame
+			for i in range(3):
+				await process_frame
+			_check(why != "" and draft.pick_history.size() == before and DraftBoard.night_stage(self, ui, true) == null,
+					"A %s on %s during our turn's board drafts nobody (%s)" % [way, b.name, tag])
+			_check(ui.find_child("OurTurn", true, false) == null, "And that %s ends the board (%s)" % [way, tag])
+	print("Our turn's board was tapped over: %s (%s)" % [", ".join(tried), tag])
+	_check(tried.has("PickForMe"), "Our turn's board was tried over a pick button (%s: %s)" % [tag, str(tried)])
 
 
 ## A bid that touched our club (row 214 part C) puts its news over the board
@@ -1143,6 +1192,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			"The board has Fremantle on the clock in words (%s: %s)" % [tag, status.text if status else "-"])
 	_check(yours != null and yours.is_visible_in_tree() and _line_text(yours) == "We're on the clock",
 			"The board shows your pick (%s: %s)" % [tag, yours.text if yours else "-"])
+	await _check_turn_takes_taps(ui, draft, mine_no, tag)
 	# A rivals' trade struck on the night takes a row of the strip like a pick.
 	var recent: Array = DraftBoard.recent_pick_rows(self, ui, true) \
 			+ DraftBoard.recent_trade_rows(self, ui, true)
@@ -1268,10 +1318,11 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			and DraftBoard.night_stage(self, ui, true) != null,
 			"A tap on Pick for me during the stage picks no one (%s)" % tag)
 	var kit_n = load("res://scripts/ui/UiKit.gd")
-	_check(pick_l != null and pick_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
-			and club_l != null and not club_l.get_theme_color("font_color").is_equal_approx(kit_n.TEXT)
-			and kit_n.contrast(club_l.get_theme_color("font_color"), kit_n.BG) >= 4.5,
-			"The stage paints the pick in white and Fremantle in a colour of its own that reads (%s)" % tag)
+	# The stage is one flat field of the club's own colour, with the pick and the club read on it.
+	var field: Color = load("res://scripts/ui/DraftParts.gd").Band.painted("FRE")
+	_check(pick_l != null and kit_n.contrast(pick_l.get_theme_color("font_color"), field) >= 4.5
+			and club_l != null and kit_n.contrast(club_l.get_theme_color("font_color"), field) >= 4.5,
+			"The pick and Fremantle both read on the club's colour (%s)" % tag)
 	# A tap skips the beat, over Pick for me too; the board then replays the rival picks.
 	var spot: Vector2 = pick_me_b.get_global_rect().get_center() - stage.global_position if stage_over else stage.size * 0.5
 	var why: String = await Tap.tap_at(stage, spot)
