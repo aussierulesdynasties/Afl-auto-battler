@@ -2908,7 +2908,16 @@ class Board extends Plate:
 	## How tall a card `w` wide is with its name at `fs`, its figure at `fig` and `spare` round them.
 	static func high(w: float, fs: int, fig: int, spare: float) -> float:
 		var facts := ceilf((UiKit.px(UiKit.FINE) + UiKit.px(fig)) * CAP) + APART if stacks(w) else ceilf(UiKit.px(fig) * CAP)
-		return maxf(TAP_LEAST, strip_h(fs) + facts + spare)
+		return strip_h(fs) + facts + spare
+
+	## Where a tap lands on him: his card, and above and below it on a short oval, where the card
+	## is drawn lower than a thumb needs and the turf between the rows makes up the rest.
+	func tap_rect() -> Rect2:
+		var more := maxf(0.0, TAP_LEAST - size.y) * 0.5
+		return Rect2(Vector2(0.0, -more), size + Vector2(0.0, more * 2.0))
+
+	func _has_point(at: Vector2) -> bool:
+		return tap_rect().has_point(at)
 
 	## The least width a name at `fs` asks for, before the text size.
 	static func least_for(fs: int) -> float:

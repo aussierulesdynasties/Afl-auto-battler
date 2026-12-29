@@ -424,7 +424,9 @@ func _test_selection_narrow_phones() -> void:
 		var foot: Control = Selection.side_foot(self, ui)
 		var foot_at := foot.get_global_rect() if foot != null else Rect2()
 		var oval_at := pitch.get_global_rect()
-		var why: String = await Tap.tap(Selection.spot(self, "RUCK", ui, true))
+		# On a card drawn lower than a thumb needs, the turf just over it is his too.
+		var ruck: Control = Selection.spot(self, "RUCK", ui, true)
+		var why: String = await Tap.tap_at(ruck, Vector2(ruck.size.x * 0.5, -2.0 if ruck.size.y < 40.0 else ruck.size.y * 0.5))
 		for i in range(20):
 			await process_frame
 		pitch = Selection.pitch(self, ui, true)
