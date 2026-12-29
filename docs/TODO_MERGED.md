@@ -476,3 +476,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2655: Match crowd: a part-full ground fills each deck from the front (part of row 202).
 - T3.R9: Merged #2840: Every menu and screen, round two: looks and readability.
 - 202: Merged #2843: Plan: life and sound in the pre-game scene.
+- T3.R9: Merged #2853: Work list: T3.R9, four screens approved.
