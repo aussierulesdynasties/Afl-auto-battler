@@ -3031,15 +3031,11 @@ func _sort_picker() -> OptionButton:
 	return sort_option
 
 
-## Restyles the position filters: the one chosen in full ink with the kit's outline, the rest quiet.
-## The cells are too narrow for the kit's corner tick beside the words.
+## Restyles the position filters, as Team selection's: the one chosen in an outline, the rest words alone.
 func _refresh_role_tabs() -> void:
 	for key in [""] + ROLES:
 		var b: Button = _all_button if key == "" else _role_buttons[key]
-		UiKit.paint_choice(b, _role == key)
-		var tick := b.get_node_or_null("ChoiceTick") as Control
-		if tick != null:
-			tick.hide()
+		TeamBuilder.paint_pick(b, _role == key)
 		if key != "":
 			_role_labels[key].add_theme_color_override("font_color", UiKit.TEXT if _role == key else UiKit.MUTED)
 
@@ -3256,10 +3252,10 @@ func _player_row(p: Dictionary) -> Control:
 	var b := Parts.key("Pick", "Pick_" + id)
 	# A thumb wide and no wider: the row's names need the rest.
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var face := b.get_theme_stylebox(state).duplicate() as StyleBox
-		face.content_margin_left = UiKit.Space.GAP
-		face.content_margin_right = UiKit.Space.GAP
-		b.add_theme_stylebox_override(state, face)
+		var narrow := b.get_theme_stylebox(state).duplicate() as StyleBox
+		narrow.content_margin_left = UiKit.GAP
+		narrow.content_margin_right = UiKit.GAP
+		b.add_theme_stylebox_override(state, narrow)
 	b.custom_minimum_size.x = _pick_w()
 	b.pressed.connect(_on_pick.bind(p))
 	row.set_meta("pick", b)
@@ -3282,7 +3278,7 @@ func _player_row(p: Dictionary) -> Control:
 
 ## How wide the button that picks him stands in a phone's row: a thumb, or its word where that is wider.
 func _pick_w() -> float:
-	return maxf(44.0, ceilf(UiKit.BOLD.get_string_size("Pick", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x) + 2.0 * UiKit.Space.GAP)
+	return maxf(44.0, ceilf(UiKit.BOLD.get_string_size("Pick", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x) + 2.0 * UiKit.GAP)
 
 
 ## The first line of a prospect's row on the board: his name, his positions when he plays more than

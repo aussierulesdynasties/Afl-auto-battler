@@ -52,13 +52,15 @@ func _report_link(code: String) -> Button:
 	return b
 
 
-## The assistant's report on a plain sheet, a line to each fact.
+## The assistant's report on a plain sheet tinted in their colour, a line to each fact.
 func show_report(code: String) -> void:
 	super(code)
 	BreakParts.plain_points(_overlay)
 	for shell in _overlay.find_children("*", "PanelContainer", true, false):
 		if not shell.draw.get_connections().is_empty():
 			BreakParts.plain({"shell": shell})
+			var lead := UiKit.opponent_wash(code)
+			BreakParts.tint({"shell": shell}, UiKit.team_wash() if lead == UiKit.TEXT else lead)
 			break
 
 
