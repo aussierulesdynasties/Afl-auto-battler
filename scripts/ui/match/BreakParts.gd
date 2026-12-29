@@ -159,6 +159,50 @@ static func head(box: Dictionary, board: Control) -> void:
 	# A sheet measures itself again when its foot changes; a head that stands lower must have it do the same.
 	var foot := box["footer"] as Control
 	across.minimum_size_changed.connect(func() -> void: foot.minimum_size_changed.emit())
+	# The tint starts under the head, so it moves with it.
+	across.item_rect_changed.connect(shell.queue_redraw)
+
+
+## Tints the top of a plain sheet in `lead`, the other club's colour on match day (director, 8 Oct and
+## 29 Dec 2026): under its board when it has one, inside its round corners when it has none.
+static func tint(box: Dictionary, lead: Color) -> void:
+	var shell := box["shell"] as PanelContainer
+	shell.draw.connect(func() -> void:
+		var board := shell.find_child("SheetHead", true, false) as Control
+		var from := 0.0
+		if board != null and board.is_visible_in_tree():
+			from = board.global_position.y - shell.global_position.y + board.size.y
+		var deep := minf(shell.size.y * 0.5, 220.0)
+		var title := minf(UiKit.SHEET_WASH_TITLE, deep)
+		var cols := UiKit.sheet_wash(lead, deep)
+		var edge := shell.get_theme_stylebox("panel") as StyleBoxFlat
+		var bend := float(edge.corner_radius_top_left) if from < 1.0 else 0.0
+		_tint_band(shell, from, from + title, bend, cols[0], cols[1])
+		if deep > title:
+			_tint_band(shell, from + title, from + deep, 0.0, cols[1], Color(cols[1], 0.0)))
+	shell.queue_redraw()
+
+
+## One band of the tint across `on`, `into` at its foot, its top corners rounded by `bend`.
+static func _tint_band(on: Control, y: float, to: float, bend: float, from: Color, into: Color) -> void:
+	var w := on.size.x
+	var points := PackedVector2Array()
+	if bend > 0.0:
+		for i in range(9):
+			var a := PI + PI * 0.5 * i / 8.0
+			points.append(Vector2(bend, y + bend) + Vector2.from_angle(a) * bend)
+		for i in range(9):
+			var a := -PI * 0.5 + PI * 0.5 * i / 8.0
+			points.append(Vector2(w - bend, y + bend) + Vector2.from_angle(a) * bend)
+	else:
+		points.append(Vector2(0.0, y))
+		points.append(Vector2(w, y))
+	points.append(Vector2(w, to))
+	points.append(Vector2(0.0, to))
+	var colours := PackedColorArray()
+	for at in points:
+		colours.append(from.lerp(into, clampf((at.y - y) / (to - y), 0.0, 1.0)))
+	on.draw_polygon(points, colours)
 
 
 ## Makes a sheet another screen builds plain, as match day's own are (UiKit.modal_box's PANEL wash): no wash and

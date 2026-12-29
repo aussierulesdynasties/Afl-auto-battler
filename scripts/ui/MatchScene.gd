@@ -1026,7 +1026,7 @@ func _paint_momentum() -> void:
 ## Opens a sheet explaining momentum, with a Got it button.
 func _show_momentum_info() -> void:
 	_close_sheet()
-	var box := UiKit.modal_box(_over, 520.0, 0.0, UiKit.PANEL)
+	var box := _sheet(520.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "MomentumInfo"
 	_dock(overlay)
@@ -1559,7 +1559,7 @@ func _show_coach_box() -> void:
 	# The sheet keeps the room it has whatever the quarter threw up, its actions at the foot.
 	var wide := _wide_break()
 	_pc_break = wide
-	var box := UiKit.modal_box(_over, BREAK_MAX.x if wide else 640.0, BREAK_MAX.y * UiKit.text_scale if wide else 0.0, UiKit.PANEL, false, true)
+	var box := _sheet(BREAK_MAX.x if wide else 640.0, BREAK_MAX.y * UiKit.text_scale if wide else 0.0, false, true)
 	var overlay: Control = box["overlay"]
 	overlay.name = "CoachBox"
 	_own_the_screen(overlay)
@@ -2377,8 +2377,7 @@ func _mount_one_line(c: Dictionary) -> void:
 		var page_sc := UiKit.scroll(page)
 		page_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		cols.add_child(page_sc)
-		# A low window's halves are even once there is a quarter to read, so its facts take fewer lines.
-		page_sc.size_flags_stretch_ratio = BREAK_LEFT if tall or q == 1 else BREAK_RIGHT
+		page_sc.size_flags_stretch_ratio = BREAK_LEFT
 		# The calls take the height the page has to spare (TileGrid).
 		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		# The open call's own side of the sheet, a hairline between it and the tiles.
@@ -2804,7 +2803,7 @@ func _quarter_duels(q: int) -> Control:
 
 ## Skip to full time asks first, and says what it keeps and drops (G11; GateOdds.skip_line).
 func _ask_skip(q: int) -> void:
-	var box := UiKit.modal_box(_over, 440.0, 0.0, UiKit.PANEL)
+	var box := _sheet(440.0, 0.0)
 	var ov: Control = box["overlay"]
 	ov.name = "SkipAsk"
 	_over_break(ov)
@@ -3149,7 +3148,7 @@ func _busiest_mid(sim: MatchSim) -> Dictionary:
 func _open_break_sheet(node_name: String, title: String, parts: Array, home: Node) -> void:
 	# The two sides' best, and the men who could tag, stand beside each other on a PC, so theirs are the wide ones.
 	var broad := _pc_break and ["best", "who"].has(node_name)
-	var box := UiKit.modal_box(_over, 900.0 if broad else 640.0, 0.0, UiKit.PANEL, false, not _pc_break)
+	var box := _sheet(900.0 if broad else 640.0, 0.0, false, not _pc_break)
 	var ov: Control = box["overlay"]
 	ov.name = "CallSheet_" + node_name
 	_over_break(ov)
@@ -3273,7 +3272,11 @@ func _shows_call_for(line: String) -> bool:
 func _fit_break_facts(facts: Control) -> void:
 	for i in range(2):
 		await get_tree().process_frame
+	if not is_instance_valid(facts):
+		return
 	var tight := false
+	var page := _coach_overlay.find_child("BreakPage", true, false) as Control if _coach_overlay != null else null
+	var page_sc := page.get_parent() as Control if page != null else null
 	while is_instance_valid(facts):
 		var over := _break_over(facts)
 		if over <= 0.0:
@@ -3288,6 +3291,9 @@ func _fit_break_facts(facts: Control) -> void:
 		elif not tight:
 			tight = true
 			_close_up(facts)
+		elif _pc_break and page_sc != null and page_sc.size_flags_stretch_ratio < BREAK_RIGHT:
+			# The two halves of the sheet even, so the facts take fewer lines.
+			page_sc.size_flags_stretch_ratio = BREAK_RIGHT
 		elif hero.tall > least:
 			hero.stand(maxf(least, hero.tall - over))
 		else:
@@ -3519,7 +3525,7 @@ func _show_moment() -> void:
 		_show_bounce_moment(m)
 		return
 	# As tall as its few cards, not the whole phone.
-	var box := UiKit.modal_box(_over, 560.0, 0.0, UiKit.PANEL)
+	var box := _sheet(560.0, 0.0)
 	_moment_overlay = box["overlay"]
 	_moment_overlay.name = "MomentCard"
 	_dock(_moment_overlay)
@@ -4091,7 +4097,7 @@ func _player_sheet(title: String, roster: Array, current: String, detail: Callab
 	_close_sheet()
 	# A PC's sheet shows a whole side at once: two columns, or three in a window too low for eleven rows.
 	var across := 1 if not _pc_break else (2 if UiKit.view_height(self) / UiKit.text_scale >= 540.5 else 3)
-	var box := UiKit.modal_box(_over, [480.0, 780.0, 936.0][across - 1], 0.0, UiKit.PANEL)
+	var box := _sheet([480.0, 780.0, 936.0][across - 1], 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "PlayerSheet"
 	_sheet_overlay = overlay
@@ -4126,6 +4132,28 @@ func _player_sheet(title: String, roster: Array, current: String, detail: Callab
 	close.custom_minimum_size = Vector2(0, 44)
 	close.pressed.connect(_close_sheet)
 	box["footer"].add_child(close)
+
+
+## Match-day sheets are tinted in the opponent's colour (director, 2026-10-08);
+## a match you are not in keeps your own club's.
+func _wash_col() -> Color:
+	var mine := str(GameState.my_club)
+	var home := str(_res.get("home", ""))
+	var away := str(_res.get("away", ""))
+	var w := UiKit.TEXT
+	if mine == home:
+		w = UiKit.opponent_wash(away)
+	elif mine == away:
+		w = UiKit.opponent_wash(home)
+	# opponent_wash answers plain text when they have no colour to use.
+	return UiKit.team_wash() if w == UiKit.TEXT else w
+
+
+## A match-day sheet: plain, no line round it, tinted at the top. As UiKit.modal_box.
+func _sheet(max_w: float, prefer_h := 0.0, bottom := false, fill := false) -> Dictionary:
+	var box := UiKit.modal_box(_over, max_w, prefer_h, UiKit.PANEL, bottom, fill)
+	BreakParts.tint(box, _wash_col())
+	return box
 
 
 ## Closes the player list sheet.
@@ -4199,7 +4227,7 @@ func _roster_side(side: int) -> Array:
 ## clubs, any quarter on its own. Close (or Back) returns to your calls.
 func _show_break_stats(players_first := false) -> void:
 	_close_report()
-	var box := UiKit.modal_box(_over, SHEET_MAX_W if _stats_wide() else 640.0, 0.0, UiKit.PANEL)
+	var box := _sheet(SHEET_MAX_W if _stats_wide() else 640.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "BreakStatsSheet"
 	_own_the_screen(overlay)
@@ -5296,7 +5324,7 @@ func _farewell_for(match: Dictionary) -> Dictionary:
 func _show_fulltime(play_now := true, still := false) -> void:
 	# A PC's Stats tab holds the score and the team numbers side by side, so the
 	# sheet is wider there; the Summary keeps its own reading width inside it.
-	var box := UiKit.modal_box(_over, SHEET_MAX_W if _stats_wide() else 640.0, 0.0, UiKit.PANEL)
+	var box := _sheet(SHEET_MAX_W if _stats_wide() else 640.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "FullTime"
 	_own_the_screen(overlay)

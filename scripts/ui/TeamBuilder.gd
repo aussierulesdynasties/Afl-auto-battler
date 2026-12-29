@@ -2894,6 +2894,8 @@ class Board extends Plate:
 	const ONE_LINE := 76.0
 	## The clear space between two lines of capitals.
 	const APART := 3.0
+	## The least height a thumb can tap.
+	const TAP_LEAST := 44.0
 	## One line under his name however narrow, and no potential: the list's strip.
 	var brief := false
 	## His surname in full, whatever of it the card has room for.
@@ -2906,7 +2908,7 @@ class Board extends Plate:
 	## How tall a card `w` wide is with its name at `fs`, its figure at `fig` and `spare` round them.
 	static func high(w: float, fs: int, fig: int, spare: float) -> float:
 		var facts := ceilf((UiKit.px(UiKit.FINE) + UiKit.px(fig)) * CAP) + APART if stacks(w) else ceilf(UiKit.px(fig) * CAP)
-		return strip_h(fs) + facts + spare
+		return maxf(TAP_LEAST, strip_h(fs) + facts + spare)
 
 	## The least width a name at `fs` asks for, before the text size.
 	static func least_for(fs: int) -> float:
