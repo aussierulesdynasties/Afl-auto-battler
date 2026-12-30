@@ -46,6 +46,7 @@ static func season_close(gs) -> void:
 	if not ClubArcs.on(gs) or gs.season == null:
 		return
 	var st := ClubArcs._st(gs)
+	ClubArcs.keep_games(gs, st)
 	var year := int(gs.season_year)
 	var sacked := bool(gs.board.get("sacked", false))
 	# A premiership earns back a second chance, one at most ("a premiership

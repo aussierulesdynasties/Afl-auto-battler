@@ -1556,6 +1556,13 @@ func _on_start() -> void:
 		_show_step("challenge")
 		_show_goals(true)
 		return
+	# A new club's start plays the years before it: with no way to play them
+	# there is no start, only the note every match button gives.
+	if _plays_years_without_you() and not GameState.years_can_play(
+			_pick_future if _future_club() == "TAS" else GameState.SIM_AHEAD_TO, _pick_club or _pick_prospect):
+		_close_confirm()
+		_confirm_overlay = UiKit.no_match_engine(self)
+		return
 	# A new club's start: the warning that years play out without you first,
 	# if the coach has not confirmed it for this setup.
 	if _plays_years_without_you() and not _sim_ahead_ok:
