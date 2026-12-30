@@ -208,6 +208,8 @@ func _test_mate_answers() -> void:
 		if card.is_empty():
 			_check(false, "the card is dealt")
 			return
+		var whose: Array = _engine.stakes_chips(card["options"][choice]["effects"], card["facts"]).filter(func(x): return x["what"] == "opinion").map(func(x): return x["when"])
+		_check(whose == [str(card["facts"]["first"]), str(card["facts"]["first_b"])], "each opinion says whose it is: %s" % [whose])
 		var was := [_op(pr[0]), _op(pr[1]), _promises.authority(_gs)]
 		_stories.apply_choice(_gs, card, choice)
 		if choice == 0:

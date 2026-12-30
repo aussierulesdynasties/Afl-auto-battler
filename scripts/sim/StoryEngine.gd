@@ -1151,6 +1151,13 @@ static func stakes_chips(effects: Array, facts: Dictionary) -> Array:
 			if not dup:
 				into.append(c)
 	var out := notes + gains + costs
+	# Two players' opinions on one choice: each says whose it is.
+	if effects.any(func(e): return str(e.get("op", "")) == "trust" and str(e.get("who", "")) == "b"):
+		for c in out:
+			if str(c["what"]) != "opinion" or str(c["when"]) != "":
+				continue
+			var b_s := str(facts.get("first_b_s", ""))
+			c["when"] = str(facts.get("first_b", "")) if b_s != "" and str(c["text"]).begins_with(b_s + " ") else str(facts.get("first", ""))
 	for c in out:
 		c["text"] = _named_one(str(c["text"]), facts)
 		c.erase("who")
