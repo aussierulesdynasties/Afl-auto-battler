@@ -87,6 +87,7 @@ func _test_names_from_the_night() -> void:
 	_check(club["name"] == "The Oakleigh draft" and club["why"] == "Four of the first 20 played for Oakleigh Chargers.", "one junior club: %s" % club)
 	_check(_angle(_night(_all(range(1, 10), {"height_cm": 199.0}))) == "big", "nine big men name a class")
 	_check(_angle(_night(_all(range(21, 31), {"height_cm": 199.0}))) == "first", "late picks don't count toward it")
+	_check(_angle(_night(_all(range(1, 10), {"height_cm": 199.0})).slice(0, 15)) == "first", "nor does a draft too short for a first 20")
 
 
 ## The hidden strength and every hidden number can change and the name doesn't.
@@ -236,6 +237,9 @@ func _test_story() -> void:
 	_played(str(men[50]["id"]), 120)
 	var told := DraftClasses.story(cls, _rows(cls), 2034)
 	_check(told.size() >= 3 and str(told[0]).contains("150 games") and str(told[1]).contains("steal"), "the best and the steal: %s" % [told])
+	_played(str(men[9]["id"]), 101)
+	var more := DraftClasses.story(cls, _rows(cls), 2034)
+	_check(more.any(func(l): return str(l).ends_with(" came good too.")), "who else came good: %s" % [more])
 	_check(told.has("Two of the %d made it." % men.size()), "how many made it: %s" % [told])
 	for line in told:
 		_check(CopyRules.check(str(line)).is_empty(), "clean copy: %s" % line)

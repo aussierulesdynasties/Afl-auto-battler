@@ -156,7 +156,7 @@ static func angles(rows: Array, known_super: bool) -> Array:
 	var first_ones := rows.slice(0, EARLY)
 	var sons := first_ones.filter(func(r): return str(r["p"].get("tied_type", "")) == "FS" \
 			and str(r["p"].get("tied_club", "")) == str(r["club"])).size()
-	if sons >= SONS:
+	if first_ones.size() == EARLY and sons >= SONS:
 		out.append({"angle": "sons", "name": "The father-son draft",
 				"why": "%s of the first %d went to their fathers' old clubs." % [count_word(sons).capitalize(), EARLY]})
 	for r in rows:
@@ -178,7 +178,7 @@ static func angles(rows: Array, known_super: bool) -> Array:
 			["north", "The northern draft", from.call(["QLD", "NSW", "ACT", "NT"]), FROM_NORTH, "came from up north"],
 			["bush", "The bush draft", early.filter(func(p): return BUSH.has(str(p.get("draft_team", "")))).size(),
 					FROM_BUSH, "came from the Victorian bush"]]:
-		_early_angle(out, t)
+		_early_angle(out, t, early.size())
 	var teams := {}
 	for p in early:
 		var team := str(p.get("draft_team", ""))
@@ -189,19 +189,19 @@ static func angles(rows: Array, known_super: bool) -> Array:
 		if top == "" or int(teams[team]) > int(teams[top]) or (int(teams[team]) == int(teams[top]) and str(team) < top):
 			top = team
 	if top != "":
-		_early_angle(out, ["one_club", "The %s draft" % _place(top), int(teams[top]), FROM_ONE_CLUB, "played for %s" % top])
+		_early_angle(out, ["one_club", "The %s draft" % _place(top), int(teams[top]), FROM_ONE_CLUB, "played for %s" % top], early.size())
 	for t in [["big", "The big men's draft", early.filter(func(p): return float(p.get("height_cm", 0.0)) >= BIG_CM).size(),
 					BIG_MEN, "stood %d centimetres or taller" % BIG_CM],
 			["mids", "The midfielders' draft", early.filter(func(p): return str(p.get("role", "")) == "MID").size(), MIDS, "were midfielders"],
 			["backs", "The backmen's draft", early.filter(func(p): return str(p.get("role", "")) == "DEF").size(), BACKS, "were backmen"]]:
-		_early_angle(out, t)
+		_early_angle(out, t, early.size())
 	out.append({"angle": "first", "name": "The %s draft" % _last(one), "why": _went_first(rows)})
 	return out
 
 
-## Adds [angle, name, count, needed, what they did] when the count is reached.
-static func _early_angle(out: Array, t: Array) -> void:
-	if int(t[2]) >= int(t[3]):
+## Adds [angle, name, count, needed, what they did] when the count is reached in a full first EARLY.
+static func _early_angle(out: Array, t: Array, of: int) -> void:
+	if of == EARLY and int(t[2]) >= int(t[3]):
 		out.append({"angle": t[0], "name": t[1], "why": "%s of the first %d %s." % [count_word(int(t[2])).capitalize(), EARLY, t[4]]})
 
 
@@ -395,7 +395,7 @@ static func later_name(cls: Dictionary, rows: Array, honour_roll: Array, year: i
 	if year - int(cls["year"]) < JUDGED_AFTER:
 		return {}
 	var good := rows.slice(0, EARLY).filter(func(r): return made_it(r)).size()
-	if good <= DUD_GOOD:
+	if rows.size() >= EARLY and good <= DUD_GOOD:
 		return {"angle": "dud", "name": "The super draft that wasn't" if bool(cls.get("super", false)) else "The dud draft",
 				"why": "Only %s of the first %d made it." % [count_word(good), EARLY] if good > 0 else "None of the first %d made it." % EARLY}
 	if int(one["pick"]) >= STEAL_FROM and made_it(one):
@@ -416,7 +416,7 @@ static func why_lines(cls: Dictionary) -> Array:
 	if cls.get("later") is Dictionary:
 		if not ["star", "steal"].has(str(cls["later"].get("angle", ""))):
 			out.append(str(cls["later"].get("why", "")))
-		out.append("On the night it was %s." % in_a_sentence(str(cls.get("name", ""))))
+		out.append(("On the night it was %s. %s" % [in_a_sentence(str(cls.get("name", ""))), cls.get("why", "")]).strip_edges())
 	else:
 		out.append(str(cls.get("why", "")))
 	return out.filter(func(l): return l != "")
@@ -443,7 +443,7 @@ static func _medal_line(r: Dictionary) -> String:
 # The look back
 # ---------------------------------------------------------------------------
 ## The class told in a few plain sentences from what its men did: the best of them, the best late
-## one, the early one who didn't make it, and how many did. [] before any of them has played.
+## one, who else came good, the early one who didn't make it, and how many did. [] before any of them has played.
 static func story(cls: Dictionary, rows: Array, year: int) -> Array:
 	var ranked := best_first(rows)
 	if ranked.is_empty() or int(ranked[0]["games"]) <= 0:
@@ -454,10 +454,14 @@ static func story(cls: Dictionary, rows: Array, year: int) -> Array:
 	var done := not bool(one["here"])
 	out.append("%s, pick %d, %s: %s." % [one["name"], int(one["pick"]),
 			"was the best of them" if done else ("is the best of them" if age >= JUDGED_AFTER else "leads the lot"), feats(one)])
+	var steal := {}
 	for r in ranked:
-		if int(r["pick"]) >= STEAL_FROM and made_it(r) and r != one:
+		if steal.is_empty() and int(r["pick"]) >= STEAL_FROM and made_it(r) and r != one:
+			steal = r
 			out.append("%s was the steal at pick %d: %s." % [r["name"], int(r["pick"]), feats(r)])
-			break
+	var others := ranked.filter(func(r): return made_it(r) and r != one and r != steal).slice(0, 3).map(func(r): return str(r["name"]))
+	if not others.is_empty():
+		out.append("%s came good%s." % [_and(others), " too" if made_it(one) else ""])
 	if age >= MISS_AFTER:
 		var missed := rows.filter(func(r): return int(r["pick"]) <= MISS_TO and not bool(r["here"]) and int(r["games"]) < MISS_GAMES)
 		if not missed.is_empty():
@@ -483,6 +487,11 @@ static func feats(r: Dictionary) -> String:
 		if n > 0:
 			bits.append(str(t[1]) if n == 1 else str(t[2]) % count_word(n))
 	return ", ".join(PackedStringArray(bits.slice(0, 3)))
+
+
+## "A", "A and B", "A, B and C".
+static func _and(names: Array) -> String:
+	return str(names[0]) if names.size() == 1 else "%s and %s" % [", ".join(PackedStringArray(names.slice(0, -1))), names[-1]]
 
 
 ## "1 game", "57 games", "no games".
