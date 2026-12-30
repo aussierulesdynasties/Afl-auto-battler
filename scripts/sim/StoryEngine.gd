@@ -1513,7 +1513,7 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"trust":
 			if d == 0:
 				return []
-			if who == "b" and str(facts.get("b_id", "")) == "":
+			if who == "b" and facts.has("b_id") and str(facts["b_id"]) == "":
 				return []   # nobody fits the second part, so it reaches nobody
 			if GROUP_TRUST.has(who):
 				# Each player's own opinion moves from where it stands: the size is
