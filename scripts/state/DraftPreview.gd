@@ -10,7 +10,8 @@ extends RefCounted
 ## The order is a guess, read off this year's class the way a club's recruiters
 ## read it (DraftScouting), never off the draft to come. The bios are true: his
 ## DNA, his traits and his own ratings, in words. Every club's coach reads the
-## same article. Words only: no rating, board, pick or price reads it.
+## same article. No rating, board or price reads it; draft night reads the first
+## name (Draft.preview_first).
 ##
 ## The item in GameState.news: {year, when, kind, text} as every item, and
 ## "headline", "standfirst", "by", "picks": [{"name", "role", "facts", "bio"}].
@@ -23,8 +24,6 @@ const WRITER := "Pal Threemey"
 const PICKS := 10
 ## How far down his own list he looks for the name to start with.
 const FIELD := 24
-## The early picks: the clubs holding this many of them are the ones he rings.
-const EARLY := 5
 ## How often he plays them through; how often a pick has changed hands in a run,
 ## and a list its shortage; and how far a club's mind wanders, in rating points.
 const RUNS := 200
@@ -106,10 +105,24 @@ static func after_round(gs) -> void:
 	if gs.season == null or gs.last_phase != "finals":
 		return
 	var field := prospects(gs)
-	if field.size() < PICKS or not Milestones.tell_once(gs, "%s|%d" % [KIND, gs.season_year]):
+	if field.size() < PICKS or not Milestones.tell_once(gs, _key(gs)):
 		return
-	var a := article(order(gs, field), int(gs.season_year))
+	var men := order(gs, field)
+	gs.milestone_log["told"][_key(gs)] = str(men[0]["id"])
+	var a := article(men, int(gs.season_year))
 	gs.add_news(KIND, str(a["text"]), "", a)
+
+
+## This season's article in the log of stories told (Milestones.tell_once).
+static func _key(gs) -> String:
+	return "%s|%d" % [KIND, gs.season_year]
+
+
+## The id of the first name in this season's article, "" when none has run. Kept
+## in the log, because the news feed is trimmed.
+static func first_id(gs) -> String:
+	var told = gs.milestone_log.get("told")
+	return str((told as Dictionary).get(_key(gs), "")) if told is Dictionary else ""
 
 
 ## Everyone who can be called at this year's National Draft.
@@ -204,8 +217,8 @@ static func _short_at(list: Array) -> Dictionary:
 	return out
 
 
-## The clubs holding the first EARLY picks as things stand, in pick order: the
-## ladder reversed, picks already traded with their new clubs, and a new club's
+## The clubs holding the early picks (Draft.EARLY_PICKS) as things stand, in pick
+## order: the ladder reversed, picks already traded with their new clubs, and a new club's
 ## extra picks in their places (GameState.begin_intake_draft).
 static func early_clubs(gs) -> Array:
 	var year := int(gs.season_year)
@@ -220,7 +233,7 @@ static func early_clubs(gs) -> Array:
 	extra.sort_custom(func(a, b): return int(a["pick"]) < int(b["pick"]))
 	for e in extra:
 		out.insert(mini(int(e["pick"]) - 1, out.size()), str(e["club"]))
-	return out.slice(0, EARLY)
+	return out.slice(0, Draft.EARLY_PICKS)
 
 
 ## `men` by `worth`, highest first; ties go to the id.

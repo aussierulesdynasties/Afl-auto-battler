@@ -3636,6 +3636,7 @@ func begin_intake_draft() -> bool:
 	# ladder, and points still owed from last year's matching come off each
 	# club's first pick (DraftPoints).
 	draft.bid_ties = bid_ties
+	draft.preview_first = DraftPreview.first_id(self)
 	var ladder: Array = season.ladder_sorted()
 	for i in ladder.size():
 		draft.ladder_pos[str(ladder[i]["code"])] = i + 1

@@ -58,6 +58,7 @@ func _run() -> void:
 	await _t("_test_bios_are_true")
 	await _t("_test_words")
 	await _t("_test_every_dna_and_rating")
+	await _t("_test_draft_night")
 	await _t("_test_save")
 	await _t("_test_page", [Vector2i(320, 640), false])
 	await _t("_test_page", [Vector2i(390, 844), false])
@@ -197,6 +198,70 @@ func _test_every_dna_and_rating() -> void:
 		for key in weights[apos]:
 			if float(weights[apos][key]) / 100.0 >= _profile.MIN_WEIGHT:
 				_check(_dp.DOES.has(key) and _dp.LACKS.has(key), "%s, which a %s is judged on, has its words" % [key, apos])
+
+
+## A small National Draft with the preview's first name set to `first`: each club
+## has `spots` places (8 when not named) and we pass on him at `ours`.
+func _night(first: String, ours: Array, spots := {}, slices := false) -> Object:
+	var clubs := ["ADE", "BRL", "CAR", "COL", "ESS", "FRE", "GEE", "GCS"]
+	var order := clubs.duplicate()
+	order.erase("FRE")
+	order.insert(ours[0], "FRE")
+	var sizes := {}
+	var counts := {}
+	for c in clubs:
+		sizes[c] = 44 - int(spots.get(c, 8))
+		counts[c] = {"RUCK": 2, "MID": 10, "DEF": 12, "FWD": 12}
+	var men: Array = load("res://scripts/sim/Prospects.gd").generate_class(2027, SUITE_SEED).slice(0, 60)
+	var d = load("res://scripts/sim/Draft.gd").build_intake(men, clubs, order, SUITE_SEED, sizes, counts)
+	d.preview_first = first
+	d.user_club = "FRE"
+	for at in ours.slice(1):
+		d.pick_sequence[at] = "FRE"
+	d.hold_rivals = slices
+	while d.pick_index < 8:
+		if d.is_user_turn():
+			for p in d.pool:
+				if str(p["id"]) != first and d._draft_pick("FRE", p):
+					break
+		elif slices:
+			while not d.rivals_step(200):
+				pass
+		else:
+			d.auto_until_user_turn()
+	d.hold_rivals = false
+	return d
+
+
+func _at(d: Object, id: String) -> int:
+	for e in d.pick_history:
+		if str(e["player_id"]) == id:
+			return int(e["pick"])
+	return 0
+
+
+func _test_draft_night() -> void:
+	var plain = _night("", [7])
+	var calls := func(d): return d.pick_history.slice(0, 5).map(func(e): return str(e["player_id"]))
+	var far := ""
+	for p in plain.pool:
+		if not plain.picked.has(str(p["id"])) and str(p["role"]) != "RUCK":
+			far = str(p["id"])
+	_check(far != "" and _at(plain, far) == 0, "A man nobody called")
+	var top: String = calls.call(plain)[0]
+	_check(calls.call(_night(top, [7])) == calls.call(plain), "The same night when he goes anyway")
+	var night = _night(far, [7])
+	_check(_at(night, far) == 5, "Called at %d" % _at(night, far))
+	_check(calls.call(night).slice(0, 4) == calls.call(plain).slice(0, 4), "The four before him are as they were")
+	_check(_at(_night(far, [7], {}, true), far) == 5, "The same when the rivals pick a slice at a time")
+	_check(_at(_night(far, [4]), far) == 4, "Our pick at five")
+	_check(_at(_night(far, [2, 3, 4]), far) == 2, "Our picks at three, four and five")
+	_check(_at(_night(far, [7], {"ESS": 0}), far) == 4, "A full list at five")
+	_check(load("res://scripts/state/CareerSave.gd").object_vars(night).get("preview_first") == far, "A save keeps it")
+	_season_end()
+	_check(_dp.first_id(_state) == "", "Nothing before the article runs")
+	_after("finals", "Wildcard Round")
+	_check(_dp.first_id(_state) == str(_dp.order(_state, _dp.prospects(_state))[0]["id"]), "The article's first name is remembered")
 
 
 func _test_save() -> void:
