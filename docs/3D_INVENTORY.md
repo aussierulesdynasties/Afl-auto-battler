@@ -9,7 +9,7 @@ No background scene is in a match yet.
 
 Big files that git cannot hold (scene_bg.glb, scene.blend, over 100 MB) are copied to
 `C:/Users/DANTE/Documents/AFL3D_archive/<ground>_bg/` on the PC (6.8 GB). Each `.claude/review/<ground>_bg/`
-folder has a `MANIFEST.txt` with the md5 of every big file left behind. Session notes: [handoffs/](archive/handoffs/README.md).
+folder has a `MANIFEST.txt` with the md5 of every big file left behind. Session notes: handoffs/ (removed 31 Dec 2026; in git history).
 
 **`.claude/review/` moved out of this repo on 2026-11-26.** Every path below under `.claude/review/` is now in the
 private repo `aussierulesdynasties/afl-review-archive`, at the same path: clone it and copy (or link) its

@@ -100,12 +100,67 @@ static func scouted_worth(p: Dictionary, club: String, seed: int, pot_weight: fl
 ## and the recruiting budget sharpens or blurs it ({"mid", "range"}).
 static func pot_read(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
 	var ov := int(Rating.ovr(p, 64))
-	var pot := maxi(ov, int(p.get("potential", ov)))
-	var games := float((p.get("career", {}) as Dictionary).get("games", p.get("gm", 0.0)))
-	var sd := POT_SD * clampf(1.0 - games / 150.0, 0.3, 1.0) * maxf(0.25, float(uncertainty_mult))
-	var mid := clampi(int(round(float(pot) + _normal(_key(p, club, seed, "seasonpot")) * sd)), ov, 99)
+	var sd := _pot_read_sd(p, uncertainty_mult)
+	var mid := _pot_read_mid(p, ov, sd, _normal(_key(p, club, seed, "seasonpot")))
 	var half := maxi(1, int(round(sd * 0.8)))
 	return {"mid": mid, "range": [maxi(ov, mid - half), mini(99, mid + half)]}
+
+
+## The spread of a club's read of another club's player: a prospect's when he is
+## new to the league, narrower with every senior game (pot_read).
+static func _pot_read_sd(p: Dictionary, uncertainty_mult: float) -> float:
+	var games := float((p.get("career", {}) as Dictionary).get("games", p.get("gm", 0.0)))
+	return POT_SD * clampf(1.0 - games / 150.0, 0.3, 1.0) * maxf(0.25, float(uncertainty_mult))
+
+
+## The middle of that read, for the club's draw `z` on him.
+static func _pot_read_mid(p: Dictionary, ov: int, sd: float, z: float) -> int:
+	return clampi(int(round(float(maxi(ov, int(p.get("potential", ov)))) + z * sd)), ov, 99)
+
+
+## A club's scouts, for judging players in a trade (row 219, director
+## 2026-12-30: "Same as you"): it knows its own players' POT exactly and reads
+## every other club's as you read theirs (pot_read, the same draw, the same
+## narrowing with games, its own Recruiting money). {"club", "seed", "mult",
+## "draws": {player id: its draw on him}, so a market asks for each once}.
+static func eye(club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
+	return {"club": club, "seed": seed, "mult": uncertainty_mult, "draws": {}}
+
+
+## Is `p` someone the club behind `scouts` has to read? Never its own player;
+## with no scouts given ({}), nobody.
+static func reads(p: Dictionary, scouts: Dictionary) -> bool:
+	return not scouts.is_empty() and str(p.get("club", "")) != str(scouts["club"])
+
+
+## The POT the club behind `scouts` (eye) judges `p` on: his own for its
+## players, the middle of its read (pot_read's "mid") for anyone else.
+static func pot_for(p: Dictionary, scouts: Dictionary) -> int:
+	var ov := int(Rating.ovr(p, 64))
+	if not reads(p, scouts):
+		return maxi(ov, int(p.get("potential", ov)))
+	var draws: Dictionary = scouts["draws"]
+	var id := str(p.get("id", ""))
+	if not draws.has(id):
+		draws[id] = _normal(_key(p, str(scouts["club"]), int(scouts["seed"]), "seasonpot"))
+	return _pot_read_mid(p, ov, _pot_read_sd(p, float(scouts["mult"])), float(draws[id]))
+
+
+## A prospect as `club`'s scouts read him (projection): the same kid with every
+## ability moved to their OVR and their POT in place of his. What a club prices
+## this year's picks on in a trade. The prospect underneath never changes.
+static func read_copy(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
+	if (p.get("attr", {}) as Dictionary).is_empty():
+		return p
+	var view := projection(p, club, seed, uncertainty_mult)
+	var q: Dictionary = p.duplicate()
+	var miss := int(view["overall_mid"]) - int(Rating.ovr(p, 64))
+	if miss != 0:
+		q["attr"] = Rating.shift_to(p["attr"], Rating.apos_of(p), float(Rating.ovr_at_own(p, 0)) + float(miss))
+		if (p["attr"] as Dictionary).has("durability"):
+			q["attr"]["durability"] = p["attr"]["durability"]
+	q["potential"] = int(view["potential_mid"])
+	return q
 
 
 ## A range as "low-high"; "-" when there is none.

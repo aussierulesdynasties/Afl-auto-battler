@@ -746,6 +746,8 @@ static func season_end(gs) -> Array:
 		for m in members(gs, club):
 			if str(m["job"]) == "SC" or loyalty(gs, m) > WALK_LINE:
 				continue
+			if club == str(gs.my_club):
+				OldAssistants.gone(gs, str(m["id"]), "walked")
 			gone.append({"club": club, "job": str(m["job"]), "name": str(m["name"]), "id": str(m["id"])})
 			var c: Dictionary = m["coach"]
 			CoachMarket.ensure_fields(c, int(gs.season_year))

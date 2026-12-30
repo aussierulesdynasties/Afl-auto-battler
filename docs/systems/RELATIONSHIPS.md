@@ -30,6 +30,7 @@ Every club runs on the same rules.
 | data/relations/modifiers.json | Every opinion mark: size, fade, tag, words. |
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
+| scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
@@ -39,7 +40,7 @@ Every club runs on the same rules.
 ## How it works
 
 **Opinion.** `GameState.relations` holds entries keyed `"p:<id>"` (players), `"s:<id>"`
-(Council loyalty) and `"k:<club>:<strand>"` (Culture). An entry is `{"t", "log", "mods"}`.
+(Council loyalty), `"x:<cid>"` (a coach who used to work for you) and `"k:<club>:<strand>"` (Culture). An entry is `{"t", "log", "mods"}`.
 `Opinion.change` moves the permanent `t` (clamped by `STEP_MAX`, range `LOWEST`..`HIGHEST`)
 and keeps a reason. `Opinion.add` adds a mark from modifiers.json by key, scaled by the
 caller; the same mark from the same source renews rather than stacks; at most `MODS_KEEP`
@@ -97,6 +98,13 @@ carry `"office": "LM"` or `"HP"` and are hired, paid and poached on the coach ma
 `GameState::_coaching_offseason`) walks out members at `WALK_LINE` or under;
 `Council.staff_gone` marks the players attached to a lost coach. `Council.faction_sway` feeds
 faction pressure. `Council.ensure` runs at season start, next season, load and off-season.
+
+**Old assistants** (director, 2026-12-31). `OldAssistants.gone` keeps how a coach of yours left
+(`left_you` on his record) and his opinion of you (`"x:<cid>"`, permanent, his own) before his
+loyalty is wiped. `OldAssistants.spell` reads where he worked for you and how it ended, from his
+stints and your own clubs when nothing was kept. It feeds the news when he becomes a rival's
+senior coach (`top_jobs`), the arc `old_assistant` the week you play him (once a season, twice a
+coach) and his profile. It reaches no match, trade or coach market.
 
 **Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
 `{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.

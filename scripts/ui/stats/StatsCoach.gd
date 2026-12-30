@@ -1,7 +1,7 @@
 class_name StatsCoach
 extends RefCounted
 ## Season stats > Coach: your own record (P-39, director "Yes" 2026-10-18).
-## Your seasons in charge as figures on a board, the flags you have won, the players you
+## Your seasons in charge as figures on a board, your story so far (CoachStory), the flags you have won, the players you
 ## drafted who won your best and fairest or made the All-Australian team, and the board's
 ## verdict on each season, with that season's results as a bar, down a line of years.
 ## Everything is read from what the career recorded (CoachLedger, Almanac); nothing is
@@ -40,6 +40,7 @@ static func build(host: Control) -> Control:
 		return v
 	var you := UiKit.vbox(UiKit.GAP)
 	_record(you, seasons, wide)
+	CoachStory.latest(host, you)
 	_honours(you, seasons, wide)
 	_draftees(host, you)
 	var board := UiKit.vbox(UiKit.GAP)

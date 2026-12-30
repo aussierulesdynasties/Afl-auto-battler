@@ -338,6 +338,8 @@ One record per coach in `GameState.coaches`, keyed by `cid` (`Coaches.gd` header
 | `club`, `job` | String | `""` when not at a club | | |
 | `free_from` | int | none | state | When an "out" coach is available |
 | `stints` | Array `[[club, job, from, to], ...]` | `to` 0 means still there | | |
+| `left_you` | Array `[{club, year, how}, ...]` | Absent until he leaves your staff (`OldAssistants.gone`) | | How his time as your coach ended |
+| `you_met` | Dictionary `{n, said, year}` | Absent until you're asked about him (`OldAssistants.said`) | | What you last said about him |
 
 `coach_archive` keeps slim records of notable coaches who have left (`CoachMarket`).
 

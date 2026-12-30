@@ -29,7 +29,7 @@ extends RefCounted
 ## has aged the league, so a retirement has already freed its spot):
 ##   1. every rival club with a free senior spot upgrades its best rookies
 ##      into it (the coach upgrades his own from the list screen, any time
-##      a senior spot is free);
+##      a senior spot is free and the National Draft is not on);
 ##   2. the clubs pick in the National Draft's order (the ladder reversed,
 ##      the premiers last), round after round. A club picks while it has a
 ##      rookie spot; a club that passes is out of the rest of the draft.
@@ -307,6 +307,12 @@ static func upgrade_block(gs, code: String, player_id: String) -> String:
 		return "He is not on the list."
 	if not is_rookie(p):
 		return "He is already on the senior list."
+	# The National Draft counted every list when it opened (Draft.open_spots),
+	# so a spot filled under it would be filled again by a pick. In the opening
+	# off-season (first_offseason 1) the draft is made but not open: it counts
+	# the lists again when that closes (GameState.close_first_offseason).
+	if gs.draft != null and gs.draft.intake_mode and gs.first_offseason != 1:
+		return "The National Draft is on. No rookie is upgraded until it is over."
 	# His wage rises to the senior minimum: it must fit under the cap.
 	var rise := maxi(0, senior_wage(gs.season_year) - int(p.get("salary", 0)))
 	if not gs.fits_cap(code, list, rise, Contracts.next_size(list)):
