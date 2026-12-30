@@ -23,11 +23,11 @@ extends RefCounted
 ##             kids, the senior assistant and the leadership group, the list
 ##             manager and the men in their first year at the club.
 ##
-## Where the people are kept: the six coaching jobs are the coach records in
-## gs.coaches (Coaches.gd); their agenda and manner are read from id and job
-## (coach_agenda), never written onto the record. The two new
-## seats are gs.council["office"][club][job] = {id, name, agenda, manner,
-## since}: generated people with fictional names, replaced when they leave.
+## Where the people are kept: all eight are records in gs.coaches (Coaches.gd),
+## the list manager and the head of high performance with them since they joined
+## the coach market (row 191, rule 4.64a), under fictional names. Agenda and
+## manner are read from id and job (coach_agenda), never written onto the record;
+## one who came from an older save carries his own.
 ##
 ## What the Council does:
 ##   - On a week's card, at most one member backs the choice his agenda suits
@@ -65,9 +65,7 @@ const SEAT_JOB := {"senior_coach": "SC", "senior_assistant": "SA", "line_coach":
 		"fwd_coach": "FWD", "def_coach": "DEF", "development": "DEV",
 		"list_manager": "LM", "high_performance": "HP"}
 ## The two seats that are not coaching jobs.
-const OFFICE_JOBS := ["LM", "HP"]
-## The Staff screen's title for each of the two office jobs.
-const OFFICE_LABEL := {"LM": "List manager", "HP": "Head of high performance"}
+const OFFICE_JOBS := Coaches.OFFICE_JOBS
 ## What a seat is called in a sentence ("Sam Day, the development coach").
 const ROLE_WORD := {"SC": "senior coach", "SA": "senior assistant", "MID": "midfield coach",
 		"FWD": "forwards coach", "DEF": "backline coach", "DEV": "development coach",
@@ -232,26 +230,18 @@ static func role_word(job: String) -> String:
 	return str(ROLE_WORD.get(job, job))
 
 
-## Give every club its list manager and head of high performance. Run when a season starts and on load;
-## nothing it adds changes a match. Returns how many people were added.
+## Give every club without one its list manager and head of high performance, our open
+## jobs aside. Run when a season starts and on load; one from a save before they joined
+## the coach market keeps his seat, his agenda and his loyalty. Returns how many people
+## were added.
 static func ensure(gs) -> int:
 	if gs.season == null:
 		return 0
-	if not (gs.council is Dictionary):
-		gs.council = {}
-	if not (gs.council.get("office") is Dictionary):
-		gs.council["office"] = {}
-	var office: Dictionary = gs.council["office"]
-	var added := 0
-	for code in gs.season.lists:
-		var club := str(code)
-		if not (office.get(club) is Dictionary):
-			office[club] = {}
-		for job in OFFICE_JOBS:
-			if not ((office[club] as Dictionary).get(job) is Dictionary):
-				office[club][job] = _new_office(gs, club, job)
-				added += 1
-	return added
+	var old: Dictionary = gs.council.get("office", {}) if gs.council is Dictionary else {}
+	gs.council = {}
+	var open: Array = gs.staff_vacancies.map(func(v): return str(v["job"]))
+	return CoachMarket.open_offices(gs.coaches, gs.season.lists.keys(), str(gs.my_club), open,
+			int(gs.season_year), int(gs.career_seed), old)
 
 
 ## A coach's agenda and manner: read from his id and the job he holds, never
@@ -263,6 +253,8 @@ static func coach_agenda(c: Dictionary) -> String:
 	if agendas().has(own):
 		return own
 	var job := str(c.get("job", ""))
+	if Coaches.office(c) != "":
+		job = Coaches.office(c)
 	return pick_agenda(str(c.get("cid", "")), job if job != "" and job != "SC" else "SA")
 
 
@@ -272,40 +264,16 @@ static func coach_manner(c: Dictionary) -> String:
 	return own if MANNERS.has(own) else pick_manner(str(c.get("cid", "")))
 
 
-## A new list manager or head of high performance: a fictional name, never a
-## real person's (none is researched).
-static func _new_office(gs, club: String, job: String) -> Dictionary:
-	var n := int(gs.council.get("hired", 0)) + 1
-	gs.council["hired"] = n
-	var id := "O_%s_%s_%d" % [club, job, n]
-	var seed := int(gs.career_seed) if "career_seed" in gs else 0
-	var rec := {"id": id, "name": CoachMarket._gen_name(id, seed), "job": job,
-			"since": int(gs.season_year)}
-	rec["agenda"] = pick_agenda(id, job)
-	rec["manner"] = pick_manner(id)
-	return rec
-
-
 ## The people around a club's table, in seat order: [{seat, job, id, name,
-## role, agenda, manner, key, coach}] (coach: the coach record, or {} for an
-## office seat). Your own seat is left out at your club. An empty seat is
+## role, agenda, manner, key, coach}] (coach: his record). Your own seat is left out at your club. An empty seat is
 ## left out.
 static func members(gs, club: String) -> Array:
 	var out := []
 	var staff: Dictionary = gs.club_staff(club) if gs.has_method("club_staff") else {}
-	var office: Dictionary = ((gs.council if gs.council is Dictionary else {}).get("office", {}) as Dictionary).get(club, {})
 	var mine := club == str(gs.my_club)
 	for seat in SEATS:
 		var job := str(SEAT_JOB[seat])
 		if job == "SC" and mine:
-			continue
-		if OFFICE_JOBS.has(job):
-			var o: Dictionary = office.get(job, {})
-			if o.is_empty():
-				continue
-			out.append({"seat": seat, "job": job, "id": str(o["id"]), "name": str(o["name"]),
-					"role": role_word(job), "agenda": str(o.get("agenda", "")), "manner": str(o.get("manner", "measured")),
-					"key": KEY_PREFIX + str(o["id"]), "coach": {}})
 			continue
 		var c: Dictionary = staff.get(job, {})
 		if c.is_empty():
@@ -892,9 +860,8 @@ static func posts(gs) -> Dictionary:
 
 
 ## Members at WALK_LINE or under walk out, at every club, before the market
-## fills the jobs. A coach leaves his job (an AI club's is filled by the
-## market, yours opens for you to fill); a list manager or head of high
-## performance is replaced. Returns [{club, job, name, id}] who walked.
+## fills the jobs. He leaves his job (an AI club's is filled by the market,
+## yours opens for you to fill). Returns [{club, job, name, id}] who walked.
 static func season_end(gs) -> Array:
 	var gone := []
 	if gs.season == null:
@@ -908,12 +875,12 @@ static func season_end(gs) -> Array:
 			if club == str(gs.my_club):
 				OldAssistants.gone(gs, str(m["id"]), "walked")
 			gone.append({"club": club, "job": str(m["job"]), "name": str(m["name"]), "id": str(m["id"])})
-			if OFFICE_JOBS.has(str(m["job"])):
-				gs.council["office"][club][str(m["job"])] = _new_office(gs, club, str(m["job"]))
-			else:
-				var c: Dictionary = m["coach"]
-				CoachMarket.ensure_fields(c, int(gs.season_year))
-				CoachMarket._leave_job(c, int(gs.season_year))
+			var c: Dictionary = m["coach"]
+			CoachMarket.ensure_fields(c, int(gs.season_year))
+			CoachMarket._leave_job(c, int(gs.season_year))
+			# So few are out of work that he could walk straight back in.
+			if Coaches.office(c) != "":
+				CoachMarket._not_renewed(c, club, int(gs.season_year))
 			gs.relations.erase(str(m["key"]))
 			staff_gone(gs, club, str(m["job"]), str(m["name"]), "walked")
 	return gone

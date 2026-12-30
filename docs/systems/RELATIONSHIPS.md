@@ -86,9 +86,11 @@ rival club. `Promises.standing` starts the scores at `START` plus the archetype'
 round). `Promises.season_end` (from `GameState::open_offseason`) settles each score `SETTLE` of
 the way back to base. `Promises.rebase` exists but nothing calls it.
 
-**Council.** Six coaching seats are `gs.coaches` records (agenda and manner read from id and job,
-`Council.coach_agenda`, `Council.coach_manner`); the List Manager and Head of High Performance are
-`GameState.council = {"office": {club: {job: person}}, "hired": n}`. Loyalty is the Opinion entry
+**Council.** All eight seats are `gs.coaches` records (agenda and manner read from id and job,
+`Council.coach_agenda`, `Council.coach_manner`). The List Manager and Head of High Performance
+carry `"office": "LM"` or `"HP"` and are hired, paid and poached on the coach market
+(`CoachMarket.open_offices`); `Council.ensure` moves the people an older save kept in
+`GameState.council["office"]` across. Loyalty is the Opinion entry
 `"s:<id>"` (`Council.loyalty`). `Council.pitch_cards` (from `GameState::_next_week_event` and
 `_preseason_cards`) adds signed advice; `Council.answered` applies the result. At
 `RESTLESS_LINE` or under, a line or development coach withholds his softening

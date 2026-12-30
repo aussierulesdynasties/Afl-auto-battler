@@ -353,9 +353,12 @@ static func next_size(list: Array) -> int:
 	return n
 
 
-## What re-signing (or signing) this player costs now.
-static func asking_salary(p: Dictionary) -> int:
-	return asking_at(p, clampi(int(round(worth(p))), 1, 99))
+## What re-signing (or signing) this player costs now. `off`: the share his own club's
+## list manager takes off when he re-signs with it (GameState.resign_off), to the
+## nearest $1,000; 0 anywhere else.
+static func asking_salary(p: Dictionary, off := 0.0) -> int:
+	var ask := asking_at(p, clampi(int(round(worth(p))), 1, 99))
+	return ask if off == 0.0 else maxi(senior_min(), int(round(ask * (1.0 - off) / 1000.0)) * 1000)
 
 
 ## What he would ask once his OVR is `lift` points higher (ClubLife.wait_words):
@@ -451,9 +454,9 @@ static func refuse_chance(opinion: int) -> int:
 
 
 ## His opening position: his asking price over the term he would like.
-## Players up to 29 want three years of security; older players two.
-static func wants(p: Dictionary) -> Dictionary:
-	return {"salary": asking_salary(p), "years": 3 if float(p.get("age", 25.0)) < 30.0 else 2}
+## Players up to 29 want three years of security; older players two. `off` as in asking_salary.
+static func wants(p: Dictionary, off := 0.0) -> Dictionary:
+	return {"salary": asking_salary(p, off), "years": 3 if float(p.get("age", 25.0)) < 30.0 else 2}
 
 
 ## How much leverage he has, from 0 (a fringe player glad of a contract) to 1
@@ -492,8 +495,8 @@ const BEND_INSULT := "Offer under %s and he's insulted. It uses up %d of our %d 
 
 
 ## His lowest for this term, less the share your club's culture takes off.
-static func floor_after(p: Dictionary, years: int, floor_share := 0.0) -> int:
-	var low := lowest(p, years)
+static func floor_after(p: Dictionary, years: int, floor_share := 0.0, off := 0.0) -> int:
+	var low := lowest(p, years, off)
 	return low - int(round(float(low) * floor_share))
 
 
@@ -503,28 +506,28 @@ static func insult_line(floor_price: int) -> int:
 
 
 ## How far he would bend, in words: how far under his ask he would sign (or that he won't), what a shorter deal costs when he wants more than one season, and the insult line.
-static func bend_line(p: Dictionary, floor_share := 0.0) -> String:
-	var want := wants(p)
+static func bend_line(p: Dictionary, floor_share := 0.0, off := 0.0) -> String:
+	var want := wants(p, off)
 	var ask := int(want["salary"])
 	var years := int(want["years"])
 	var term := "%d season%s" % [years, "" if years == 1 else "s"]
-	var low := floor_after(p, years, floor_share)
+	var low := floor_after(p, years, floor_share, off)
 	var parts: PackedStringArray = []
 	if low < ask:
 		parts.append(BEND_DOWN % [term, money(low), "%d%%" % roundi(100.0 * float(ask - low) / float(ask))])
 	else:
 		parts.append(BEND_FIRM % term)
 	if years > 1:
-		parts.append(BEND_SHORT % money(floor_after(p, years - 1, floor_share)))
+		parts.append(BEND_SHORT % money(floor_after(p, years - 1, floor_share, off)))
 	parts.append(BEND_INSULT % [money(insult_line(low)), INSULT_STRIKES, MAX_OFFERS, INSULT_MORALE])
 	return " ".join(parts)
 
 
 ## The least he would sign for over `years`. Given the term he wants (or
 ## longer) he gives up to a fifth of his price, less the more leverage he has;
-## a shorter deal costs one normal negotiation step more for anyone.
-static func lowest(p: Dictionary, years: int) -> int:
-	var want := wants(p)
+## a shorter deal costs one normal negotiation step more for anyone. `off` as in asking_salary.
+static func lowest(p: Dictionary, years: int, off := 0.0) -> int:
+	var want := wants(p, off)
 	var price := int(want["salary"])
 	if years < int(want["years"]):
 		return price + salary_step()
@@ -536,8 +539,8 @@ static func lowest(p: Dictionary, years: int) -> int:
 ## "insult": bool}. An offer at or above his lowest is accepted; anything else
 ## gets his lowest for that term as a counter. An offer under two-thirds of
 ## it is an insult and counts as two failures. Run out of offers and he walks.
-static func respond(p: Dictionary, salary: int, years: int, failed := 0, premium := 0) -> Dictionary:
-	var floor_price := lowest(p, years) + premium
+static func respond(p: Dictionary, salary: int, years: int, failed := 0, premium := 0, off := 0.0) -> Dictionary:
+	var floor_price := lowest(p, years, off) + premium
 	if salary >= floor_price:
 		return {"answer": "accept", "salary": salary, "insult": false}
 	var insult := salary * INSULT_DEN < floor_price * INSULT_NUM

@@ -44,11 +44,13 @@ static func on_board(c: Dictionary, my_club: String) -> bool:
 ## The board's coaches for `filter` (FILTERS keys), as records: senior jobs
 ## first, then by name. Never ranked by how good he is: the order says
 ## nothing about whom to chase.
-static func entries(coaches: Dictionary, my_club: String, filter := "all") -> Array:
+## `trade`: the coaches (""), the list managers ("LM") or the heads of high
+## performance ("HP").
+static func entries(coaches: Dictionary, my_club: String, filter := "all", trade := "") -> Array:
 	var out := []
 	for cid in coaches:
 		var c: Dictionary = coaches[cid]
-		if not on_board(c, my_club):
+		if Coaches.office(c) != trade or not on_board(c, my_club):
 			continue
 		var status := str(c.get("status", ""))
 		match filter:
@@ -137,10 +139,7 @@ static func contract_line(c: Dictionary) -> String:
 
 ## "senior assistant", "forwards coach": a job in a sentence.
 static func job_words(job: String) -> String:
-	var label := str(Coaches.JOB_LABEL.get(job, job)).to_lower()
-	if job != "SC" and job != "SA":
-		label += " coach"
-	return label
+	return Coaches.job_name(job)
 
 
 # ---------------------------------------------------------------------------
@@ -199,7 +198,7 @@ static func sign_jobs(c: Dictionary, my_club: String, open: Array, year: int) ->
 	var out := []
 	if not OUT_OF_WORK.has(str(c.get("status", ""))):
 		return out
-	for job in Coaches.JOBS:
+	for job in Coaches.ALL_JOBS:
 		if job == "SC" or not open.has(job):
 			continue
 		if CoachMarket.would_take(c, my_club, str(job), year):
@@ -218,9 +217,13 @@ static func signed_line(c: Dictionary, job: String) -> String:
 
 
 ## The line under the filters: when you can sign a coach, and what stops you.
-static func window_line(window_open: bool, open_jobs: int) -> String:
+## `trade` as entries() takes it, `open_jobs` our open jobs for it.
+static func window_line(window_open: bool, open_jobs: int, trade := "") -> String:
 	if not window_open:
 		return "Signings and approaches open at season close, until Round 1."
+	if trade != "":
+		return ("We need a %s: sign one out of work or approach a rival's." if open_jobs > 0
+				else "We have a %s. Going after another means making room.") % Coaches.job_name(trade)
 	if open_jobs == 0:
 		return "Every coaching job at our club is filled. Going after a coach means making room."
 	return "Sign a coach out of work or approach a rival's for our open jobs."
@@ -250,7 +253,7 @@ static func approach_jobs(c: Dictionary, my_club: String, open: Array, year: int
 		return out
 	if turned_us_down(c, my_club, year):
 		return out
-	for job in Coaches.JOBS:
+	for job in Coaches.ALL_JOBS:
 		if job == "SC" or not open.has(job):
 			continue
 		if CoachMarket.would_listen(c, my_club, str(job), year):
@@ -267,7 +270,7 @@ static func approach_label(job: String) -> String:
 ## (CoachMarket.ai_counter): a succession promise to a line coach, or a plea to
 ## stay for a senior assistant or a coach already promised the job.
 static func counter_offer(c: Dictionary) -> String:
-	return "stay" if str(c.get("job", "")) == "SA" or c.has("promise") else "promise"
+	return CoachMarket.club_answer(c)
 
 
 ## The answer when he stays, in football terms: what his club offered, and

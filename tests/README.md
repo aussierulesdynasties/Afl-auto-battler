@@ -212,6 +212,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `characterize_features` | Characterization tests (intake): RealFinals venues and finals-data parity, Potential's pure helpers and the 8-games history rule, the Youth challenge's age rule, and the fixed findings F-044 (foundation rookie is Category A), F-049 (sacked card counts the poor seasons), F-052 (Youth challenge at a new club) and F-053 (Best 23 heading) |
 | `clublink` | The club honour board and every club's page |
 | `club_decks` | Each club's own deck of event cards: about 25 a club, each valid, a gain and a cost on every choice |
+| `office_jobs` | The list manager and head of high performance on the coach market: grade, wage, hiring, poaching, old saves, and what each does (recovery, re-signings) |
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
 | `combine_screen` | The Combine screen: reached by real taps from the draft room, each test's class best first, search |
 | `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |

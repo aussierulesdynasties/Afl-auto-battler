@@ -331,7 +331,8 @@ One record per coach in `GameState.coaches`, keyed by `cid` (`Coaches.gd` header
 | `cid` | String | see above | | |
 | `real_name`, `generic_name` | String | none | | |
 | `former_player_id` | String (player id) or `""` | none | | |
-| `skills` | Dictionary `{teach, tactics, manage}` | 55 to 92 (comment) | | Never shown as numbers |
+| `skills` | Dictionary `{teach, tactics, manage}`; `{list}` or `{fitness}` for an `office` record | 55 to 92 (comment) | | Never shown as numbers |
+| `office` | String | LM, HP, or absent for a coach | | A list manager or head of high performance; he never holds a coaching job |
 | `spec` | String | MID, RUCK, FWD, DEF, DEV or `""` (comment) | | |
 | `status` | String | club, free, away, out (comment); retired (set by `CoachMarket.offseason`, F-051) | state | |
 | `club`, `job` | String | `""` when not at a club | | |

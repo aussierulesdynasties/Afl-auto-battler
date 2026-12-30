@@ -8,7 +8,8 @@ const Parts := preload("res://scripts/ui/CoachParts.gd")
 const Deal := preload("res://scripts/ui/DealParts.gd")
 
 ## What each of his skills does for a club.
-const DOES := {"teach": "Develops his players.", "tactics": "Sharpens the game plan.", "manage": "Softens being left out."}
+const DOES := {"teach": "Develops his players.", "tactics": "Sharpens the game plan.", "manage": "Softens being left out.",
+		"list": "Re-signs players for less.", "fitness": "Speeds up recovery."}
 ## The room a spell's years take, so its jobs line up under each other.
 const YEARS_W := 84.0
 ## A career of no more lines than this is too short for a column of its own.
@@ -68,6 +69,8 @@ static func _who(c: Dictionary) -> VBoxContainer:
 	var where := Parts.where(c, UiKit.PANEL, UiKit.NAME)
 	where.name = "CoachWhere"
 	v.add_child(where)
+	if Coaches.office(c) != "":
+		return v
 	var facts := UiParts.fact_line([["Specialty", Parts.specialty(c)]], UiKit.BODY)
 	if bool(c.get("former_sc", false)) and str(c.get("job", "")) != "SC":
 		facts.add_child(UiKit.line("Former AFL senior coach", UiKit.BODY, UiKit.TEXT, true))
@@ -143,9 +146,9 @@ static func _skills(c: Dictionary, beside: bool) -> VBoxContainer:
 	var ink := UiKit.label_ink()
 	var job := str(c.get("job", "")) if str(c.get("status", "")) == "club" else ""
 	var room := 0.0
-	for words in Coaches.SKILL_LABEL.values() + ["Fit for this job"]:
+	for words in Coaches.skill_keys(c).map(func(k): return Coaches.SKILL_LABEL[k]) + (["Fit for this job"] if job != "" else []):
 		room = maxf(room, Parts.words_w(str(words), UiKit.BODY))
-	for key in Coaches.SKILLS:
+	for key in Coaches.skill_keys(c):
 		var row := Parts.grade_row(str(Coaches.SKILL_LABEL[key]), float(Coaches.skill(c, key)), ink, UiKit.BODY, room)
 		var does := UiKit.lbl(str(DOES[key]), UiKit.SECONDARY, UiKit.TEXT)
 		does.name = "Does"
@@ -160,7 +163,7 @@ static func _skills(c: Dictionary, beside: bool) -> VBoxContainer:
 		both.add_child(row)
 		both.add_child(does)
 		v.add_child(both)
-	if job != "":
+	if job != "" and Coaches.office(c) == "":
 		var fit := Parts.grade_row("Fit for this job", Coaches.role_fit(c, job), ink, UiKit.BODY, room)
 		fit.name = "CoachFit"
 		v.add_child(fit)
@@ -207,7 +210,7 @@ static func _coaching(c: Dictionary) -> Control:
 	var stints: Array = c.get("stints", [])
 	if stints.is_empty():
 		return null
-	var v := _part("Coaching career")
+	var v := _part("Career" if Coaches.office(c) else "Coaching career")
 	var list := UiKit.vbox(UiKit.Space.TIGHT)
 	list.name = "CoachCareer"
 	v.add_child(list)
@@ -312,7 +315,5 @@ static func _stint(s: Array) -> HBoxContainer:
 	var to := int(s[3])
 	var years := "%d–" % from if to == 0 else (str(from) if to == from else "%d–%d" % [from, to])
 	var job := str(s[1])
-	var label := str(Coaches.JOB_LABEL.get(job, job))
-	if job != "SC" and job != "SA":
-		label += " coach"
-	return _spell(years, label + ",", str(s[0]))
+	var said := Coaches.job_name(job)
+	return _spell(years, said.left(1).to_upper() + said.substr(1) + ",", str(s[0]))
