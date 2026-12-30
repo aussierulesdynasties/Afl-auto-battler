@@ -18,6 +18,7 @@ const SCENES := {
 	"staff": "res://scenes/StaffScene.tscn",
 	"coach_board": "res://scenes/CoachBoardScene.tscn",
 	"coaching": "res://scenes/CoachingScene.tscn",
+	"inner_circle": "res://scenes/InnerCircleScene.tscn",
 	"season_review": "res://scenes/SeasonReviewScene.tscn",
 	"forge": "res://scenes/ClubForgeScene.tscn",
 	"preseason": "res://scenes/PreSeasonScene.tscn",

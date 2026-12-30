@@ -2830,11 +2830,13 @@ func _footer(season: Season, with_sim := true) -> Control:
 		buttons.append(_nav_button("Season review", func(): Router.go("season_review")))
 		buttons.append(_nav_button("Training", func(): Router.go("training")))
 		buttons.append(_coaching_button())
+		buttons.append(_circle_button())
 		buttons.append(_nav_button("Main menu", func(): Router.to_main_menu()))
 	else:
 		buttons.append(_nav_button("Training", func(): Router.go("training")))
 		buttons.append(_nav_button("My list", func(): Router.go("list")))
 		buttons.append(_coaching_button())
+		buttons.append(_circle_button())
 		if with_sim and not _upcoming_match().is_empty():
 			buttons.append(_sim_round_button())
 	# Four across a 360 px phone: tighter type and padding there, so no
@@ -2861,7 +2863,32 @@ func _footer(season: Season, with_sim := true) -> Control:
 		var fs: int = b.get_theme_font_size("font_size")
 		b.custom_minimum_size.x = ceilf(font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + pad) + 1.0
 		row.add_child(b)
+	if _narrow():
+		_foot_in_two(row, UiKit.view_width(self) - 24.0)
 	return UiKit.nav_bar(row)
+
+
+## The foot's words on two lines where a phone's larger text leaves no room for five side by side:
+## each button then asks only for the wider of its two lines.
+func _foot_in_two(row: HBoxContainer, wide: float) -> void:
+	var need := -float(row.get_theme_constant("separation"))
+	for b: Button in row.get_children():
+		need += b.custom_minimum_size.x + row.get_theme_constant("separation")
+	if need <= wide:
+		return
+	for b: Button in row.get_children():
+		var font := b.get_theme_font("font")
+		var fs := b.get_theme_font_size("font_size")
+		var whole := font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var words := b.text.split(" ")
+		var least := whole
+		for i in range(1, words.size()):
+			least = minf(least, maxf(font.get_string_size(" ".join(words.slice(0, i)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x,
+					font.get_string_size(" ".join(words.slice(i)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x))
+		b.custom_minimum_size.x -= whole - ceilf(least) - 1.0
+		b.clip_text = false
+		b.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD
 
 
 ## A coach has left your staff (retired, or taken a job elsewhere): say who
@@ -3205,6 +3232,14 @@ func _coaching_button() -> Button:
 	var jobs := GameState.staff_vacancies.size()
 	var b := _nav_button("Coaching" if jobs == 0 else "Coaching · %d" % jobs, func(): Router.go("coaching"))
 	b.name = "HubCoaching"
+	return b
+
+
+## The Inner Circle: the Council, the groups and the players' ambitions on one screen (the
+## director's pick, 8 Dec 2026: its own button here, one tap).
+func _circle_button() -> Button:
+	var b := _nav_button("Inner Circle", func(): Router.go("inner_circle"))
+	b.name = "HubInnerCircle"
 	return b
 
 
