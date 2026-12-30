@@ -260,6 +260,11 @@ static func coaching_button(t: SceneTree, under: Node = null, hidden := false) -
 	return S.find(t, "HubCoaching", under, hidden)
 
 
+## The Inner Circle, in the same row (row 215).
+static func circle_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "HubInnerCircle", under, hidden)
+
+
 static func almanac_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "HubAlmanac", under, hidden)
 
