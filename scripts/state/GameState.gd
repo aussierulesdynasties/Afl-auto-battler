@@ -8961,6 +8961,7 @@ func _after_round(results: Array) -> void:
 	_note_career_highs(results)
 	OwnProspect.check(self)
 	_draft_class_news()
+	DraftPreview.after_round(self)
 	_board_after_round(results)
 	BoardPitch.after_round(self, results)
 	_card_promises_after_round(results)
