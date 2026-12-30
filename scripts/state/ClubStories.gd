@@ -814,6 +814,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	out["faction_size"] = (grp.get("members", []) as Array).size()
 	out["faction_group"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("label", "")).to_lower()
 	out["faction_demand"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("demand", ""))
+	# What you did to him in an earlier season (Grudges.gd), for the cards that bring it up.
+	out.merge(Grudges.facts(gs.relations, id, int(gs.season_year)))
 	# International prospects' cards: where he comes from and how far into his career he is.
 	var country: Dictionary = InternationalProspects.country(str(p.get("intl", "")))
 	var career := Career.of(p)

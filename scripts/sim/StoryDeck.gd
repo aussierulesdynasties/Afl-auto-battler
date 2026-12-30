@@ -162,7 +162,12 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# The group he stands with (Factions.gd): its kind ("" for none), where it
 		# is (forming, demanding, ultimatum), whether he leads it, how many stand
 		# with it, what it is called and what it wants.
-		"faction", "faction_state", "faction_leader", "faction_size", "faction_group", "faction_demand"]
+		"faction", "faction_state", "faction_leader", "faction_size", "faction_group", "faction_demand",
+		# What you did to him in an earlier season that he still carries (Grudges.gd):
+		# seasons ago (0 for nothing), what it was, when, and its year.
+		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
+		"old_captaincy_ago", "old_captaincy_did", "old_captaincy_when", "old_captaincy_year",
+		"old_final_ago", "old_final_did", "old_final_when", "old_final_year"]
 ## Facts about the club and the week (GameState._story_club_facts).
 const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "winning_run", "ladder",
 		"board", "fit_count", "run_games", "finals_week", "captain_name", "vice_name", "vice_id",
@@ -203,6 +208,8 @@ const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_seas
 
 ## The international prospects' cards (data/stories/international.json).
 const INTERNATIONAL_FILE := "res://data/stories/international.json"
+## The cards where a player brings up what you did to him seasons ago (Grudges.gd).
+const GRUDGES_FILE := "res://data/stories/grudges.json"
 
 static var _cache: Array = []
 
@@ -212,6 +219,7 @@ static func all() -> Array:
 	if _cache.is_empty():
 		_cache = load_dir(DIR)
 		_cache.append_array(load_file(INTERNATIONAL_FILE))
+		_cache.append_array(load_file(GRUDGES_FILE))
 		_cache.append_array(club_decks())
 	return _cache
 

@@ -974,6 +974,10 @@ class Hung extends Control:
 ## Take a club that joins next season (director, 2026-11-09): the sheet says
 ## what it costs and gives, and nothing is played until its own button is pressed.
 func _open_wait_sheet(code: String) -> void:
+	if not GameState.years_can_play(GameDB.enter_year(code),
+			GameState.custom_prospect_id != "" or not GameState.custom_club.is_empty()):
+		UiKit.no_match_engine(self)
+		return
 	var club := GameDB.club_name(code)
 	var ink := UiKit.club_ink(code, UiKit.PANEL)
 	var box := UiKit.modal_box(self, 480.0, 0.0, UiKit.club_wash(code))
