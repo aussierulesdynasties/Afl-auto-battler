@@ -569,7 +569,7 @@ static func odds(chance: float) -> String:
 #   dropped  a veteran (VETERAN_GAMES+) in your last side, fit, left out now
 #   back     back from an injury he has not played since, fit, left out now
 #   waiting  a fit youngster (YOUNG_AGE or under) without a senior game for
-#            WAITING_WEEKS+ of your rounds
+#            WAITING_WEEKS+ of your rounds (a quiet achiever: WAITING_WEEKS_QUIET+)
 # `info` per player id (GameState.talk_info): {"games", "in_last_side",
 # "selected", "age", "weeks_without" (-1 unknown), "injury" (the injury he
 # is back from, "" for none), "kpi" (his season on his job's numbers, "")}.
@@ -580,6 +580,8 @@ const VETERAN_GAMES := 100
 const YOUNG_AGE := 21.0
 ## Rounds without a senior game before a youngster has waited long enough to ask.
 const WAITING_WEEKS := 5
+## The rounds a quiet achiever waits before he asks (he is slower to put his hand up).
+const WAITING_WEEKS_QUIET := 7
 ## Morale for being told why, on the numbers (between the old card's two:
 ## heard, but nothing promised).
 const EXPLAIN_LIFT := 5
@@ -594,7 +596,8 @@ static func talk_case(p: Dictionary, i: Dictionary) -> String:
 		return "dropped"
 	if str(i.get("injury", "")) != "":
 		return "back"
-	if float(i.get("age", 99.0)) <= YOUNG_AGE and int(i.get("weeks_without", -1)) >= WAITING_WEEKS:
+	var wait := WAITING_WEEKS_QUIET if Temperament.has(p, "quiet_achiever") else WAITING_WEEKS
+	if float(i.get("age", 99.0)) <= YOUNG_AGE and int(i.get("weeks_without", -1)) >= wait:
 		return "waiting"
 	return ""
 

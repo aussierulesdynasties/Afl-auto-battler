@@ -201,6 +201,25 @@ static func _build(gs, st: Dictionary, def: Dictionary, rec: Dictionary, b: Dict
 		if subj.is_empty():
 			return {}
 		t["subject"] = {"kind": "player"}
+	# The beat's second player and the staff it speaks through, bound as the
+	# weekly deck binds them. Nobody for a part it can't do without: no beat yet.
+	var bind := {}
+	if not (t.get("actor_b", {}) as Dictionary).is_empty() and not subj.has("kind"):
+		var two := StoryEngine.actor_b_facts(t, subj, ctx["players"], "", StoryEngine.ensure(gs.story), w)
+		if two.is_empty():
+			return {}
+		subj = subj.duplicate()
+		if two.has("_b_id"):
+			subj["_b_id"] = two["_b_id"]
+		bind.merge(two["_bind"], true)
+	if not (t.get("advisors", []) as Array).is_empty():
+		var staff := StoryEngine.advisor_facts(t, ctx["club"])
+		if staff.is_empty():
+			return {}
+		bind.merge(staff, true)
+	if not bind.is_empty():
+		subj = subj.duplicate()
+		subj["_bind"] = bind
 	var card := StoryEngine.build([], t, subj, club, rng, w)
 	card["coach_arc"] = str(def["id"])
 	card["arc_name"] = str(def.get("name", ""))

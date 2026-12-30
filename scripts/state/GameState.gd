@@ -11109,6 +11109,7 @@ func _release(code: String, p: Dictionary, wanted := false, announce := true) ->
 	# the men tied to him take it (Phase 1 integration).
 	if not wanted and not retiring_now(p) and not p.has("real_end"):
 		apply_bond_fallout(str(p["id"]), "delist")
+		Promises.break_now(self, str(p["id"]), "armband")
 	# Before free agency (to 2011) a man let go is delisted (_build_season_wrap).
 	note_left(code, p, "free_agent" if wanted and EraRules.on("free_agency") else "delisted")
 	(season.lists[code] as Array).erase(p)
@@ -20295,8 +20296,20 @@ func captaincy_preview(new_slots: Array) -> Dictionary:
 	var rec := captaincy_record(my_club)
 	if rec.is_empty():
 		rec = Captaincy.fresh(season_year)
-	return Captaincy.preview(rec, new_slots, roster,
+	var pv := Captaincy.preview(rec, new_slots, roster,
 			season_year, captaincy_mid_season(), func(id): return _captain_name(id, roster))
+	# A captain told the armband is his as long as he wants it (Promises "armband").
+	pv["word_broken"] = []
+	if bool(pv["ok"]):
+		for id in Captaincy.ids(rec, "captain"):
+			var stays := new_slots.any(func(s): return str((s as Dictionary)["id"]) == str(id) and str((s as Dictionary)["role"]) == "captain")
+			if stays or not Promises.owes(self, str(id), "armband"):
+				continue
+			(pv["word_broken"] as Array).append(str(id))
+			(pv["lines"] as Array).append("You promised %s the armband. Breaking your word costs %d Respect, and his opinion of you falls %d." % [
+					_captain_name(str(id), roster), absi(int(Promises.BROKEN["armband"][0])),
+					-Trust.opinion_move(Trust.value(relations, Trust.player_key(str(id))), int(Promises.CARD_BROKEN_TRUST["armband"]))])
+	return pv
 
 
 ## Name your leaders: [{"id", "role"}], at most three, a captain among them.
@@ -20320,6 +20333,8 @@ func set_captaincy(new_slots: Array) -> Dictionary:
 		Trust.change(relations, Trust.player_key(str(id)), int(pv["trust"][id]),
 				"You passed him over for the captaincy" if passed else "You took the armband off him",
 				season_year, when)
+	for id in pv["word_broken"]:
+		Promises.break_now(self, str(id), "armband")
 	for id in pv["passed"]:
 		(rec["passed"] as Dictionary)[str(id)] = season_year
 	if bool(pv["used_change"]):

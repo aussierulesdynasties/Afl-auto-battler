@@ -55,6 +55,8 @@ const YEAR_SPAN := OFFSEASON_WEEKS + PRESEASON_WEEKS + SEASON_WEEKS
 const CALENDAR := 2
 ## A trust move on a group (the bonding deck): whose opinion moves.
 const GROUP_TRUST := {"leaders": "Each leader's", "indigenous": "Each of our Indigenous players'", "b": "{first_b_s}"}
+## Whose opinion that is, in the few words under the figure on the card.
+const GROUP_WHOSE := {"leaders": "each leader", "indigenous": "each Indigenous player", "b": "{first_b}"}
 ## The week stored for something that has never happened.
 const NEVER := -99999
 ## The kinds of card in the draw: an arc beat, an arc start and a one-off (tier()).
@@ -258,7 +260,8 @@ static func _always_key(id: String, pid: String) -> String:
 ## Does the card speak of this week's opponent ({opp} anywhere in it)? Asked
 ## only in a week with no opponent.
 static func names_opp(t: Dictionary) -> bool:
-	return JSON.stringify(t).contains("{opp}")
+	var s := JSON.stringify(t)
+	return s.contains("{opp}") or s.contains("{opp_man}")
 
 
 ## One card for the week, by tier: urgent first, then reactive, then the
@@ -551,6 +554,13 @@ static func eligible_subject(t: Dictionary, ctx: Dictionary, story: Dictionary, 
 			add.merge(b, true)
 		extra[pid] = add
 		fits.append(p)
+	# A card that leans to one kind of player (its subject's "prefer") goes to him
+	# when anyone fits, and to the rest only when nobody does.
+	var lean: Dictionary = subject.get("prefer", {})
+	if not lean.is_empty():
+		var first_choice := fits.filter(func(q): return meets(q, lean, story["flags"].get(str(q["id"]), {})))
+		if not first_choice.is_empty():
+			fits = first_choice
 	var got := choose(fits, str(subject.get("pick", "random")), rng)
 	if got.is_empty():
 		return got
@@ -1152,12 +1162,16 @@ static func stakes_chips(effects: Array, facts: Dictionary) -> Array:
 				into.append(c)
 	var out := notes + gains + costs
 	# Two players' opinions on one choice: each says whose it is.
-	if effects.any(func(e): return str(e.get("op", "")) == "trust" and str(e.get("who", "")) == "b"):
+	if str(facts.get("b_id", "none")) != "" and effects.any(func(e): return str(e.get("op", "")) == "trust" and str(e.get("who", "")) == "b"):
+		# First names do, unless they share one ("Jack" and "Jack").
+		var same := str(facts.get("first", "")) == str(facts.get("first_b", ""))
 		for c in out:
-			if str(c["what"]) != "opinion" or str(c["when"]) != "":
+			if str(c["what"]) != "opinion":
 				continue
-			var b_s := str(facts.get("first_b_s", ""))
-			c["when"] = str(facts.get("first_b", "")) if b_s != "" and str(c["text"]).begins_with(b_s + " ") else str(facts.get("first", ""))
+			if str(c["when"]) == "":
+				c["when"] = str(facts.get("name" if same else "first", ""))
+			elif same and str(c["when"]) == str(facts.get("first_b", "")):
+				c["when"] = str(facts.get("player_b", ""))
 	for c in out:
 		c["text"] = _named_one(str(c["text"]), facts)
 		c.erase("who")
@@ -1230,7 +1244,7 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 	match op:
 		"council":
 			var v := int(round(float(Opinion.def(str(e.get("do", ""))).get("v", 0))))
-			return [["loyalty", _signed(v, "")]]
+			return [["loyalty", _signed(v, ""), str(facts.get("%s_name" % str(e.get("seat", "restless")), ""))]]
 		"standing":
 			var out := []
 			if int(e.get("r", 0)) != 0:
@@ -1260,7 +1274,7 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			return [["culture", _signed(d, "%")]]
 		"trust":
 			if GROUP_TRUST.has(who):
-				return [["opinion", _signed(Trust.opinion_move(0, d), "")]]
+				return [["opinion", _signed(Trust.opinion_move(0, d), ""), fill(str(GROUP_WHOSE[who]), facts)]]
 			var o := Trust.opinion_move(int(facts.get("trust", 0)), d)
 			return [["opinion", _signed(o, "") if o != 0 else ("+" if d > 0 else "−") + "<1"]]
 		"xp":
@@ -1302,8 +1316,16 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			return [["promise", _games(GameState.DEV_PROMISE_GAMES)]]
 		"no_promise":
 			return [["promise", _games(0)]]
+		"on_record":
+			return [["record", ""], ["authority", _signed(int(Promises.KEPT["finish"][1]), ""), "if we make it"],
+					["respect", _signed(int(Promises.BROKEN["finish"][0]), ""), "if we miss"],
+					["authority", _signed(int(Promises.BROKEN["finish"][1]), ""), "if we miss"]]
+		"own_up":
+			return [["promise", _games(0)]]
 		"open_price":
 			return [["money", _signed(-EARLY_PREMIUM_PCT, "%")]]
+		"bond":
+			return [["bond", "", str(facts.get("kid_name" if str(e.get("with", "b")) == "kid" else "player_b", ""))]]
 		"bond_seed":
 			return [["bond", _signed(int(e.get("n", 1)), "")]]
 	return []
@@ -1523,7 +1545,7 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 			var v := int(round(float(Opinion.def(mk).get("v", 0))))
 			if v == 0:
 				return []
-			var coach_name := str(facts.get("restless_name", "the coach"))
+			var coach_name := str(facts.get("%s_name" % str(e.get("seat", "restless")), "the coach"))
 			return [["gain" if v > 0 else "cost", "%s loyalty to you %s %d." % [CopyRules.possessive(coach_name), "up" if v > 0 else "down", absi(v)]]]
 		"mates_band":
 			return [["cost", "%s chance their mates band together against you: at least %d players, each thinking less of you." % [
@@ -1588,6 +1610,8 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"trust":
 			if d == 0:
 				return []
+			if who == "b" and facts.has("b_id") and str(facts["b_id"]) == "":
+				return []   # nobody fits the second part, so it reaches nobody
 			if GROUP_TRUST.has(who):
 				# Each player's own opinion moves from where it stands: the size is
 				# a neutral player's, and says so.
@@ -1680,7 +1704,10 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"captaincy_swap":
 			return [["gain", "{vice_name} takes the armband. {name} stays in the leadership group."],
 					["cost", "Taking it off {name} mid-season: his morale falls %s and his opinion of you falls %d. It uses your one change this season." % [
-						_pct(absi(Captaincy.STRIPPED_MORALE)), -Trust.opinion_move(int(facts.get("trust", 0)), Captaincy.STRIPPED_TRUST)]]]
+						_pct(absi(Captaincy.STRIPPED_MORALE)), -Trust.opinion_move(int(facts.get("trust", 0)), Captaincy.STRIPPED_TRUST)]]] \
+					+ ([] if not bool(facts.get("armband_promised", false)) else [["cost",
+						"You promised him the armband. Breaking your word costs %d Respect, and his opinion of you falls %d more." % [
+						-int(Promises.BROKEN["armband"][0]), -Trust.opinion_move(int(facts.get("trust", 0)), int(Promises.CARD_BROKEN_TRUST["armband"]))]]])
 		"rush_back":
 			if int(facts.get("pre_week", 0)) > 0:
 				return _rush_preseason(facts)
@@ -1703,7 +1730,14 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"no_promise":
 			return [["gain", "No promise to keep."]]
 		"on_record":
-			return [["cost", _record_words(facts)]]
+			var kept: Array = Promises.KEPT["finish"]
+			var missed: Array = Promises.BROKEN["finish"]
+			return [["cost", _record_words(facts)],
+					["gain", "Your Authority up %d if we finish there or better." % int(kept[1])],
+					["cost", "Your Respect down %d if we miss it." % -int(missed[0])],
+					["cost", "Your Authority down %d if we miss it." % -int(missed[1])]]
+		"own_up":
+			return [["gain", "No promise to keep."]]
 		# The pre-season cards' club levers: a culture strand (-100 to 100, so one
 		# step is 1%), weeks of running toward the fitness base, weeks of drilling.
 		"culture":
@@ -1844,6 +1878,8 @@ static func _promise_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"deal":
 			return [["cost", "He is promised a new deal%s. If he isn't signed by then, the promise breaks: his opinion of you falls %d." % [
 					by if by != "" else " by season's end", drop]]]
+		"armband":
+			return [["cost", "He is promised the armband for as long as he wants it. Take it off him or move him on and the promise breaks: his opinion of you falls %d." % drop]]
 		"stays":
 			return [["cost", "He is promised a future here. Trade or delist him this season and the promise breaks: his opinion of you falls %d." % drop]]
 		"finals":

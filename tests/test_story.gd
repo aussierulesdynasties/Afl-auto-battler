@@ -255,24 +255,24 @@ func _test_hints_in_words() -> void:
 ## is worth to the coach is read straight off the effects here, apart from the
 ## engine's own wording, so the lines cannot drift from what the choice does.
 const GAIN_WORDS := {
-	"morale": "(?i)morale", "xp": "(?i)development", "board": "(?i)board confidence", "trust": "opinion of you (up (about )?[0-9]+|warms a little)",
+	"morale": "(?i)morale", "xp": "(?i)development", "board": "(?i)board confidence", "trust": "opinion of you (up (about )?[0-9]++(?!, for good)|warms a little)",
 	"fresh": "legs", "promise_win": "Win and", "extend_early": "signs on", "captaincy_swap": "takes the armband",
 	"rush_back": "cleared to play", "role_trial": "plays as a", "rest": "can't get hurt", "culture": "(Standards|Togetherness|Ambition) up [0-9]+%",
 	"running": "more weeks? of running", "drill": "on the game plan", "open_price": "early premium", "new_club_keep": "stays for",
 	"no_promise": "No promise to keep", "bond": "become (close mates|mentor|allies)", "bond_seed": "new close mates",
 	"council": "loyalty to you up [0-9]+", "standing": "Your (Respect|Authority) up [0-9]+",
-	"old_coach": "opinion of you up [0-9]+",
+	"old_coach": "opinion of you up [0-9]+, for good",
 }
 const COST_WORDS := {
-	"morale": "(?i)morale", "board": "(?i)board confidence", "trust": "opinion of you (down (about )?[0-9]+|falls [0-9]+|slips a little)",
+	"morale": "(?i)morale", "board": "(?i)board confidence", "trust": "opinion of you (down (about )?[0-9]++(?!, for good)|falls [0-9]+|slips a little)",
 	"rest": "misses", "heavy_legs": "Heavy legs", "sore": "chance he is injured", "expects_game": "expects a game",
-	"start_backing": "expects to be picked", "back_kid": "is promised the next", "promise": "is promised a (senior|new|future)", "rival": "become rivals", "promise_win": "Lose or draw and", "extend_early": "Locked in", "captaincy_swap": "mid-season",
+	"start_backing": "expects to be picked", "back_kid": "is promised the next", "promise": "is promised (a (senior|new|future)|the armband)", "rival": "become rivals", "promise_win": "Lose or draw and", "extend_early": "Locked in", "captaincy_swap": "mid-season",
 	"xp": "(?i)loses [0-9]+ development",
 	"rush_back": "hurt again", "slow_start": "slowly", "loss_sting": "also falls", "role_trial": "away from his usual spot", "on_record": "on the record",
 	"culture": "(Standards|Togetherness|Ambition) down [0-9]+%", "running": "less running", "forgo_xp": "Slower growth",
 	"new_club_keep": "against our cap", "new_club_go": "when this season ends", "dev_promise": "expects his next three games",
 	"mates_band": "[0-9]+% chance their mates band together", "council": "loyalty to you down [0-9]+", "standing": "Your (Respect|Authority) down [0-9]+",
-	"old_coach": "opinion of you down [0-9]+",
+	"old_coach": "opinion of you down [0-9]+, for good",
 }
 const SAMPLE_FACTS := {"sore_odds": "about 1 in 6", "take_odds": "about 6 in 10", "proj_word": "key forward", "proj_line": "up forward", "run_games": 3, "early_price": "$1m", "more_seasons": "two more seasons",
 		"new_club": "Tasmania", "keep_seasons": "three more seasons", "keep_price": "$600k", "comp_after": 20,
@@ -319,6 +319,9 @@ func _stakes_in(effects: Array) -> Array:
 					costs.append(k)
 		if op == "slow_start" or op == "on_record" or op == "forgo_xp":
 			costs.append(op)
+			continue
+		if op == "own_up":
+			gains.append("no_promise")   # a public promise given up: nothing left to keep
 			continue
 		if op == "open_price" or op == "no_promise":
 			gains.append(op)
@@ -431,7 +434,10 @@ func _stakes_problems(effects: Array, lines: PackedStringArray) -> Array:
 			var has: bool = (want[side] as Array).has(kind)
 			# A board mention is fine where the line explains a later board cost: a promise
 			# to win, or a finish put on the record (the papers' reckoning card).
-			if named and not has and not (kind == "board" and ((want[side] as Array).has("promise_win") or (want[side] as Array).has("on_record"))):
+			# So is the Respect and Authority that finish settles for at season's end.
+			var on_record: bool = (want[0] as Array).has("on_record") or (want[1] as Array).has("on_record")
+			if named and not has and not (kind == "board" and ((want[side] as Array).has("promise_win") or on_record)) \
+					and not (kind == "standing" and on_record):
 				problems.append("%s line names %s which the effects do not contain" % [label, kind])
 			if has and not named:
 				problems.append("%s line leaves out %s" % [label, kind])
@@ -462,9 +468,10 @@ func _test_choice_stakes_are_stated() -> void:
 			var facts := _with_b(t, card)
 			var lines := StoryEngine.stakes_lines(effects, facts)
 			# A card whose second player nobody on this list fits is never dealt; built
-			# here anyway, its tie with him reaches nobody and says nothing.
+			# here anyway, what it does to him reaches nobody and says nothing.
 			if str(card["facts"].get("b_id", "")) == "":
-				effects = effects.filter(func(e): return not (str(e.get("op", "")) == "bond" and str(e.get("with", "b")) == "b"))
+				effects = effects.filter(func(e): return str(e.get("who", "")) != "b" \
+						and not (str(e.get("op", "")) == "bond" and str(e.get("with", "b")) == "b"))
 			var want := _stakes_in(effects)
 			if not (want[0] as Array).is_empty() or not (want[1] as Array).is_empty():
 				mechanical += 1
@@ -1077,9 +1084,12 @@ func _test_trust_in_play() -> void:
 	GameState.week_event = GameState.story_card("media_in_the_papers", p)
 	var hint := str(GameState.week_event["options"][1]["detail"])
 	var out := GameState.resolve_week_event(1)
-	_check(hint.contains(" opinion of you up 5, to 55 out of 100") and not hint.contains("His opinion")
+	# His temperament sizes it (row 214): what he feels at being backed.
+	var felt := roundi(10.0 * Temperament.scale(p, "backed"))
+	var to := Trust.opinion(felt)
+	_check(hint.contains(" opinion of you up %d, to %d out of 100" % [to - 50, to]) and not hint.contains("His opinion")
 			and not hint.contains("{name_s}"), "The choice says what it does to his opinion of you (%s)" % hint)
-	_check(Trust.value(GameState.relations, key) == 10 and out.contains("'s opinion of you: 50 → 55 out of 100.") and not out.contains("His opinion"),
+	_check(Trust.value(GameState.relations, key) == felt and out.contains("'s opinion of you: 50 → %d out of 100." % to) and not out.contains("His opinion"),
 			"Backing him in the papers: his opinion of you rises, and the result says so (%s)" % out)
 	_check(_whys(key).has("You kept him in when the papers wanted him out"),
 			"The reason is kept in plain words (%s)" % str(_whys(key)))
@@ -3406,8 +3416,14 @@ func _test_line_numbers_match_effects() -> void:
 		for o in card["options"]:
 			for e in o["effects"]:
 				var op := str(e.get("op", ""))
-				var s := StoryEngine.fill(" ".join(PackedStringArray((StoryEngine._effect_parts(e, card["facts"]) as Array).map(func(x): return str(x[1])))), card["facts"])
+				var s := StoryEngine.fill(" ".join(PackedStringArray((StoryEngine._effect_parts(e, card["facts"]) as Array).map(func(x): return str(x[1])))), _with_b(t, card))
 				var want := ""
+				# A card whose second man may be missing says nothing about him when he is. One that
+				# can't be dealt without him has no b_id here, and is read with a stand-in.
+				if str(e.get("who", "")) == "b" and str(card["facts"].get("b_id", "none")) == "":
+					if s != "":
+						bad.append("%s/%s names a second man it has not got: %s" % [t["id"], o["key"], s])
+					continue
 				match op:
 					"morale", "board":
 						want = "%d%%" % absi(StoryEngine.effect_d(e, card["facts"]))
@@ -4221,5 +4237,7 @@ func _test_card_pass_one_deck() -> void:
 				if str(e.get("op", "")) == "promise":
 					tracked += 1
 	# Eleven, less the five club finals promises now two shared cards (row 214 part B: 11 - 4 + 2).
-	_check(tracked == 9, "The promises the cards used to leave untracked are on the record (%d of 9)" % tracked)
+	# Five more with the old event cards' rework: the armband, a side deal and a proper
+	# one (ADE), the prized teenager's and the dropped kid's senior game (STK, TAS).
+	_check(tracked == 14, "The promises the cards used to leave untracked are on the record (%d of 14)" % tracked)
 

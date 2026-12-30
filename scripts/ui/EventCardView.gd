@@ -519,7 +519,7 @@ static func stake_words(c: Dictionary) -> String:
 		"pick":
 			words = "Pick " + fig if fig != "" else "A draft pick"
 		"bond":
-			words = "A new bond" if fig == "" else fig + " bonds"
+			words = ("A new rival" if cost else "A new bond") if fig == "" else fig + " bonds"
 		"money":
 			if fig.begins_with("$"):
 				words = fig + " a season"
