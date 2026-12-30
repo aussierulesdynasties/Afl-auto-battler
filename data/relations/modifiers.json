@@ -28,6 +28,9 @@
 		"advice_passed_over": {"v": -3, "fade": 0.5, "tag": "council", "why": "You took the other side's advice"},
 		"advice_both_overruled": {"v": -2, "fade": 0.5, "tag": "council", "why": "You went your own way over the advice"},
 		"called_out": {"v": -5, "fade": 0.5, "tag": "council", "why": "You pulled him into line"},
-		"won_back": {"v": 6, "fade": 0.5, "tag": "council", "why": "You went out of your way to win him back"}
+		"won_back": {"v": 6, "fade": 0.5, "tag": "council", "why": "You went out of your way to win him back"},
+		"bench_backed": {"v": 5, "fade": 0.5, "tag": "council", "why": "You backed him over a player"},
+		"bench_crossed": {"v": -6, "fade": 0.5, "tag": "council", "why": "You backed a player over him"},
+		"bench_left": {"v": -2, "fade": 0.5, "tag": "council", "why": "You stayed out of it when a player went at him"}
 	}
 }

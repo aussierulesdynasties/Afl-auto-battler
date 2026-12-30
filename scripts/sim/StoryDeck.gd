@@ -95,6 +95,13 @@ const OPS := {
 	# or win him back ("do": called_out or won_back), and your standing as senior
 	# coach moves ("r" Respect, "a" Authority).
 	"council": false, "standing": false,
+	# The first new dilemmas (row 214, director 2026-12-31; PlayerCalls, CultureCrisis).
+	# A dropped man's mates may stand together (`chance` percent); his close mates see
+	# you back him; the coach of his line remembers whose side you took ("do": a mark);
+	# a veteran is told he will play in the twos ("do": valued or straight); a player
+	# asks for a trade at the season's end (`next`: another one follows him); you ask
+	# what will save your job, or you don't.
+	"mates_band": true, "mates": true, "his_coach": true, "twos_talk": true, "asks_out": true, "crisis_goal": false,
 }
 ## The odds a rolled outcome may carry, in percent.
 const ODDS_MIN := 5
@@ -163,6 +170,11 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# is (forming, demanding, ultimatum), whether he leads it, how many stand
 		# with it, what it is called and what it wants.
 		"faction", "faction_state", "faction_leader", "faction_size", "faction_group", "faction_demand",
+		# The bench and the veteran (PlayerCalls.facts): he played your last game, the
+		# coach of his line, what your state-league side plays in, whether he has asked to
+		# go this season, is on his first deal, or has been told he will play in the twos.
+		"played_last", "has_line_coach", "his_coach", "his_coach_role", "twos",
+		"asked_out", "on_first_deal", "twos_told",
 		# What you did to him in an earlier season that he still carries (Grudges.gd):
 		# seasons ago (0 for nothing), what it was, when, and its year.
 		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
@@ -587,6 +599,14 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 	# A permanent mark (director, 2026-11-26): only a trust move can leave one.
 	if e.has("scar") and (not (e["scar"] is bool) or op != "trust"):
 		errs.append("%s: a scar (true or false) marks only a trust move" % where)
+	if op == "mates_band" and (int(e.get("chance", 0)) < ODDS_MIN or int(e.get("chance", 0)) > ODDS_MAX):
+		errs.append("%s: the chance his mates band together must be %d..%d percent" % [where, ODDS_MIN, ODDS_MAX])
+	if op == "his_coach" and Opinion.def(str(e.get("do", ""))).is_empty():
+		errs.append("%s: his coach's mark '%s' is not a known mark" % [where, str(e.get("do", ""))])
+	if op == "mates" and str(e.get("do", "back")) != "back":
+		errs.append("%s: his mates see you back him, nothing else" % where)
+	if op == "twos_talk" and not ["valued", "straight"].has(str(e.get("do", ""))):
+		errs.append("%s: he is told he is valued, or told straight" % where)
 	if op == "faction" and not Factions.ANSWERS.has(str(e.get("do", ""))):
 		errs.append("%s: a faction answer is one of %s" % [where, ", ".join(Factions.ANSWERS)])
 	var group_ok: bool = (GROUP_PLAYER_WHO.get(op, []) as Array).has(who)

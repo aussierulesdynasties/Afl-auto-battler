@@ -854,6 +854,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 		else:
 			out["trial_tail"] = back
 	out["actors"] = actors(gs, id)
+	# The mate, the bench and the veteran (PlayerCalls).
+	out.merge(PlayerCalls.facts(gs, p), true)
 	# How he takes things (Temperament): the keys, for a card's conditions, and
 	# each lever's size, so a card's own move on him is sized as he feels it.
 	var temper := Temperament.of(p)
@@ -904,7 +906,7 @@ static func actors(gs, id: String) -> Dictionary:
 	if not gs.has_method("bond_actor"):
 		return out
 	for role in StoryDeck.actor_roles():
-		if role == "other" or role == "teammate":
+		if role in ["other", "teammate", "understudy"]:
 			continue   # the event's own other player, or one the card picks itself
 		var bid := str(gs.call("bond_actor", id, role))
 		if bid != "" and bid != id:
@@ -1312,6 +1314,28 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 		"council":
 			# The restless coach the card seats: pulled into line or won back.
 			Council.card_loyalty(gs, gs.my_club, str(e.get("do", "")))
+		"mates_band":
+			# A chance, rolled from the save's seed, that a dropped man's mates stand together.
+			if StoryEngine.risk_hit(int(gs.season.seed), int(facts.get("year", 0)), int(facts.get("round", 0)),
+					"%s|band|%s" % [facts.get("_tid", ""), name], int(e.get("chance", 0))):
+				var n := PlayerCalls.band_together(gs, str(p["id"]), str(facts.get("b_id", "")))
+				if n > 0:
+					applied["_lead_result"] = true
+					return "%s of them have banded together over it." % MatchNotes.count_word(n).capitalize()
+		"mates":
+			gs.apply_bond_fallout(str(p["id"]), str(e.get("do", "back")))
+		"his_coach":
+			PlayerCalls.coach_mark(gs, p, str(e.get("do", "")))
+		"twos_talk":
+			PlayerCalls.told(gs, p, str(e.get("do", "straight")))
+		"asks_out":
+			if bool(e.get("next", false)):
+				var other := CultureCrisis.follow(gs, str(p["id"]))
+				return "%s wants to go too." % other if other != "" else ""
+			CultureCrisis.ask_out(gs, p)
+		"crisis_goal":
+			if bool(e.get("ask", false)):
+				return CultureCrisis.told(gs)
 		"standing":
 			Promises.move(gs, int(e.get("r", 0)), int(e.get("a", 0)), StoryEngine.fill(str(e.get("why", "")), facts))
 		"faction":
