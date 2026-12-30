@@ -26,6 +26,8 @@ extends RefCounted
 ##   club         your club
 ##   club_name    Callable(code) -> the club's name
 ##   skip         what the sheet says elsewhere ("debut" in his "With us" lines)
+##   facts        GameState.career_facts: how he left each club (Departures)
+##   player_name  Callable(id) -> a player's name, for who a club got for him
 
 ## The tale phrases file.
 const FILE := "res://data/tales/career.json"
@@ -48,7 +50,13 @@ const WEIGHT := {
 	"brownlow": 10, "brownlow_late": 10, "brownlow_multi": 10, "fell_short_us": 9, "fell_short_club": 9,
 	"flag_us": 8, "flag_club": 8, "award": 7, "backed_done": 6, "backed_broken": 6,
 	"milestone_games": 5, "milestone_goals": 4, "debut_us": 3, "debut_club": 3, "high": 2,
+	"traded_us": 7, "asked_us": 7, "delisted_us": 7, "free_us": 7, "refused_us": 7,
+	"traded_club": 4, "asked_club": 4, "delisted_club": 4, "free_club": 4, "merged_club": 4,
 }
+## A move that brought him to you matters more than one between two other clubs.
+const CAME_TO_US := 6.0
+## What he wanted when he asked for a trade (TradeRequests' reasons).
+const WANT_WORDS := {"home": "He wanted to go home", "games": "He wanted a game"}
 ## The other awards told, as [honour roll key, name].
 const AWARDS := [["coleman", "Coleman Medal"], ["norm_smith", "Norm Smith Medal"], ["rising_star", "Rising Star"]]
 ## Each draft type's name.
@@ -96,7 +104,8 @@ static func context(skip := {}) -> Dictionary:
 			coached[int(e.get("year", 0))] = str(e["my_club"])
 	return {"honour_roll": GameState.honour_roll, "milestones": GameState.milestone_log,
 			"coached": coached, "year": int(GameState.season_year), "club": str(GameState.my_club),
-			"club_name": func(code): return GameDB.club_name(code), "skip": skip}
+			"club_name": func(code): return GameDB.club_name(code), "skip": skip,
+			"facts": GameState.career_facts, "player_name": func(id): return GameDB.player_display_name_by_id(id)}
 
 
 ## His story for the sheet or the awards night: the sentences, or [] when there
@@ -269,6 +278,13 @@ static func _facts(p: Dictionary, ctx: Dictionary) -> Array:
 			f["club"] = str(name_call.call(key))
 			beats.append(_beat("flag_club", int(ys[0]), f, keys_said))
 
+	# How he left each club. The first club's exit carries what falling short
+	# would say, his games there, so it takes that sentence's place and weight.
+	var exits := _exits(id, stints, complete, ctx)
+	var told_exit := false
+	for b in exits:
+		told_exit = told_exit or str(b["from"]) == dclub
+
 	# An early pick that fell short: few games at the club that took him, and
 	# he has left it. Never beside an award: then the pick paid elsewhere.
 	if pick > 0 and pick <= EARLY_PICK and dtype in ["national", ""] and not awarded \
@@ -277,12 +293,19 @@ static func _facts(p: Dictionary, ctx: Dictionary) -> Array:
 		var left := stints.size() > 1 or str(p.get("club", "")) != dclub
 		if left and games < FELL_SHORT_GAMES:
 			var last := int(stints[0][2])
+			for b in exits:
+				if str(b["from"]) == dclub:
+					b["weight"] = maxf(float(b["weight"]), float(WEIGHT["fell_short_us"]))
 			var f := {"games": _n(games, "game"), "games_n": games, "year": last}
-			if drafted_by_us:
+			if told_exit:
+				pass
+			elif drafted_by_us:
 				beats.append(_beat("fell_short_us", last, f))
 			else:
 				f["club"] = str(name_call.call(dclub))
 				beats.append(_beat("fell_short_club", last, f))
+
+	beats.append_array(exits)
 
 	# His best day, on a record that has seen every game he played.
 	var highs = p.get("highs", {})
@@ -303,6 +326,63 @@ static func _facts(p: Dictionary, ctx: Dictionary) -> Array:
 			beats.append(_beat("high", int(when["year"]), {"stat": _n(n, best.trim_suffix("s")), "n": n,
 					"when": Firsts.when_text(when), "year": when["year"], "label": when["label"]}))
 	return beats
+
+
+## A beat for each time he left a club on record (Departures), in order: who let
+## him go, for whom and what they got, or that it was his own call. "from" is the
+## club he left. A career's end is not told: his story is a playing one.
+static func _exits(id: String, stints: Array, complete: bool, ctx: Dictionary) -> Array:
+	var out := []
+	var name_call: Callable = ctx.get("club_name", func(code): return str(code))
+	var who: Callable = ctx.get("player_name", func(_id): return "")
+	var before := {}   # club -> the season of his last exit from it
+	for d in Departures.all(ctx.get("facts", {}), id):
+		var y := int(d["y"])
+		var club := str(d["club"])
+		var to := str(d["to"])
+		var us := str(d["coach"]) == Departures.YOU or _coached(ctx, y, club)
+		var to_us := to != "" and _coached(ctx, y + 1, to)
+		var f := {"year": y, "club": str(name_call.call(club)), "to": "us" if to_us else str(name_call.call(to)),
+				"spell": _spell_words(stints, club, y, int(before.get(club, 0)), us) if complete else "", "next": ""}
+		before[club] = y
+		var angle := ""
+		match str(d["how"]):
+			"traded":
+				f["got"] = Departures.words(d["got"], who, name_call, to)
+				f["him"] = Departures.words(d["with"], who, name_call, club, "him")
+				if str(d["asked"]) != "":
+					f["want"] = str(WANT_WORDS.get(d["asked"], "He asked out"))
+				angle = "" if f["got"] == "" or to == "" else ("asked" if f.has("want") else "traded")
+			"delisted":
+				angle = "delisted"
+				if to != "":
+					f["next"] = ", then took him back" if to == club else (", and we took him" if to_us else ", and %s took him" % f["to"])
+			"free_agent":
+				angle = "refused" if us and str(d["why"]) == "refused" else "free"
+				if to != "":
+					f["next"] = " and signed with %s" % f["to"]
+			"merged":
+				angle = "merged"
+				us = false
+		if angle == "":
+			continue
+		var b := _beat(angle + ("_us" if us else "_club"), y, f)
+		b["from"] = club
+		if to_us and not us:
+			b["weight"] = CAME_TO_US
+		out.append(b)
+	return out
+
+
+## His games in the spell at `club` that ended by season `y`, as an exit says
+## them: " after 142 games", " before he played a game there". `since` is when he
+## last left that club (0: never), so an earlier spell is not counted again.
+static func _spell_words(stints: Array, club: String, y: int, since: int, us: bool) -> String:
+	for i in range(stints.size() - 1, -1, -1):
+		var st: Array = stints[i]
+		if str(st[0]) == club and int(st[1]) <= y and int(st[2]) > since and int(st[3]) > 0:
+			return " after %s" % _n(int(st[3]), "game")
+	return " before he played a game %s" % ("for us" if us else "there")
 
 
 ## Did you make this pick: you coached the club that took him in the season the

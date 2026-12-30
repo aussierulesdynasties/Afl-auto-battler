@@ -316,6 +316,10 @@ func _show_season_wrap() -> void:
 		tv.add_child(_large_fact("The board expects", str(w["goal"]), "WrapGoal"))
 		if str(w.get("reason", "")) != "":
 			tv.add_child(UiKit.lbl(str(w["reason"]), UiKit.SECONDARY, UiKit.TEXT))
+	# A great who has finished gets his goodbye before the comings and goings (Farewell).
+	var gone := Almanac.goodbyes(GameState.almanac, int(w.get("year", GameState.season_year)), GameState.my_club)
+	if not gone.is_empty():
+		v.add_child(_wrap_goodbyes(gone, wide))
 	# The words' width: the sheet's, less its own sides and a phone's scroll bar.
 	var room := minf(max_w, UiKit.view_width(self) - UiKit.Space.GUTTER) - UiKit.Space.BROAD - (0.0 if wide else SCROLL_LANE)
 	var ours := _wrap_ours(w, wide)
@@ -350,6 +354,20 @@ func _show_season_wrap() -> void:
 	go.name = "BeginSeason"
 	go.pressed.connect(_begin_from_wrap)
 	UiParts.foot(box["footer"], story, [alm, go], wide)
+
+
+## The goodbyes to our greats, a card each: side by side on a wide screen when two or more
+## finished together.
+func _wrap_goodbyes(gone: Array, wide: bool) -> Container:
+	var row: BoxContainer = UiKit.hbox(UiKit.GAP) if wide else UiKit.vbox(UiKit.GAP)
+	row.name = "WrapGoodbyes"
+	for lg in gone:
+		var card := UiKit.card(UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT), UiKit.Space.ROOM)
+		card.name = "Goodbye_" + str(lg.get("id", ""))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_child(UiParts.goodbye(lg))
+		row.add_child(card)
+	return row
 
 
 ## A fact said large under the words for it ("The board's goal" over "Make the finals"). The

@@ -152,6 +152,7 @@ static func strip_best(gs, code: String, n: int = REBUILD_GONE) -> Array:
 		return str(a["id"]) < str(b["id"]))
 	var gone := []
 	for p in ranked.slice(0, mini(n, ranked.size())):
+		gs.note_left(code, p, "free_agent")   # before you took over: not your call
 		arr.erase(p)
 		p["released_by"] = code
 		p["comp_eligible"] = false
