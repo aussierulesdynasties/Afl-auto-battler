@@ -199,6 +199,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `calls` | The match calls: old calls (main ruck, play-through, rotation) load cleanly and are ignored |
 | `career_highs` | Career highs (CareerHighs.gd): a new best said once in the news and once in the match feed |
 | `career_tale` | A player's career story (CareerTale.gd): pinned stories, nothing for a thin career, every number traced |
+| `coach_tale` | Your coaching career in chapters (CoachTale.gd): a pinned career, nothing for a coach with nothing to tell, every number traced, old clubs and state league jobs, and where it is shown |
 | `departures` | How every player left a club, kept for good (Departures.gd): who let him go, for whom and where he went, the words his story and the one who got away say, one real off-season with everyone who left on record, an older save |
 | `trade_verdicts` | Who won your old trades (TradeVerdicts.gd): a trade read back from how its players left, what each did for the club that got him, who won, what isn't judged, the journalists' words, and one real trade judged once, three seasons on, with the board's move |
 | `farewell` | A club great's goodbye (Farewell.gd) and what a real player won before the career (PastHonours.gd): each kind of goodbye, what is said of you and him, nothing claimed that is off the record, one real off-season in which a great finishes, on the wrap and the almanac's page, after a save, and on an older page |

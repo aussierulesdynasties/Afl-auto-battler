@@ -1431,6 +1431,7 @@ func _career_end() -> Control:
 		why = "Sacked by %s, you chose to retire from coaching." % club
 	head.add_child(UiKit.lbl(why, UiKit.NAME if wide else UiKit.BODY, UiKit.TEXT))
 	_record(v, true)
+	CoachStory.whole(v)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL if wide else Control.SIZE_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
