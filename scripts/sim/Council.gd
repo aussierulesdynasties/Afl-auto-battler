@@ -729,6 +729,14 @@ static func restless(gs, club: String) -> Dictionary:
 	return best
 
 
+## The member in `seat` at the club, or {} when it is empty.
+static func _in_seat(gs, club: String, seat: String) -> Dictionary:
+	for m in members(gs, club):
+		if str(m["seat"]) == seat:
+			return m
+	return {}
+
+
 ## The group at the club the restless coach is backing ({} for none).
 static func restless_backs(gs, club: String) -> Dictionary:
 	var m := restless(gs, club)
@@ -740,9 +748,10 @@ static func restless_backs(gs, club: String) -> Dictionary:
 	return {}
 
 
-## A card moves the restless coach's loyalty ("called_out" or "won_back").
-static func card_loyalty(gs, club: String, k: String, why := "") -> float:
-	var m := restless(gs, club)
+## A card moves the restless coach's loyalty ("called_out" or "won_back"), or a
+## named seat's ("agenda_served" or "agenda_crossed": the choice went his way or not).
+static func card_loyalty(gs, club: String, k: String, why := "", seat := "") -> float:
+	var m := restless(gs, club) if seat == "" else _in_seat(gs, club, seat)
 	if m.is_empty():
 		return 0.0
 	var when := str(gs.last_label) if str(gs.last_label) != "" else "Week %d" % int(gs.story_week())

@@ -55,6 +55,8 @@ const YEAR_SPAN := OFFSEASON_WEEKS + PRESEASON_WEEKS + SEASON_WEEKS
 const CALENDAR := 2
 ## A trust move on a group (the bonding deck): whose opinion moves.
 const GROUP_TRUST := {"leaders": "Each leader's", "indigenous": "Each of our Indigenous players'", "b": "{first_b_s}"}
+## Whose opinion that is, in the few words under the figure on the card.
+const GROUP_WHOSE := {"leaders": "each leader", "indigenous": "each Indigenous player", "b": "{player_b}"}
 ## The week stored for something that has never happened.
 const NEVER := -99999
 ## The kinds of card in the draw: an arc beat, an arc start and a one-off (tier()).
@@ -1190,7 +1192,7 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 	match op:
 		"council":
 			var v := int(round(float(Opinion.def(str(e.get("do", ""))).get("v", 0))))
-			return [["loyalty", _signed(v, "")]]
+			return [["loyalty", _signed(v, ""), str(facts.get("%s_name" % str(e.get("seat", "restless")), ""))]]
 		"standing":
 			var out := []
 			if int(e.get("r", 0)) != 0:
@@ -1206,7 +1208,7 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			return [["culture", _signed(d, "%")]]
 		"trust":
 			if GROUP_TRUST.has(who):
-				return [["opinion", _signed(Trust.opinion_move(0, d), "")]]
+				return [["opinion", _signed(Trust.opinion_move(0, d), ""), fill(str(GROUP_WHOSE[who]), facts)]]
 			var o := Trust.opinion_move(int(facts.get("trust", 0)), d)
 			return [["opinion", _signed(o, "") if o != 0 else ("+" if d > 0 else "−") + "<1"]]
 		"xp":
@@ -1250,6 +1252,8 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			return [["promise", _games(0)]]
 		"open_price":
 			return [["money", _signed(-EARLY_PREMIUM_PCT, "%")]]
+		"bond":
+			return [["bond", "", str(facts.get("kid_name" if str(e.get("with", "b")) == "kid" else "player_b", ""))]]
 		"bond_seed":
 			return [["bond", _signed(int(e.get("n", 1)), "")]]
 	return []
@@ -1469,7 +1473,7 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 			var v := int(round(float(Opinion.def(mk).get("v", 0))))
 			if v == 0:
 				return []
-			var coach_name := str(facts.get("restless_name", "the coach"))
+			var coach_name := str(facts.get("%s_name" % str(e.get("seat", "restless")), "the coach"))
 			return [["gain" if v > 0 else "cost", "%s loyalty to you %s %d." % [CopyRules.possessive(coach_name), "up" if v > 0 else "down", absi(v)]]]
 		"standing":
 			var parts: Array = []
@@ -1509,6 +1513,8 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"trust":
 			if d == 0:
 				return []
+			if who == "b" and str(facts.get("b_id", "")) == "":
+				return []   # nobody fits the second part, so it reaches nobody
 			if GROUP_TRUST.has(who):
 				# Each player's own opinion moves from where it stands: the size is
 				# a neutral player's, and says so.

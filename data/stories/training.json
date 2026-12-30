@@ -71,11 +71,19 @@
 			},
 			"pick": "highest:overall"
 		},
+		"actor_b": {
+			"role": "incumbent",
+			"where": {
+				"fit": true
+			},
+			"required": false,
+			"fallback": "one of the regulars"
+		},
 		"title": [
 			"{name} is pushing for games"
 		],
 		"text": [
-			"The kid's flying at training and wants a senior game."
+			"The kid's flying at training and wants a senior game. Long term he wants the spot {player_b} has."
 		],
 		"choices": [
 			{
@@ -89,7 +97,13 @@
 					{
 						"op": "trust",
 						"d": 8,
-						"why": "You gave him his chance"
+						"why": "You gave him his chance",
+						"temper": "backed"
+					},
+					{
+						"op": "bond",
+						"kind": "rival",
+						"s": 1
 					},
 					{
 						"op": "flag",
@@ -110,7 +124,8 @@
 						"op": "trust",
 						"d": -8,
 						"why": "You told him he isn't ready for a senior game",
-						"contract": true
+						"contract": true,
+						"temper": "dropped"
 					},
 					{
 						"op": "rest",
@@ -293,9 +308,21 @@
 						"op": "morale",
 						"d": -2,
 						"who": "all"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You knocked back the leaders' day off"
+					},
+					{
+						"op": "trust",
+						"d": -2,
+						"who": "leaders",
+						"temper": "authority",
+						"why": "You knocked back the leaders' day off"
 					}
 				],
-				"result": "Monday's on. A few long faces."
+				"result": "Monday's on. The leaders aren't rapt about it."
 			}
 		],
 		"when": {

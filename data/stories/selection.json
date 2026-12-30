@@ -16,11 +16,16 @@
 			},
 			"pick": "highest:games"
 		},
+		"actor_b": {
+			"role": "close_mate",
+			"required": false,
+			"fallback": "his mates"
+		},
 		"title": [
 			"{name} has been left out and wants a word"
 		],
 		"text": [
-			"{talk_text}"
+			"{talk_text} Word's already got to {player_b}."
 		],
 		"choices": [
 			{
@@ -87,13 +92,27 @@
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You told him the side was your call when he was dropped"
+						"why": "You told him the side was your call when he was dropped",
+						"temper": "dropped"
 					},
 					{
 						"op": "culture",
 						"strand": "standards",
 						"d": 1,
 						"why": "You kept selection the coach's call"
+					},
+					{
+						"op": "standing",
+						"r": -1,
+						"a": 1,
+						"why": "You told {name} selection was your call, and left it there"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"who": "b",
+						"temper": "bond",
+						"why": "You gave {name} no reason when he was dropped"
 					},
 					{
 						"op": "talk_note",

@@ -1308,8 +1308,10 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			for q in _targets(gs, e, p):
 				q[str(e["op"])] = true
 		"council":
-			# The restless coach the card seats: pulled into line or won back.
-			Council.card_loyalty(gs, gs.my_club, str(e.get("do", "")))
+			# The restless coach the card seats (pulled into line or won back), or the
+			# seat the effect names (the choice went his way or against it).
+			Council.card_loyalty(gs, gs.my_club, str(e.get("do", "")), StoryEngine.fill(str(e.get("why", "")), facts),
+					str(e.get("seat", "")))
 		"standing":
 			Promises.move(gs, int(e.get("r", 0)), int(e.get("a", 0)), StoryEngine.fill(str(e.get("why", "")), facts))
 		"faction":

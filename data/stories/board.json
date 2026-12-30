@@ -213,11 +213,14 @@
 		"subject": {
 			"kind": "club"
 		},
+		"advisors": [
+			"high_performance"
+		],
 		"title": [
 			"The board wants savings"
 		],
 		"text": [
-			"A tight year. They're looking at high performance first."
+			"A tight year. They're looking at high performance first. {high_performance_name} runs it and wants to know where you stand."
 		],
 		"choices": [
 			{
@@ -231,9 +234,15 @@
 					{
 						"op": "heavy_legs",
 						"who": "all"
+					},
+					{
+						"op": "council",
+						"seat": "high_performance",
+						"do": "agenda_crossed",
+						"why": "You cut the recovery staff"
 					}
 				],
-				"result": "The saving goes through."
+				"result": "The saving goes through. {high_performance_name} has to tell the recovery staff."
 			},
 			{
 				"key": "fight",
@@ -248,9 +257,15 @@
 						"strand": "together",
 						"d": 1,
 						"why": "You fought for the staff"
+					},
+					{
+						"op": "council",
+						"seat": "high_performance",
+						"do": "agenda_served",
+						"why": "You fought the board for the recovery staff"
 					}
 				],
-				"result": "You fight for our people."
+				"result": "You fight for our people. {high_performance_name} rings to say thanks."
 			}
 		],
 		"when": {

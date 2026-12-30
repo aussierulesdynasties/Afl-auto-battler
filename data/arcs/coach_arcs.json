@@ -484,10 +484,15 @@
        {
         "op": "trust",
         "d": 4,
-        "why": "You told rival clubs he was not for sale"
+        "why": "You told rival clubs he was not for sale",
+        "temper": "backed"
+       },
+       {
+        "op": "promise",
+        "kind": "stays"
        }
       ],
-      "result": "You tell both clubs {first} is not for sale."
+      "result": "You tell both clubs {first} is not for sale. He'll hold you to it."
      },
      {
       "key": "listen",
@@ -496,7 +501,8 @@
        {
         "op": "trust",
         "d": -4,
-        "why": "You listened to offers for him"
+        "why": "You listened to offers for him",
+        "temper": "backed"
        }
       ],
       "result": "You hear the offers. {first} hears that you did.",

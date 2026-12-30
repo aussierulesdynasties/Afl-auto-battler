@@ -349,14 +349,15 @@
 		"category": "leadership",
 		"phase": ["season_end"],
 		"subject": {"kind": "player", "pick": "highest:overall", "where": {"age_max": 22}},
+		"actor_b": {"role": "teammate", "where": {"captain": true}, "pick": "random"},
 		"title": ["{name} has outpolled the captain"],
-		"text": ["It's the club's best and fairest night. {name} has polled more votes than the captain, and the room knows it."],
+		"text": ["It's the club's best and fairest night. {name} has polled more votes than the captain, {player_b}, and the room knows it."],
 		"choices": [
 			{"key": "kid", "label": "Make the speech about him",
-			 "effects": [{"op": "trust", "d": 4, "why": "You made his night about him"}, {"op": "culture", "strand": "ambition", "d": 1, "why": "A young player's rise was celebrated"}, {"op": "odds", "chance": 40, "hit": [{"op": "morale", "d": -2, "who": "others"}], "hit_result": "The captain is hurt, and the senior players notice."}],
+			 "effects": [{"op": "trust", "d": 4, "why": "You made his night about him", "temper": "praised"}, {"op": "culture", "strand": "ambition", "d": 1, "why": "A young player's rise was celebrated"}, {"op": "trust", "d": -4, "who": "b", "temper": "dropped", "why": "You made best and fairest night about {first}"}, {"op": "odds", "chance": 40, "hit": [{"op": "morale", "d": -2, "who": "others"}], "hit_result": "The senior players feel it for {first_b}."}],
 			 "result": "{first} gets the whole speech. The room stands for him."},
 			{"key": "group", "label": "Make it about the group",
-			 "effects": [{"op": "culture", "strand": "together", "d": 2, "why": "The night belonged to the whole group"}, {"op": "trust", "d": -1, "why": "He wanted the moment"}],
+			 "effects": [{"op": "culture", "strand": "together", "d": 2, "why": "The night belonged to the whole group"}, {"op": "trust", "d": -1, "why": "He wanted the moment", "temper": "praised"}],
 			 "result": "A speech about the group. {first} wanted the moment."}
 		]
 	},

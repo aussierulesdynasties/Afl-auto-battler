@@ -93,7 +93,9 @@ const OPS := {
 	"faction": true,
 	# The restless coach the card seats (Council.restless): you pull him into line
 	# or win him back ("do": called_out or won_back), and your standing as senior
-	# coach moves ("r" Respect, "a" Authority).
+	# coach moves ("r" Respect, "a" Authority). With a `seat` the loyalty is that
+	# seat's instead (one of the card's advisors), by the council's own marks: the
+	# choice goes his way or against it ("do": agenda_served or agenda_crossed).
 	"council": false, "standing": false,
 }
 ## The odds a rolled outcome may carry, in percent.
@@ -579,6 +581,12 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 	# A permanent mark (director, 2026-11-26): only a trust move can leave one.
 	if e.has("scar") and (not (e["scar"] is bool) or op != "trust"):
 		errs.append("%s: a scar (true or false) marks only a trust move" % where)
+	if op == "council" and e.has("seat"):
+		var cs := str(e["seat"])
+		if not Council.SEAT_JOB.has(cs) or not _bind_facts.has(cs + "_name"):
+			errs.append("%s: the seat '%s' is not one of the card's advisors" % [where, cs])
+		if not (str(e.get("do", "")) in ["agenda_served", "agenda_crossed"]) or str(e.get("why", "")) == "":
+			errs.append("%s: a seat's loyalty moves by agenda_served or agenda_crossed, with a reason" % where)
 	if op == "faction" and not Factions.ANSWERS.has(str(e.get("do", ""))):
 		errs.append("%s: a faction answer is one of %s" % [where, ", ".join(Factions.ANSWERS)])
 	var group_ok: bool = (GROUP_PLAYER_WHO.get(op, []) as Array).has(who)
