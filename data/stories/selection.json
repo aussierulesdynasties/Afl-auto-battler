@@ -1151,5 +1151,177 @@
 				}
 			}
 		}
-	}
+	},
+  {
+    "id": "selection_mate_wants_him_back",
+    "category": "selection",
+    "tier": "reactive",
+    "trigger": {
+      "event": "mate_dropped",
+      "within": 1
+    },
+    "subject": {
+      "kind": "player",
+      "where": {
+        "fit": true,
+        "selected": false
+      }
+    },
+    "actor_b": {
+      "role": "other",
+      "where": {
+        "played_last": true
+      }
+    },
+    "cooldown": 8,
+    "subject_cooldown": 4,
+    "per_season": 2,
+    "title": [
+      "{player_b} wants {name} back in the side"
+    ],
+    "text": [
+      "{first_b} has come to see you about {first}, his best mate, who you dropped on the weekend. He's asking you to have another think."
+    ],
+    "choices": [
+      {
+        "key": "no",
+        "label": "No, the call stands",
+        "effects": [
+          {
+            "op": "standing",
+            "a": 2,
+            "why": "You held your selection call"
+          },
+          {
+            "op": "trust",
+            "d": -8,
+            "temper": "dropped",
+            "why": "You told his mate the call stood"
+          },
+          {
+            "op": "trust",
+            "d": -8,
+            "who": "b",
+            "temper": "bond",
+            "why": "You wouldn't put his mate back in"
+          },
+          {
+            "op": "mates_band",
+            "chance": 25
+          }
+        ],
+        "result": "{first_b} walks out without another word."
+      },
+      {
+        "key": "yes",
+        "label": "Alright, {first} plays",
+        "effects": [
+          {
+            "op": "trust",
+            "d": 8,
+            "temper": "backed",
+            "why": "You put him back in when his mate asked"
+          },
+          {
+            "op": "trust",
+            "d": 8,
+            "who": "b",
+            "temper": "bond",
+            "why": "You listened to him about his mate"
+          },
+          {
+            "op": "morale",
+            "d": 2,
+            "who": "side"
+          },
+          {
+            "op": "expects_game"
+          },
+          {
+            "op": "standing",
+            "a": -3,
+            "why": "A player talked you into a selection"
+          }
+        ],
+        "result": "{first} is back in. The group's happy, and they know you can be talked round."
+      }
+    ]
+  },
+  {
+    "id": "selection_veteran_twos",
+    "category": "selection",
+    "when": {
+      "round_min": 14
+    },
+    "subject": {
+      "kind": "player",
+      "where": {
+        "age_min": 30,
+        "games_min": 100,
+        "selected": true,
+        "last_season": false,
+        "contract_years_min": 2,
+        "twos_told": false
+      },
+      "pick": "highest:age"
+    },
+    "actor_b": {
+      "role": "understudy",
+      "where": {
+        "fit": true,
+        "selected": false
+      }
+    },
+    "cooldown": 10,
+    "subject_cooldown": 4,
+    "per_season": 2,
+    "weight": 4,
+    "title": [
+      "{player_b} is ready to take {name} out of the side"
+    ],
+    "text": [
+      "{first_b} is banging the door down for {first}'s spot. You sit {first} down and tell him he'll play a lot more in the {twos} next year."
+    ],
+    "stakes": "After the season he'll stay, ask for a trade or retire. It comes down to other clubs' interest, his body and what he thinks of you.",
+    "choices": [
+      {
+        "key": "valued",
+        "label": "Tell him he's still valued",
+        "effects": [
+          {
+            "op": "trust",
+            "d": 6,
+            "temper": "praised",
+            "why": "You told him he was still valued"
+          },
+          {
+            "op": "twos_talk",
+            "do": "valued"
+          }
+        ],
+        "result": "{first} nods. He wants to believe you."
+      },
+      {
+        "key": "straight",
+        "label": "Give it to him straight",
+        "effects": [
+          {
+            "op": "standing",
+            "r": 3,
+            "why": "You were straight with a senior player about his spot"
+          },
+          {
+            "op": "morale",
+            "d": -10,
+            "temper": "dropped"
+          },
+          {
+            "op": "twos_talk",
+            "do": "straight"
+          }
+        ],
+        "result": "It hurts, and {first} says so. He also shakes your hand on the way out."
+      }
+    ]
+  }
 ]

@@ -270,7 +270,7 @@ const COST_WORDS := {
 	"rush_back": "hurt again", "slow_start": "slowly", "loss_sting": "also falls", "role_trial": "away from his usual spot", "on_record": "on the record",
 	"culture": "(Standards|Togetherness|Ambition) down [0-9]+%", "running": "less running", "forgo_xp": "Slower growth",
 	"new_club_keep": "against our cap", "new_club_go": "when this season ends", "dev_promise": "expects his next three games",
-	"council": "loyalty to you down [0-9]+", "standing": "Your (Respect|Authority) down [0-9]+",
+	"mates_band": "[0-9]+% chance their mates band together", "council": "loyalty to you down [0-9]+", "standing": "Your (Respect|Authority) down [0-9]+",
 }
 const SAMPLE_FACTS := {"sore_odds": "about 1 in 6", "take_odds": "about 6 in 10", "proj_word": "key forward", "proj_line": "up forward", "run_games": 3, "early_price": "$1m", "more_seasons": "two more seasons",
 		"new_club": "Tasmania", "keep_seasons": "three more seasons", "keep_price": "$600k", "comp_after": 20,
@@ -353,7 +353,8 @@ func _stakes_in(effects: Array) -> Array:
 				gains.append(op)
 			continue
 		# A staff coach's loyalty to you (Council) and your own Respect or Authority.
-		if op == "council":
+		if op == "council" or op == "his_coach":
+			op = "council"   # his line's coach is one of the staff
 			var cv := float(Opinion.def(str(e.get("do", ""))).get("v", 0))
 			if cv > 0 and not gains.has(op):
 				gains.append(op)
@@ -366,6 +367,19 @@ func _stakes_in(effects: Array) -> Array:
 					gains.append(op)
 				elif sv < 0 and not costs.has(op):
 					costs.append(op)
+			continue
+		# A dropped man's mates forming a group (PlayerCalls), and his mates pleased with you.
+		if op == "mates_band":
+			costs.append(op)
+			continue
+		# "Still valued" may be a lie, and he can find out.
+		if op == "twos_talk":
+			if str(e.get("do", "")) == "valued" and not costs.has("trust"):
+				costs.append("trust")
+			continue
+		if op == "mates":
+			if not gains.has("trust"):
+				gains.append("trust")
 			continue
 		if op == "loss_sting":
 			costs.append_array([op, "morale"])
@@ -443,7 +457,8 @@ func _test_choice_stakes_are_stated() -> void:
 		for o in card["options"]:
 			choices += 1
 			var effects: Array = o["effects"]
-			var lines := StoryEngine.stakes_lines(effects, card["facts"])
+			var facts := _with_b(t, card)
+			var lines := StoryEngine.stakes_lines(effects, facts)
 			# A card whose second player nobody on this list fits is never dealt; built
 			# here anyway, its tie with him reaches nobody and says nothing.
 			if str(card["facts"].get("b_id", "")) == "":
@@ -2627,7 +2642,8 @@ func _test_culture_copy_is_true() -> void:
 		if text.contains("Culture.value(") or text.contains("Culture.words("):
 			readers.append(f.get_file())
 	readers.sort()
-	_check(readers == ["CultureSection.gd", "GameState.gd"], "Only the screen and the news mover read a strand directly (%s)" % ", ".join(readers))
+	# The culture crisis starts on a strand's lowest band (director 2026-12-31).
+	_check(readers == ["CultureCrisis.gd", "CultureSection.gd", "GameState.gd"], "Only the screen, the news mover and the culture crisis read a strand directly (%s)" % ", ".join(readers))
 	var gs := FileAccess.get_file_as_string("res://scripts/state/GameState.gd")
 	var at := gs.find("func _culture_move")
 	var body := gs.substr(at, gs.find("\nfunc ", at + 5) - at)
@@ -3058,6 +3074,15 @@ func _test_vacancy_is_filled() -> void:
 # downside with the size and the odds; an option with no downside is a design fault.
 # Row 107, T5.Q18: every event-card choice gets an upside and a downside) ---
 
+## A card's facts, with a stand-in for a second player nobody on this list fits
+## (the week never deals such a card, but its words are read here all the same).
+func _with_b(t: Dictionary, card: Dictionary) -> Dictionary:
+	var facts: Dictionary = card.get("facts", {})
+	if t.has("actor_b") and str(facts.get("b_id", "")) == "":
+		return facts.merged({"player_b": "a teammate", "first_b": "a teammate", "first_b_s": "a teammate's"})
+	return facts
+
+
 ## Every choice on every card shows a Gain line and a Cost line under its button
 ## (bible principle 4), the international and pre-season cards included. Director,
 ## 2026-11-08: every one-sided choice took its drafted side (row 107 and row 63's
@@ -3101,12 +3126,12 @@ func _test_every_choice_has_both_sides() -> void:
 			var lasting := (o.get("effects", []) as Array).filter(func(e): return not ["flag", "talk_note"].has(str(e.get("op", ""))))
 			if lasting.is_empty():
 				nothing.append(key)
-			var screen := StoryEngine.stakes_lines(o.get("effects", []), card.get("facts", {}))
+			var screen := StoryEngine.stakes_lines(o.get("effects", []), _with_b(t, card))
 			var g := _has_mark(screen, StoryEngine.GAIN_MARK)
 			var c := _has_mark(screen, StoryEngine.COST_MARK)
 			# The chips the coach sees carry the same two sides, each chip with a
 			# known icon and its own sentence behind the tap.
-			var chips := StoryEngine.stakes_chips(o.get("effects", []), card.get("facts", {}))
+			var chips := StoryEngine.stakes_chips(o.get("effects", []), _with_b(t, card))
 			var cg := chips.any(func(x): return str(x["kind"]) == "gain")
 			var cc := chips.any(func(x): return str(x["kind"]) == "cost")
 			if cg != g or cc != c:
@@ -3345,11 +3370,11 @@ func _test_every_line_has_a_size() -> void:
 		var card := GameState.story_card(str(t["id"]), p if str(t["subject"].get("kind", "")) == "player" else {})
 		for o in card["options"]:
 			for e in o["effects"]:
-				for part in StoryEngine._effect_parts(e, card["facts"]):
+				for part in StoryEngine._effect_parts(e, _with_b(t, card)):
 					if str(part[0]) == "note":
 						continue
 					parts_seen += 1
-					var s := StoryEngine.fill(str(part[1]), card["facts"])
+					var s := StoryEngine.fill(str(part[1]), _with_b(t, card))
 					if sized.search(s) == null or s.contains("{"):
 						bad.append("%s/%s %s: %s" % [t["id"], o["key"], e.get("op", ""), s])
 	_check(parts_seen >= 300 and bad.is_empty(), "Every gain and cost carries its size (%d phrases): %s" % [parts_seen, " | ".join(PackedStringArray(bad.slice(0, 5)))])
