@@ -219,6 +219,14 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 			s["standfirst"] = text
 		s.merge({"club": str(item.get("club", "")), "weight": 40}, true)
 		return _mine(s, my_club)
+	elif kind == "rumour":
+		# The papers link a player to a club (TradeRumours), with who says so.
+		s.merge({"club": str(item.get("club", "")), "weight": 46, "headline": str(item.get("headline", text)),
+				"standfirst": "%s %s." % [str(item.get("words", "")), MediaConference.byline(str(item.get("by", "")))]}, true)
+		s = _mine(s, my_club)
+		if my_club != "" and str(item.get("to", "")) == my_club:
+			s["weight"] = int(s["weight"]) + 8
+		return s
 	elif kind == "trade":
 		s["weight"] = 35
 	elif kind == "own_prospect":
