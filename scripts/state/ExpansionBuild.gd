@@ -566,6 +566,40 @@ static func _year_picks(gs, year: int, n: int, rounds: int) -> Dictionary:
 	return out
 
 
+## The state-league signings on `list`'s senior list in the order they make
+## way: the lowest rated first, a real player (a Legacy foundation) last.
+static func _state_league(list: Array) -> Array:
+	var out := list.filter(func(p): return str(p["id"]).begins_with("FND_") and not RookieList.is_rookie(p))
+	out.sort_custom(func(a, b):
+		var ra := str(a.get("real_name", "")) != ""
+		var rb := str(b.get("real_name", "")) != ""
+		if ra != rb:
+			return rb
+		return int(Rating.ovr(a)) < int(Rating.ovr(b)))
+	return out
+
+
+## Whether the player a must-trade pick brings in fits `code`'s list, making a
+## spot for him where a rival can. A club still building always says yes:
+## _make_room trims its state-league signings afterwards. A club that is
+## playing asks the one list rule (RookieList.add_block), as every other
+## arrival does. A full rival delists its lowest-rated state-league signing for
+## him; nobody is ever delisted for the coach, so his full club keeps the pick.
+static func _trade_fits(gs, code: String) -> bool:
+	if not gs.season.lists.has(code):
+		return true
+	var list: Array = gs.season.lists[code]
+	if RookieList.add_block(list) == "":
+		return true
+	if code == str(gs.my_club):
+		return false
+	for p in _state_league(list):
+		if RookieList.add_block(list, "senior", "", [p]) == "":
+			gs._release(code, p, false, false)
+			return true
+	return false
+
+
 ## The club's lowest-rated state-league signings make way, so every pick it
 ## still holds fits in the senior spots the draft fills.
 static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep: Dictionary = {}) -> void:
@@ -577,14 +611,7 @@ static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep
 	var over := RookieList.draft_size(list) + held - RookieList.senior_spots()
 	if over <= 0:
 		return
-	var state_league := list.filter(func(p): return str(p["id"]).begins_with("FND_") and not RookieList.is_rookie(p))
-	# A real player (a Legacy foundation) makes way last.
-	state_league.sort_custom(func(a, b):
-		var ra := str(a.get("real_name", "")) != ""
-		var rb := str(b.get("real_name", "")) != ""
-		if ra != rb:
-			return rb
-		return int(Rating.ovr(a)) < int(Rating.ovr(b)))
+	var state_league := _state_league(list)
 	# With no state-league signing left (a concession club's list is all
 	# drafted and signed men), its least valuable other player makes way,
 	# never the one it has just taken (Ablett to Gold Coast, 2011).
@@ -736,6 +763,13 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 				best_club = str(club)
 	if best.is_empty():
 		return   # nobody would deal: the pick stays, and the news says nothing
+	if not _trade_fits(gs, code):
+		# No room for him: the pick stays, and the coach is told why.
+		if code == str(gs.my_club):
+			var full := RookieList.block_words(list_of(gs, code), RookieList.add_block(list_of(gs, code)))
+			gs.add_news("trade", "We had to trade pick %d for a senior player, but there was no spot for him, so we keep the pick. %s" % [
+					pick_no, full])
+		return
 	(gs.season.lists[best_club] as Array).erase(best)
 	# His deal runs on from where it was, ticked down a season at the rollover
 	# like everyone's (the list he joins is not ticked).

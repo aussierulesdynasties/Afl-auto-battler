@@ -22,7 +22,7 @@ const PARTS := [
 	["_test_premier_picks_last", "_test_rules", "_test_canberra_choice", "_test_draft_seats",
 		"_test_two_packages_one_draft", "_test_build_and_entry", "_test_second_year_and_end",
 		"_test_your_player_is_approached", "_test_who_a_rival_keeps", "_test_forge_package",
-		"_test_must_trade_pick_best_22_only"],
+		"_test_must_trade_pick_best_22_only", "_test_must_trade_asks_the_list_rule"],
 	# 2: a build saved and loaded mid-way.
 	["_test_save_round_trip"],
 	# 3: saves made before the package existed.
@@ -491,6 +491,87 @@ func _test_must_trade_pick_best_22_only() -> void:
 	_check(got.size() == 1 and sides.has(from) and (sides[from] as Dictionary).has(str(got[0]["id"])),
 			"Best 22 only: the player it brought was in %s's best 22 (%s)" % [GameDB.club_name(from),
 				GameDB.player_display_name(got[0]) if got.size() == 1 else "nobody"])
+	GameState.reset()
+
+
+## TAS's list rebuilt from `model` as `seniors` senior players and `cat_a`
+## Category A rookies; the first `state_league` seniors are state-league
+## signings, T_00 the lowest rated.
+func _tas_shape(model: Array, seniors: int, cat_a: int, state_league: int) -> Array:
+	var list: Array = GameState.season.lists["TAS"]
+	list.clear()
+	for i in seniors + cat_a:
+		var q: Dictionary = (model[i % model.size()] as Dictionary).duplicate(true)
+		q["id"] = ("FND_TAS_T_%02d" if i < state_league else "TASX_%02d") % i
+		for key in ["rookie_list", "retiring", "real_name"]:
+			q.erase(key)
+		if i >= seniors:
+			q["rookie_list"] = "A"
+		q["club"] = "TAS"
+		q["contract_years"] = 3
+		list.append(q)
+	return list
+
+
+## TAS's must-trade pick offered round the league: [did the trade happen, its
+## seniors after, its 44 after].
+func _must_trade(pick: int) -> Array:
+	(ExpansionBuild.state(GameState, "TAS").get("traded_picks", []) as Array).clear()
+	var picks: Array = Expansion.later_draft_picks("TAS")
+	ExpansionBuild.forced_trade(GameState, "TAS", picks, pick)
+	var traded := picks.any(func(e): return int(e["pick"]) == pick and bool(e.get("traded", false)))
+	var list: Array = GameState.season.lists["TAS"]
+	return [traded, RookieList.senior_count(list), RookieList.list_size(list)]
+
+
+## The senior player a must-trade pick brings in joined a playing club's list
+## without asking the list rule: a club at 38 seniors and 44 ended at 39 and 45
+## (12 Nov 2026).
+func _test_must_trade_asks_the_list_rule() -> void:
+	_new_career()
+	var gs = GameState
+	gs.season.round_index = gs.season.fixture.size()
+	gs.offseason_year = gs.season_year
+	var pick := Expansion.LATER_MUST_TRADE_PICK
+	var coach: String = gs.my_club
+	var full := RookieList.senior_spots()
+	var cat_a := RookieList.cat_a_spots()
+	# Tasmania as a club that is playing, on copies of a rival's players.
+	var model: Array = (gs.season.lists[coach] as Array).duplicate(true)
+	model.sort_custom(func(a, b): return Ovr.of(a) < Ovr.of(b))
+	gs.season.lists["TAS"] = []
+	_tas_shape(model, full - 1, cat_a, 0)
+	var got := _must_trade(pick)
+	_check(got == [true, full, Contracts.MAX_LIST],
+			"A rival with one senior spot free trades the pick and is then full (%s)" % str(got))
+	# Full, with state-league signings: the lowest rated makes way.
+	var list := _tas_shape(model, full, cat_a, 2)
+	got = _must_trade(pick)
+	_check(got == [true, full, Contracts.MAX_LIST] and not _ids(list).has("FND_TAS_T_00") and _ids(list).has("FND_TAS_T_01"),
+			"A full rival delists its lowest-rated state-league signing for the player traded in (%s)" % str(got))
+	_check(_ids(gs.free_agents).has("FND_TAS_T_00"), "...and he is a free agent, as any delisted player")
+	# Full, with none: nobody joins and the pick stays.
+	_tas_shape(model, full, cat_a, 0)
+	got = _must_trade(pick)
+	_check(got == [false, full, Contracts.MAX_LIST], "A full rival with nobody to let go keeps the pick (%s)" % str(got))
+	# Senior spots free but the 44 full.
+	_tas_shape(model, full - 2, cat_a + 2, 0)
+	got = _must_trade(pick)
+	_check(got == [false, full - 2, Contracts.MAX_LIST], "A rival at 44 with senior spots free still adds nobody (%s)" % str(got))
+	# The coach's club: nobody is delisted for him, and he is told.
+	gs.my_club = "TAS"
+	list = _tas_shape(model, full, cat_a, 2)
+	gs.news.clear()
+	got = _must_trade(pick)
+	var told := str(gs.news[0]["text"]) if not gs.news.is_empty() else ""
+	_check(got == [false, full, Contracts.MAX_LIST] and _count_prefix(list, "FND_") == 2,
+			"The coach's full club keeps the pick and nobody is delisted for him (%s)" % str(got))
+	_check(told.begins_with("We had to trade pick %d" % pick) and told.contains("Our list is full (44"),
+			"...and the news says why (%s)" % told)
+	_tas_shape(model, full - 1, cat_a, 0)
+	got = _must_trade(pick)
+	_check(got == [true, full, Contracts.MAX_LIST], "The coach's club with a spot free makes the trade (%s)" % str(got))
+	gs.my_club = coach
 	GameState.reset()
 
 

@@ -96,7 +96,7 @@ Every switch went on for good in #1072 and #1074 (director 2026-11-06: "i dont w
 | 89 | Midfield intercepts (T8.Q8) | #1024 | his playtest (measured 2026-11-06, before #1977 and the ratings rebuild: about 2.58 a game against real 2.5; team intercepts 68.2 against about 63.4); balance in Z (row Balance) |
 | 92 | Back-zone carries retuned (T9.Q22) | #1023 #1109 | his playtest; balance in Z (row Balance) |
 | 103 | Synergies within reach on recruit screens; a stat focus grows a trait, for every club (4.Q10) | #1240 | his playtest; balance in Z (row Balance); numbers: Z, synergy numbers up (synergies need 2.5x the points since #2372, 29 Nov) |
-| 164 | The draft needs list room: a full list must delist or trade before the draft starts, three players at least; rivals work to the same rule | #1443 #1470 #1482 | his playtest. Open faults: an upgrade during a paused draft can pass the 44; the expansion forced trade skips the 44 check |
+| 164 | The draft needs list room: a full list must delist or trade before the draft starts, three players at least; rivals work to the same rule | #1443 #1470 #1482 | his playtest. Fixed: no rookie is upgraded while the National Draft is on; a new club's must-trade pick asks the list rule |
 
 ## C. Needs his look or call (shown, then ask)
 
