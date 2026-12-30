@@ -12,7 +12,8 @@ extends RefCounted
 ## with nothing to tell yet gets none.
 ##
 ## A chapter is a spell at one club. A long spell is cut after a flag, unless
-## the next season brought another. More than MAX_CHAPTERS, and the two
+## the next season brought another, and after a lost Grand Final, unless you were
+## back the next year. More than MAX_CHAPTERS, and the two
 ## quietest neighbours at one club become one.
 ##
 ## tell() returns [{"title", "club", "from", "to" (0: still there), "text",
@@ -85,7 +86,12 @@ static func context() -> Dictionary:
 			"left": gs.career_facts, "year": int(gs.season_year), "over": ClubMoves.career_over(gs),
 			"retired": int(st["coach"]["retired"]), "coty": gs.my_coach_of_year_years(),
 			"drafted": _your_draft, "player": func(id): return gs.season_player_name(str(id)),
-			"club_name": func(code): return GameDB.club_name(str(code))}
+			"club_name": func(code): return _said(str(code))}
+
+
+## A club's name as it is said in a sentence.
+static func _said(code: String) -> String:
+	return ("the " if code == "WBD" else "") + GameDB.club_name(code)
 
 
 ## How you drafted `id` ([year, pick, kind]), from him while he is in the game
@@ -178,7 +184,10 @@ static func _chapters(ctx: Dictionary) -> Array:
 		var cuts := [[]]
 		for i in ss.size():
 			cuts[-1].append(ss[i])
-			if bool(ss[i]["flag"]) and i + 1 < ss.size() and not bool(ss[i + 1]["flag"]):
+			if i + 1 == ss.size():
+				break
+			var on: Dictionary = ss[i + 1]
+			if (bool(ss[i]["flag"]) and not bool(on["flag"])) or (bool(ss[i]["lost_gf"]) and not bool(on["flag"]) and not bool(on["lost_gf"])):
 				cuts.append([])
 		for i in cuts.size():
 			var part: Array = cuts[i]
@@ -186,7 +195,7 @@ static func _chapters(ctx: Dictionary) -> Array:
 			out.append({"code": str(spell["code"]), "seasons": part, "first": i == 0, "last": last,
 					"from": int(spell["from"]) if i == 0 else int(part[0]["y"]),
 					"to": int(spell["to"]) if last else int(part[-1]["y"]),
-					"came": str(spell["came"]), "left": str(spell["left"]) if last else "", "before": before})
+					"after_flag": i > 0 and bool(cuts[i - 1][-1]["flag"]), "came": str(spell["came"]), "left": str(spell["left"]) if last else "", "before": before})
 		before = str(spell["code"])
 	while out.size() > MAX_CHAPTERS:
 		var at := _quietest(out)
@@ -236,7 +245,9 @@ static func _facts(ch: Dictionary, ctx: Dictionary, used: Dictionary) -> Array:
 		if how != "open_first" and was <= 0:
 			how += "_bare"
 		# The first job says how its first season went, so the climb starts from it.
-		if how == "open_first" and not ss.is_empty() and int(ss[0]["pos"]) > 0:
+		# A short stay that made finals says it whole instead ("best_finals").
+		if how == "open_first" and not ss.is_empty() and int(ss[0]["pos"]) > 0 \
+				and not (ss.size() <= 2 and bool(ss[0]["finals"])):
 			f["pos"] = _ordinal(int(ss[0]["pos"]))
 			how = "open_first_spoon" if int(ss[0]["pos"]) == int(ss[0]["of"]) else "open_first_pos"
 		beats.append(_beat("open", int(ch["from"]), f, how))
@@ -321,9 +332,20 @@ static func _grand_finals(beats: Array, ch: Dictionary, ctx: Dictionary, base: D
 			how = "flag_after_loss"
 		beats.append(_beat("flag", int(won[0]["y"]), {"club": base["club"], "year": int(won[0]["y"]),
 				"opp": str(named.call(won[0]["opp"]))}, how))
+		if how == "flag" and _won_before(ctx, ch):
+			beats[-1]["phrase"] = "flag_again"
 	elif won.size() > 1:
 		beats.append(_beat("flag", int(won[0]["y"]), {"club": base["club"], "n": _word(won.size()),
 				"years": _and(won.map(func(s): return str(s["y"])))}, "flag_many"))
+
+
+## Whether you had won a flag at this club before the chapter began.
+static func _won_before(ctx: Dictionary, ch: Dictionary) -> bool:
+	for e in ctx["roll"]:
+		if int(e.get("year", 0)) < int(ch["from"]) and str(e.get("my_club", "")) == str(ch["code"]) \
+				and str(e.get("premier", "")) == str(ch["code"]):
+			return true
+	return false
 
 
 ## `angle`, or its version for a Grand Final against a club you used to coach.
@@ -370,6 +392,7 @@ static func _players(beats: Array, ch: Dictionary, ctx: Dictionary, used: Dictio
 				var g := _beat("recruit", int(best["year"]), {"name": name, "old": str(named.call(got["club"])),
 						"in": int(got["y"]), "won": best["won"], "year": best["year"]}, "recruit_" + str(got["how"]))
 				g["weight"] = float(best["weight"])
+				g["at"] = int(got["y"])
 				g["who"] = id
 				beats.append(g)
 				continue
@@ -515,6 +538,8 @@ static func _old_clubs(beats: Array, ch: Dictionary, ctx: Dictionary) -> void:
 				continue
 			if y < int(ch["from"]) or (int(ch["to"]) > 0 and y > int(ch["to"]) and not closing):
 				continue
+			if str(e.get("runner_up", "")) == str(ch["code"]) and str(e.get("my_club", "")) == str(ch["code"]):
+				continue   # the Grand Final you lost to them says it
 			var ago := y - gone
 			beats.append(_beat("flag_without_you", y, {"old": str(named.call(c["code"])), "year": y,
 					"after": "the year after" if ago == 1 else "%s years after" % _word(ago)},
@@ -551,6 +576,8 @@ static func _ending(beats: Array, ch: Dictionary, ctx: Dictionary, club: String)
 	elif str(ch["left"]) in ["poached", "letter"] and next != "":
 		f["next"] = next
 		how = "end_left"
+	if how == "end_sacked" and bool(ctx["over"]) and next == "" and int(ctx["retired"]) == 0:
+		how = "end_over"
 	if how != "":
 		beats.append(_beat("end", y, f, how))
 
@@ -573,6 +600,7 @@ static func _choose(beats: Array) -> Array:
 		if float(a["weight"]) != float(b["weight"]):
 			return float(a["weight"]) > float(b["weight"])
 		return int(a["i"]) < int(b["i"]))
+	_join(ranked)
 	var kept := []
 	var kinds := {}
 	for b in ranked:
@@ -583,25 +611,54 @@ static func _choose(beats: Array) -> Array:
 		# The way up said by the spoon or the flag is not said again by the ladder.
 		if b["angle"] == "slide" and kinds.has("missed"):
 			continue
+		if b["angle"] == "best" and str(b["facts"]["out"]) == "" and ranked.any(func(e): return str(e["phrase"]) in ["end_sacked", "end_over"]):
+			continue
 		if b["angle"] == "best" and ["climb", "slide", "flag", "gf_lost", "spoon"].any(func(k): return kinds.has(k)):
 			continue
 		kinds[b["angle"]] = 1
 		kept.append(b)
 	# The slide has said where they finished: the sack does not say it again.
-	if kinds.has("slide"):
-		for b in kept:
-			if b["phrase"] == "end_sacked":
-				b["phrase"] = "end_sacked_bare"
+	for b in kept:
+		if kinds.has("slide") and str(b["phrase"]) in ["end_sacked", "end_over"]:
+			b["phrase"] += "_bare"
 	var rank := {"open": 0, "end": 2}
 	kept.sort_custom(func(a, b):
 		var ra := int(rank.get(a["angle"], 1))
 		var rb := int(rank.get(b["angle"], 1))
 		if ra != rb:
 			return ra < rb
-		if int(a["year"]) != int(b["year"]):
-			return int(a["year"]) < int(b["year"])
+		var ya := int(a.get("at", a["year"]))
+		var yb := int(b.get("at", b["year"]))
+		if ya != yb:
+			return ya < yb
 		return int(a["i"]) < int(b["i"]))
 	return kept
+
+
+## A flag tells the way up to it itself: from the wooden spoon, or from where
+## the club started. The climb is then not said twice.
+static func _join(beats: Array) -> void:
+	var by := {}
+	for b in beats:
+		if not by.has(b["angle"]):
+			by[b["angle"]] = b
+	if not by.has("flag") or by["flag"]["phrase"] != "flag":
+		return
+	var flag: Dictionary = by["flag"]
+	var spoon: Dictionary = by.get("spoon", {})
+	var climb: Dictionary = by.get("climb", {})
+	if not spoon.is_empty() and int(spoon["year"]) < int(flag["year"]):
+		var n := int(flag["year"]) - int(spoon["year"])
+		flag["facts"]["n"] = "a year" if n == 1 else "%s years" % _word(n)
+		flag["phrase"] = "flag_from_spoon"
+		spoon["weight"] = float(flag["weight"]) - 0.1
+	elif not climb.is_empty() and climb["phrase"] == "climb":
+		flag["facts"]["from"] = climb["facts"]["from"]
+		flag["facts"]["start"] = climb["facts"]["year"]
+		flag["phrase"] = "flag_from"
+	else:
+		return
+	beats.erase(climb)
 
 
 # ---------------------------------------------------------------------------
@@ -633,7 +690,7 @@ static func _title(beats: Array, ch: Dictionary, ctx: Dictionary) -> String:
 		has[b["phrase"]] = true
 		has[b["angle"]] = true
 	if has.has("flag"):
-		key = "flags" if has.has("flag_many") else "flag"
+		key = "flags" if has.has("flag_many") else ("again" if has.has("flag_again") else "flag")
 	elif str(ch["left"]) == "sacked":
 		key = "last_sack" if bool(ctx["over"]) and ch["code"] == ctx["clubs"][-1]["code"] else "sack"
 	elif has.has("end_left"):
@@ -641,7 +698,7 @@ static func _title(beats: Array, ch: Dictionary, ctx: Dictionary) -> String:
 	elif has.has("gf_lost"):
 		key = "close"
 	elif not bool(ch["first"]):
-		key = "after"
+		key = "after" if bool(ch["after_flag"]) else "long"
 	elif str(ch["came"]) == "sacked":
 		key = "second"
 	var opts: Array = titles.get(key, [])

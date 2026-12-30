@@ -6,10 +6,12 @@
 		"flag": ["The flag"],
 		"flags": ["The glory years"],
 		"after": ["After the flag"],
+		"long": ["The long way back"],
 		"close": ["So close"],
 		"walked": ["Walking out"],
 		"sack": ["The sack"],
-		"last_sack": ["The last sack"]
+		"last_sack": ["The last sack"],
+		"again": ["Another flag"]
 	},
 	"angles": {
 		"open_first": {
@@ -223,6 +225,26 @@
 		"climb_on": {
 			"slots": ["club", "to", "by"],
 			"coach": ["By {by} you had them up to {to}."]
+		},
+		"flag_from_spoon": {
+			"slots": ["club", "year", "opp", "n"],
+			"coach": ["{n} after the spoon, you beat {opp} in the {year} Grand Final and won the flag."]
+		},
+		"flag_from": {
+			"slots": ["club", "year", "opp", "from", "start"],
+			"coach": ["You took {club} from {from} in {start} to the {year} flag, with {opp} beaten in the Grand Final."]
+		},
+		"flag_again": {
+			"slots": ["club", "year", "opp"],
+			"coach": ["You did it again in {year}, beating {opp} in the Grand Final."]
+		},
+		"end_over": {
+			"slots": ["club", "year", "pos"],
+			"coach": ["You finished {pos}, they sacked you, and that was the end of it."]
+		},
+		"end_over_bare": {
+			"slots": ["club", "year"],
+			"coach": ["They sacked you, and that was the end of it."]
 		}
 	}
 }
