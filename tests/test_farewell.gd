@@ -139,6 +139,8 @@ func _test_one_club() -> void:
 	# Cunningham was a 2011 rookie moved up at pick 107 the next year, his debut season.
 	var c := _man("SYD", "Cunningham")
 	_check(not _said(Farewell.tell(c, "SYD", _ctx(c))).contains("pick"), "A rookie moved up is not told as a late pick")
+	c = _man("SYD", "Lloyd")
+	_check(not _said(Farewell.tell(c, "SYD", _ctx(c))).contains("draft"), "Nor is a veteran put back on the rookie list told as found there")
 	var r := _man("FRE", "Ryan")
 	_check(_said(Farewell.tell(r, "FRE", _ctx(r))).contains("pick 66 in 2016, after 65 other blokes"), "A late pick is")
 	_check(Farewell.tell(p, "GEE", _ctx(p)).is_empty(), "No goodbye from a club he never played for")
@@ -272,7 +274,7 @@ func _test_real_offseason() -> void:
 	if his.is_empty():
 		return
 	var said := _said(his[0]["farewell"])
-	_check(said.begins_with("Scott Pendlebury has hung up the boots after") and said.contains("2010 Norm Smith")
+	_check(said.get_slice(".", 0).contains("Scott Pendlebury") and said.contains("2010 Norm Smith")
 			and said.contains("You coached him for one year. You gave him his chance"), "His whole goodbye: %s" % said)
 	_check(gone.all(func(l): return not (l["why"] as Array).is_empty()), "Greats only")
 	_check(Almanac.goodbyes(GameState.almanac, int(GameState.season_year) + 1, "COL").is_empty()

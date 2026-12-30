@@ -405,8 +405,8 @@ func _season_page(e: Dictionary, club: String, room: float) -> Control:
 		w = (w - UiKit.Space.GUTTER) * 0.5
 	var story := _story(e)
 	var facts := _facts(e, club, w)
-	var parts := [story, facts, _record_rows("League records", "Record", _league_set(e)),
-			_record_rows("Club records", "ClubRecordBroken", _club_set(e, club)), _farewells(e)].filter(func(c): return c != null)
+	var parts := [story, _farewells(e), facts, _record_rows("League records", "Record", _league_set(e)),
+			_record_rows("Club records", "ClubRecordBroken", _club_set(e, club))].filter(func(c): return c != null)
 	if not flat:
 		var v := UiKit.vbox(UiKit.Space.PAD)
 		for c in parts:
@@ -514,7 +514,7 @@ func _farewells(e: Dictionary) -> Control:
 	var gone: Array = e.get("legends", [])
 	if gone.is_empty():
 		return null
-	var v := UiKit.vbox(UiKit.GAP)
+	var v := UiKit.vbox(UiKit.Space.PAD)
 	v.name = "Farewells"
 	v.add_child(UiKit.subhead("Farewell"))
 	for lg in gone:

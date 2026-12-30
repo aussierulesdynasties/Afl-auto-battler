@@ -50,7 +50,8 @@
 				"tally"
 			],
 			"coach": [
-				"{name} has hung up the boots after {tally}, every one of them for us."
+				"{name} has hung up the boots after {tally}, every one of them for us.",
+				"That's it for {name}: {tally}, every one of them for us."
 			]
 		},
 		"open": {
@@ -59,7 +60,8 @@
 				"tally"
 			],
 			"coach": [
-				"{name} has hung up the boots after {tally} for us."
+				"{name} has hung up the boots after {tally} for us.",
+				"That's it for {name}, after {tally} for us."
 			]
 		},
 		"draft": {
@@ -260,7 +262,8 @@
 				"games"
 			],
 			"coach": [
-				"He was ready to finish a year ago. You talked him into one more, and he gave us {games}."
+				"He was ready to finish a year ago. You talked him into one more, and he gave us {games}.",
+				"You talked him out of retiring a year ago, and he gave us {games} more."
 			]
 		},
 		"left_close": {

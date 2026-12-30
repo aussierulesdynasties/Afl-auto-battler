@@ -30,6 +30,9 @@ const GOALS := 200
 ## A lasting mark this big (in trust) is said, the MARKS biggest of them.
 const MARK := 4
 const MARKS := 2
+## A logged reason that reads wrong once he has finished, as it is said here (he may
+## have gone around again after his "last season").
+const SAID := {"You dropped him in his last season": "You dropped him near the end"}
 ## The live marks worth saying when they are still heavy as he goes, in the words a
 ## logged reason has: a final he was left out of is kept as one (Opinion.mods).
 const LIVE := {"dropped_final": "You left him out of a final", "dropped_star": "You left him out of the side",
@@ -122,8 +125,9 @@ static func _arrival(id: String, p: Dictionary, club: String, stints: Array, ctx
 	if dy <= 0 or (by != "" and by != club) or not CareerTale.DRAFT_WORDS.has(type):
 		return ""
 	# The national draft is for next season: a man who played in its own year was a
-	# rookie being moved up at a late pick, so its number says nothing about him.
-	if type == "national" and int(stints[0][1]) <= dy:
+	# rookie being moved up at a late pick, so its number says nothing about him. A
+	# veteran put back on the rookie list had played long before that draft.
+	if int(stints[0][1]) < dy + (1 if type == "national" else 0):
 		return ""
 	var f := {"year": dy, "pick": pick, "before": pick - 1, "draft": str(CareerTale.DRAFT_WORDS[type])}
 	if pick > 0 and type == "national":
@@ -272,7 +276,7 @@ static func _marks(id: String, ctx: Dictionary) -> Array:
 		var why := str(m.get("why", "")).strip_edges().trim_suffix(".")
 		if absi(int(m.get("d", 0))) < MARK or not why.begins_with("You "):
 			continue
-		m["why"] = why
+		m["why"] = str(SAID.get(why, why))
 		m["at"] = -i   # the log is newest first
 		# The same thing done twice is said once, the time it cost most.
 		if not by_why.has(why) or absi(int(m["d"])) > absi(int(by_why[why]["d"])):
@@ -316,14 +320,20 @@ static func _you(id: String, p: Dictionary, club: String, ours: Array, marks: Ar
 		elif final and (flags["missed"] as Array).has(y):
 			part = "mark_without"
 		out.append(_line(part, id, {"did": m["why"], "year": y}))
+	var hurt := marks.any(func(m): return int(m["d"]) < 0)
+	var left := _line("left_%s%s" % [band, "_after" if hurt else ""], id, {})
+	# What he got past is said with it; how he stood with you at the end closes it.
+	var got_past := hurt and not band in ["wary", "lost"]
+	if got_past:
+		out.append(left)
 	if bool(ctx.get("medical", false)):
 		out.append(_line("end_medical", id, {}))
 	elif p.has("talked_round") and int(p.get("play_on", 0)) == int(ctx.get("last_year", -1)):
 		var lines: Array = Career.of(p).get("lines", [])
 		if not lines.is_empty() and int(lines[-1][0]) == int(ctx["last_year"]) and str(lines[-1][1]) == club:
 			out.append(_line("end_again", id, {"games": CareerTale._n(int(lines[-1][2]), "game")}))
-	var hurt := marks.any(func(m): return int(m["d"]) < 0)
-	out.append(_line("left_%s%s" % [band, "_after" if hurt else ""], id, {}))
+	if not got_past:
+		out.append(left)
 	return out
 
 
