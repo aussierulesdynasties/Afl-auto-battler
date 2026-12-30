@@ -70,6 +70,14 @@ static func pick_points(positions: Array) -> float:
 	return total / maxf(weight, 0.0001)
 
 
+## The overall picks a pick may be, [[pick, weight], ...]: its number in the
+## draft once it has one. On draft night "positions" counts from the pick on the
+## clock instead (GameState._pick_asset_at), and pick 36 is not pick 1.
+static func places(pick: Dictionary) -> Array:
+	var spot := int(pick.get("spot", 0))
+	return [[spot, 1.0]] if spot > 0 else pick["positions"]
+
+
 ## Where a pick is expected to fall, from its positions.
 static func pick_spot(positions: Array) -> float:
 	var total := 0.0
@@ -128,7 +136,7 @@ static func most_points(p: Dictionary, known := {}) -> float:
 ## pays for SUPER_PICK times as much.
 static func asset_points(a: Dictionary, known := {}) -> float:
 	if Contracts.is_pick(a):
-		return pick_points(a["positions"]) * (SUPER_PICK if bool(a.get("super", false)) else 1.0)
+		return pick_points(places(a)) * (SUPER_PICK if bool(a.get("super", false)) else 1.0)
 	return points(a, false, known)
 
 
@@ -145,7 +153,7 @@ static func equal(p: Dictionary, back: Array, known := {}) -> bool:
 			if rated(a, known) >= r - LEVEL:
 				return true
 			continue
-		var at := pick_spot(a["positions"])
+		var at := pick_spot(places(a))
 		if at <= (5.0 if r >= 90 else (10.0 if r >= 80 else 36.0)):
 			return true
 		if at <= 12.0:
@@ -158,12 +166,12 @@ static func equal(p: Dictionary, back: Array, known := {}) -> bool:
 ## down to 36 a player of 70 or more or another pick to 36. Later ones take
 ## anything.
 static func pick_equal(pick: Dictionary, back: Array, known := {}) -> bool:
-	var at := pick_spot(pick["positions"])
+	var at := pick_spot(places(pick))
 	if at > 36.0:
 		return true
 	for a in back:
 		if Contracts.is_pick(a):
-			if pick_spot(a["positions"]) <= (18.0 if at <= 10.0 else 36.0):
+			if pick_spot(places(a)) <= (18.0 if at <= 10.0 else 36.0):
 				return true
 		elif rated(a, known) >= (80 if at <= 10.0 else 70):
 			return true

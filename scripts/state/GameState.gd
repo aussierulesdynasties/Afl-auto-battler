@@ -13052,6 +13052,10 @@ func _rival_on_clock(code: String, index: int) -> void:
 	var pick := pick_asset(pick_id(season_year, rnd, origin))
 	if pick.is_empty() or str(pick["owner"]) != code:
 		return
+	# A pick changes hands between rivals once on the night: the club that just
+	# moved up for it is there to use it.
+	if draft.night_trades.any(func(t): return int(t["at"]) == index + 1):
+		return
 	# Rival with rival: each must come out ahead, by its own read. The
 	# difficulty margin is what rivals ask of you, not of each other.
 	var margin := NIGHT_RIVAL_MARGIN
@@ -13060,7 +13064,6 @@ func _rival_on_clock(code: String, index: int) -> void:
 	# does on the night (director 2026-11-27, "Seller uses own board"): by
 	# the consensus a buyer's board nearly always saw less in the pick.
 	var sellers_read := _night_prospects(code)
-	var seller_worth := _worth_to_read(code, pick, sellers_read)
 	var seller_rel := _night_rel(code, pick, sellers_read)
 	var tried := 0
 	for buyer in _club_order("night:%d" % index):
@@ -13074,17 +13077,17 @@ func _rival_on_clock(code: String, index: int) -> void:
 			continue
 		tried += 1
 		var read := _night_prospects(buyer)
-		var buyer_worth := _worth_to_read(buyer, pick, read)
 		# Clubs count value on their own scales (a contender's picks all read
 		# lower), so the gate compares each club's pick against the same pick a
 		# year on: a bid only where the buyer wants it now more than the seller.
 		var buyer_rel := _night_rel(buyer, pick, read)
 		if buyer_rel <= seller_rel * (1.0 + margin):
 			continue   # worth no more to it than to the seller: no bid
-		# The buyer raises its bid, cheapest package first, up to the most it
-		# would pay; the seller takes the first it values enough. One opening
-		# bid and no second offer left every deal on the table.
-		var pkg := _night_bid(buyer, code, pick, buyer_worth, margin, read, sellers_read)
+		# The seller asks the pick's price (TradePrice); the buyer goes past it
+		# by as much as it wants the pick more, and pays the least that does it.
+		# Example: pick 6 (1,769 points) to a buyer that wants it 10% more than
+		# the seller goes for 1,769 to 1,927 points of picks.
+		var pkg := _pick_bid(buyer, pick, buyer_rel / (seller_rel * (1.0 + margin)))
 		if pkg.is_empty():
 			continue
 		_log_night_trade(buyer, code, pick, pkg, index + 1, [buyer_rel, seller_rel * (1.0 + margin)])
@@ -13096,30 +13099,49 @@ func _rival_on_clock(code: String, index: int) -> void:
 const NIGHT_RIVAL_MARGIN := 0.01
 
 
-## Packages a night buyer tries, cheapest first, before it gives up on a pick.
-const NIGHT_BID_TRIES := 60
-
-
-## The cheapest package of `buyer`'s that both sides stand by for `pick`
-## (each by its own read), from its opening (UNASKED_BID of the most it would
-## pay) up to that most; [] if none.
-func _night_bid(buyer: String, seller: String, pick: Dictionary, worth: float, margin: float,
-		read: Dictionary, sellers_read: Dictionary) -> Array:
-	var tries := 0
-	var most := worth / (1.0 + margin)
-	for o in _bids(buyer, most, read):
-		if tries >= NIGHT_BID_TRIES:
-			break
-		if float(o[1]) < UNASKED_BID * most:
-			continue   # an opening well under the pick's worth: not a real bid
-		if not TradePrice.refuses([pick], o[0], {}, {}).is_empty():
-			continue   # under the seller's price for the pick (TradePrice)
-		if not bool(_club_verdict(buyer, seller, o[0], [pick], margin, read)["ok"]):
-			continue
-		tries += 1
-		if bool(_club_verdict(seller, buyer, [pick], o[0], margin, sellers_read)["ok"]):
+## The cheapest package of `buyer`'s picks that meets the price of `pick`
+## (TradePrice), at most `stretch` times it; [] if none. `not_in`: no pick of
+## that year's draft goes in.
+func _pick_bid(buyer: String, pick: Dictionary, stretch: float, not_in := 0) -> Array:
+	var price := TradePrice.asset_points(pick)
+	var spot := int(pick.get("spot", 0))
+	for o in _pick_packages(buyer, price, price * stretch, not_in):
+		# Never an earlier pick of the same draft: that is moving back, not up.
+		var earlier := (o[0] as Array).any(func(a): return int(a["year"]) == int(pick["year"]) \
+				and int(a.get("spot", 0)) > 0 and int(a["spot"]) < spot)
+		if not earlier and TradePrice.pick_equal(pick, o[0]):
 			return o[0]
 	return []
+
+
+## Every one, two or three of `club`'s picks worth `least` to `most` points on
+## the price list together, cheapest first: [[picks, points, ids], ...].
+func _pick_packages(club: String, least: float, most: float, not_in := 0) -> Array:
+	var pool := []
+	for pk in club_picks(club):
+		if int(pk["year"]) != not_in:
+			pool.append([pk, TradePrice.asset_points(pk)])
+	var out := []
+	for i in pool.size():
+		_pick_package(out, [pool[i]], least, most)
+		for j in range(i + 1, pool.size()):
+			_pick_package(out, [pool[i], pool[j]], least, most)
+			for k in range(j + 1, pool.size()):
+				_pick_package(out, [pool[i], pool[j], pool[k]], least, most)
+	out.sort_custom(func(a, b):
+		if float(a[1]) != float(b[1]):
+			return float(a[1]) < float(b[1])
+		return str(a[2]) < str(b[2]))
+	return out
+
+
+## Adds `rows` ([[pick, points], ...]) to `out` when they are worth `least` to `most` together.
+func _pick_package(out: Array, rows: Array, least: float, most: float) -> void:
+	var points := 0.0
+	for r in rows:
+		points += float(r[1])
+	if points >= least and points <= most:
+		out.append([rows.map(func(r): return r[0]), points, ",".join(rows.map(func(r): return str(r[0]["id"])))])
 
 
 ## A pick's worth to `club` in units of the same slot in next year's draft:
@@ -13173,24 +13195,36 @@ func make_night_offers() -> int:
 		if bool(o.get("night", false)) and str(o["status"]) != "off" and (o["take"] as Array).has(str(pick["id"])):
 			return 0   # a reload: the offers for this pick were already made (open or declined)
 	var made := 0
-	var tried := 0
 	_freeze_league(true)
-	var consensus := trade_prospects()
+	var keen := []   # [club, how much it wants the pick (_night_rel)]
 	for club in _club_order("night offers:%d" % index):
-		if made >= MAX_OFFERS or tried >= NIGHT_OFFER_TRIES:
+		if keen.size() >= NIGHT_OFFER_TRIES:
 			break
 		var later := draft.upcoming_picks(club, 1)
 		if later.is_empty() or int(later[0]) - 1 <= index or int(draft.pick_rounds[int(later[0]) - 1]) != rnd:
 			continue
-		tried += 1
-		var read := _night_prospects(club)
-		# No haggling on the clock: a rival bids the most it would pay by its own
-		# read, and only tables it if, by the consensus read of the class, you
-		# would come out even or ahead (director 2026-10-25: a late pick and a
-		# future second for pick 6 is "absurd"). A club that rates a prospect
-		# above the field finds the room; one that does not stays quiet.
-		var pkg := _bid(club, pick, _worth_to_read(club, pick, read), 1.0, read, my_club)
-		if pkg.is_empty() or not bool(_club_verdict(my_club, club, [pick], pkg, NIGHT_OFFER_FLOOR - 1.0, consensus)["ok"]):
+		keen.append([club, _night_rel(club, pick, _night_prospects(club))])
+	var usual := 0.0
+	for k in keen:
+		usual += float(k[1]) / float(keen.size())
+	# No haggling on the clock: a rival that rates the pick above the others
+	# bids the most it would pay on the price list, less its trading margin,
+	# and never far under it (director 2026-10-25: a late pick and a future
+	# second for pick 6 is "absurd"). One that does not stays quiet.
+	var margin := float(difficulty_rules()["trade_margin"])
+	var price := TradePrice.asset_points(pick)
+	var least := price * NIGHT_OFFER_FLOOR * minf(1.0, (1.0 + Contracts.TRADE_MARGIN) / (1.0 + margin))
+	for k in keen:
+		if made >= MAX_OFFERS:
+			break
+		var club := str(k[0])
+		if float(k[1]) < usual:
+			continue
+		var pkg := []
+		for o in _pick_packages(club, least, price / (1.0 + margin)):
+			if TradePrice.pick_equal(pick, o[0]) and bool(_club_verdict(club, my_club, o[0], [pick], margin, {})["ok"]):
+				pkg = o[0]   # cheapest first: the last one is the dearest it stands by
+		if pkg.is_empty():
 			continue
 		trade_offers.append({"club": club, "give": pkg.map(func(a): return str(a["id"])),
 				"take": [str(pick["id"])], "status": "open", "night": true})
@@ -13535,6 +13569,8 @@ func _super_draft_trades(prospects: Dictionary) -> void:
 			var bids := _bids(buyer, float(f[3]) / (1.0 + Contracts.TRADE_MARGIN), prospects).filter(func(b):
 				return not (b[0] as Array).any(func(a): return Contracts.is_pick(a) and int(a["year"]) == year))
 			var pkg := _negotiate(buyer, str(f[1]), f[2], bids, prospects)
+			if pkg.is_empty():   # no player of its level to spare: picks, by the price list
+				pkg = _pick_bid(buyer, f[2], float(f[0]) / (1.0 + Contracts.TRADE_MARGIN), year)
 			if pkg.is_empty() or _trade_ban_breaks(buyer, str(f[1]), pkg, [f[2]]):
 				continue
 			_log_ai_trade(buyer, str(f[1]), f[2], pkg, "")

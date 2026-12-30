@@ -40,6 +40,7 @@ func run() -> void:
 	_t("_test_talked_round_by_durability")
 	_t("_test_clubs_move_on")
 	_t("_test_trade_prices")
+	_t("_test_night_picks_at_list_price")
 	_t("_test_club_labels_hold")
 	_t("_test_super_draft_known")
 	_t("_test_pick_values_remembered")
@@ -785,6 +786,10 @@ func _test_trade_prices() -> void:
 				"%s: %s (%s)" % [str(row[4]), "yes" if row[3] else "no", str(no)])
 	_check(TradePrice.refuses([pick.call(3), pick.call(8), pick.call(11)], [star], {}, {}).is_empty(),
 			"The club paying three firsts for a 91 is buying: it asks for nothing")
+	var on_the_night: Dictionary = pick.call(1)   # on the clock, but it is pick 36
+	on_the_night["spot"] = 36
+	_check(is_equal_approx(TradePrice.asset_points(on_the_night), TradePrice.asset_points(pick.call(36))),
+			"On draft night a pick is priced by its number, not by how soon it comes")
 	_check(TradePrice.pick_words(pick.call(1)) == "a star" and TradePrice.pick_words(pick.call(5)) == "an elite player"
 			and TradePrice.pick_words(pick.call(25)) == "a good player" and TradePrice.pick_words(pick.call(60)) == "a role player",
 			"A pick's price in words")
@@ -799,6 +804,60 @@ func _test_trade_prices() -> void:
 	var held := TradePrice.franchise_of([star, kid, man.call("ruck", 81, "RUCK"), man.call("cap", 70), man.call("other", 85)], ["cap"])
 	_check(str(held) == str({"star": "best", "kid": "generational", "ruck": "ruck", "cap": "captain"}) or held.size() == 4
 			and held.has_all(["star", "kid", "ruck", "cap"]), "Best player, elite ruck, captain, generational talent (%s)" % str(held))
+
+
+## Draft night by the price list (director 2026-12-30, "Hold picks to it"):
+## rivals still trade picks with each other, each for its price, and an offer
+## for yours is within a tenth of it and one the rival stands by.
+func _test_night_picks_at_list_price() -> void:
+	GameState.reset()
+	GameState.replay_seed = 3
+	GameState.career_seed = 3
+	GameState.start_season("GEE", GameDB.club_list("GEE"))
+	GameState.season.round_index = GameState.season.fixture.size()
+	GameState.open_offseason()
+	_check(GameState.begin_intake_draft(), "The National Draft opens")
+	var d: Draft = GameState.draft
+	if d == null:
+		return
+	var bids := 0
+	var offers := 0
+	var guard := 0
+	while not d.is_finished() and guard < 4000:
+		guard += 1
+		d.auto_until_user_turn()
+		if not d.is_user_turn():
+			continue
+		var mine: Dictionary = GameState.pick_asset(GameState.pick_id(GameState.season_year,
+				int(d.pick_rounds[d.pick_index]), str(d.pick_origin[d.pick_index])))
+		if not mine.is_empty():
+			var price := TradePrice.asset_points(mine)
+			for club in GameState.season.lists:
+				var pkg: Array = [] if str(club) == GameState.my_club else GameState._pick_bid(str(club), mine, 1.2)
+				if not pkg.is_empty():
+					bids += 1
+					var paid := 0.0
+					for a in pkg:
+						paid += TradePrice.asset_points(a)
+					_check(paid >= price and paid <= price * 1.2, "%s bid %.0f for a pick worth %.0f" % [club, paid, price])
+			GameState.make_night_offers()
+			for i in GameState.open_trade_offers():
+				var o: Dictionary = GameState.trade_offers[i]
+				var paid := 0.0
+				for id in o["give"]:
+					paid += TradePrice.asset_points(GameState.pick_asset(str(id)))
+				offers += 1
+				_check(paid >= price * 0.9 and bool(GameState.evaluate_trade(str(o["club"]), o["take"], o["give"])["ok"]),
+						"%s offer %.0f for our pick worth %.0f and stand by it" % [str(o["club"]), paid, price])
+		if not d.pick_for_me():
+			d.user_pass()
+	var at := {}
+	for t in d.night_trades:
+		_check(not at.has(int(t["at"])), "Pick %d changes hands once on the night" % int(t["at"]))
+		at[int(t["at"])] = true
+	_check(d.night_trades.size() > 0 and bids > 0 and offers > 0,
+			"Rivals trade on the night (%d deals, %d bids, %d offers to us)" % [d.night_trades.size(), bids, offers])
+	GameState.reset()
 
 
 ## A club's label is set once its trades and draft are done and no trade moves
