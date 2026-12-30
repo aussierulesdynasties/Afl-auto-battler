@@ -209,6 +209,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
 | `combine_screen` | The Combine screen: reached by real taps from the draft room, each test's class best first, search |
 | `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |
+| `old_assistants` | Coaches who worked under you and moved on (OldAssistants.gd): how each exit is kept and what it does to his opinion of you, the news when one becomes a rival's senior coach, the card the week you play him (every way it ended, both answers, a second meeting, no third), his profile, an older save, a save and load |
 | `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
 | `inner_circle` | The Inner Circle (InnerCircleScene, row 215): its button on the hub by a real tap, the Council, players, groups and ties it lists against the live systems, tabs on a phone and columns on a PC, Back, nothing changed by opening it, and every line inside the screen at the largest text |
 | `crowd` | The crowd knows the score: one seeded match watched to full time on the real match screen |
@@ -263,6 +264,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `promises` | Promises.gd: every promise through one door, the coach's record, Respect and Authority for every club |
 | `relations_ui` | The relationship overhaul's Phase 1 screens (RelationsView): temperament, opinion, bonds |
 | `remembered` | People remembered: the selection drop says what the club remembers about the player left out |
+| `old_grudges` | A player brings up what you did to him in an earlier season (Grudges.gd, data/stories/grudges.json): the three cards read only real marks, name the right year, come once and never for a player with nothing on the record |
+| `new_dilemmas` | The first new dilemmas (PlayerCalls.gd, CultureCrisis.gd): a dropped man's mate, a blue on the bench, a veteran told about the twos and what he decides, the culture crisis from spark to verdict; no match is played |
 | `rival_read` | The rival coach read (RivalRead.gd): the Assistant's report and break sheet match what his calls do |
 | `rowgap` | A number sits next to the name it belongs to |
 | `save_release` | Release engineering for saves: a frozen fixture for every save version written |

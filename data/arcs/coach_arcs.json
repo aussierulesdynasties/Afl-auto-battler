@@ -1,5 +1,327 @@
 [
  {
+  "id": "culture_crisis",
+  "name": "The culture crisis",
+  "catalogue": 15,
+  "kind": "club",
+  "trigger": {
+   "kind": "culture_crisis",
+   "round_min": 2,
+   "round_max": 14
+  },
+  "max_seasons": 1,
+  "cooldown_seasons": 3,
+  "start_line": "It's out in the open: {club} are {crisis_spark}.",
+  "beats": [
+   {
+    "id": "arc_crisis_out",
+    "category": "media",
+    "gap": 0,
+    "title": [
+     "It's all over the papers"
+    ],
+    "text": [
+     "Everyone knows it now: we're {crisis_spark}. {journalist} has the story and every station is running it. From here to the end of the season, everything has to go right."
+    ],
+    "choices": [
+     {
+      "key": "own",
+      "label": "Own it",
+      "effects": [
+       {
+        "op": "standing",
+        "r": 4,
+        "why": "You owned the club's problems in public"
+       },
+       {
+        "op": "board",
+        "d": -6
+       }
+      ],
+      "result": "You front up and say it's on you. The players hear it. So does {chairman}.",
+      "arc": {
+       "flag": "owned"
+      }
+     },
+     {
+      "key": "deny",
+      "label": "Deny it",
+      "effects": [
+       {
+        "op": "board",
+        "d": 4
+       },
+       {
+        "op": "standing",
+        "r": -4,
+        "why": "You denied what every player knew was true"
+       }
+      ],
+      "result": "You tell them there's no problem here. {chairman} likes it. The players know you're lying."
+     }
+    ]
+   },
+   {
+    "id": "arc_crisis_hunt",
+    "category": "media",
+    "gap": 2,
+    "title": [
+     "{journalist} wants you gone"
+    ],
+    "text": [
+     "You're on the back page again, and there's a pack of cameras at the gate every morning."
+    ],
+    "choices": [
+     {
+      "key": "front",
+      "label": "Front the cameras",
+      "effects": [
+       {
+        "op": "morale",
+        "who": "all",
+        "d": 4
+       },
+       {
+        "op": "odds",
+        "chance": 40,
+        "hit": [
+         {
+          "op": "board",
+          "d": -6
+         }
+        ],
+        "hit_result": "One of your answers is the headline by lunchtime."
+       }
+      ],
+      "result": "You take every question so the players don't have to."
+     },
+     {
+      "key": "shut",
+      "label": "Shut the doors",
+      "effects": [
+       {
+        "op": "culture",
+        "strand": "together",
+        "d": 2,
+        "why": "You shut the doors and kept the group together"
+       },
+       {
+        "op": "board",
+        "d": -4
+       }
+      ],
+      "result": "No cameras, no comment. The players get some peace, and the papers go harder."
+     }
+    ]
+   },
+   {
+    "id": "arc_crisis_support",
+    "category": "board",
+    "gap": 2,
+    "title": [
+     "\"The coach has the full support of the board\""
+    ],
+    "text": [
+     "{chairman} said it to the cameras this morning. Everyone in footy knows what that means."
+    ],
+    "choices": [
+     {
+      "key": "ask",
+      "label": "Ask what it'll take to survive",
+      "effects": [
+       {
+        "op": "crisis_goal",
+        "ask": true
+       },
+       {
+        "op": "board",
+        "d": -4
+       }
+      ],
+      "result": "",
+      "arc": {
+       "flag": "asked"
+      }
+     },
+     {
+      "key": "thanks",
+      "label": "Say thanks and get on with it",
+      "effects": [
+       {
+        "op": "board",
+        "d": 4
+       },
+       {
+        "op": "crisis_goal"
+       }
+      ],
+      "result": "You shake hands for the cameras and go back to work."
+     }
+    ]
+   },
+   {
+    "id": "arc_crisis_listen",
+    "category": "leadership",
+    "gap": 2,
+    "title": [
+     "The players will hear you out"
+    ],
+    "text": [
+     "{captain_name} says the boys will hear you out. Once."
+    ],
+    "choices": [
+     {
+      "key": "wrong",
+      "label": "Tell them you got it wrong",
+      "effects": [
+       {
+        "op": "standing",
+        "r": 6,
+        "a": -4,
+        "why": "You told the players you got it wrong"
+       },
+       {
+        "op": "culture",
+        "strand": "together",
+        "d": 3,
+        "why": "You told the group you got it wrong"
+       }
+      ],
+      "result": "Nobody says a word for a while. Then {captain_name} gets up and shakes your hand.",
+      "arc": {
+       "flag": "said_wrong"
+      }
+     },
+     {
+      "key": "harden",
+      "label": "Tell them to harden up",
+      "effects": [
+       {
+        "op": "standing",
+        "r": -4,
+        "a": 6,
+        "why": "You told the players to harden up"
+       },
+       {
+        "op": "culture",
+        "strand": "standards",
+        "d": 3,
+        "why": "You told the group to harden up"
+       }
+      ],
+      "result": "They train like they mean it on Tuesday. Not many of them look at you.",
+      "arc": {
+       "flag": "hardened"
+      }
+     }
+    ]
+   },
+   {
+    "id": "arc_crisis_exodus",
+    "category": "contracts",
+    "gap": 2,
+    "skip_after": 6,
+    "subject": {
+     "pick": "lowest:opinion",
+     "where": {
+      "opinion_max": 49,
+      "contract_years_min": 2,
+      "on_first_deal": false,
+      "asked_out": false
+     }
+    },
+    "title": [
+     "{name} wants out"
+    ],
+    "text": [
+     "{first} doesn't rate you and he's had enough. He says he'll ask for a trade at the end of the year."
+    ],
+    "choices": [
+     {
+      "key": "turn",
+      "label": "Try to turn him around",
+      "effects": [
+       {
+        "op": "odds",
+        "chance": 50,
+        "hit": [
+         {
+          "op": "trust",
+          "d": 12,
+          "why": "You went to him when he wanted out"
+         }
+        ],
+        "hit_result": "You talk for two hours. {first} says he'll give it another go.",
+        "miss": [
+         {
+          "op": "asks_out"
+         }
+        ],
+        "miss_result": "{first} hears you out, and says he's still going."
+       }
+      ],
+      "result": ""
+     },
+     {
+      "key": "go",
+      "label": "Let him go",
+      "effects": [
+       {
+        "op": "standing",
+        "a": 3,
+        "why": "You told a player who wanted out he could go"
+       },
+       {
+        "op": "asks_out"
+       },
+       {
+        "op": "odds",
+        "chance": 35,
+        "hit": [
+         {
+          "op": "asks_out",
+          "next": true
+         }
+        ],
+        "hit_result": "It doesn't stop with {first}."
+       }
+      ],
+      "result": "You tell {first} the door's open."
+     }
+    ]
+   }
+  ],
+  "close": [
+   {
+    "when": {
+     "sacked": true
+    },
+    "ending": "sacked"
+   },
+   {
+    "when": {
+     "arc_flag": "kept"
+    },
+    "ending": "kept"
+   },
+   {
+    "when": {},
+    "ending": "over"
+   }
+  ],
+  "endings": {
+   "sacked": {
+    "line": "{chairman} thanked you for your service. The culture crisis cost you your job at {club}."
+   },
+   "kept": {
+    "line": "You had to {crisis_goal} to keep your job, and you did it. The players are with you again."
+   },
+   "over": {
+    "line": "The papers have moved on from {club}."
+   }
+  }
+ },
+ {
   "id": "hot_seat",
   "name": "The hot seat",
   "catalogue": 1,
@@ -2928,6 +3250,247 @@
    },
    "stayed_loyal": {
     "line": "{assistant} stays at {club}, loyal to you for now."
+   }
+  }
+ },
+ {
+  "id": "old_assistant",
+  "name": "The coach who used to work for you",
+  "catalogue": 15,
+  "kind": "club",
+  "trigger": {
+   "kind": "old_assistant"
+  },
+  "max_seasons": 1,
+  "cooldown_seasons": 1,
+  "start_line": "{club} against {opp}: {old_name}, once your {old_job} at {old_from}, is in the other box.",
+  "beats": [
+   {
+    "id": "arc_old_assistant_asked",
+    "category": "rivals",
+    "gap": 0,
+    "title": [
+     {
+      "when": {
+       "old_said": ""
+      },
+      "text": "{old_name} in the other box"
+     },
+     "{old_name} again"
+    ],
+    "text": [
+     {
+      "when": {
+       "old_said": "stood",
+       "old_side": "cut"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you stood by how it ended. He's coaching {opp} again this week, and {journalist} asks if you still do."
+     },
+     {
+      "when": {
+       "old_said": "credit",
+       "old_side": "cut"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you gave him his due. He's coaching {opp} again this week, and {journalist} asks if you regret how it ended."
+     },
+     {
+      "when": {
+       "old_said": "stood"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you took some of the credit. He's coaching {opp} again this week, and {journalist} asks if he still owes you."
+     },
+     {
+      "when": {
+       "old_said": "credit"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you gave him a wrap. He's coaching {opp} again this week, and {journalist} asks if you meant it."
+     },
+     {
+      "when": {
+       "old_how": "let_go"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks if you got it wrong."
+     },
+     {
+      "when": {
+       "old_how": "unpaid"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks if you ought to have found the money."
+     },
+     {
+      "when": {
+       "old_how": "walked"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks what went wrong."
+     },
+     {
+      "when": {
+       "old_how": "took_job"
+      },
+      "text": "{old_name} was your {old_job} at {old_from}, and they gave him your job in {old_year}. This week he's coaching {opp}, and {journalist} asks how that sits with you."
+     },
+     "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks how much of his coaching he got from you."
+    ],
+    "choices": [
+     {
+      "key": "stand_cut",
+      "label": "Stand by it",
+      "when": {
+       "old_side": "cut"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You stood by how it ended with {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You stood by how it ended with {old_name}"
+       }
+      ],
+      "result": "You tell {journalist} you'd do the same again.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "due_cut",
+      "label": "Give him his due",
+      "when": {
+       "old_side": "cut"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 6,
+        "said": "credit",
+        "why": "You gave {old_name} his due in the papers"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell {journalist} he's a good coach and you could have handled it better. The board would rather you hadn't.",
+      "arc": {
+       "end": "credit"
+      }
+     },
+     {
+      "key": "stand_moved",
+      "label": "Take some credit",
+      "when": {
+       "old_side": "moved"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You took some credit for {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You took some credit for {old_name}"
+       }
+      ],
+      "result": "You tell {journalist} he learned plenty working for you.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "due_moved",
+      "label": "Give him the credit",
+      "when": {
+       "old_side": "moved"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 6,
+        "said": "credit",
+        "why": "You gave {old_name} a wrap in the papers"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell {journalist} he got there on his own work. The board would rather you talked up our side.",
+      "arc": {
+       "end": "credit"
+      }
+     },
+     {
+      "key": "stand_took",
+      "label": "Say you left him a good side",
+      "when": {
+       "old_side": "took"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You said {old_name} took over a good side"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You said {old_name} took over a good side"
+       }
+      ],
+      "result": "You tell {journalist} the hard work was done before he got the job.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "due_took",
+      "label": "Say he earned it",
+      "when": {
+       "old_side": "took"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 6,
+        "said": "credit",
+        "why": "You said {old_name} earned your old job"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell {journalist} he earned it. The board would rather you talked up our side.",
+      "arc": {
+       "end": "credit"
+      }
+     }
+    ]
+   }
+  ],
+  "close": [
+   {
+    "when": {},
+    "ending": "quiet"
+   }
+  ],
+  "endings": {
+   "stood": {
+    "line": "You had your say on {old_name} before the game, and he'll have read it."
+   },
+   "credit": {
+    "line": "You had a good word for {old_name} before the game."
+   },
+   "quiet": {
+    "line": "You never answered {journalist} about {old_name}."
    }
   }
  }

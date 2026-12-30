@@ -651,6 +651,7 @@ static func after_match(gs, played: Dictionary, unavailable := {}, club := "") -
 	if mine and gs.my_selection().is_empty():
 		last = []
 	var drops := 0
+	var dropped := []
 	for id in last:
 		if played.has(str(id)) or unavailable.has(str(id)) or not by_id.has(str(id)):
 			continue
@@ -658,6 +659,10 @@ static func after_match(gs, played: Dictionary, unavailable := {}, club := "") -
 		if int(q.get("injury_weeks", 0)) > 0 or not Backing.fit(q):
 			continue
 		drops += 1
+		dropped.append(str(id))
+	# Yours, by name: a dropped man's mate may come to see you (PlayerCalls.week).
+	if mine:
+		s["dropped"] = dropped
 	drops = mini(drops, DROP_ROUND_MAX)
 	if drops > 0:
 		move(gs, int(DROP[0]) * drops, int(DROP[1]) * drops,

@@ -850,6 +850,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	out["faction_size"] = (grp.get("members", []) as Array).size()
 	out["faction_group"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("label", "")).to_lower()
 	out["faction_demand"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("demand", ""))
+	# What you did to him in an earlier season (Grudges.gd), for the cards that bring it up.
+	out.merge(Grudges.facts(gs.relations, id, int(gs.season_year)))
 	# International prospects' cards: where he comes from and how far into his career he is.
 	var country: Dictionary = InternationalProspects.country(str(p.get("intl", "")))
 	var career := Career.of(p)
@@ -888,6 +890,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 		else:
 			out["trial_tail"] = back
 	out["actors"] = actors(gs, id)
+	# The mate, the bench and the veteran (PlayerCalls).
+	out.merge(PlayerCalls.facts(gs, p), true)
 	# How he takes things (Temperament): the keys, for a card's conditions, and
 	# each lever's size, so a card's own move on him is sized as he feels it.
 	var temper := Temperament.of(p)
@@ -938,7 +942,7 @@ static func actors(gs, id: String) -> Dictionary:
 	if not gs.has_method("bond_actor"):
 		return out
 	for role in StoryDeck.actor_roles():
-		if role == "other" or role == "teammate":
+		if role in ["other", "teammate", "understudy"]:
 			continue   # the event's own other player, or one the card picks itself
 		var bid := str(gs.call("bond_actor", id, role))
 		if bid != "" and bid != id:
@@ -1353,8 +1357,33 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			# seat the effect names (the choice went his way or against it).
 			Council.card_loyalty(gs, gs.my_club, str(e.get("do", "")), StoryEngine.fill(str(e.get("why", "")), facts),
 					str(e.get("seat", "")))
+		"mates_band":
+			# A chance, rolled from the save's seed, that a dropped man's mates stand together.
+			if StoryEngine.risk_hit(int(gs.season.seed), int(facts.get("year", 0)), int(facts.get("round", 0)),
+					"%s|band|%s" % [facts.get("_tid", ""), name], int(e.get("chance", 0))):
+				var n := PlayerCalls.band_together(gs, str(p["id"]), str(facts.get("b_id", "")))
+				if n > 0:
+					applied["_lead_result"] = true
+					return "%s of them have banded together over it." % MatchNotes.count_word(n).capitalize()
+		"mates":
+			gs.apply_bond_fallout(str(p["id"]), str(e.get("do", "back")))
+		"his_coach":
+			PlayerCalls.coach_mark(gs, p, str(e.get("do", "")))
+		"twos_talk":
+			PlayerCalls.told(gs, p, str(e.get("do", "straight")))
+		"asks_out":
+			if bool(e.get("next", false)):
+				var other := CultureCrisis.follow(gs, str(p["id"]))
+				return "%s wants to go too." % other if other != "" else ""
+			CultureCrisis.ask_out(gs, p)
+		"crisis_goal":
+			if bool(e.get("ask", false)):
+				return CultureCrisis.told(gs)
 		"standing":
 			Promises.move(gs, int(e.get("r", 0)), int(e.get("a", 0)), StoryEngine.fill(str(e.get("why", "")), facts))
+		"old_coach":
+			OldAssistants.said(gs, str(facts.get("old_id", "")), d, str(e.get("said", "")),
+					StoryEngine.fill(str(e.get("why", "")), facts), gs.season.round_name(int(facts.get("round", 1)) - 1))
 		"faction":
 			# The coach answers the group the card's player leads (Factions).
 			var grp := Factions.of_player(gs, gs.my_club, str(p["id"]))

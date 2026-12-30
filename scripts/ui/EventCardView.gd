@@ -515,7 +515,7 @@ static func stake_words(c: Dictionary) -> String:
 		"contract":
 			words = "He signs on" + ("" if fig == "" else ", %s morale" % fig)
 		"leaves":
-			words = "Asks for a trade" if text.contains("traded") else "He leaves"
+			words = "Asks for a trade" if text.contains("traded") or text.contains("asks for a trade") else "He leaves"
 		"pick":
 			words = "Pick " + fig if fig != "" else "A draft pick"
 		"bond":
@@ -527,9 +527,13 @@ static func stake_words(c: Dictionary) -> String:
 				words = "Against our cap"
 			elif cost and not signed:
 				words = fig + " dearer"
+		"board":
+			if fig != "" and not signed and not fig[0].is_valid_int():
+				words = fig   # what they tell you, not a figure (a culture crisis's target)
 		"together":
 			if fig != "" and not signed:
-				words = fig + " closer to its final word"
+				# A group's step, or the group itself forming.
+				words = fig + (" closer to its final word" if fig[0].is_valid_int() else "")
 	if words == "" or (fig == "" and what in ["together", "other"]):
 		words = text.trim_suffix(".")
 	return words

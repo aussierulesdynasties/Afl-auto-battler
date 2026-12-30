@@ -2978,5 +2978,102 @@
 				}
 			}
 		}
-	}
+	},
+  {
+    "id": "leadership_bench_clash",
+    "category": "leadership",
+    "when": {
+      "round_min": 3,
+      "losing_run_min": 1
+    },
+    "subject": {
+      "kind": "player",
+      "where": {
+        "temperament_any": [
+          "fiery"
+        ],
+        "played_last": true,
+        "fit": true,
+        "has_line_coach": true
+      },
+      "pick": "random"
+    },
+    "cooldown": 16,
+    "subject_cooldown": 6,
+    "per_season": 1,
+    "weight": 3,
+    "title": [
+      "{name} and {his_coach} went at it on the bench"
+    ],
+    "text": [
+      "{first} came off on the weekend and got into it with {his_coach}, the {his_coach_role}, in front of everyone. The group wants to know what you'll do about it."
+    ],
+    "choices": [
+      {
+        "key": "player",
+        "label": "Back {first}",
+        "effects": [
+          {
+            "op": "trust",
+            "d": 10,
+            "temper": "backed",
+            "why": "You backed him over his coach"
+          },
+          {
+            "op": "mates",
+            "do": "back"
+          },
+          {
+            "op": "his_coach",
+            "do": "bench_crossed"
+          }
+        ],
+        "result": "{first} and his mates love it. {his_coach} says nothing and shuts the office door."
+      },
+      {
+        "key": "coach",
+        "label": "Back {his_coach}",
+        "effects": [
+          {
+            "op": "his_coach",
+            "do": "bench_backed"
+          },
+          {
+            "op": "standing",
+            "a": 2,
+            "why": "You backed a coach over a player"
+          },
+          {
+            "op": "trust",
+            "d": -10,
+            "temper": "discipline",
+            "why": "You took his coach's side against him"
+          }
+        ],
+        "result": "The coaches run the bench, and everyone knows it. {first} is filthy on you."
+      },
+      {
+        "key": "out",
+        "label": "Stay out of it",
+        "effects": [
+          {
+            "op": "culture",
+            "strand": "together",
+            "d": 1,
+            "why": "Nobody had to pick a side after a blue on the bench"
+          },
+          {
+            "op": "trust",
+            "d": -4,
+            "why": "You stayed out of it when he went at it with his coach"
+          },
+          {
+            "op": "his_coach",
+            "do": "bench_left"
+          }
+        ],
+        "result": "They sort it out themselves. Both of them were waiting for you to say something."
+      }
+    ]
+  }
 ]

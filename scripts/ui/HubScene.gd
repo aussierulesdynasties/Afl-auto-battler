@@ -1350,6 +1350,8 @@ func _close_rule() -> void:
 ## seasons and the board ran out of patience." (F-049; it said two whatever the
 ## count.) A save with no count gives the reason without one.
 static func _sack_reason() -> String:
+	if bool(GameState.board.get("crisis_sack", false)):
+		return "You lost the players, and the board acted."
 	var n := int(GameState.board.get("poor_seasons", 0))
 	if ClubStories.RUN_WORDS.has(n):
 		return "%s poor seasons and the board ran out of patience." % str(ClubStories.RUN_WORDS[n])
