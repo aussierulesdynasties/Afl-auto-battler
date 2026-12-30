@@ -33,6 +33,12 @@ const MARKS := 2
 ## A logged reason that reads wrong once he has finished, as it is said here (he may
 ## have gone around again after his "last season").
 const SAID := {"You dropped him in his last season": "You dropped him near the end"}
+## Reasons that are a bigger part of his story than the trust they cost: said as if
+## they had cost this much.
+const STORY := {"You took the armband off him": 16, "You passed him over for the captaincy": 8}
+## Best and fairests and All-Australian sides (a Brownlow counts EVERYTHING of them)
+## that make a man without a premiership one who won everything else.
+const EVERYTHING := 4
 ## The live marks worth saying when they are still heavy as he goes, in the words a
 ## logged reason has: a final he was left out of is kept as one (Opinion.mods).
 const LIVE := {"dropped_final": "You left him out of a final", "dropped_star": "You left him out of the side",
@@ -105,7 +111,7 @@ static func tell(p: Dictionary, club: String, ctx: Dictionary) -> Dictionary:
 		if said != "":
 			paras.append(said)
 	var n := (flags["played"] as Array).size() + (flags["here"] as Array).size()
-	var title := _line("title_" + kind, id, {"games": games,
+	var title := _line("title_" + kind + ("_short" if kind == "no_flag" and _count_won(id, p, club, past, ctx) < EVERYTHING else ""), id, {"games": games,
 			"flags": "A premiership" if n == 1 else "%s premierships" % MatchNotes.count_word(n).capitalize()})
 	return {"kind": kind, "title": title, "paras": paras}
 
@@ -239,6 +245,14 @@ static func _of_a_final(m: Dictionary) -> bool:
 	return str(m["why"]).to_lower().contains("final")
 
 
+## How much he won with us, for EVERYTHING.
+static func _count_won(id: String, p: Dictionary, club: String, past: Dictionary, ctx: Dictionary) -> int:
+	var h: Dictionary = p.get("honours", {}) if p.get("honours") is Dictionary else {}
+	var medals := (past["brownlow"] as Array).size() + CareerTale._award_years(ctx.get("honour_roll", []), id, "brownlow").size()
+	return medals * EVERYTHING + ((past["bf"] as Dictionary).get(club, []) as Array).size() + (past["aa"] as Array).size() \
+			+ int((h.get("bf", {}) as Dictionary).get(club, 0)) + int(h.get("aa", 0))
+
+
 ## Everything he won with us and led, to follow "He"; "" for nothing.
 static func _won(id: String, p: Dictionary, club: String, past: Dictionary, ctx: Dictionary) -> String:
 	var h: Dictionary = p.get("honours", {}) if p.get("honours") is Dictionary else {}
@@ -274,7 +288,8 @@ static func _marks(id: String, ctx: Dictionary) -> Array:
 	for i in log.size():
 		var m: Dictionary = (log[i] as Dictionary).duplicate()
 		var why := str(m.get("why", "")).strip_edges().trim_suffix(".")
-		if absi(int(m.get("d", 0))) < MARK or not why.begins_with("You "):
+		m["d"] = signi(int(m.get("d", 0))) * maxi(absi(int(m.get("d", 0))), int(STORY.get(why, 0)))
+		if absi(int(m["d"])) < MARK or not why.begins_with("You "):
 			continue
 		m["why"] = str(SAID.get(why, why))
 		m["at"] = -i   # the log is newest first

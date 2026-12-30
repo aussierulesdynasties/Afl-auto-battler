@@ -132,7 +132,7 @@ func _test_one_club() -> void:
 	_check(told["title"] == "%d games, one club" % int(Almanac.club_totals(p, "WBD")["games"]), "One club leads: %s" % told["title"])
 	for want in ["every one of them for us", "pick 4 in 2013", "here for the 2016 flag and played in the 2028 premiership",
 			"won the 2028 Brownlow and the Charles Sutton Medal eight times", "captained us for three years",
-			"You coached him for three years", "he gave us 23 games"]:
+			"You coached him for three years", "a year ago", "23 games"]:
 		_check(said.contains(want), "Bontempelli's goodbye says \"%s\": %s" % [want, said])
 	p["play_on"] = 2028
 	_check(not _said(Farewell.tell(p, "WBD", _ctx(p, roll, {}, {}, 2029))).contains("one more"), "Only the season he was talked into is told as one")
@@ -199,6 +199,9 @@ func _test_no_flag_claims() -> void:
 	var told := Farewell.tell(p, "CAR", _ctx(p))
 	_check(told["title"] == "Everything but a flag" and _said(told).contains("He never got a flag. He won the 2022 and 2024 Brownlows"),
 			"A great without one: %s" % told)
+	var ryan := _man("FRE", "Ryan")
+	_check(Farewell.tell(ryan, "FRE", _ctx(ryan))["title"] == "%d games, no flag" % int(Almanac.club_totals(ryan, "FRE")["games"]),
+			"A best and fairest and two All-Australian sides are not everything")
 	(Career.of(p)["unknown"] as Array).append([2027, 2028])
 	_check(not _said(Farewell.tell(p, "CAR", _ctx(p))).contains("never got a flag"), "Seasons off the record: nothing is claimed")
 	# One at another club, none with us.
@@ -228,6 +231,12 @@ func _test_you_and_him() -> void:
 	said = _said(Farewell.tell(p, "FRE", _ctx(p, roll, mended)))
 	_check(said.contains("left him out in 2027. He got past it, and he goes out trusting you.") and not said.contains("Something"),
 			"A hurt he got past: %s" % said)
+	# The captaincy costs little trust and is a big part of his story.
+	var cap := {}
+	Opinion.change(cap, key, Captaincy.STRIPPED_TRUST, "You took the armband off him", 2029, "Round 9")
+	for i in 3:
+		Opinion.change(cap, key, -6, "You did reason %d" % i, 2030, "Round %d" % i)
+	_check(_said(Farewell.tell(p, "FRE", _ctx(p, roll, cap))).contains("You took the armband off him in 2029."), "The armband is always said")
 	# A final he was left out of is a live mark, not a logged reason.
 	var out := {}
 	Opinion.add_raw(out, key, "dropped_final", -26.0, 0.4, "selection", "Left out of a final while fit", 2032, "Semi Finals", "FRE")

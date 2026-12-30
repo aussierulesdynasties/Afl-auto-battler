@@ -263,7 +263,7 @@
 			],
 			"coach": [
 				"He was ready to finish a year ago. You talked him into one more, and he gave us {games}.",
-				"You talked him out of retiring a year ago, and he gave us {games} more."
+				"You talked him out of retiring a year ago, and he gave us another {games}."
 			]
 		},
 		"left_close": {
@@ -338,6 +338,14 @@
 			],
 			"coach": [
 				"He was at {club} for their {year} flag, but he never got one with us."
+			]
+		},
+		"title_no_flag_short": {
+			"slots": [
+				"games"
+			],
+			"coach": [
+				"{games}, no flag"
 			]
 		}
 	}
