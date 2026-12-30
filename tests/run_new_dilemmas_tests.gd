@@ -380,6 +380,15 @@ func _test_crisis_spark() -> void:
 	_gs.board["confidence"] = 20
 	_club_arcs.week(_gs)
 	_check(_cc.on(_gs) and not (st["active"] as Dictionary).has("hot_seat"), "it takes over from the hot seat")
+	# A club he has just moved to may be divided already: that is not on him until his second year.
+	for from in [_gs.season_year, _gs.season_year - 1]:
+		_fresh()
+		_low()
+		_gs.coach_arcs = {}
+		st = _club_arcs._st(_gs)
+		st["coach"]["clubs"] = [{"code": "GEE", "from": 2020}, {"code": CLUB, "from": from}]
+		_club_arcs.week(_gs)
+		_check(_cc.on(_gs) == (from < _gs.season_year), "moved in %d: crisis %s" % [from, _cc.on(_gs)])
 	# Too late in the year to be a season's probation: it waits for the next one.
 	_fresh()
 	_low()

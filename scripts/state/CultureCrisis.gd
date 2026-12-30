@@ -65,10 +65,20 @@ static func spark(gs) -> String:
 	return ""
 
 
+## Is this his first season at a club he moved to? The clubs that hire a sacked
+## coach are often divided already, and that is the last coach's mess, not his. A
+## career's first club starts level, so there it can come in the first season.
+static func first_year_there(gs) -> bool:
+	var clubs: Array = (gs.coach_arcs.get("coach", {}) as Dictionary).get("clubs", [])
+	return clubs.size() > 1 and str(clubs[-1].get("code", "")) == str(gs.my_club) and int(clubs[-1].get("from", 0)) == int(gs.season_year)
+
+
 ## What starts it and what it will take: {"mem": ...}, or {} when culture holds.
 static func trigger(gs, tr: Dictionary, ctx: Dictionary, season_start: bool) -> Dictionary:
 	var rd := int((ctx["club"] as Dictionary).get("round", 0))
 	if season_start or str(ctx["phase"]) != "regular" or rd < int(tr.get("round_min", 2)) or rd > int(tr.get("round_max", 14)):
+		return {}
+	if first_year_there(gs):
 		return {}
 	var strand := spark(gs)
 	if strand == "":
