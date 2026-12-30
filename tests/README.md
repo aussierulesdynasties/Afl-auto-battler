@@ -209,6 +209,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
 | `combine_screen` | The Combine screen: reached by real taps from the draft room, each test's class best first, search |
 | `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |
+| `old_assistants` | Coaches who worked under you and moved on (OldAssistants.gd): how each exit is kept and what it does to his opinion of you, the news when one becomes a rival's senior coach, the card the week you play him (every way it ended, both answers, a second meeting, no third), his profile, an older save, a save and load |
 | `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
 | `inner_circle` | The Inner Circle (InnerCircleScene, row 215): its button on the hub by a real tap, the Council, players, groups and ties it lists against the live systems, tabs on a phone and columns on a PC, Back, nothing changed by opening it, and every line inside the screen at the largest text |
 | `crowd` | The crowd knows the score: one seeded match watched to full time on the real match screen |

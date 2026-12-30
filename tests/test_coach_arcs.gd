@@ -83,7 +83,7 @@ func run(tree: SceneTree) -> void:
 
 func _test_file_fit() -> void:
 	var defs := CoachArcs.all()
-	_check(defs.size() == 14, "all fourteen catalogue arcs are built, got %d" % defs.size())
+	_check(defs.size() == 15, "all fourteen catalogue arcs and the old assistant are built, got %d" % defs.size())
 	var errs := CoachArcs.validate(defs)
 	_check(errs.is_empty(), "the arcs file is fit to play: %s" % str(errs))
 

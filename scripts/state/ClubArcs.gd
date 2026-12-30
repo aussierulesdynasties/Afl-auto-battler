@@ -234,7 +234,8 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	f["hero_is_arc_player"] = who != "" and str(hf["last_hero_id"]) == who
 	f["close_losses"] = int(hf["close_losses"])
 	f["turned_against"] = int(hf["turned_against"])
-	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to"]:
+	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to",
+			"old_name", "old_job", "old_from", "old_how", "old_side", "old_until", "old_said"]:
 		if not f.has(k):
 			f[k] = ""
 	for k in ["flag_year", "flag_years_on"]:
@@ -384,6 +385,8 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 			return ClubMoves.reunion_trigger(gs, st, club, ctx, season_start)
 		"assistant":
 			return ClubMoves.assistant_trigger(gs, st, tr, ctx, season_start)
+		"old_assistant":
+			return OldAssistants.trigger(gs, club, ctx, season_start)
 		"legacy":
 			if season_start and (int(c["seasons"]) + 1 >= int(tr.get("seasons_min", 10)) or int(c["games"]) >= int(tr.get("games_min", 250)) \
 					or int(c["flags"]) >= int(tr.get("flags_min", 2))):
