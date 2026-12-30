@@ -57,6 +57,8 @@ func _run() -> void:
 	_t("_test_advisor_seats")
 	_t("_test_pitch_and_answer")
 	_t("_test_no_pitch_without_a_view")
+	_t("_test_card_moves_a_named_seat")
+	_t("_test_card_moves_the_second_man")
 	_t("_test_side_read_every_club")
 	_t("_test_walk_out")
 	_t("_test_lost_coach_marks")
@@ -232,6 +234,54 @@ func _test_lost_coach_marks() -> void:
 	_check(found, "the mark names the coach let go")
 	# A rival's forwards, by the same rule.
 	_check(_council.staff_gone(_state, "ESS", "FWD", "Other Coach", "left") > 0, "a rival's men feel it the same way")
+
+
+## The board's savings (row 214): the card names the head of high performance,
+## says whose loyalty moves, and moves it by what the coach does.
+func _test_card_moves_a_named_seat() -> void:
+	var m := _member("COL", "HP")
+	_state.relations.erase(str(m["key"]))
+	for pair in [["cut", -1], ["fight", 1]]:
+		var card: Dictionary = _clubstories.card_for(_state, "board_savings")
+		_check(str(card["text"]).contains(str(m["name"])), "the savings card names who runs high performance")
+		var at := -1
+		for i in (card["options"] as Array).size():
+			if str(card["options"][i]["key"]) == str(pair[0]):
+				at = i
+		var said: Array = _storyengine.stakes_chips(card["options"][at]["effects"], card["facts"]).filter(func(c): return str(c["what"]) == "loyalty")
+		_check(said.size() == 1 and str(said[0]["when"]) == str(m["name"]), "%s: the card says whose loyalty moves" % pair[0])
+		var was: int = _council.loyalty(_state, m)
+		_clubstories.apply_choice(_state, card, at)
+		_check(signi(_council.loyalty(_state, m) - was) == int(pair[1]), "%s: that loyalty moves the way the card said" % pair[0])
+		_state.relations.erase(str(m["key"]))
+
+
+## The dropped veteran's card: "It's my call" is Authority up, Respect down, and
+## the mate it names hears about it; with no mate it names nobody and moves nobody.
+func _test_card_moves_the_second_man() -> void:
+	var with_mate := {}
+	var without := {}
+	for p in _state.my_list:
+		if str(_state.bond_actor(str(p["id"]), "close_mate")) != "":
+			with_mate = p
+		else:
+			without = p
+	_check(not with_mate.is_empty() and not without.is_empty(), "the list has men with a close mate and men without")
+	for p in [with_mate, without]:
+		var card: Dictionary = _clubstories.card_for(_state, "selection_talk_dropped", p, {"talk_case": "dropped", "talk_text": "He wants to know why."})
+		var opt: Dictionary = card["options"][2]
+		var bid := str(card["facts"].get("b_id", ""))
+		var chips: Array = _storyengine.stakes_chips(opt["effects"], card["facts"])
+		var named: Array = chips.filter(func(c): return str(c["what"]) == "opinion" and str(c["when"]) != "")
+		_check(named.size() == (0 if bid == "" else 1), "his mate's opinion is on the card only when he has one")
+		_check(str(card["text"]).contains(str(card["facts"]["player_b"])), "the card's words name the mate, or his mates")
+		var st: Dictionary = _promises.standing(_state).duplicate(true)
+		var was := 0.0 if bid == "" else float(_opinion.value(_state.relations, _opinion.player_key(bid)))
+		_clubstories.apply_choice(_state, card, 2)
+		_check(int(_promises.authority(_state)) == int(st["authority"]) + 1 and int(_promises.respect(_state)) == int(st["respect"]) - 1,
+				"\"It's my call\" is one Authority up and one Respect down")
+		if bid != "":
+			_check(float(_opinion.value(_state.relations, _opinion.player_key(bid))) < was, "his mate thinks less of you")
 
 
 ## Loyal members attached to a faction's men talk it down; restless ones stir it.
