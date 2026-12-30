@@ -161,6 +161,8 @@ func _test_hub_taps() -> void:
 			"Take the job opens the State Hub at %s (%s, at %s)" % [code, why, router.current()])
 	var line := S.find(_tree, "StateNewJob") as Label
 	_check(line != null and line.text.contains(GameDB.club_name(code)), "It says who he coaches next (%s)" % (line.text if line != null else "none"))
+	var titles: Array = _tree.root.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+	_check(titles.has("Your %d season at Richmond" % int(GameState.season_year)), "The season gone is said to be Richmond's")
 	router.replace("main")
 	await _idle()
 

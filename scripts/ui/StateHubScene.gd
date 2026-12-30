@@ -495,12 +495,15 @@ func _season_over() -> Control:
 	# Come from an AFL sacking this off-season (ClubMoves.take_state_job): the
 	# season gone was at the club that sacked him.
 	var from_afl: Dictionary = GameState.state_job.get("from_afl", {})
-	if int(from_afl.get("year", 0)) == int(GameState.season_year) and not moved:
+	var sacked_now := int(from_afl.get("year", 0)) == int(GameState.season_year) and not moved
+	if sacked_now:
 		moved = true
 		h = {"club": str(from_afl["club"])}
 		head = "%s of %d in the AFL, then sacked" % [GameState.ordinal(int(from_afl["position"])), int(from_afl["clubs"])]
 	if moved:
-		title = "Your %d season at %s" % [int(GameState.season_year), GameDB.club_short(str(h["club"]))]
+		# An AFL club's short name is its nickname ("Dockers"), so it goes by its own name.
+		title = "Your %d season at %s" % [int(GameState.season_year),
+				GameDB.club_name(str(h["club"])) if sacked_now else GameDB.club_short(str(h["club"]))]
 	var phase := StateWeek.phase(GameState)
 	if phase == StateWeek.OFFERS:
 		# What matters most of a season that cost him his job.
