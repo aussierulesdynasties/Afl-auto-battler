@@ -13112,6 +13112,8 @@ func _night_bid(buyer: String, seller: String, pick: Dictionary, worth: float, m
 			break
 		if float(o[1]) < UNASKED_BID * most:
 			continue   # an opening well under the pick's worth: not a real bid
+		if not TradePrice.refuses([pick], o[0], {}, {}).is_empty():
+			continue   # under the seller's price for the pick (TradePrice)
 		if not bool(_club_verdict(buyer, seller, o[0], [pick], margin, read)["ok"]):
 			continue
 		tries += 1
@@ -13446,6 +13448,10 @@ func _bid(club: String, asset: Dictionary, worth: float, shade: float, prospects
 		if dx != dy:
 			return dx < dy
 		return float(x[3]) < float(y[3]))
+	# Never one that pays with a pick worth more than it gets (TradePrice).
+	var held := franchise_players(club)
+	var known := {}
+	options = options.filter(func(o): return TradePrice.refuses(o[0], [asset], held, {}, known).is_empty())
 	# Six packages weighed, nearest the price first. One the list limits
 	# refuse (a list over its spots) is no bid, so it uses none of the six.
 	var tried := 0
@@ -14005,11 +14011,14 @@ func _fringe(code: String) -> Array:
 ## dearest bid both clubs accept stands, with no working back down.
 func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, prospects: Dictionary,
 		most := false) -> Array:
-	# Only bids that meet the price the seller asks for him (TradePrice) are put to it.
+	# Only bids that meet the price either club asks (TradePrice) are put: the
+	# seller's for him, or the buyer's for a better pick it would pay with.
 	var franchise := franchise_players(seller)
 	var asked := {str(target["id"]): true} if trade_requests.has(str(target["id"])) else {}
 	var known := {}
-	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known).is_empty())
+	var ours := franchise_players(buyer)
+	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known).is_empty() \
+			and TradePrice.refuses(b[0], [target], ours, {}, known).is_empty())
 	if bids.is_empty():
 		return []
 	var sells := func(pkg: Array) -> bool:

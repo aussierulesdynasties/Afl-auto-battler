@@ -10,10 +10,13 @@ extends RefCounted
 ## A franchise player costs double. One piece coming back has to be of his
 ## level (equal): "no package loopholes". His age never cuts the price
 ## ("Rating only"). Added up in the AFL's own points for each pick.
+## A pick is held to the same list (director 2026-12-30, "Hold picks to it",
+## Director Bible 54f): pick 1 (3,000 points) takes more than any 80s man on
+## his own, where a club used to let it go for a reserve.
 ##
 ## TradeValue still says what a trade is worth to each club. This is the least
-## the club giving up the best player in the deal takes, and it binds every
-## club but yours: who you sell, and for what, is your call.
+## the club giving up the best player or pick in the deal takes, and it binds
+## every club but yours: who you sell, and for what, is your call.
 
 ## Points of a national draft pick, the AFL's draft value index (2015-2024):
 ## [pick, points], a straight line between each pair.
@@ -29,6 +32,16 @@ const BANDS := [
 	[80, 2380, 89, 2607],
 	[70, 785, 79, 985],
 	[60, 146, 69, 429],
+]
+## The same words read by a club giving up a pick: the most a player of each
+## rating fetches ([rating, points], as BANDS). An 80s man counts for picks 10
+## and 13; a 79 for the first pick outside the top 12, a 70 for the first of
+## the second round (19); a role player for a third (37) down to a fourth (55).
+const MOST := [
+	[90, 5316, 99, 5316],
+	[80, 2607, 89, 2607],
+	[70, 953, 79, 1221],
+	[60, 213, 69, 485],
 ]
 ## A franchise player's price, times this.
 const FRANCHISE := 2.0
@@ -94,13 +107,21 @@ static func rated(p: Dictionary, known := {}) -> int:
 
 ## His price in points.
 static func points(p: Dictionary, franchise := false, known := {}) -> float:
-	var r := rated(p, known)
-	var out := float(BANDS[BANDS.size() - 1][1])
-	for b in BANDS:
+	return _band(BANDS, rated(p, known)) * (FRANCHISE if franchise else 1.0)
+
+
+## The points `bands` (BANDS or MOST) gives a rating; under them all, the last band's least.
+static func _band(bands: Array, r: int) -> float:
+	for b in bands:
 		if r >= int(b[0]):
-			out = lerpf(float(b[1]), float(b[3]), clampf(float(r - int(b[0])) / float(int(b[2]) - int(b[0])), 0.0, 1.0))
-			break
-	return out * (FRANCHISE if franchise else 1.0)
+			return lerpf(float(b[1]), float(b[3]), clampf(float(r - int(b[0])) / float(int(b[2]) - int(b[0])), 0.0, 1.0))
+	return float(bands[bands.size() - 1][1])
+
+
+## What a club giving up a pick counts a player for (MOST): his price list is a
+## range for each band, and any pick in it will do.
+static func most_points(p: Dictionary, known := {}) -> float:
+	return _band(MOST, rated(p, known))
 
 
 ## An asset's points: a pick's or a player's own price. A super draft's pick
@@ -132,11 +153,30 @@ static func equal(p: Dictionary, back: Array, known := {}) -> bool:
 	return r >= 90 and early >= 3
 
 
+## Is one piece of `back` of a pick's level? equal() read from the other side:
+## a top-ten pick takes a player of 80 or more or another first-rounder, one
+## down to 36 a player of 70 or more or another pick to 36. Later ones take
+## anything.
+static func pick_equal(pick: Dictionary, back: Array, known := {}) -> bool:
+	var at := pick_spot(pick["positions"])
+	if at > 36.0:
+		return true
+	for a in back:
+		if Contracts.is_pick(a):
+			if pick_spot(a["positions"]) <= (18.0 if at <= 10.0 else 36.0):
+				return true
+		elif rated(a, known) >= (80 if at <= 10.0 else 70):
+			return true
+	return false
+
+
 ## Why a club says no to `back` for `gives`: {} when the price is met, else
 ## {"code", "player", "price"}. `franchise`: {player id: true} at the club
 ## selling; `asked`: {player id: true} for those who have asked out, who go for
-## TradeRequests.KEEP of their price. Only the side giving up the best player
-## in the deal asks for its price: the other is buying, and TradeValue guards it.
+## TradeRequests.KEEP of their price. Only the side giving up the best piece
+## in the deal, a player or a pick, asks for its price: the other is buying, and
+## TradeValue guards it. Example: a 75 (896 points) for pick 5 (1,878) is the
+## pick's club selling, and it says no.
 ## Who is best is read at full price: a 90 who has asked out (2,392 points at
 ## KEEP) is still a better player than an 83 (2,448), and still needs a piece
 ## of his level back. `known`: ratings to share between the bids of one
@@ -146,17 +186,17 @@ static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dic
 	var best_points := 0.0
 	var total := 0.0
 	for a in gives:
-		if Contracts.is_pick(a):
-			total += asset_points(a, known)
-			continue
 		var id := str(a["id"])
-		var v := points(a, franchise.has(id) and not asked.has(id), known)
-		total += v * (TradeRequests.KEEP if asked.has(id) else 1.0)
+		var pick := Contracts.is_pick(a)
+		var v := asset_points(a, known) if pick else points(a, franchise.has(id) and not asked.has(id), known)
+		total += v * (TradeRequests.KEEP if asked.has(id) and not pick else 1.0)
 		if best.is_empty() or v > best_points:
 			best = a
 			best_points = v
 	if best.is_empty():
 		return {}
+	if Contracts.is_pick(best):
+		return _pick_refuses(best, best_points, total, back, known)
 	var got := 0.0
 	for a in back:
 		var v := asset_points(a, known)
@@ -172,6 +212,20 @@ static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dic
 	return {}
 
 
+## refuses() for a club whose best piece is a pick: {} when `back` meets the
+## price of all it gives, or holds a piece worth more than the pick (it is
+## buying).
+static func _pick_refuses(pick: Dictionary, worth: float, total: float, back: Array, known: Dictionary) -> Dictionary:
+	var got := 0.0
+	for a in back:
+		if asset_points(a, known) >= worth:
+			return {}
+		got += asset_points(a, known) if Contracts.is_pick(a) else most_points(a, known)
+	if got < total or not pick_equal(pick, back, known):
+		return {"code": "trade_pick_price", "player": str(pick["id"]), "price": pick_words(pick)}
+	return {}
+
+
 ## His price in words, as a club quotes it.
 static func words(p: Dictionary, franchise := false) -> String:
 	var r := rated(p)
@@ -183,6 +237,16 @@ static func words(p: Dictionary, franchise := false) -> String:
 	if r >= 70:
 		return "two late first-round picks" if franchise else "a late first-round or early second-round pick"
 	return "two third-round picks" if franchise else "a third-round or fourth-round pick"
+
+
+## A pick's price in words: the least of his four kinds of player worth it.
+static func pick_words(pick: Dictionary) -> String:
+	var v := asset_points(pick)
+	if v > float(MOST[1][3]):
+		return "a star"
+	if v > float(MOST[2][3]):
+		return "an elite player"
+	return "a good player" if v > float(MOST[3][3]) else "a role player"
 
 
 static func _count(n: int) -> String:

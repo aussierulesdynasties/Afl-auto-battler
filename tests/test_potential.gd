@@ -753,6 +753,41 @@ func _test_trade_prices() -> void:
 			back.append(pick.call(20))
 		var no := TradePrice.refuses([him], back, {}, {})
 		_check(no.is_empty() == bool(row[3]), "%s: %s (%s)" % [str(row[4]), "yes" if row[3] else "no", str(no)])
+	# A club holds its own pick to the same list (director 2026-12-30, "Hold picks to it").
+	# [the pick it gives, who comes back, picks that come back, does it go, why]
+	for row in [
+		[1, [75], [], false, "pick 1 for a 75 (Zac Taylor, 4 games, in a test season)"],
+		[1, [80], [], false, "pick 1 for an 80"],
+		[1, [90], [], true, "pick 1 for a 90"],
+		[1, [80, 74], [], true, "pick 1 for an 80 and a 74"],
+		[2, [71], [], false, "pick 2 for a 71 (Luke Trainor, 30th on Richmond's list)"],
+		[5, [80], [], true, "pick 5 for an 80"],
+		[8, [77, 77], [], false, "pick 8 for two 77s: no package loopholes"],
+		[8, [], [12, 30], true, "pick 8 for picks 12 and 30"],
+		[8, [], [24, 25, 26], false, "pick 8 for three seconds"],
+		[11, [79], [], false, "pick 11 for a 79 on his own"],
+		[13, [79], [], true, "pick 13, a late first, for a 79"],
+		[15, [71], [], false, "pick 15 for a 71"],
+		[19, [70], [], true, "pick 19, an early second, for a 70"],
+		[18, [74], [], true, "pick 18, a late first, for a 74"],
+		[18, [69, 69, 69], [], false, "pick 18 for three 69s"],
+		[21, [74], [], true, "pick 21 for a 74"],
+		[50, [64], [], true, "a third for a role player"],
+	]:
+		var mine: Dictionary = pick.call(int(row[0]))
+		var back := []
+		for i in (row[1] as Array).size():
+			back.append(man.call("p%d" % i, int(row[1][i])))
+		for at in row[2]:
+			back.append(pick.call(int(at)))
+		var no := TradePrice.refuses([mine], back, {}, {})
+		_check(no.is_empty() == bool(row[3]) and (bool(row[3]) or str(no["code"]) == "trade_pick_price"),
+				"%s: %s (%s)" % [str(row[4]), "yes" if row[3] else "no", str(no)])
+	_check(TradePrice.refuses([pick.call(3), pick.call(8), pick.call(11)], [star], {}, {}).is_empty(),
+			"The club paying three firsts for a 91 is buying: it asks for nothing")
+	_check(TradePrice.pick_words(pick.call(1)) == "a star" and TradePrice.pick_words(pick.call(5)) == "an elite player"
+			and TradePrice.pick_words(pick.call(25)) == "a good player" and TradePrice.pick_words(pick.call(60)) == "a role player",
+			"A pick's price in words")
 	var firsts := [pick.call(3), pick.call(8), pick.call(11)]
 	_check(str(TradePrice.refuses([star], firsts, {"star": "best"}, {}).get("code", "")) == "trade_franchise",
 			"A franchise player costs double")

@@ -26,6 +26,7 @@
 		"trade_price": "{club} said no: they want {price} for {player}, or players worth the same.",
 		"trade_franchise": "{club} said no: {player} is a franchise player and costs double, {price}.",
 		"trade_no_equal": "{club} said no: lesser players won't get {player}. They want {price}, or a player of his level.",
+		"trade_pick_price": "{club} said no: they want {price} for that pick, or picks worth the same.",
 		"trade_accept": "{club} accept.",
 		"fa_wants_senior_football": "{player} turned us down: he wouldn't make our best 23, and a club that would play him has made an offer.",
 		"fa_money": "{club} paid more: {player} took the bigger offer.",
