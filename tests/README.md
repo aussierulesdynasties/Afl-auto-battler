@@ -199,6 +199,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `career_tale` | A player's career story (CareerTale.gd): pinned stories, nothing for a thin career, every number traced |
 | `departures` | How every player left a club, kept for good (Departures.gd): who let him go, for whom and where he went, the words his story and the one who got away say, one real off-season with everyone who left on record, an older save |
 | `trade_verdicts` | Who won your old trades (TradeVerdicts.gd): a trade read back from how its players left, what each did for the club that got him, who won, what isn't judged, the journalists' words, and one real trade judged once, three seasons on, with the board's move |
+| `farewell` | A club great's goodbye (Farewell.gd) and what a real player won before the career (PastHonours.gd): each kind of goodbye, what is said of you and him, nothing claimed that is off the record, one real off-season in which a great finishes, on the wrap and the almanac's page, after a save, and on an older page |
 | `career_ui_2` | Career UI part 2 (LATER_PARTS row 2 of run_career_ui_tests.gd): season awards, Back, finals cards, event cards, then new careers to the interview |
 | `career_ui_3` | Career UI part 3 (LATER_PARTS row 3 of run_career_ui_tests.gd): the year step, PC and phone layouts, contracts, restoring a save, topping up the list |
 | `career_ui_4` | Career UI part 4 (LATER_PARTS row 4 of run_career_ui_tests.gd): every event card fits, the sacked coach's offers, the season review |
