@@ -451,9 +451,10 @@ func _test_choice_stakes_are_stated() -> void:
 			var effects: Array = o["effects"]
 			var lines := StoryEngine.stakes_lines(effects, card["facts"])
 			# A card whose second player nobody on this list fits is never dealt; built
-			# here anyway, its tie with him reaches nobody and says nothing.
+			# here anyway, what it does to him reaches nobody and says nothing.
 			if str(card["facts"].get("b_id", "")) == "":
-				effects = effects.filter(func(e): return not (str(e.get("op", "")) == "bond" and str(e.get("with", "b")) == "b"))
+				effects = effects.filter(func(e): return str(e.get("who", "")) != "b" \
+						and not (str(e.get("op", "")) == "bond" and str(e.get("with", "b")) == "b"))
 			var want := _stakes_in(effects)
 			if not (want[0] as Array).is_empty() or not (want[1] as Array).is_empty():
 				mechanical += 1
