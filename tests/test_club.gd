@@ -626,7 +626,11 @@ func _test_event_decisions() -> void:
 	sad["morale"] = 20
 	var mood_card := StoryDeck.by_id(StoryDeck.all(), "selection_unhappy")
 	var uctx := ClubStories.context(GameState)
-	uctx["players"] = [ClubStories.player_fact(GameState, sad, false, {}, 21, 0)]
+	# He comes on a low opinion of you and a short fuse (row 214), not on his mood.
+	var dirty := ClubStories.player_fact(GameState, sad, false, {}, 21, 0)
+	dirty["trust"] = -30
+	dirty["temperament"] = ["fiery"]
+	uctx["players"] = [dirty]
 	var recent := StoryEngine.new_state()
 	recent["subj"][str(sad["id"])] = 8
 	var rng := RandomNumberGenerator.new()
