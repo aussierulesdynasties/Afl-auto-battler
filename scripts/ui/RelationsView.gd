@@ -152,51 +152,88 @@ static func groups(gs: Object) -> Array:
 	for f in Factions.of_club(gs, str(gs.get("my_club"))):
 		var e := Factions.kind_cfg(str(f["k"]))
 		var state := str(f["state"])
-		var word := "Talking"
-		var next := "Pressure %d out of 100. At %d they ask for something." % [int(f["pressure"]), Factions.num("demand_at")]
-		match state:
-			"demanding":
-				word = "Want an answer"
-				next = "Pressure %d out of 100. At %d they give their final word." % [int(f["pressure"]), Factions.num("ultimatum_at")]
-			"ultimatum":
-				word = "Final word"
-				var left := maxi(0, Factions.num("ultimatum_rounds") - (int(gs.call("story_week")) - int(f.get("ult", 0))))
-				next = "%s left. Then %s asks to be traded after the season." % [
-						"1 round" if left == 1 else "%d rounds" % left, _name_of(str(f["leader"]))]
+		var word: String = {"demanding": "Want an answer", "ultimatum": "Final word"}.get(state, "Talking")
+		if state == "demanding" and bool(f.get("refused", false)):
+			word = "Knocked back"
 		out.append({"k": str(f["k"]), "label": str(e.get("label", "")), "state": state, "word": word,
 				"ids": (f["members"] as Array).duplicate(), "leader": str(f["leader"]),
-				"want": "" if state == "forming" else "They want %s." % str(e.get("demand", "")), "next": next})
+				"want": "" if state == "forming" else "They want %s." % str(e.get("demand", "")),
+				"next": _final_word(gs, f) if state == "ultimatum" else _pressure(f)})
 	return out
 
 
-## Your players with something to say: an ambition this season, or an opinion of you that has moved.
-## The lowest opinion first, then the best player: {"rows": [{"p", "opinion", "word" (the opinion in
-## words, "" when level), "want" (his ambition, {} for none)}], "rest": how many are left out}.
+## How hard a group pushes, and what it does when that reaches its next step.
+static func _pressure(f: Dictionary) -> String:
+	var forming := str(f["state"]) == "forming"
+	var at := Factions.num("demand_at" if forming else "ultimatum_at")
+	var now := int(f["pressure"])
+	var head := "Pressure %d out of 100. " % now
+	# Knocking a group back adds pressure at once; it speaks after the next round.
+	if now >= at:
+		return head + ("They are about to ask for something." if forming else "Their final word is close.")
+	return head + ("At %d they ask for something." if forming else "At %d they give their final word.") % at
+
+
+## How long a group's final word stands, and what the club loses when nobody answers it. The season's
+## end breaks it up whatever is left, and a man on his first contract never asks out (row 225).
+static func _final_word(gs: Object, f: Dictionary) -> String:
+	var season = gs.get("season")
+	var left := maxi(1, Factions.num("ultimatum_rounds") - (int(gs.call("story_week")) - int(f.get("ult", 0))))
+	var leader := NameLink.find(str(f["leader"]))
+	var then := "they give up on you."
+	if not leader.is_empty() and not TradeRequests.first_contract(leader, int(gs.get("season_year"))):
+		then = "%s asks to be traded." % GameDB.player_display_name(leader)
+	if season != null and season.is_season_over():
+		return "The season is over, so " + then
+	var rounds := "1 round" if left == 1 else "%d rounds" % left
+	if season != null and int(season.round_index) >= int(season.regular_rounds()):
+		return "%s to answer, or until the season ends. Then %s" % [rounds, then]
+	return "%s to answer. Then %s" % [rounds, then]
+
+
+## Your players with something to say: an ambition this season, or an opinion of you that has gone
+## well past level either way. The lowest opinion first, then the best player: {"rows": [{"p",
+## "opinion", "word" (the opinion in words, "" near level), "why" (what moved it most, "" near
+## level), "want" (his ambition, {} for none)}], "rest": how many are left out, "low", "high": the
+## opinions they sit between}.
 static func players(gs: Object) -> Dictionary:
 	var rows := []
-	var rest := 0
+	var out := {"rows": rows, "rest": 0, "low": 100, "high": 0}
 	if gs == null:
-		return {"rows": rows, "rest": rest}
+		return out
 	for p in (gs.get("my_list") as Array):
-		var trust := Opinion.value(gs.get("relations"), Opinion.player_key(str(p["id"])))
+		var key := Opinion.player_key(str(p["id"]))
+		var trust := Opinion.value(gs.get("relations"), key)
+		var shown := Opinion.opinion(trust)
 		var want := ambition(gs, p)
-		if want.is_empty() and Opinion.opinion(trust) == Opinion.opinion(0):
-			rest += 1
-			continue
 		var word := ""
 		for b in Opinion.BANDS:
 			if str(b[1]) == Opinion.band(trust):
 				word = str(b[2])
-		if word == "" and Opinion.opinion(trust) < Contracts.REFUSE_BELOW:
-			word = "May not re-sign"
-		rows.append({"p": p, "opinion": Opinion.opinion(trust), "word": word, "want": want})
+		if want.is_empty() and word == "":
+			out["rest"] = int(out["rest"]) + 1
+			out["low"] = mini(int(out["low"]), shown)
+			out["high"] = maxi(int(out["high"]), shown)
+			continue
+		rows.append({"p": p, "opinion": shown, "word": word, "why": "" if word == "" else why(gs.get("relations"), key),
+				"want": want})
 	rows.sort_custom(func(a, b):
 		if int(a["opinion"]) != int(b["opinion"]):
 			return int(a["opinion"]) < int(b["opinion"])
 		var x := int(Rating.ovr(a["p"], 0))
 		var y := int(Rating.ovr(b["p"], 0))
 		return x > y if x != y else str(a["p"]["id"]) < str(b["p"]["id"]))
-	return {"rows": rows, "rest": rest}
+	return out
+
+
+## What moved someone's opinion of you most, and how many other things did ("You went against the
+## advice: -4. Gone in 8 weeks. And 5 more."), or "" with nothing on it now.
+static func why(rel: Dictionary, key: String) -> String:
+	var marks := Opinion.breakdown(rel, key)
+	if marks.is_empty():
+		return ""
+	var said := Opinion.mark_text(marks[0])
+	return said if marks.size() == 1 else "%s And %d more." % [said, marks.size() - 1]
 
 
 ## The ties between two of your own players, each pair once, by kind in TIE_HEADS' order:
@@ -229,9 +266,3 @@ static func club_ties(gs: Object) -> Array:
 		if by_kind.has(k):
 			out.append({"kind": k, "head": str(TIE_HEADS[k]), "pairs": by_kind[k]})
 	return out
-
-
-## A player's name by id.
-static func _name_of(id: String) -> String:
-	var p := NameLink.find(id)
-	return "their leader" if p.is_empty() else GameDB.player_display_name(p)

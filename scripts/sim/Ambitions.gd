@@ -409,13 +409,14 @@ static func profile(p: Dictionary, year: int, rounds_left: int) -> Dictionary:
 		_:
 			var have := int(a["have"])
 			var need := int(a["need"])
+			var left := "1 round" if rounds_left == 1 else "%d rounds" % rounds_left
 			match goal:
 				"games":
-					status = "%d of %d games so far, %d rounds left." % [have, need, rounds_left]
+					status = "%d of %d games so far, %s left." % [have, need, left]
 				"milestone":
-					status = "%d games to go, %d rounds left." % [need - have, rounds_left]
+					status = "%s to go, %s left." % ["1 game" if need - have == 1 else "%d games" % (need - have), left]
 				"wins":
-					status = "%d of %d wins so far, %d rounds left." % [have, need, rounds_left]
+					status = "%d of %d wins so far, %s left." % [have, need, left]
 				"leader":
 					status = "Name him captain or vice-captain before the season ends."
 				"contract":

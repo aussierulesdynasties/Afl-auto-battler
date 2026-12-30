@@ -111,25 +111,49 @@ func _council(headed: bool) -> VBoxContainer:
 		v.add_child(UiKit.section_row("Council", "Loyalty, out of 100"))
 	v.add_child(_caption(("" if headed else "Loyalty, out of 100. ") + "At %d or less, they leave after the season." % Council.WALK_LINE))
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	var n := 0
+	var by_job := {}
 	for m in Council.members(GameState, GameState.my_club):
+		by_job[str(m["job"])] = m
+	var open := GameState.staff_vacancies.map(func(one): return str(one["job"]))
+	var n := 0
+	for seat in Council.SEATS:
+		var job := str(Council.SEAT_JOB[seat])
+		if not (by_job.has(job) or open.has(job)):
+			continue
 		if n > 0:
 			v.add_child(UiKit.rule())
 		n += 1
-		var loyal := Council.loyalty(GameState, m)
-		var role := str(m["role"])
-		var says := ["%s · Pushes to %s" % [role.left(1).to_upper() + role.substr(1), Council.agenda_label(str(m["agenda"])).to_lower()]]
-		for mark in Opinion.breakdown(GameState.relations, str(m["key"])).slice(0, 1):
-			says.append(Opinion.mark_text(mark))
-		var coach: Dictionary = m["coach"]
-		v.add_child(_person("Council_" + str(m["job"]), str(m["name"]), Council.loyalty_word(loyal), Parts.loyalty_ink(loyal), loyal,
-				says, Callable() if coach.is_empty() else func(): _sheet = CoachSheet.open(self, coach)))
+		v.add_child(_member(by_job[job]) if by_job.has(job) else _open_job(job))
 	return v
+
+
+## One of the Council.
+func _member(m: Dictionary) -> Control:
+	var loyal := Council.loyalty(GameState, m)
+	var says := ["%s · Pushes to %s" % [_job(str(m["role"])), Council.agenda_label(str(m["agenda"])).to_lower()]]
+	var why := RelationsView.why(GameState.relations, str(m["key"]))
+	if why != "":
+		says.append(why)
+	var coach: Dictionary = m["coach"]
+	return _person("Council_" + str(m["job"]), str(m["name"]), Council.loyalty_word(loyal), Parts.loyalty_ink(loyal), str(loyal),
+			says, Callable() if coach.is_empty() else func(): _sheet = CoachSheet.open(self, coach))
+
+
+## A seat nobody holds: a tap goes to its shortlist.
+func _open_job(job: String) -> Control:
+	return _person("Vacant_" + job, _job(Council.role_word(job)), "Job open", UiKit.TEXT, "", ["Nobody at the table yet. See the shortlist."],
+			func(): Router.go("staff"))
+
+
+## A job as it opens a line ("Midfield coach").
+static func _job(role: String) -> String:
+	return role.left(1).to_upper() + role.substr(1)
 
 
 # --- the players ---------------------------------------------------------------------------
 
-## The players with an ambition, or whose opinion of you has moved: the lowest opinion first.
+## The players with an ambition, or who trust you or don't: the lowest opinion first. The rest are one
+## line, so a side's small ups and downs never fill the page.
 func _players(headed: bool) -> VBoxContainer:
 	var v := UiKit.vbox(0)
 	v.name = "CirclePlayers"
@@ -145,27 +169,29 @@ func _players(headed: bool) -> VBoxContainer:
 		n += 1
 		var p: Dictionary = r["p"]
 		var want: Dictionary = r["want"]
-		var says := []
+		var says := [] if str(r["why"]) == "" else [str(r["why"])]
 		if not want.is_empty():
-			says = [str(want["want"]) + ".", [str(want["status"]), _want_ink(str(want["state"]))]]
+			says += [str(want["want"]) + ".", [str(want["status"]), _want_ink(str(want["state"]))]]
 		var shown := int(r["opinion"])
-		v.add_child(_person("Player_" + str(p["id"]), GameDB.player_display_name(p), str(r["word"]), _opinion_ink(shown), shown, says,
+		v.add_child(_person("Player_" + str(p["id"]), GameDB.player_display_name(p), str(r["word"]), _opinion_ink(str(r["word"]), shown), str(shown), says,
 				func(): _sheet = PlayerSheet.open(self, p)))
 	var rest := int(all["rest"])
 	if rest > 0:
-		var l := _caption("%s no ambition this season and %s at %d." % ["1 other player has" if rest == 1 else "The other %d players have" % rest,
-				"sits" if rest == 1 else "sit", Opinion.opinion(0)])
+		var at := "at %d" % int(all["low"]) if int(all["low"]) == int(all["high"]) else "from %d to %d" % [int(all["low"]), int(all["high"])]
+		var l := _caption(("1 other player has no ambition this season and sits %s." % at) if rest == 1
+				else "The other %d players have no ambition this season and sit %s." % [rest, at])
 		l.name = "CircleRest"
 		v.add_child(UiKit.spacer(UiKit.GAP))
 		v.add_child(l)
 	return v
 
 
-## An opinion's ink: BAD where he may refuse to re-sign, GOOD where he trusts you.
-static func _opinion_ink(shown: int) -> Color:
-	if shown < Contracts.REFUSE_BELOW:
-		return UiKit.BAD
-	return UiKit.GOOD if shown >= Opinion.band_opinion("trusts") else UiKit.TEXT
+## An opinion's ink, with its `word` beside it: BAD where he is wary or has stopped listening, GOOD
+## where he trusts you, plain near level.
+static func _opinion_ink(word: String, shown: int) -> Color:
+	if word == "":
+		return UiKit.TEXT
+	return UiKit.GOOD if shown > Opinion.opinion(0) else UiKit.BAD
 
 
 ## The ink of where an ambition stands: met, gone sour, or still going.
@@ -260,7 +286,7 @@ static func _caption(words: String) -> Label:
 
 ## One person on the page, flat: his name with his mood in a word beside it, `says` under it (words,
 ## or [words, ink]), his figure at the right. `tap` opens him; none for a man with no profile.
-static func _person(node: String, who: String, mood: String, ink: Color, figure: int, says: Array, tap: Callable) -> Control:
+static func _person(node: String, who: String, mood: String, ink: Color, figure: String, says: Array, tap: Callable) -> Control:
 	var b := UiParts.RowButton.new()
 	b.name = node
 	b.dress(Color.TRANSPARENT, Color.TRANSPARENT, 0)
@@ -284,7 +310,7 @@ static func _person(node: String, who: String, mood: String, ink: Color, figure:
 	words.add_child(top)
 	for s in says:
 		words.add_child(UiKit.lbl(str(s[0]), UiKit.SECONDARY, s[1]) if s is Array else UiKit.lbl(str(s), UiKit.SECONDARY, UiKit.TEXT))
-	var n := UiKit.figure(str(figure), UiKit.NUMBER, ink)
+	var n := UiKit.figure(figure, UiKit.NUMBER, ink)
 	n.name = "Figure"
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.row.add_child(n)

@@ -45,6 +45,7 @@ func _run() -> void:
 	_t("_test_ties_once")
 	await _t("_test_opens_from_hub")
 	await _t("_test_phone_pages")
+	await _t("_test_open_job")
 	await _t("_test_pc_columns")
 	await _t("_test_looking_changes_nothing")
 	await _t("_test_words")
@@ -99,11 +100,20 @@ func _test_players_listed() -> void:
 		last = int(r["opinion"])
 		_check(int(r["opinion"]) == _opinion.call("opinion", _opinion.call("value", _state.relations, _opinion.call("player_key", id))),
 				"The opinion is the one the game holds")
-		_check(not (r["want"] as Dictionary).is_empty() or int(r["opinion"]) != 50, "Nobody is listed with nothing to say")
+		_check(not (r["want"] as Dictionary).is_empty() or str(r["word"]) != "", "Nobody is listed with nothing to say")
+		_check((str(r["why"]) != "") == (str(r["word"]) != ""), "An opinion with a word says why")
 	_check(ids.size() == rows.size(), "Nobody is listed twice")
 	for id in men:
 		_check(ids.has(id), "A man left out is listed")
 	_check(str(rows[0]["word"]) == "Wary of you", "At 30 he is wary (%s)" % str(rows[0]["word"]))
+	_check(int(said["low"]) == 50 and int(said["high"]) == 50, "The rest sit at 50 when a season opens")
+	# A small dip (a man left out once) stays in the one line for the rest.
+	for p in _state.my_list:
+		if not ids.has(str(p["id"])):
+			_opinion.call("add", _state.relations, _opinion.call("player_key", str(p["id"])), "dropped", _state.season_year, "Round 1", CLUB)
+			break
+	var after: Dictionary = _view.call("players", _state)
+	_check((after["rows"] as Array).size() == rows.size() and int(after["low"]) == 46, "A small dip adds no row (from %d)" % int(after["low"]))
 
 
 ## A group at each of its three stages, in words, with what comes next from its own rules.
@@ -121,10 +131,30 @@ func _test_groups_said() -> void:
 	f["state"] = "demanding"
 	g = _view.call("groups", _state)
 	_check(str(g[0]["want"]) == "They want %s." % str(_factions.call("kind_cfg", str(f["k"]))["demand"]), "Demanding, it says what it wants")
+	_check(str(g[0]["word"]) == "Want an answer", "It waits on you")
+	# Knocked back: it asks no more, and at its line its final word is what comes.
+	f["pressure"] = 52
+	_factions.call("answer", _state, CLUB, f, "refuse", _state.season_year, "Round 1", _state.story_week())
+	g = _view.call("groups", _state)
+	_check(str(g[0]["word"]) == "Knocked back" and str(g[0]["next"]) == "Pressure 77 out of 100. Their final word is close.",
+			"Knocked back, it no longer waits: %s, %s" % [g[0]["word"], g[0]["next"]])
 	f["state"] = "ultimatum"
 	f["ult"] = _state.story_week() - 3
+	var leader: Dictionary = _state.list_player(str(f["leader"]))
+	leader.erase("drafted_year")
 	g = _view.call("groups", _state)
-	_check(str(g[0]["next"]).begins_with("1 round left. Then "), "One round left: %s" % str(g[0]["next"]))
+	_check(str(g[0]["next"]) == "1 round to answer. Then %s asks to be traded." % _db.player_display_name(leader), "One round left: %s" % str(g[0]["next"]))
+	leader["drafted_year"] = _state.season_year
+	leader["career"] = {}
+	g = _view.call("groups", _state)
+	_check(str(g[0]["next"]) == "1 round to answer. Then they give up on you.", "A man on his first contract never asks out: %s" % str(g[0]["next"]))
+	_state.season.round_index = _state.season.regular_rounds()
+	f["ult"] = _state.story_week()
+	g = _view.call("groups", _state)
+	_check(str(g[0]["next"]).contains("or until the season ends"), "In the finals the season's end counts: %s" % str(g[0]["next"]))
+	_state.season.finals = {"done": true}
+	g = _view.call("groups", _state)
+	_check(str(g[0]["next"]).begins_with("The season is over, so "), "Season over: %s" % str(g[0]["next"]))
 
 
 ## The ties: only between our own players, each pair once, the mentor named first.
@@ -202,6 +232,23 @@ func _test_phone_pages() -> void:
 	await S.settle(self)
 	_check(Circle.group_rows(self, scene).size() == 1 and Circle.ties(self, scene).size() > 0, "The group, then the ties")
 	await _close(scene)
+
+
+## A coach gone: his seat says the job is open and a tap goes to its shortlist.
+func _test_open_job() -> void:
+	_career()
+	var c: Dictionary = _state.club_staff(CLUB)["MID"]
+	c["status"] = "free"
+	c["club"] = ""
+	_state.staff_vacancies = [{"job": "MID", "reason": ""}]
+	S.router(self).go("inner_circle")
+	_check(await S.at(self, "inner_circle"), "At the Inner Circle")
+	var row := S.find(self, "Vacant_MID")
+	_check(row != null and Circle.words(row, "PersonName") == "Midfield coach" and Circle.words(row, "Mood") == "Job open", "The open seat is on the page")
+	_check(S.find(self, "Council_MID") == null and Circle.council_rows(self).size() == 6, "And the six who are left")
+	_check(await Tap.tap(row) == "" and await S.at(self, "staff"), "A tap goes to the shortlist")
+	current_scene.queue_free()
+	await S.settle(self)
 
 
 ## A PC has all three side by side, with no tabs.
