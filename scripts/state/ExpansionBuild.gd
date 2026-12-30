@@ -737,11 +737,11 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 				best_club = str(club)
 	if best.is_empty():
 		return   # nobody would deal: the pick stays, and the news says nothing
-	gs.note_left(best_club, best, "traded", code, [{"id": gs.pick_id(int(gs.season_year), 1, code), "spot": pick_no}])
 	(gs.season.lists[best_club] as Array).erase(best)
 	# His deal runs on from where it was, ticked down a season at the rollover
 	# like everyone's (the list he joins is not ticked).
 	var years := maxi(1, int(best.get("contract_years", 1)) - (0 if gs.season.lists.has(code) else 1))
+	gs.note_left(best_club, best, "traded", code, [{"id": gs.pick_id(int(gs.season_year), 1, code), "spot": pick_no}])
 	_sign(gs, code, best, int(best.get("salary", Contracts.asking_salary(best))), years)
 	entry["club"] = best_club
 	entry["traded"] = true
