@@ -492,6 +492,13 @@ func _season_over() -> Control:
 	if head == "" and not h.is_empty() and int(h.get("year", 0)) == int(GameState.season_year):
 		head = "%s of %d" % [GameState.ordinal(int(h["position"])), int(h["clubs"])]
 	var title := "Our %d season" % int(GameState.season_year)
+	# Come from an AFL sacking this off-season (ClubMoves.take_state_job): the
+	# season gone was at the club that sacked him.
+	var from_afl: Dictionary = GameState.state_job.get("from_afl", {})
+	if int(from_afl.get("year", 0)) == int(GameState.season_year) and not moved:
+		moved = true
+		h = {"club": str(from_afl["club"])}
+		head = "%s of %d in the AFL, then sacked" % [GameState.ordinal(int(from_afl["position"])), int(from_afl["clubs"])]
 	if moved:
 		title = "Your %d season at %s" % [int(GameState.season_year), GameDB.club_short(str(h["club"]))]
 	var phase := StateWeek.phase(GameState)
@@ -716,14 +723,30 @@ func _last_ways() -> Control:
 
 
 ## His seasons, newest first: the club, where it finished and the record, whether it played
-## finals, and the board's verdict.
+## finals, and the board's verdict; then his AFL seasons.
 func _history(v: VBoxContainer) -> void:
 	var hist: Array = GameState.state_job.get("history", [])
-	if hist.is_empty():
+	var afl := _afl_seasons()
+	if hist.is_empty() and afl == null:
 		v.add_child(_line("No seasons coached yet.", "StateNoHistory"))
 		return
 	for i in range(hist.size() - 1, -1, -1):
 		v.add_child(_season_row(hist[i]))
+	if afl != null:
+		v.add_child(afl)
+
+
+## His AFL seasons, for a coach who has had an AFL club (ClubMoves.record_lines):
+## the games, the flags and finals, and each club with how he left it. Null for none.
+func _afl_seasons() -> Control:
+	if int(ClubMoves.record(GameState)["seasons"]) == 0:
+		return null
+	var v := UiKit.vbox(UiKit.Space.ROOM)
+	v.name = "StateAflRecord"
+	v.add_child(UiKit.section("In the AFL"))
+	for text in ClubMoves.record_lines(GameState):
+		v.add_child(_line(text, ""))
+	return v
 
 
 ## One season of his record.
