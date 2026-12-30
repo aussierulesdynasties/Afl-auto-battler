@@ -12616,6 +12616,7 @@ func _trade_assets(ids: Array, owner: String) -> Dictionary:
 	var checked := keys.duplicate()
 	checked.sort()
 	var found_by := {}
+	var moved := _traded_this_year()
 	for key in checked:
 		if found_by.has(key):
 			return {"assets": [], "error": AiReasons.line("trade_twice"), "code": "trade_twice"}
@@ -12636,6 +12637,8 @@ func _trade_assets(ids: Array, owner: String) -> Dictionary:
 			if retiring_now(found):
 				# His career ends at the rollover: there is nobody to trade.
 				return {"assets": [], "error": AiReasons.line("trade_retiring"), "code": "trade_retiring"}
+			if moved.has(key):
+				return {"assets": [], "error": AiReasons.line("trade_moved", {"player": GameDB.player_display_name(found)}), "code": "trade_moved"}
 			found_by[key] = found
 	var out := []
 	for key in keys:
@@ -13438,7 +13441,7 @@ func _trade_target(club: String, from_list: Array, skip: Dictionary) -> Dictiona
 	var phase := club_phase(club)
 	var bars := TradeValue.selection_bars(season.lists[club])
 	var scouts := scouts_of(club)
-	var gone := _traded_away(club)
+	var gone := _traded_this_year()
 	var best := {}
 	var best_v := 0.0
 	for p in from_list:
@@ -13485,8 +13488,11 @@ func _bids(buyer: String, most: float, prospects: Dictionary, to := "") -> Array
 		if int(Rating.ovr(a)) != int(Rating.ovr(b)):
 			return int(Rating.ovr(a)) > int(Rating.ovr(b))
 		return str(a["id"]) < str(b["id"]))
+	var moved := _traded_this_year()
 	for k in range(10, list.size()):
 		var q: Dictionary = list[k]
+		if moved.has(str(q["id"])):
+			continue  # he came in a trade this off-season: he can't go in another
 		if trade_requests.has(str(q["id"])):
 			continue  # he goes only where he asked to, not as a makeweight
 		if retiring_now(q):
@@ -13738,22 +13744,18 @@ func _log_ai_trade(buyer: String, seller: String, target: Dictionary, pkg: Array
 	add_news("trade", "Trade: " + said)
 
 
-## The players `club` has traded away this off-season, {id: true}: no rival
-## goes after one again until the next. It knew him exactly, and reads him
-## afresh once he has gone (scouts_of): without this, two clubs that each
-## thought more of the other's kid swapped the same pair back and forth.
-func _traded_away(club: String) -> Dictionary:
+## Every player traded this off-season, by you or a rival: {id: true}. He can't
+## be traded again until the next one (AFL Rules 9.5: "A Club shall not be
+## entitled to exchange a Player received in any exchange until the following
+## year"; director 2026-12-30, "Please check that", "And fix"). It also stops
+## two clubs that each think more of the other's kid swapping him back.
+func _traded_this_year() -> Dictionary:
 	var out := {}
 	for e in offseason_log:
-		var kind := str(e.get("kind", ""))
-		if kind != "ai_trade" and kind != "trade":
-			continue
-		# A rival's trade names the buyer, yours the other club: `with` sold.
-		var buyer := str(e["club"]) if kind == "ai_trade" else my_club
-		var seller := str(e["with"]) if kind == "ai_trade" else str(e["club"])
-		for id in ((e.get("out", []) as Array) if club == buyer else []) + ((e.get("in", []) as Array) if club == seller else []):
-			if not str(id).begins_with("pick"):
-				out[str(id)] = true
+		if str(e.get("kind", "")) in ["ai_trade", "trade"]:
+			for id in (e.get("in", []) as Array) + (e.get("out", []) as Array):
+				if not str(id).begins_with("pick"):
+					out[str(id)] = true
 	return out
 
 
@@ -14126,7 +14128,8 @@ func _story_close() -> void:
 func _trade_pool(buyer: String, seller: String) -> Array:
 	var pool: Array = season.lists[seller] if club_phase(buyer) == "contending" \
 			and club_phase(seller) == "rebuilding" else _fringe(seller)
-	return pool.filter(func(q): return not retiring_now(q) and (not trade_requests.has(str(q["id"])) \
+	var moved := _traded_this_year()
+	return pool.filter(func(q): return not retiring_now(q) and not moved.has(str(q["id"])) and (not trade_requests.has(str(q["id"])) \
 			or (trade_requests[str(q["id"])]["to"] as Array).has(buyer)))
 
 
@@ -14169,11 +14172,9 @@ func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, 
 	var ours := franchise_players(buyer)
 	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known).is_empty() \
 			and TradePrice.refuses(b[0], [target], ours, {}, seen).is_empty())
-	# Nobody goes back to a club that traded him away this off-season.
-	var left := _traded_away(seller)
-	if _traded_away(buyer).has(str(target["id"])):
+	# Nobody is traded twice in one off-season (_bids leaves them out of what is paid).
+	if _traded_this_year().has(str(target["id"])):
 		return []
-	bids = bids.filter(func(b): return not (b[0] as Array).any(func(a): return left.has(str(a["id"]))))
 	if bids.is_empty():
 		return []
 	var sells := func(pkg: Array) -> bool:

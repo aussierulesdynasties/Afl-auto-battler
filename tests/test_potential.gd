@@ -50,7 +50,7 @@ func run() -> void:
 	_t("_test_best_offer_wins")
 	_t("_test_rivals_use_their_scouts")
 	_t("_test_picks_by_own_scouts")
-	_t("_test_nobody_goes_straight_back")
+	_t("_test_nobody_is_traded_twice")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Potential", self))
@@ -731,6 +731,32 @@ func _test_trade_prices() -> void:
 		_check(not TradePrice.refuses([out], cheap.map(func(o): return man.call("b%d" % o, o)), {}, {"out": true}).is_empty(),
 				"A 90 who asked out does not go for %s" % str(cheap))
 	_check(TradePrice.refuses([out], [man.call("c", 87)], {}, {"out": true}).is_empty(), "He goes for an 87 on his own")
+	# The director's "All those trades are unacceptable" (2026-12-30), and the
+	# one he called "arguably a decent trade". [him, POT, his kind of franchise
+	# player, asked out, [[back, POT, comeback year], ...], picks back, goes]
+	var made := func(id: String, ovr: int, pot: int, back_from: bool, age: float) -> Dictionary:
+		var p: Dictionary = man.call(id, ovr, "MID", age)
+		p["potential"] = pot
+		p["rehab"] = back_from
+		p["career"] = {"games": 60}
+		return p
+	for row in [
+		["Georgiades for Clark", 87, 90, "key_forward", true, [[70, 84, true]], [], false],
+		["Georgiades for Clark and a late third", 87, 90, "key_forward", true, [[70, 84, true]], [50], false],
+		["Bontempelli for pick 3 and Tsatas", 96, 96, "best", true, [[83, 83, false]], [3], false],
+		["Worrell for Langford and Lever", 91, 91, "", true, [[81, 94, false], [80, 84, false]], [], false],
+		["Davies-Uniacke for Reid and Voss", 90, 91, "", false, [[80, 92, false], [77, 87, false]], [], false],
+		["Horne-Francis for Swadling and Buller", 86, 90, "", false, [[74, 87, true], [74, 77, false]], [], true],
+		["Weitering for Swadling, asked out (54d)", 90, 90, "", true, [[73, 87, true]], [], true],
+	]:
+		var him: Dictionary = made.call("him", int(row[1]), int(row[2]), false, 25.0)
+		var back := []
+		for i in (row[5] as Array).size():
+			back.append(made.call("k%d" % i, int(row[5][i][0]), int(row[5][i][1]), bool(row[5][i][2]), 21.0))
+		for at in row[6]:
+			back.append(pick.call(int(at)))
+		var no := TradePrice.refuses([him], back, {"him": str(row[3])} if str(row[3]) != "" else {}, {"him": true} if bool(row[4]) else {})
+		_check(no.is_empty() == bool(row[7]), "%s: %s (%s)" % [str(row[0]), "yes" if row[7] else "no", str(no)])
 	var star: Dictionary = man.call("star", 91)
 	# [who he is, what comes back, is he let go, why]
 	for row in [
@@ -1080,10 +1106,10 @@ func _test_picks_by_own_scouts() -> void:
 			"A class that changes is read again")
 
 
-## A rival never goes after a man it traded away in the same off-season, nor
-## takes one back in a package: two clubs that each read more in the other's kid
-## swapped the same pair four times (row 219).
-func _test_nobody_goes_straight_back() -> void:
+## Nobody is traded twice in one off-season (AFL Rules 9.5; director 2026-12-30,
+## "And fix"; Jhye Clark went Geelong, Essendon, Brisbane, Port Adelaide): not
+## by a rival, not in a package, not by or to you.
+func _test_nobody_is_traded_twice() -> void:
 	_open_trades()
 	var tried := 0
 	for pair in [["CAR", "BRL"], ["ESS", "HAW"], ["GEE", "GWS"], ["GCS", "ADE"], ["STK", "FRE"], ["NTH", "SYD"], ["PAD", "WBD"],
@@ -1095,22 +1121,35 @@ func _test_nobody_goes_straight_back() -> void:
 		if target.is_empty():
 			continue
 		var id := str(target["id"])
-		var bids := GameState._bids(club, GameState._worth_to(club, target, {}) / (1.0 + Contracts.TRADE_MARGIN), {})
-		var pkg := GameState._negotiate(club, seller, target, bids, {})
-		GameState.offseason_log = [{"kind": "ai_trade", "club": seller, "with": club, "in": [id], "out": []}]
-		_check(GameState._traded_away(club).has(id) and GameState._traded_away(seller).is_empty(), "%s sold him" % club)
+		var most := GameState._worth_to(club, target, {}) / (1.0 + Contracts.TRADE_MARGIN)
+		var bids := GameState._bids(club, most, {})
+		# He came to `seller` from anyone at all: `club` looks elsewhere.
+		GameState.offseason_log = [{"kind": "ai_trade", "club": seller, "with": "TAS", "in": [id], "out": []}]
 		_check(str(GameState._trade_target(club, GameState.season.lists[seller], {}).get("id", "")) != id, "%s look elsewhere" % club)
-		_check(GameState._negotiate(club, seller, target, bids, {}).is_empty(), "And no deal brings him back")
-		if pkg.is_empty() or pkg.all(func(a): return Contracts.is_pick(a)):
+		_check(GameState._negotiate(club, seller, target, bids, {}).is_empty(), "And no deal moves him again")
+		var men := []
+		for b in bids:
+			for a in b[0]:
+				if not Contracts.is_pick(a) and not men.has(str(a["id"])):
+					men.append(str(a["id"]))
+		if men.is_empty():
 			continue
 		tried += 1
-		var men: Array = pkg.filter(func(a): return not Contracts.is_pick(a)).map(func(a): return str(a["id"]))
-		GameState.offseason_log = [{"kind": "ai_trade", "club": club, "with": seller, "in": men, "out": []}]
-		_check(not GameState._negotiate(club, seller, target, bids, {}).any(func(a): return men.has(str(a["id"]))),
-				"%s never take back a man they sold %s" % [seller, club])
-	_check(tried > 0, "Some deals had a player in the package (%d)" % tried)
-	GameState.offseason_log = [{"kind": "trade", "club": "CAR", "in": ["a", "pick:x"], "out": ["b"]}]
-	_check(GameState._traded_away("CAR") == {"a": true} and GameState._traded_away("COL") == {"b": true}, "Your own trades count the same")
+		GameState.offseason_log = [{"kind": "trade", "club": "TAS", "in": men, "out": []}]
+		_check(not GameState._bids(club, most, {}).any(func(b): return (b[0] as Array).any(func(a): return men.has(str(a["id"])))),
+				"%s never pay with a man who has just been traded" % club)
+	_check(tried > 0, "Some bids had a player in them (%d)" % tried)
+	# Yours: a man you got this off-season can't go on, nor can one a rival got come to you.
+	GameState.offseason_log = []
+	var rival := "BRL" if GameState.my_club != "BRL" else "CAR"
+	var mine := str(GameState.my_list[-1]["id"])
+	var theirs := str((GameState.season.lists[rival] as Array)[-1]["id"])
+	_check(str(GameState.evaluate_trade(rival, [mine], [theirs]).get("code", "")) != "trade_moved", "Neither has moved yet")
+	for id in [mine, theirs]:
+		GameState.offseason_log = [{"kind": "trade", "club": "TAS", "in": [id], "out": ["pick:x"]}]
+		var no := GameState.evaluate_trade(rival, [mine], [theirs])
+		_check(not bool(no["ok"]) and str(no.get("code", "")) == "trade_moved" and "already been traded this year" in str(no["reason"]), str(no))
+	_check(GameState._traded_this_year() == {theirs: true}, "Picks may change hands again")
 	GameState.offseason_log = []
 
 

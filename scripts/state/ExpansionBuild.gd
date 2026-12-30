@@ -707,6 +707,7 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 	# 79 (985), where the clubs' own sums had it go for a 76.
 	var price := TradePrice.asset_points({"pick": true, "positions": [[pick_no, 1.0]],
 			"super": gs.super_draft_known(int(gs.season_year))})
+	var moved: Dictionary = gs._traded_this_year()   # nobody is traded twice in a year
 	var best := {}
 	var best_club := ""
 	for club in gs.season.lists:
@@ -726,7 +727,7 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 			if not in_side.has(str(q["id"])):
 				continue
 			if float(q.get("age", 0.0)) < Expansion.SENIOR_AGE or float(q.get("age", 0.0)) >= Expansion.TARGET_MAX_AGE \
-					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])):
+					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])) or moved.has(str(q["id"])):
 				continue
 			if TradePrice.points(q, held.has(str(q["id"]))) > price:
 				continue

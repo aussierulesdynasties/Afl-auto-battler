@@ -52,6 +52,12 @@ const FRANCHISE := 2.0
 const SUPER_PICK := 1.58
 ## How far under him the best player coming back may rate.
 const LEVEL := 4
+## The same for a franchise player, asked out or not: "move heaven and earth"
+## (54b). Example: Georgiades (87, counted at 89) takes an 87, not a 70 coming
+## back from injury who is counted at 85.
+const FRANCHISE_LEVEL := 2
+## A star: his "superstars (90-99+)". Only another star is of a star's level.
+const STAR := 90
 ## The rating from which a key forward or a ruckman is elite.
 const ELITE := 80
 ## A generational talent: this old or younger, with this POT or more.
@@ -113,6 +119,15 @@ static func rated(p: Dictionary, known := {}) -> int:
 	return r
 
 
+## His rating today, with a comeback year counted (the director's Swadling for
+## Weitering, 54d) but no growth still to come. Shared through `known` as rated is.
+static func today(p: Dictionary, known := {}) -> int:
+	var key := "today:" + str(p.get("id", ""))
+	if not known.has(key):
+		known[key] = roundi(TradeValue.rating(p))
+	return int(known[key])
+
+
 ## The ratings (rated's `known`) a club puts on `players` when they aren't its
 ## own: its scouts' read of their POT, not the truth (TradeValue.rating).
 static func seen_by(players: Array, scouts: Dictionary) -> Dictionary:
@@ -120,6 +135,7 @@ static func seen_by(players: Array, scouts: Dictionary) -> Dictionary:
 	for p in players:
 		if DraftScouting.reads(p, scouts):
 			out[str(p["id"])] = roundi(maxf(TradeValue.rating(p, scouts), TradeValue.future_rating(p, scouts)))
+			out["today:" + str(p["id"])] = roundi(TradeValue.rating(p, scouts))
 	return out
 
 
@@ -153,14 +169,20 @@ static func asset_points(a: Dictionary, known := {}) -> float:
 ## Is one piece of `back` of his level? A player within LEVEL points of him,
 ## or an early enough pick: for a 90 a top-five pick or three from 1-12, for
 ## an 80 a top-ten pick, for a 70 a second-rounder. Under 70 anything is.
-static func equal(p: Dictionary, back: Array, known := {}) -> bool:
+## For a star the player has to be that good today, or already counted as a
+## star himself: a kid who may get there is not "another star player" (54d;
+## director 2026-12-30, "All those trades are unacceptable": a 90 for an 80
+## with a POT of 92 and a 77, a 91 for an 81 with a POT of 94 and an 80).
+## `held`: he is a franchise player (FRANCHISE_LEVEL).
+static func equal(p: Dictionary, back: Array, known := {}, held := false) -> bool:
 	var r := rated(p, known)
+	var least := r - (FRANCHISE_LEVEL if held else LEVEL)
 	if r < 70:
 		return true
 	var early := 0
 	for a in back:
 		if not Contracts.is_pick(a):
-			if rated(a, known) >= r - LEVEL:
+			if rated(a, known) >= least and (r < STAR or rated(a, known) >= STAR or today(a, known) >= least):
 				return true
 			continue
 		var at := pick_spot(places(a))
@@ -190,8 +212,11 @@ static func pick_equal(pick: Dictionary, back: Array, known := {}) -> bool:
 
 ## Why a club says no to `back` for `gives`: {} when the price is met, else
 ## {"code", "player", "price"}. `franchise`: {player id: true} at the club
-## selling; `asked`: {player id: true} for those who have asked out, who go for
-## TradeRequests.KEEP of their price. Only the side giving up the best piece
+## selling (its values say why); `asked`: {player id: true} for those who have
+## asked out, who go for TradeRequests.KEEP of their price. A franchise player
+## who asks costs his full price, not double and not less: "ARE gettable,
+## especially if they dont get along with their coach, but youll have to move
+## heaven and earth" (54b). A captain gets "no special treatment" (54b). Only the side giving up the best piece
 ## in the deal, a player or a pick, asks for its price: the other is buying, and
 ## TradeValue guards it. Example: a 75 (896 points) for pick 5 (1,878) is the
 ## pick's club selling, and it says no.
@@ -207,7 +232,7 @@ static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dic
 		var id := str(a["id"])
 		var pick := Contracts.is_pick(a)
 		var v := asset_points(a, known) if pick else points(a, franchise.has(id) and not asked.has(id), known)
-		total += v * (TradeRequests.KEEP if asked.has(id) and not pick else 1.0)
+		total += v * (TradeRequests.KEEP if asked.has(id) and not pick and not _prized(id, franchise) else 1.0)
 		if best.is_empty() or v > best_points:
 			best = a
 			best_points = v
@@ -223,11 +248,16 @@ static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dic
 		got += v
 	var id := str(best["id"])
 	var held := franchise.has(id) and not asked.has(id)
-	if not equal(best, back, known):
+	if not equal(best, back, known, held or _prized(id, franchise)):
 		return {"code": "trade_no_equal", "player": id, "price": words(best, held)}
 	if got < total:
 		return {"code": "trade_franchise" if held else "trade_price", "player": id, "price": words(best, held)}
 	return {}
+
+
+## Is he a franchise player for more than the captaincy?
+static func _prized(id: String, franchise: Dictionary) -> bool:
+	return franchise.has(id) and str(franchise[id]) != "captain"
 
 
 ## refuses() for a club whose best piece is a pick: {} when `back` meets the
@@ -287,14 +317,14 @@ static func franchise_of(list: Array, captains: Array) -> Dictionary:
 		if best.is_empty() or r > roundi(TradeValue.rating(best)) \
 				or (r == roundi(TradeValue.rating(best)) and str(p["id"]) < str(best["id"])):
 			best = p
-		if captains.has(str(p["id"])):
-			out[str(p["id"])] = "captain"
-		elif generational(p):
+		if generational(p):
 			out[str(p["id"])] = "generational"
 		elif r >= ELITE and str(p.get("role", "")) == "RUCK":
 			out[str(p["id"])] = "ruck"
 		elif r >= ELITE and Matchups.is_key_forward(p):
 			out[str(p["id"])] = "key_forward"
-	if not best.is_empty() and not out.has(str(best["id"])):
+		elif captains.has(str(p["id"])):
+			out[str(p["id"])] = "captain"
+	if not best.is_empty() and str(out.get(str(best["id"]), "captain")) == "captain":
 		out[str(best["id"])] = "best"
 	return out

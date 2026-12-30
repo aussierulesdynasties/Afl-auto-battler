@@ -11,6 +11,7 @@
 		"trade_not_their_player": "That player isn't on their list.",
 		"trade_not_your_player": "That player isn't on our list.",
 		"trade_retiring": "That player has announced his retirement.",
+		"trade_moved": "{player} has already been traded this year. He can't be traded again until next year.",
 		"trade_asked_elsewhere": "{player} has asked to go to {to}.",
 		"trade_list_over": "That would take a list past {n} players.",
 		"trade_senior_over": "That would take a senior list past {n} players.",
