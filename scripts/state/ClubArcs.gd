@@ -390,6 +390,10 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 			var mv: Dictionary = c.get("moved", {})
 			if season_start and str(mv.get("why", "")) == "sacked" and int(mv.get("year", 0)) == int(gs.season_year) - 1:
 				return {"mem": _old_club_mem(gs, st, str(mv.get("from", "")))}
+			# Back in the AFL by way of a state league: the same story, about
+			# the AFL club that sacked him (StateJob._become_afl_coach).
+			if season_start and str(mv.get("sacked_from", "")) != "" and int(mv.get("year", 0)) == int(gs.season_year) - 1:
+				return {"mem": _old_club_mem(gs, st, str(mv["sacked_from"]))}
 		"poached":
 			return ClubMoves.poach_trigger(gs, st, tr, season_start)
 		"reunion":

@@ -10251,6 +10251,14 @@ var _leaving_offseason := false
 func offseason_without_you() -> bool:
 	if season == null or not (season.is_season_over() or season.is_regular_done()):
 		return false
+	offseason_by_staff()
+	return begin_intake_draft()
+
+
+## This off-season up to the draft with your club run by its own staff, as
+## every rival's is (offseason_without_you, and a sacked coach who takes a state
+## league job, ClubMoves.take_state_job).
+func offseason_by_staff() -> void:
 	var club := my_club
 	var list := my_list
 	my_club = ""
@@ -10270,7 +10278,6 @@ func offseason_without_you() -> bool:
 	trade_requests = {}
 	trade_offers = []
 	week_events = []
-	return begin_intake_draft()
 
 
 ## Season over: rivals decide on their expiring players at once - keep who
@@ -10282,7 +10289,7 @@ func open_offseason(keep_staff := false) -> void:
 		return
 	# Sacked with jobs to choose from: the off-season waits for his choice and
 	# opens at the club he takes (ClubMoves.take_job), never at the one he left.
-	if is_sacked() and not ClubMoves.offers(self).is_empty():
+	if ClubMoves.choosing(self):
 		return
 	ensure_contracts()
 	# The season is over: every unfinished project is judged where it stands.
@@ -12621,6 +12628,7 @@ func _trade_assets(ids: Array, owner: String) -> Dictionary:
 	var checked := keys.duplicate()
 	checked.sort()
 	var found_by := {}
+	var moved := _traded_this_year()
 	for key in checked:
 		if found_by.has(key):
 			return {"assets": [], "error": AiReasons.line("trade_twice"), "code": "trade_twice"}
@@ -12641,6 +12649,8 @@ func _trade_assets(ids: Array, owner: String) -> Dictionary:
 			if retiring_now(found):
 				# His career ends at the rollover: there is nobody to trade.
 				return {"assets": [], "error": AiReasons.line("trade_retiring"), "code": "trade_retiring"}
+			if moved.has(key):
+				return {"assets": [], "error": AiReasons.line("trade_moved", {"player": GameDB.player_display_name(found)}), "code": "trade_moved"}
 			found_by[key] = found
 	var out := []
 	for key in keys:
@@ -13149,6 +13159,10 @@ func _rival_on_clock(code: String, index: int) -> void:
 	var pick := pick_asset(pick_id(season_year, rnd, origin))
 	if pick.is_empty() or str(pick["owner"]) != code:
 		return
+	# A pick changes hands between rivals once on the night: the club that just
+	# moved up for it is there to use it.
+	if draft.night_trades.any(func(t): return int(t["at"]) == index + 1):
+		return
 	# Rival with rival: each must come out ahead, by its own read. The
 	# difficulty margin is what rivals ask of you, not of each other.
 	var margin := NIGHT_RIVAL_MARGIN
@@ -13157,7 +13171,6 @@ func _rival_on_clock(code: String, index: int) -> void:
 	# does on the night (director 2026-11-27, "Seller uses own board"): by
 	# the consensus a buyer's board nearly always saw less in the pick.
 	var sellers_read := _night_prospects(code)
-	var seller_worth := _worth_to_read(code, pick, sellers_read)
 	var seller_rel := _night_rel(code, pick, sellers_read)
 	var tried := 0
 	for buyer in _club_order("night:%d" % index):
@@ -13171,17 +13184,17 @@ func _rival_on_clock(code: String, index: int) -> void:
 			continue
 		tried += 1
 		var read := _night_prospects(buyer)
-		var buyer_worth := _worth_to_read(buyer, pick, read)
 		# Clubs count value on their own scales (a contender's picks all read
 		# lower), so the gate compares each club's pick against the same pick a
 		# year on: a bid only where the buyer wants it now more than the seller.
 		var buyer_rel := _night_rel(buyer, pick, read)
 		if buyer_rel <= seller_rel * (1.0 + margin):
 			continue   # worth no more to it than to the seller: no bid
-		# The buyer raises its bid, cheapest package first, up to the most it
-		# would pay; the seller takes the first it values enough. One opening
-		# bid and no second offer left every deal on the table.
-		var pkg := _night_bid(buyer, code, pick, buyer_worth, margin, read, sellers_read)
+		# The seller asks the pick's price (TradePrice); the buyer goes past it
+		# by as much as it wants the pick more, and pays the least that does it.
+		# Example: pick 6 (1,769 points) to a buyer that wants it 10% more than
+		# the seller goes for 1,769 to 1,927 points of picks.
+		var pkg := _pick_bid(buyer, pick, buyer_rel / (seller_rel * (1.0 + margin)))
 		if pkg.is_empty():
 			continue
 		_log_night_trade(buyer, code, pick, pkg, index + 1, [buyer_rel, seller_rel * (1.0 + margin)])
@@ -13193,28 +13206,49 @@ func _rival_on_clock(code: String, index: int) -> void:
 const NIGHT_RIVAL_MARGIN := 0.01
 
 
-## Packages a night buyer tries, cheapest first, before it gives up on a pick.
-const NIGHT_BID_TRIES := 60
-
-
-## The cheapest package of `buyer`'s that both sides stand by for `pick`
-## (each by its own read), from its opening (UNASKED_BID of the most it would
-## pay) up to that most; [] if none.
-func _night_bid(buyer: String, seller: String, pick: Dictionary, worth: float, margin: float,
-		read: Dictionary, sellers_read: Dictionary) -> Array:
-	var tries := 0
-	var most := worth / (1.0 + margin)
-	for o in _bids(buyer, most, read):
-		if tries >= NIGHT_BID_TRIES:
-			break
-		if float(o[1]) < UNASKED_BID * most:
-			continue   # an opening well under the pick's worth: not a real bid
-		if not bool(_club_verdict(buyer, seller, o[0], [pick], margin, read)["ok"]):
-			continue
-		tries += 1
-		if bool(_club_verdict(seller, buyer, [pick], o[0], margin, sellers_read)["ok"]):
+## The cheapest package of `buyer`'s picks that meets the price of `pick`
+## (TradePrice), at most `stretch` times it; [] if none. `not_in`: no pick of
+## that year's draft goes in.
+func _pick_bid(buyer: String, pick: Dictionary, stretch: float, not_in := 0) -> Array:
+	var price := TradePrice.asset_points(pick)
+	var spot := int(pick.get("spot", 0))
+	for o in _pick_packages(buyer, price, price * stretch, not_in):
+		# Never an earlier pick of the same draft: that is moving back, not up.
+		var earlier := (o[0] as Array).any(func(a): return int(a["year"]) == int(pick["year"]) \
+				and int(a.get("spot", 0)) > 0 and int(a["spot"]) < spot)
+		if not earlier and TradePrice.pick_equal(pick, o[0]):
 			return o[0]
 	return []
+
+
+## Every one, two or three of `club`'s picks worth `least` to `most` points on
+## the price list together, cheapest first: [[picks, points, ids], ...].
+func _pick_packages(club: String, least: float, most: float, not_in := 0) -> Array:
+	var pool := []
+	for pk in club_picks(club):
+		if int(pk["year"]) != not_in:
+			pool.append([pk, TradePrice.asset_points(pk)])
+	var out := []
+	for i in pool.size():
+		_pick_package(out, [pool[i]], least, most)
+		for j in range(i + 1, pool.size()):
+			_pick_package(out, [pool[i], pool[j]], least, most)
+			for k in range(j + 1, pool.size()):
+				_pick_package(out, [pool[i], pool[j], pool[k]], least, most)
+	out.sort_custom(func(a, b):
+		if float(a[1]) != float(b[1]):
+			return float(a[1]) < float(b[1])
+		return str(a[2]) < str(b[2]))
+	return out
+
+
+## Adds `rows` ([[pick, points], ...]) to `out` when they are worth `least` to `most` together.
+func _pick_package(out: Array, rows: Array, least: float, most: float) -> void:
+	var points := 0.0
+	for r in rows:
+		points += float(r[1])
+	if points >= least and points <= most:
+		out.append([rows.map(func(r): return r[0]), points, ",".join(rows.map(func(r): return str(r[0]["id"])))])
 
 
 ## A pick's worth to `club` in units of the same slot in next year's draft:
@@ -13268,24 +13302,36 @@ func make_night_offers() -> int:
 		if bool(o.get("night", false)) and str(o["status"]) != "off" and (o["take"] as Array).has(str(pick["id"])):
 			return 0   # a reload: the offers for this pick were already made (open or declined)
 	var made := 0
-	var tried := 0
 	_freeze_league(true)
-	var consensus := trade_prospects()
+	var keen := []   # [club, how much it wants the pick (_night_rel)]
 	for club in _club_order("night offers:%d" % index):
-		if made >= MAX_OFFERS or tried >= NIGHT_OFFER_TRIES:
+		if keen.size() >= NIGHT_OFFER_TRIES:
 			break
 		var later := draft.upcoming_picks(club, 1)
 		if later.is_empty() or int(later[0]) - 1 <= index or int(draft.pick_rounds[int(later[0]) - 1]) != rnd:
 			continue
-		tried += 1
-		var read := _night_prospects(club)
-		# No haggling on the clock: a rival bids the most it would pay by its own
-		# read, and only tables it if, by the consensus read of the class, you
-		# would come out even or ahead (director 2026-10-25: a late pick and a
-		# future second for pick 6 is "absurd"). A club that rates a prospect
-		# above the field finds the room; one that does not stays quiet.
-		var pkg := _bid(club, pick, _worth_to_read(club, pick, read), 1.0, read, my_club)
-		if pkg.is_empty() or not bool(_club_verdict(my_club, club, [pick], pkg, NIGHT_OFFER_FLOOR - 1.0, consensus)["ok"]):
+		keen.append([club, _night_rel(club, pick, _night_prospects(club))])
+	var usual := 0.0
+	for k in keen:
+		usual += float(k[1]) / float(keen.size())
+	# No haggling on the clock: a rival that rates the pick above the others
+	# bids the most it would pay on the price list, less its trading margin,
+	# and never far under it (director 2026-10-25: a late pick and a future
+	# second for pick 6 is "absurd"). One that does not stays quiet.
+	var margin := float(difficulty_rules()["trade_margin"])
+	var price := TradePrice.asset_points(pick)
+	var least := price * NIGHT_OFFER_FLOOR * minf(1.0, (1.0 + Contracts.TRADE_MARGIN) / (1.0 + margin))
+	for k in keen:
+		if made >= MAX_OFFERS:
+			break
+		var club := str(k[0])
+		if float(k[1]) < usual:
+			continue
+		var pkg := []
+		for o in _pick_packages(club, least, price / (1.0 + margin)):
+			if TradePrice.pick_equal(pick, o[0]) and bool(_club_verdict(club, my_club, o[0], [pick], margin, {})["ok"]):
+				pkg = o[0]   # cheapest first: the last one is the dearest it stands by
+		if pkg.is_empty():
 			continue
 		trade_offers.append({"club": club, "give": pkg.map(func(a): return str(a["id"])),
 				"take": [str(pick["id"])], "status": "open", "night": true})
@@ -13407,7 +13453,7 @@ func _trade_target(club: String, from_list: Array, skip: Dictionary) -> Dictiona
 	var phase := club_phase(club)
 	var bars := TradeValue.selection_bars(season.lists[club])
 	var scouts := scouts_of(club)
-	var gone := _traded_away(club)
+	var gone := _traded_this_year()
 	var best := {}
 	var best_v := 0.0
 	for p in from_list:
@@ -13454,8 +13500,11 @@ func _bids(buyer: String, most: float, prospects: Dictionary, to := "") -> Array
 		if int(Rating.ovr(a)) != int(Rating.ovr(b)):
 			return int(Rating.ovr(a)) > int(Rating.ovr(b))
 		return str(a["id"]) < str(b["id"]))
+	var moved := _traded_this_year()
 	for k in range(10, list.size()):
 		var q: Dictionary = list[k]
+		if moved.has(str(q["id"])):
+			continue  # he came in a trade this off-season: he can't go in another
 		if trade_requests.has(str(q["id"])):
 			continue  # he goes only where he asked to, not as a makeweight
 		if retiring_now(q):
@@ -13547,6 +13596,10 @@ func _bid(club: String, asset: Dictionary, worth: float, shade: float, prospects
 		if dx != dy:
 			return dx < dy
 		return float(x[3]) < float(y[3]))
+	# Never one that pays with a pick worth more than it gets (TradePrice).
+	var held := franchise_players(club)
+	var known := {} if Contracts.is_pick(asset) else TradePrice.seen_by([asset], scouts_of(club))
+	options = options.filter(func(o): return TradePrice.refuses(o[0], [asset], held, {}, known).is_empty())
 	# Six packages weighed, nearest the price first. One the list limits
 	# refuse (a list over its spots) is no bid, so it uses none of the six.
 	var tried := 0
@@ -13630,6 +13683,8 @@ func _super_draft_trades(prospects: Dictionary) -> void:
 			var bids := _bids(buyer, float(f[3]) / (1.0 + Contracts.TRADE_MARGIN), prospects).filter(func(b):
 				return not (b[0] as Array).any(func(a): return Contracts.is_pick(a) and int(a["year"]) == year))
 			var pkg := _negotiate(buyer, str(f[1]), f[2], bids, prospects)
+			if pkg.is_empty():   # no player of its level to spare: picks, by the price list
+				pkg = _pick_bid(buyer, f[2], float(f[0]) / (1.0 + Contracts.TRADE_MARGIN), year)
 			if pkg.is_empty() or _trade_ban_breaks(buyer, str(f[1]), pkg, [f[2]]):
 				continue
 			_log_ai_trade(buyer, str(f[1]), f[2], pkg, "")
@@ -13701,22 +13756,18 @@ func _log_ai_trade(buyer: String, seller: String, target: Dictionary, pkg: Array
 	add_news("trade", "Trade: " + said)
 
 
-## The players `club` has traded away this off-season, {id: true}: no rival
-## goes after one again until the next. It knew him exactly, and reads him
-## afresh once he has gone (scouts_of): without this, two clubs that each
-## thought more of the other's kid swapped the same pair back and forth.
-func _traded_away(club: String) -> Dictionary:
+## Every player traded this off-season, by you or a rival: {id: true}. He can't
+## be traded again until the next one (AFL Rules 9.5: "A Club shall not be
+## entitled to exchange a Player received in any exchange until the following
+## year"; director 2026-12-30, "Please check that", "And fix"). It also stops
+## two clubs that each think more of the other's kid swapping him back.
+func _traded_this_year() -> Dictionary:
 	var out := {}
 	for e in offseason_log:
-		var kind := str(e.get("kind", ""))
-		if kind != "ai_trade" and kind != "trade":
-			continue
-		# A rival's trade names the buyer, yours the other club: `with` sold.
-		var buyer := str(e["club"]) if kind == "ai_trade" else my_club
-		var seller := str(e["with"]) if kind == "ai_trade" else str(e["club"])
-		for id in ((e.get("out", []) as Array) if club == buyer else []) + ((e.get("in", []) as Array) if club == seller else []):
-			if not str(id).begins_with("pick"):
-				out[str(id)] = true
+		if str(e.get("kind", "")) in ["ai_trade", "trade"]:
+			for id in (e.get("in", []) as Array) + (e.get("out", []) as Array):
+				if not str(id).begins_with("pick"):
+					out[str(id)] = true
 	return out
 
 
@@ -14089,7 +14140,8 @@ func _story_close() -> void:
 func _trade_pool(buyer: String, seller: String) -> Array:
 	var pool: Array = season.lists[seller] if club_phase(buyer) == "contending" \
 			and club_phase(seller) == "rebuilding" else _fringe(seller)
-	return pool.filter(func(q): return not retiring_now(q) and (not trade_requests.has(str(q["id"])) \
+	var moved := _traded_this_year()
+	return pool.filter(func(q): return not retiring_now(q) and not moved.has(str(q["id"])) and (not trade_requests.has(str(q["id"])) \
 			or (trade_requests[str(q["id"])]["to"] as Array).has(buyer)))
 
 
@@ -14122,17 +14174,19 @@ func _fringe(code: String) -> Array:
 ## dearest bid both clubs accept stands, with no working back down.
 func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, prospects: Dictionary,
 		most := false) -> Array:
-	# Only bids that meet the price the seller asks for him (TradePrice) are put to it.
+	# Only bids that meet the price either club asks (TradePrice) are put: the
+	# seller's for him, or the buyer's for a better pick it would pay with.
 	var franchise := franchise_players(seller)
 	var asked := {str(target["id"]): true} if trade_requests.has(str(target["id"])) else {}
-	# The seller reads what the buyer puts up as it reads any other club's men.
+	# Each club reads the other's men as its own scouts do.
 	var known := TradePrice.seen_by(season.lists[buyer], scouts_of(seller))
-	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known).is_empty())
-	# Nobody goes back to a club that traded him away this off-season.
-	var left := _traded_away(seller)
-	if _traded_away(buyer).has(str(target["id"])):
+	var seen := {} if Contracts.is_pick(target) else TradePrice.seen_by([target], scouts_of(buyer))
+	var ours := franchise_players(buyer)
+	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known).is_empty() \
+			and TradePrice.refuses(b[0], [target], ours, {}, seen).is_empty())
+	# Nobody is traded twice in one off-season (_bids leaves them out of what is paid).
+	if _traded_this_year().has(str(target["id"])):
 		return []
-	bids = bids.filter(func(b): return not (b[0] as Array).any(func(a): return left.has(str(a["id"]))))
 	if bids.is_empty():
 		return []
 	var sells := func(pkg: Array) -> bool:
