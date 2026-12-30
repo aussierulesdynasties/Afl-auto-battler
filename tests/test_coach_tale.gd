@@ -212,13 +212,18 @@ func _test_state_league_job() -> void:
 	var clubs := [_spell("FRE", 2027, 2028, "", "sacked"), _spell("MEL", 2031, 0, "letter", "")]
 	var roll := [_year(2027, "FRE", 17), _year(2028, "FRE", 17), _year(2031, "MEL", 2, "MEL", "GEE")]
 	var said := _all_text(Tale.tell(_ctx(clubs, roll, {"state": state})))
-	_check(said.contains("You went back to the VFL, won the 2030 flag with Geelong, and Melbourne came and got you for 2031."),
+	_check(said.contains("You dropped down to the VFL, won the 2030 flag with Geelong, and Melbourne came and got you for 2031."),
 			"the way back is told: %s" % said)
 	said = _all_text(Tale.tell(_ctx([clubs[1]], [roll[2]], {"state": state})))
 	_check(said.contains("You won the 2030 VFL flag with Geelong, and Melbourne came and got you"), "a state coach's first AFL job: %s" % said)
 	state[1]["premier"] = false
 	said = _all_text(Tale.tell(_ctx(clubs, roll, {"state": state})))
-	_check(said.contains("went back to the VFL and coached Geelong, until Melbourne"), "no state flag, none claimed: %s" % said)
+	var story := Tale.tell(_ctx(clubs, roll.slice(0, 2), {"state": state, "year": 2030}))
+	_check(str(story[-1]["title"]) == "The way back", "the second club is no first job: %s" % story[-1]["title"])
+	story = Tale.tell(_ctx([_spell("FRE", 2027, 2027, "", "sacked"), _spell("MEL", 2028, 0, "sacked", "")], [_year(2027, "FRE", 18)]))
+	_check(str(story[0]["text"]) == "Fremantle gave you your first job in 2027, and you copped the wooden spoon. Then they sacked you.",
+			"one season, its finish said once: %s" % story[0]["text"])
+	_check(said.contains("dropped down to the VFL and coached Geelong, until Melbourne"), "no state flag, none claimed: %s" % said)
 
 
 ## A kid you drafted who wins a league award is on the honour roll's note for

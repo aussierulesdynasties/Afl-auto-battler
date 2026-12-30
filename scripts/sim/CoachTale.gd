@@ -661,9 +661,12 @@ static func _choose(beats: Array) -> Array:
 			continue
 		kinds[b["angle"]] = 1
 		kept.append(b)
-	# The slide has said where they finished: the sack does not say it again.
+	# The slide, or a first season that was the only one, has said where they
+	# finished: the sack does not say it again.
+	var one: bool = kept.any(func(b): return str(b["phrase"]) in ["open_first_pos", "open_first_spoon"] \
+			and beats.any(func(e): return e["angle"] == "end" and int(e["year"]) == int(b["year"])))
 	for b in kept:
-		if kinds.has("slide") and str(b["phrase"]) in ["end_sacked", "end_over"]:
+		if (one or kinds.has("slide")) and str(b["phrase"]) in ["end_sacked", "end_over"]:
 			b["phrase"] += "_bare"
 	var rank := {"open": 0, "end": 2}
 	kept.sort_custom(func(a, b):
@@ -743,8 +746,8 @@ static func _title(beats: Array, ch: Dictionary, ctx: Dictionary) -> String:
 		key = "close"
 	elif not bool(ch["first"]):
 		key = "after" if bool(ch["after_flag"]) else "long"
-	elif str(ch["came"]) == "sacked":
-		key = "second"
+	elif str(ch["before"]) != "":
+		key = {"sacked": "second", "letter": "back"}.get(str(ch["came"]), "new_job")
 	var opts: Array = titles.get(key, [])
 	return str(opts[_pick(ch, "title", opts.size())]) if not opts.is_empty() else ""
 

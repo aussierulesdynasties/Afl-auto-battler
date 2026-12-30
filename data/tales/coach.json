@@ -3,6 +3,8 @@
 	"titles": {
 		"start": ["The first job", "The start"],
 		"second": ["The second chance"],
+		"back": ["The way back"],
+		"new_job": ["A new start"],
 		"flag": ["The flag"],
 		"flags": ["The glory years"],
 		"after": ["After the flag"],
@@ -263,11 +265,11 @@
 		},
 		"open_back": {
 			"slots": ["club", "year", "state", "league"],
-			"coach": ["You went back to the {league} and coached {state}, until {club} came and got you for {year}."]
+			"coach": ["You dropped down to the {league} and coached {state}, until {club} came and got you for {year}."]
 		},
 		"open_back_flag": {
 			"slots": ["club", "year", "state", "league", "flag"],
-			"coach": ["You went back to the {league}, won the {flag} flag with {state}, and {club} came and got you for {year}."]
+			"coach": ["You dropped down to the {league}, won the {flag} flag with {state}, and {club} came and got you for {year}."]
 		},
 		"flag_bare": {
 			"slots": ["club", "year"],
