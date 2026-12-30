@@ -1176,6 +1176,15 @@ func begin_from_history(first_season: int) -> bool:
 	return true
 
 
+## Whether the years before `first_season` can be played without you: from a
+## shipped history, or live while matches can be played. Forge creations
+## (`forged`) and a seeded run always play them live (begin_from_history).
+func years_can_play(first_season: int, forged := false) -> bool:
+	if MatchSim.ENGINE_ON:
+		return true
+	return replay_seed == 0 and not forged and PremadeHistory.pick(first_season) != ""
+
+
 ## Everything a save holds.
 func _save_state() -> Dictionary:
 	# The pre-season league draft is spent once the season starts (it holds a
@@ -1474,7 +1483,10 @@ func _restore_career(state: Dictionary) -> bool:
 		# Saves written under the old eight-finalist bracket cannot be
 		# restored into the wildcard series (different slots, different
 		# weeks), so the finals restart from the ladder as it was saved.
-		if not season.finals.is_empty() \
+		# A Legacy career's first off-season has no series to restart, only
+		# "done" (open_first_offseason): cleared here, a reload shut trades,
+		# free agency and delistings for good.
+		if season.finals.has("top") \
 				and int((season.finals.get("top", []) as Array).size()) != season.finalists():
 			season.finals = {}
 	Season.beat()
@@ -1588,6 +1600,9 @@ func _restore_career(state: Dictionary) -> bool:
 		salary_cap = Contracts.salary_cap_for_year(cap_year)
 	fa_closed_year = int(state.get("fa_closed_year", 0))
 	first_offseason = int(state.get("first_offseason", 2))
+	# A save made after a reload had already shut it (before 2026-12-31): open again.
+	if first_offseason == 1 and season != null and season.finals.is_empty():
+		season.finals = {"done": true}
 	compensation = state.get("compensation", [])
 	pick_owner = state.get("pick_owner", {})
 	pick_got = state.get("pick_got", {})
@@ -1714,7 +1729,8 @@ func _restore_career(state: Dictionary) -> bool:
 	_mark_player_dna()
 	_backfill_potential()
 	ensure_contracts()
-	if season != null and board.is_empty() and my_club != "":
+	# (The first off-season has no board yet: it meets as the first season starts.)
+	if season != null and board.is_empty() and my_club != "" and first_offseason != 1:
 		_open_board_season()
 	coaches = state.get("coaches", {})
 	coach_archive = state.get("coach_archive", {})
@@ -3140,6 +3156,9 @@ func open_first_offseason() -> void:
 		for p in season.lists[code]:
 			p["contract_years"] = int(p.get("contract_years", 1)) + 1
 	offseason_year = season_year
+	# Every deal from here is for next season, as in open_offseason: 1990's
+	# first off-season signs under 1990's $1.5m, not the $1.25m of 1989.
+	salary_cap = Contracts.salary_cap_for_year(season_year + 1)
 	offseason_log = []
 	compensation = []
 	offseason_staff = Coaches.staff(coaches, my_club) if not coaches.is_empty() and my_club != "" else {}
@@ -3636,6 +3655,7 @@ func begin_intake_draft() -> bool:
 	# ladder, and points still owed from last year's matching come off each
 	# club's first pick (DraftPoints).
 	draft.bid_ties = bid_ties
+	draft.preview_first = DraftPreview.first_id(self)
 	var ladder: Array = season.ladder_sorted()
 	for i in ladder.size():
 		draft.ladder_pos[str(ladder[i]["code"])] = i + 1
@@ -4219,8 +4239,8 @@ func _build_season_wrap(year: int) -> void:
 	if my_club == "":
 		season_wrap = {}
 		return
-	var ins := []
-	var outs := []
+	# Every move of a player to us or from us, in the order they happened.
+	var moves := []
 	var comp_after := {}
 	for c in compensation:
 		if str(c["club"]) == my_club:
@@ -4243,9 +4263,14 @@ func _build_season_wrap(year: int) -> void:
 					if not str(id).begins_with("pick"):
 						named.append(str(id))
 				trade_ids.append(named)
+				# A new club's must-trade pick, spent for it (ExpansionBuild).
+				if str(e.get("kind", "")) == "ai_trade" and str(e.get("club", "")) == my_club:
+					for id in e.get("in", []):
+						if not str(id).begins_with("pick:"):
+							moves.append({"in": true, "id": str(id), "how": "trade"})
 			"signed":
 				if str(e.get("club", "")) == my_club:
-					ins.append({"id": str(e["id"]), "how": "free agent" if fa else "pre-season draft"})
+					moves.append({"in": true, "id": str(e["id"]), "how": "free agent" if fa else "pre-season draft"})
 			"released":
 				if str(e.get("club", "")) == my_club:
 					var how := "free agent" if bool(e.get("wanted", false)) and fa else "delisted"
@@ -4255,30 +4280,37 @@ func _build_season_wrap(year: int) -> void:
 							how += "; compensation pick after pick %d" % int(comp_after[str(e["id"])])
 					elif comp_after.has(str(e["id"])):
 						how = "free agent; compensation pick after pick %d" % int(comp_after[str(e["id"])])
-					outs.append({"id": str(e["id"]), "how": how})
+					moves.append({"in": false, "id": str(e["id"]), "how": how})
 			"trade":
 				# Players only: a traded pick shows up as the player it
 				# becomes at the draft.
 				for id in e.get("in", []):
 					if not str(id).begins_with("pick:"):
-						ins.append({"id": str(id), "how": "trade"})
+						moves.append({"in": true, "id": str(id), "how": "trade"})
 				for id in e.get("out", []):
 					if not str(id).begins_with("pick:"):
-						outs.append({"id": str(id), "how": "trade"})
+						moves.append({"in": false, "id": str(id), "how": "trade"})
 	for a in intake_assignments:
 		if str(a.get("club", "")) == my_club:
-			ins.append({"id": str(a["player_id"]), "how": _tie_label(str(a.get("kind", ""))), "name": str(a.get("player_name", ""))})
+			moves.append({"in": true, "id": str(a["player_id"]), "how": _tie_label(str(a.get("kind", ""))), "name": str(a.get("player_name", ""))})
 	for pk in _wrap_picks:
-		ins.append({"id": str(pk[0]), "how": "pick %d" % int(pk[1])})
+		moves.append({"in": true, "id": str(pk[0]), "how": "pick %d" % int(pk[1])})
 	_wrap_picks = []
 	for r in intake_summary.get("retired", []):
 		if str(r.get("club", "")) == my_club:
-			outs.append({"id": str(r["id"]), "how": "retired", "name": str(r.get("name", ""))})
+			moves.append({"in": false, "id": str(r["id"]), "how": "retired", "name": str(r.get("name", ""))})
 	# A career the medical panel ended during the season just gone is one of its
 	# retirements too.
 	for r in _medical_retirees(year - 1):
 		if str(r.get("club", "")) == my_club:
-			outs.append({"id": str(r["id"]), "how": "retired, medical panel", "name": str(r.get("name", ""))})
+			moves.append({"in": false, "id": str(r["id"]), "how": "retired, medical panel", "name": str(r.get("name", ""))})
+	var ins := []
+	var outs := []
+	for m in _net_moves(moves):
+		var row := {"id": m["id"], "how": m["how"]}
+		if m.has("name"):
+			row["name"] = m["name"]
+		(ins if bool(m["in"]) else outs).append(row)
 	for row in ins + outs:
 		if not row.has("name") or str(row["name"]) == "":
 			row["name"] = GameDB.player_display_name_by_id(str(row["id"]), "A player")
@@ -4306,6 +4338,30 @@ func _build_season_wrap(year: int) -> void:
 			"trade_ids": trade_ids,
 			"league_coaches": new_senior_coaches(year),
 			"goal": board_goal_text(), "reason": board_goal_reason(), "seen": false}
+
+
+## One row for each player whose place changed from last season's list to this
+## one's, saying how he last moved: a man who tested free agency and re-signed
+## with us never left, and one we signed and traded on never arrived.
+func _net_moves(moves: Array) -> Array:
+	var first := {}
+	var last := {}
+	for i in range(moves.size()):
+		var id := str(moves[i]["id"])
+		if not first.has(id):
+			first[id] = i
+		last[id] = i
+	var out := []
+	for i in range(moves.size()):
+		var m: Dictionary = moves[i]
+		var id := str(m["id"])
+		if int(last[id]) != i:
+			continue
+		var was_here := not bool(moves[int(first[id])]["in"])
+		var is_here := not list_player(id).is_empty()
+		if was_here != is_here and bool(m["in"]) == is_here:
+			out.append(m)
+	return out
 
 
 ## The clubs with a new senior coach for `year`, as sentences: who replaced
@@ -8961,6 +9017,7 @@ func _after_round(results: Array) -> void:
 	_note_career_highs(results)
 	OwnProspect.check(self)
 	_draft_class_news()
+	DraftPreview.after_round(self)
 	_board_after_round(results)
 	BoardPitch.after_round(self, results)
 	_card_promises_after_round(results)
@@ -10251,6 +10308,14 @@ var _leaving_offseason := false
 func offseason_without_you() -> bool:
 	if season == null or not (season.is_season_over() or season.is_regular_done()):
 		return false
+	offseason_by_staff()
+	return begin_intake_draft()
+
+
+## This off-season up to the draft with your club run by its own staff, as
+## every rival's is (offseason_without_you, and a sacked coach who takes a state
+## league job, ClubMoves.take_state_job).
+func offseason_by_staff() -> void:
 	var club := my_club
 	var list := my_list
 	my_club = ""
@@ -10270,7 +10335,6 @@ func offseason_without_you() -> bool:
 	trade_requests = {}
 	trade_offers = []
 	week_events = []
-	return begin_intake_draft()
 
 
 ## Season over: rivals decide on their expiring players at once - keep who
@@ -10282,7 +10346,7 @@ func open_offseason(keep_staff := false) -> void:
 		return
 	# Sacked with jobs to choose from: the off-season waits for his choice and
 	# opens at the club he takes (ClubMoves.take_job), never at the one he left.
-	if is_sacked() and not ClubMoves.offers(self).is_empty():
+	if ClubMoves.choosing(self):
 		return
 	ensure_contracts()
 	# The season is over: every unfinished project is judged where it stands.

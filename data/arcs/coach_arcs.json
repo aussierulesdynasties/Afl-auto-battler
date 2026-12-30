@@ -1129,9 +1129,16 @@
   "close": [
    {
     "when": {
-     "here": false
+     "here": false,
+     "playing": true
     },
     "ending": "left"
+   },
+   {
+    "when": {
+     "here": false
+    },
+    "ending": "gone"
    },
    {
     "when": {
@@ -1149,6 +1156,9 @@
   "endings": {
    "left": {
     "line": "{name} has gone. The kid you backed plays his football somewhere else now."
+   },
+   "gone": {
+    "line": "{name} has gone. The kid you backed is out of the AFL."
    },
    "heir": {
     "line": "{name}, the kid you backed, is now your captain-in-waiting."
@@ -1216,7 +1226,10 @@
         "why": "You planned a proper send-off for {name}"
        }
       ],
-      "result": "You start planning a proper farewell."
+      "result": "You start planning a proper farewell.",
+      "arc": {
+       "flag": "send_off"
+      }
      }
     ]
    },
@@ -1358,7 +1371,10 @@
         "sting": 10
        }
       ],
-      "result": "{first} will run out one last time."
+      "result": "{first} will run out one last time.",
+      "arc": {
+       "flag": "send_off"
+      }
      },
      {
       "key": "no",
@@ -1381,6 +1397,13 @@
    {
     "when": {
      "here": false,
+     "playing": true
+    },
+    "ending": "left"
+   },
+   {
+    "when": {
+     "here": false,
      "arc_flag": "dropped"
     },
     "ending": "sour_exit"
@@ -1394,9 +1417,16 @@
    },
    {
     "when": {
-     "here": false
+     "here": false,
+     "arc_flag": "send_off"
     },
     "ending": "send_off"
+   },
+   {
+    "when": {
+     "here": false
+    },
+    "ending": "retired"
    },
    {
     "when": {},
@@ -1404,6 +1434,9 @@
    }
   ],
   "endings": {
+   "left": {
+    "line": "{name} has left {club}. He is playing on at another club."
+   },
    "sour_exit": {
     "line": "{name} has retired. He was dropped in his last season and has not forgotten it."
    },
@@ -1412,6 +1445,9 @@
    },
    "send_off": {
     "line": "{name} has retired after {games} games, with the send-off you gave him."
+   },
+   "retired": {
+    "line": "{name} has retired after {games} games."
    },
    "one_more": {
     "line": "{name} has gone round again: one more year."
@@ -1798,9 +1834,16 @@
   "close": [
    {
     "when": {
-     "here": false
+     "here": false,
+     "playing": true
     },
     "ending": "left"
+   },
+   {
+    "when": {
+     "here": false
+    },
+    "ending": "gone"
    },
    {
     "when": {
@@ -1815,7 +1858,10 @@
   ],
   "endings": {
    "left": {
-    "line": "{name} has left {club}. Twice a year now you face him."
+    "line": "{name} has left {club}. Now we have to play against him."
+   },
+   "gone": {
+    "line": "{name} has left {club}, and no other club has him."
    },
    "stays_loyal": {
     "line": "{name} stayed, and is settled again."
