@@ -287,7 +287,7 @@ This research used code reads, GitHub merge records and the existing phone/audit
 - M4-001's moments framework is already present; M4-003 has existing attacking costs; M4-004 and M4-006 contain implemented foundations. Old TODO labels should not cause a second implementation. Their status is reconciled to PARTIAL/VERIFY, leaving actual missing outcomes and validation explicit.
 - M6-004's currency-scale subsection and M7-005's ceremony subsection describe merged foundations as still in progress. Reconcile those local records without marking their entire umbrellas complete.
 
-The existing [difficulty evidence](archive/DIFFICULTY_EVIDENCE_2026-10-05.md) covers seven five-season autopilot careers and reports no premierships in 35 seasons. It does **not** reproduce the director's actively managed dynasty, and it predates subsequent scouting changes. Its proposed next measurements are live calls and market advantages. Do not infer from either sample that all careers are too easy or too hard; do not tighten profile bands or boost AI without a demonstrated cause.
+The existing difficulty evidence (removed 31 Dec 2026; in git history) covers seven five-season autopilot careers and reports no premierships in 35 seasons. It does **not** reproduce the director's actively managed dynasty, and it predates subsequent scouting changes. Its proposed next measurements are live calls and market advantages. Do not infer from either sample that all careers are too easy or too hard; do not tighten profile bands or boost AI without a demonstrated cause.
 
 ## 6. Accepted inherited-list career: data and chronology
 
