@@ -128,7 +128,7 @@ Loading decodes with `get_var` and `bytes_to_var` with objects not allowed (the 
 
 ### Career (the `state` root)
 
-The career root is the dict `scripts/state/GameState.gd::_save_state` builds: 147 top-level keys. `scripts/state/GameState.gd::_restore_career` reads each key back with a default, so a save without a key loads with that key's default. It checks only that the dataset ships (`Datasets.ready`) and the container type of some keys (`is Dictionary`, `is Array`). It checks no ranges or enums.
+The career root is the dict `scripts/state/GameState.gd::_save_state` builds: 148 top-level keys. `scripts/state/GameState.gd::_restore_career` reads each key back with a default, so a save without a key loads with that key's default. It checks only that the dataset ships (`Datasets.ready`) and the container type of some keys (`is Dictionary`, `is Array`). It checks no ranges or enums.
 
 Core keys in full:
 
@@ -174,14 +174,14 @@ Core keys in full:
 | `names_real` | int (always 1) | below 1 runs `RealNamesSwap` once on load | | |
 | `sim_ahead`, `sim_ahead_to` | bool, int | not in `_save_state`; only a pre-made history has them (`write_history`) | state | A history stops where Choose your club opens |
 
-The other 110 keys, grouped by the script that owns their meaning (key names are as written in `_save_state`; "only when set" means the key is left out while empty or default):
+The other 111 keys, grouped by the script that owns their meaning (key names are as written in `_save_state`; "only when set" means the key is left out while empty or default):
 
 | Area | Owner (`##` comment on each `var`) | Keys | Count |
 |---|---|---|---|
 | Round just played | `GameState.gd` | `last_phase`, `last_label`, `last_match`, `last_pos_before`, `season_log`, `last_injuries`, `last_mro`, `last_medical`, `medical_retired`, `last_side`, `losing_streak` | 11 |
 | Drafts and intake | `GameState.gd`, `MidseasonDraft.gd`, `RookieList.gd` | `midseason`, `drafted_draftees`, `intake_assignments`, `intake_summary`, `db_draftees`, `db_late_draftees`, `db_alias_next`, `class_tiers`, `draft_meeting_year`, `real_after_draft`, `rookie_draft` (only when set) | 11 |
 | Training and form | `GameState.gd`, `TrainingReport.gd`, `ReservesForm.gd` | `last_training_report`, `default_train_plan`, `club_plan`, `form_log`, `reserves_log`, `role_trial`, `trial_result`, `pos_ratings`, `pos_ovrs`, `conditioning`, `preseason`, `training_block`, `training_report` (F-045), `preseason_run_debt` (only when set), `user_dual_ruck` | 15 |
-| Stats, awards and records | `GameState.gd`, `Awards.gd`, `AwardsCount.gd`, `Almanac.gd`; see [Stats and awards](../systems/STATS_AND_AWARDS.md) | `season_tally`, `season_stats_from`, `season_team`, `season_awards`, `rising_star_noms`, `coach_of_year`, `award_counts`, `honour_roll`, `almanac`, `honour_board`, `honour_boards`, `records`, `rivalry_history`, `finals_counted_since`, `achievements`, `career_facts`, `milestone_log`, `last_finish`, `departed_names`, `club_records` (only when set), `match_stories` (only when set), `match_story_digest` (only when set) | 22 |
+| Stats, awards and records | `GameState.gd`, `Awards.gd`, `AwardsCount.gd`, `Almanac.gd`, `DraftClasses.gd`; see [Stats and awards](../systems/STATS_AND_AWARDS.md) | `season_tally`, `season_stats_from`, `season_team`, `season_awards`, `rising_star_noms`, `coach_of_year`, `award_counts`, `honour_roll`, `almanac`, `honour_board`, `honour_boards`, `draft_classes`, `records`, `rivalry_history`, `finals_counted_since`, `achievements`, `career_facts`, `milestone_log`, `last_finish`, `departed_names`, `club_records` (only when set), `match_stories` (only when set), `match_story_digest` (only when set) | 23 |
 | Off-season, trades and staff | `GameState.gd`, `Contracts.gd`, `CoachMarket.gd` | `offseason_staff`, `season_wrap`, `offseason_log`, `trade_offers`, `trade_declined`, `trade_table`, `trade_requests`, `coach_archive`, `staff_vacancies`, `coach_approaches`, `coach_approach_year`, `club_expect`, `club_goals`, `captaincy`, `scouting_list` | 15 |
 | Club life and people | `GameState.gd`, `Opinion.gd`, `Bonds.gd`, `Council.gd`, `Factions.gd`, `StoryEngine.gd`; see [Relationships](../systems/RELATIONSHIPS.md) | `relations`, `coach_word`, `coach_standing`, `club_standing`, `bonds`, `council`, `factions`, `story`, `media_conference`, `backing_talk`, `media_memory`, `week_events`, `week_checks`, `year_events`, `news`, `sir_doug` (only when set), `coach_arcs` (only when set), `coach_name` (only when set), `coach_arch` (only when set) | 19 |
 | Options kept with the career | `GameState.gd` | `tutorials`, `controversies`, `supplements`, `postseason_intro_seen`, `best23`, `shortlist`, `sim_orders` | 7 |

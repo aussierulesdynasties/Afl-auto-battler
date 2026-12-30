@@ -199,6 +199,9 @@ var honour_board := {}
 ## The boards of clubs you coached before a move (HonourBoard.change_club):
 ## club code -> {player id: row}.
 var honour_boards := {}
+## Every National Draft class by its own name, and what became of its men
+## (DraftClasses.gd): draft year (string) -> class. Saved.
+var draft_classes := {}
 ## Every coach in the game, once: cid -> record (Coaches.gd). A club's staff
 ## is read from the records, never stored beside them.
 var coaches := {}
@@ -1243,6 +1246,7 @@ func _save_state() -> Dictionary:
 		"almanac": almanac,
 		"honour_board": honour_board,
 		"honour_boards": honour_boards,
+		"draft_classes": draft_classes,
 		"records": records,
 		"rivalry_history": rivalry_history,
 		"finals_counted_since": finals_counted_since,
@@ -1772,6 +1776,9 @@ func _restore_career(state: Dictionary) -> bool:
 	# it: this week's card is drawn again from the deck, once.
 	if season != null and week_event_pending() and str(week_event.get("tid", "")) == "":
 		_next_week_event()
+	draft_classes = state.get("draft_classes", {}) if state.get("draft_classes") is Dictionary else {}
+	if not state.has("draft_classes"):
+		DraftClasses.backfill(self)
 	# The honour board (row 122): an older save had none, so it is built once
 	# from what the career recorded; never guessed.
 	Season.beat()
@@ -2475,6 +2482,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	honour_roll = []
 	almanac = []
 	honour_board = {}
+	draft_classes = {}
 	honour_boards = {}
 	records = {}
 	rivalry_history = {}
@@ -3738,6 +3746,7 @@ func finish_intake_draft() -> bool:
 			drafted_draftees[id] = code
 	if not (opening_draft and real_after_draft):
 		OwnProspect.check(self, season_year)
+	DraftClasses.draft_night(self, season_year)
 	# Your picks that passed for a full list go in the draft-night news.
 	var passed_line: String = draft.user_passed_line()
 	if passed_line != "":
@@ -9340,6 +9349,7 @@ func _close_season_awards() -> void:
 	# drafted, kept now so the ledger still has them after they leave the game.
 	honour_roll[-1]["my_drafted"] = CoachLedger.snapshot(honour_roll[-1], _any_player, honour_roll,
 			my_club, season_year, my_first_season, start_mode)
+	DraftClasses.season_end(self)
 	# Your club annual starts with your first season: the years played
 	# without you (sim_ahead) are on the honour roll, not in your annual.
 	if my_club != "":
@@ -19332,6 +19342,7 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 			coach_of_record(str(p.get("club", ""))), numbers_now(p))
 	if gone_id != "" and not departed_names.has(gone_id):
 		departed_names[gone_id] = _departed_card(p)
+	DraftClasses.leave(self, p)
 	if coaches.is_empty():
 		return
 	var pid := str(p.get("id", ""))

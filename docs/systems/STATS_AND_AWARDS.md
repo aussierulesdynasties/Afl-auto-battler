@@ -18,6 +18,7 @@ Season stats shows the whole season: the ladder, every player's numbers, player 
 | scripts/ui/stats/StatsSide.gd | Club-colour ink and row styles. |
 | scripts/ui/ClubTrophies.gd | A club's trophies, on its club page. |
 | scripts/ui/AlmanacScene.gd | The almanac screen. |
+| scripts/sim/DraftClasses.gd | Names each National Draft class, keeps what its men did and gives it a lasting name. |
 | scripts/sim/Almanac.gd | Writes almanac pages, legends, club records, the season story and the season hero. |
 | scripts/sim/Farewell.gd | A legend's goodbye when he retires, in the words of data/tales/farewell.json: his career, what he won, and what passed between him and you. |
 | scripts/core/PastHonours.gd | What a real player won before the career began, from data/legacy/honours/ and data/club_premierships.csv. |
@@ -95,6 +96,7 @@ When the Grand Final has been played, the same function calls GameState::_close_
 | `coach_of_year` | Coach of the Year by season. |
 | `honour_roll` | One entry per finished season. |
 | `almanac` | One page per season you coached. |
+| `draft_classes` | One class per National Draft: its name, why, its men by pick, and the careers of those who have left the game. |
 | `records` | League records. |
 | `achievements` | Unlocked ids. On load, ids not in `DEFINITIONS` are dropped. |
 | `honour_board` | The club honour board. |
