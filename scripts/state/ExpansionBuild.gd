@@ -703,7 +703,6 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 			entry = e
 	if entry.is_empty():
 		return
-	var prospects: Array = (gs.trade_prospects() as Dictionary).get(str(gs.season_year), [])
 	var best := {}
 	var best_club := ""
 	for club in gs.season.lists:
@@ -713,6 +712,8 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 		if list.size() <= Contracts.min_list():
 			continue
 		var phase: String = gs.club_phase(str(club))
+		# Each rival prices the pick on its own scouts' read of the class.
+		var prospects: Array = (gs.trade_prospects(str(club)) as Dictionary).get(str(gs.season_year), [])
 		var most := TradeValue.pick_value([[pick_no, 1.0]], prospects, phase) \
 				/ (1.0 + Contracts.TRADE_MARGIN)
 		var bars := TradeValue.selection_bars(list)

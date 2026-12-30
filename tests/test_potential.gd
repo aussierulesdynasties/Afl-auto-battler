@@ -47,6 +47,9 @@ func run() -> void:
 	_t("_test_class_fills_lists")
 	_t("_test_talk_round")
 	_t("_test_best_offer_wins")
+	_t("_test_rivals_use_their_scouts")
+	_t("_test_picks_by_own_scouts")
+	_t("_test_nobody_goes_straight_back")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Potential", self))
@@ -832,7 +835,7 @@ func _test_best_offer_wins() -> void:
 	GameState.start_season("COL", GameDB.club_list("COL"))
 	GameState.offseason_year = GameState.season_year
 	GameState.season.round_index = GameState.season.regular_rounds()
-	var prospects := GameState.trade_prospects()
+	var prospects := {}   # every club by its own scouts, as the market runs
 	var contested := 0
 	var dearer := 0
 	for p in (GameState.season.lists["BRL"] as Array).duplicate():
@@ -867,6 +870,154 @@ func _test_best_offer_wins() -> void:
 	_check(contested > 0, "Some players have two clubs bidding (%d)" % contested)
 	_check(dearer > 0, "Bidding against others costs more than the old cheapest price (%d)" % dearer)
 	GameState.trade_requests = {}
+
+
+## A trade period on the real lists, with you at Collingwood.
+func _open_trades() -> void:
+	GameState.replay_seed = 11
+	GameState.start_mode = "real"
+	GameState.start_season("COL", GameDB.club_list("COL"))
+	GameState.offseason_year = GameState.season_year
+	GameState.season.round_index = GameState.season.regular_rounds()
+
+
+## `p` with the POT `club` reads him at (your own pot_view's draw) in place of his.
+func _as_read(p: Dictionary, club: String) -> Dictionary:
+	var q := p.duplicate()
+	q["potential"] = int(DraftScouting.pot_read(p, club, GameState.career_seed, GameState.club_read_mult(club))["mid"])
+	return q
+
+
+## Rivals know what you know (row 219, director 2026-12-30, "Same as you"): a
+## club's own men exactly, anyone else's POT only as its scouts read it.
+func _test_rivals_use_their_scouts() -> void:
+	_open_trades()
+	var mine := GameState.scouts_of("COL")
+	var off := 0
+	var men := 0
+	var apart := 0
+	for club in GameState.season.lists:
+		var eyes := GameState.scouts_of(club)
+		for p in GameState.season.lists[club]:
+			men += 1
+			_check(str(p["club"]) == str(club), "%s is on the list of the club he plays for" % p["id"])
+			var pot := maxi(int(Ovr.of(p)), int(p["potential"]))
+			off += 0 if DraftScouting.pot_for(p, eyes) == pot else 1
+			off += 0 if DraftScouting.pot_for(p, mine) == int(GameState.pot_view(p)["mid"]) else 1
+			if club == "COL":
+				apart += 1 if DraftScouting.pot_for(p, GameState.scouts_of("CAR")) != DraftScouting.pot_for(p, GameState.scouts_of("GEE")) else 0
+	_check(men > 600 and off == 0, "Every club knows its own men, and yours reads the rest as your screens show them (%d of %d off)" % [off, men])
+	_check(apart > 20, "Two rivals disagree on plenty of your men (%d)" % apart)
+	# A rival's price is the one it would put on the man its scouts see, never on
+	# his true POT; his own club's is on the man himself.
+	var moved := 0
+	var priced := 0
+	for p in GameState.season.lists["COL"]:
+		var seen := _as_read(p, "CAR")
+		var ctx := {"phase": GameState.club_phase("CAR"), "bars": TradeValue.selection_bars(GameState.season.lists["CAR"]),
+				"proj": TradeValue.selection_bars(GameState.season.lists["CAR"], true), "scouts": GameState.scouts_of("CAR")}
+		var blind := ctx.duplicate()
+		blind.erase("scouts")
+		var v := float(TradeValue.value(p, ctx)["total"])
+		_check(is_equal_approx(v, float(TradeValue.value(seen, blind)["total"])), "Carlton price %s on their read" % p["id"])
+		_check(TradePrice.seen_by([p], ctx["scouts"])[str(p["id"])] == TradePrice.rated(seen), "So does their price list")
+		moved += 0 if is_equal_approx(v, float(TradeValue.value(p, blind)["total"])) else 1
+		var own := {"phase": "building", "bars": blind["bars"], "scouts": mine}
+		_check(is_equal_approx(float(TradeValue.value(p, own)["total"]), float(TradeValue.value(p, {"phase": "building", "bars": blind["bars"]})["total"])),
+				"Your club prices its own man on the truth")
+		# The whole verdict, both sides, by the same rule.
+		var theirs: Dictionary = (GameState.season.lists["CAR"] as Array).reduce(func(a, b):
+			return a if absi(int(a.get("salary", 0)) - int(p.get("salary", 0))) <= absi(int(b.get("salary", 0)) - int(p.get("salary", 0))) else b)
+		var real := GameState._club_verdict("CAR", "COL", [theirs], [p], 0.0, {})
+		if real.has("in"):
+			priced += 1
+			var told := GameState.trade_context("CAR")
+			told.erase("scouts")
+			told["prospects"] = GameState.trade_prospects("CAR")
+			var by_read := Contracts.evaluate_trade(GameState.season.lists["CAR"], [theirs], [seen], 1000000000,
+					(GameState.season.lists["COL"] as Array).map(func(q): return seen if q == p else q), 1000000000, 0.0, told)
+			_check(is_equal_approx(float(real["in"]), float(by_read["in"])), "A verdict on %s is on their read" % p["id"])
+	_check(moved > 10, "The read moves their price on %d of your men" % moved)
+	_check(priced > 10, "Whole verdicts were read (%d)" % priced)
+	# The same with the market frozen, when bars and reads are remembered.
+	var kid: Dictionary = GameState.my_list.reduce(func(a, b): return a if float(a["age"]) <= float(b["age"]) else b)
+	var loose := {}
+	for club in ["CAR", "GEE", "BRL"]:
+		loose[club] = GameState._worth_to(club, kid, {})
+	GameState._freeze_league(true)
+	for club in loose:
+		_check(is_equal_approx(GameState._worth_to(club, kid, {}), float(loose[club])), "Frozen or not, %s price him the same" % club)
+	GameState._freeze_league(false)
+
+
+## A rival prices this year's picks on the class as its own scouts read it, the
+## read it drafts with, and so does your club.
+func _test_picks_by_own_scouts() -> void:
+	_open_trades()
+	if GameState._open_class(GameState.season_year).is_empty():
+		GameState.draftee_pool = GameState._first_class(GameState.season_year)
+	var year := str(GameState.season_year)
+	var truth := {}
+	for p in GameState._open_class(GameState.season_year):
+		truth[str(p["id"])] = p
+	var seed := GameState.prospect_read_seed()
+	var shown := GameState.prospect_reads(truth.values())
+	for club in ["COL", "CAR", "GEE"]:
+		var read: Array = GameState.trade_prospects(club)[year]
+		var off := 0
+		for q in read:
+			var p: Dictionary = truth[str(q["id"])]
+			var view := DraftScouting.projection(p, club, seed, GameState.club_read_mult(club))
+			off += 0 if int(q["potential"]) == int(view["potential_mid"]) \
+					and absi(int(Ovr.of(q)) - int(view["overall_mid"])) <= 1 else 1
+			if club == "COL":
+				var rg: Array = shown[str(q["id"])]["potential"]
+				_check(int(q["potential"]) >= int(rg[0]) and int(q["potential"]) <= int(rg[1]), "Your read is inside the range you are shown")
+			_check(q["attr"].get("durability") == p["attr"].get("durability"), "A read moves how good he is, not how often he is fit")
+		_check(read.size() == truth.size() and read.size() > 40 and off == 0, "%s read the class by their own scouts (%d of %d off)" % [club, off, read.size()])
+		_check(is_same(read, GameState.trade_prospects(club)[year]), "Read once, then kept")
+	var a := GameState._worth_to("CAR", GameState.club_picks("CAR")[0], {})
+	_check(is_equal_approx(a, GameState._worth_to("CAR", GameState.club_picks("CAR")[0], GameState.trade_prospects("CAR"))),
+			"A pick is priced on that read")
+	var kid: Dictionary = truth.values()[0]
+	kid["potential"] = int(kid["potential"]) - 9
+	_check((GameState.trade_prospects("CAR")[year] as Array).any(func(q):
+			return str(q["id"]) == str(kid["id"]) and int(q["potential"]) == int(DraftScouting.projection(kid, "CAR", seed, GameState.club_read_mult("CAR"))["potential_mid"])),
+			"A class that changes is read again")
+
+
+## A rival never goes after a man it traded away in the same off-season, nor
+## takes one back in a package: two clubs that each read more in the other's kid
+## swapped the same pair four times (row 219).
+func _test_nobody_goes_straight_back() -> void:
+	_open_trades()
+	var tried := 0
+	for pair in [["CAR", "BRL"], ["ESS", "HAW"], ["GEE", "GWS"], ["GCS", "ADE"], ["STK", "FRE"], ["NTH", "SYD"], ["PAD", "WBD"],
+			["RIC", "BRL"], ["WCE", "GEE"], ["MEL", "GCS"], ["BRL", "STK"], ["HAW", "CAR"]]:
+		var club: String = pair[0]
+		var seller: String = pair[1]
+		GameState.offseason_log = []
+		var target := GameState._trade_target(club, GameState.season.lists[seller], {})
+		if target.is_empty():
+			continue
+		var id := str(target["id"])
+		var bids := GameState._bids(club, GameState._worth_to(club, target, {}) / (1.0 + Contracts.TRADE_MARGIN), {})
+		var pkg := GameState._negotiate(club, seller, target, bids, {})
+		GameState.offseason_log = [{"kind": "ai_trade", "club": seller, "with": club, "in": [id], "out": []}]
+		_check(GameState._traded_away(club).has(id) and GameState._traded_away(seller).is_empty(), "%s sold him" % club)
+		_check(str(GameState._trade_target(club, GameState.season.lists[seller], {}).get("id", "")) != id, "%s look elsewhere" % club)
+		_check(GameState._negotiate(club, seller, target, bids, {}).is_empty(), "And no deal brings him back")
+		if pkg.is_empty() or pkg.all(func(a): return Contracts.is_pick(a)):
+			continue
+		tried += 1
+		var men: Array = pkg.filter(func(a): return not Contracts.is_pick(a)).map(func(a): return str(a["id"]))
+		GameState.offseason_log = [{"kind": "ai_trade", "club": club, "with": seller, "in": men, "out": []}]
+		_check(not GameState._negotiate(club, seller, target, bids, {}).any(func(a): return men.has(str(a["id"]))),
+				"%s never take back a man they sold %s" % [seller, club])
+	_check(tried > 0, "Some deals had a player in the package (%d)" % tried)
+	GameState.offseason_log = [{"kind": "trade", "club": "CAR", "in": ["a", "pick:x"], "out": ["b"]}]
+	_check(GameState._traded_away("CAR") == {"a": true} and GameState._traded_away("COL") == {"b": true}, "Your own trades count the same")
+	GameState.offseason_log = []
 
 
 ## What Brisbane rate `pkg` from `buyer` at, for `p`.
