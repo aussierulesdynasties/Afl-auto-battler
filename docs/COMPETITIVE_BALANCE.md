@@ -431,7 +431,7 @@ together on the scouted board (8 seeds, 18 clubs), 0-4 put a human drafting
 off his board about 12th of 18 by list strength (14th for a looser drafter),
 against about 8th with #222 alone. The director kept 1-5; the 0-4 variant
 stays in the draft experiment as tooling. Evidence:
-[DRAFT_EDGE_EVIDENCE_2026-10-06.md](archive/DRAFT_EDGE_EVIDENCE_2026-10-06.md).
+DRAFT_EDGE_EVIDENCE_2026-10-06.md (removed 31 Dec 2026; in git history).
 
 ## 11. Trades (changed)
 
