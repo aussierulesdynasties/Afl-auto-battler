@@ -73,7 +73,7 @@ const REACTIVE_WITHIN_MAX := 4
 ## Who a card's second player can be, from the subject's ties (GameState.bond_actor),
 ## or "other": the other player of the event that triggered the card.
 const ACTOR_ROLES := ["close_mate", "positional_rival", "mentor", "protege", "brother", "incumbent",
-		"ally", "family", "other", "teammate"]
+		"ally", "family", "other", "teammate", "understudy"]
 ## A card's advisors: the council seat, and what the seat is called. A seat the
 ## club has nobody in (an older save, or a seat not yet filled) skips the card,
 ## unless the card says the seat is not required (then {x_name} is "the <role>").
@@ -587,6 +587,8 @@ static func actor_b_facts(t: Dictionary, p: Dictionary, players: Array, event_ot
 		# Always the man holding his spot this week, never an older tie: a rival
 		# from last year may be out of the side or in another position now.
 		bid = spot_holder(p, players, ab.get("where", {}), story)
+	if role == "understudy":
+		bid = understudy(p, players, ab.get("where", {}), story, int(ab.get("gap", UNDERSTUDY_GAP)))
 	if bid == "" or bid == str(p["id"]):
 		return _b_fallback(ab)
 	for q in players:
@@ -619,6 +621,37 @@ static func spot_holder(p: Dictionary, players: Array, where: Dictionary, story:
 		if int(q.get("overall", 0)) > best_ovr and meets(q, where, flags.get(qid, {})):
 			best = qid
 			best_ovr = int(q.get("overall", 0))
+	return best
+
+
+## An understudy is this young at most.
+const UNDERSTUDY_AGE := 23.0
+## And rates within this many points of the man ahead of him, when the card does not say.
+const UNDERSTUDY_GAP := 5
+
+
+## The kid ready to take his spot: the one he has taught (his protege) if that kid
+## is out of the side and close enough, else the best-rated kid who plays his
+## position and is out of the side. "" when nobody is close (or his position is unknown).
+static func understudy(p: Dictionary, players: Array, where: Dictionary, story: Dictionary, gap: int) -> String:
+	var pos := str(p.get("pos", ""))
+	if pos == "":
+		return ""
+	var flags: Dictionary = story.get("flags", {})
+	var taught := str((p.get("actors", {}) as Dictionary).get("protege", ""))
+	var best := ""
+	var best_ovr := -1
+	for q in players:
+		var qid := str(q.get("id", ""))
+		var ovr := int(q.get("overall", 0))
+		if qid == str(p["id"]) or bool(q.get("selected", false)) or int(p.get("overall", 0)) - ovr > gap \
+				or not meets(q, where, flags.get(qid, {})):
+			continue
+		if qid == taught:
+			return qid
+		if str(q.get("pos", "")) == pos and float(q.get("age", 99.0)) <= UNDERSTUDY_AGE and ovr > best_ovr:
+			best = qid
+			best_ovr = ovr
 	return best
 
 
@@ -1198,6 +1231,18 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			if int(e.get("a", 0)) != 0:
 				out.append(["authority", _signed(int(e["a"]), "")])
 			return out
+		"mates_band":
+			return [["together", "A group forms", _pct(int(e.get("chance", 0))) + " chance"]]
+		"mates":
+			return [["opinion", _signed(int(round(float(Opinion.def("mate_backed").get("v", 0)))), ""), "each of his mates"]]
+		"his_coach":
+			return [["loyalty", _signed(int(round(float(Opinion.def(str(e.get("do", ""))).get("v", 0)))), "")]]
+		"twos_talk":
+			return [["opinion", _signed(-PlayerCalls.LIE_COST, ""), "if it was a lie"]]
+		"asks_out":
+			return [["leaves", "", "another player" if bool(e.get("next", false)) else ""]]
+		"crisis_goal":
+			return [["board", "You know the target" if bool(e.get("ask", false)) else "No target given"]]
 		"morale":
 			return [["morale", _signed(d, "%")]]
 		"board":
@@ -1471,6 +1516,28 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 				return []
 			var coach_name := str(facts.get("restless_name", "the coach"))
 			return [["gain" if v > 0 else "cost", "%s loyalty to you %s %d." % [CopyRules.possessive(coach_name), "up" if v > 0 else "down", absi(v)]]]
+		"mates_band":
+			return [["cost", "%s chance their mates band together against you: at least %d players, each thinking less of you." % [
+					_pct(int(e.get("chance", 0))), Factions.num("min_members")]]]
+		"mates":
+			return [["gain", "Each of his close mates: opinion of you up about %d out of 100." % int(round(float(Opinion.def("mate_backed").get("v", 0))))]]
+		"his_coach":
+			var hv := int(round(float(Opinion.def(str(e.get("do", ""))).get("v", 0))))
+			return [["gain" if hv > 0 else "cost", "%s loyalty to you %s %d." % [
+					CopyRules.possessive(str(facts.get("his_coach", "his line coach"))), "up" if hv > 0 else "down", absi(hv)]]]
+		"twos_talk":
+			# Told straight there is nothing to find out.
+			if str(e.get("do", "")) != "valued":
+				return []
+			return [["cost", "Fewer than %d games by Round %d next year and he knows it was a lie: his opinion of you falls %d, for good." % [
+					PlayerCalls.VALUED_GAMES, PlayerCalls.VALUED_ROUND, PlayerCalls.LIE_COST]]]
+		"asks_out":
+			if bool(e.get("next", false)):
+				return [["cost", "Another player who doesn't like you asks for a trade when this season ends."]]
+			return [["cost", "He asks for a trade when this season ends."]]
+		"crisis_goal":
+			return [["gain", "You find out what it takes to keep your job."]] if bool(e.get("ask", false)) \
+					else [["cost", "You still don't know what it takes to keep your job."]]
 		"standing":
 			var parts: Array = []
 			for pair in [[int(e.get("r", 0)), "Your Respect"], [int(e.get("a", 0)), "Your Authority"]]:

@@ -10806,6 +10806,8 @@ func _cap_spares(code: String, keep: Dictionary) -> Array:
 ## by the same rules straight away; yours waits for you (talk_round).
 func _decide_retirements() -> void:
 	var year := season_year + 1
+	# A veteran you told he would play in the twos next year makes up his own mind first.
+	PlayerCalls.season_end(self)
 	for code in season.lists:
 		var list: Array = season.lists[code]
 		for p in list:
@@ -17281,6 +17283,8 @@ func _opinion_after_round(results: Array) -> void:
 				elif int(p.get("injury_weeks", 0)) <= 0 and not _round_unavailable.has(id):
 					var k := Opinion.drop_mark(int(Rating.ovr(p, 0)), final, OPINION_STAR_OVR)
 					Opinion.add(relations, key, k, season_year, when, code, Temperament.scale(p, "dropped"), "", fade)
+					if code == my_club:
+						PlayerCalls.left_out(self, p)
 					# The men tied to him take it too (Bonds.fallout).
 					apply_bond_fallout(id, "drop", club_of)
 	_round_no_room = {}
@@ -17949,6 +17953,18 @@ func _board_season_end() -> void:
 	var conf := ClubLife.after_season(board_confidence(), met, premier() == my_club)
 	var end := ClubLife.season_end(conf, met, bool(board.get("warned", false)),
 			int(board.get("poor_seasons", 0)), difficulty_rules())
+	# A culture crisis is judged on what you had to do, whatever the board's patience says.
+	match CultureCrisis.verdict(self):
+		"kept":
+			end["sacked"] = false
+			end["warned"] = false
+			end["poor_seasons"] = 0
+			end["confidence"] = maxi(int(end["confidence"]), CultureCrisis.KEPT_BOARD)
+			end["verdict"] = "You did what you had to. The board keeps you on."
+		"lost":
+			end["sacked"] = true
+			end["verdict"] = "The board has sacked you."
+			board["crisis_sack"] = true
 	conf = int(end["confidence"])
 	var verdict := str(end["verdict"])
 	board["warned"] = bool(end["warned"])
@@ -17976,12 +17992,14 @@ func _next_week_event() -> void:
 	var year_cards := YearEvents.week(self) if my_club != "" else []
 	if season == null or is_sacked() or not stories_on or my_club == "":
 		return
+	PlayerCalls.week(self)
 	week_events = ClubStories.pick(self)
 	# A council member may back one choice on a card, in his own words.
 	Council.pitch_cards(self, week_events)
 	for i in range(year_cards.size() - 1, -1, -1):
 		week_events.push_front(year_cards[i])
 	ClubArcs.week(self)
+	CultureCrisis.week(self)
 	LegacyRollover.week(self)
 	CareerEnd.week(self)
 

@@ -156,7 +156,11 @@ static func _due_card(gs, st: Dictionary, defs: Array, ctx: Dictionary) -> Dicti
 	var w: int = gs.story_week()
 	var year := int(gs.season_year)
 	var order: Array = (st["active"] as Dictionary).keys()
-	order.sort_custom(func(a, b): return int(st["active"][a]["last_w"]) < int(st["active"][b]["last_w"]))
+	# A culture crisis is the week's story while it runs; the rest wait their turn.
+	order.sort_custom(func(a, b):
+		if (str(a) == CultureCrisis.ID) != (str(b) == CultureCrisis.ID):
+			return str(a) == CultureCrisis.ID
+		return int(st["active"][a]["last_w"]) < int(st["active"][b]["last_w"]))
 	for id in order:
 		var def := CoachArcs.by_id(defs, str(id))
 		var rec: Dictionary = st["active"][id]
@@ -234,7 +238,8 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	f["hero_is_arc_player"] = who != "" and str(hf["last_hero_id"]) == who
 	f["close_losses"] = int(hf["close_losses"])
 	f["turned_against"] = int(hf["turned_against"])
-	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to"]:
+	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to",
+			"crisis_spark", "crisis_goal"]:
 		if not f.has(k):
 			f[k] = ""
 	for k in ["flag_year", "flag_years_on"]:
@@ -280,6 +285,11 @@ static func _rollover_pick(gs, st: Dictionary) -> bool:
 static func _try_starts(gs, st: Dictionary, defs: Array, ctx: Dictionary, season_start: bool) -> void:
 	var year := int(gs.season_year)
 	for def in defs:
+		if str(def["id"]) == CultureCrisis.ID and not (st["active"] as Dictionary).has(CultureCrisis.ID) \
+				and not trigger(gs, st, def, ctx, season_start).is_empty() and CoachArcs.cooled(def, st, year):
+			CultureCrisis.clear_way(gs, st)
+		if CultureCrisis.REPLACES.has(str(def["id"])) and CultureCrisis.on(gs):
+			continue
 		if not CoachArcs.can_start(def, st, year):
 			continue
 		var hit := trigger(gs, st, def, ctx, season_start)
@@ -314,6 +324,8 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 	var players: Array = ctx["players"]
 	var c: Dictionary = st["coach"]
 	match str(tr.get("kind", "")):
+		"culture_crisis":
+			return CultureCrisis.trigger(gs, tr, ctx, season_start)
 		"hot_seat":
 			if season_start and bool(gs.board.get("warned", false)):
 				return {"mem": {}}
