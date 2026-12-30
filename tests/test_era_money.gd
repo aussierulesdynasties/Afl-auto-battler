@@ -23,6 +23,9 @@ func run() -> void:
 	_t("_test_1990_contracts")
 	_t("_test_1990_talks_and_budget")
 	_t("_test_2027_career_unchanged")
+	_t("_test_cap_line")
+	_t("_test_cap_news", [0, 3])
+	_t("_test_cap_news", [1990, 3])
 	_t("_test_campaign_rolls_through_the_eras")
 	GameState.reset()
 	GameDB.reload()
@@ -217,6 +220,63 @@ func _to_offseason() -> void:
 			played.append(res)
 		s.complete_finals_week(played)
 	_check(s.is_season_over() and str(s.finals.get("premier", "")) != "", "%d is played to a premier" % GameState.season_year)
+
+
+## What the off-season news says of each year's cap (LeagueNews.cap_line, P-55): its growth from
+## the record, 3% a year after 2027, and nothing in a year it holds or falls.
+func _test_cap_line() -> void:
+	var said := {
+		1991: "The salary cap goes up 6.7% to $1.6m in 1991.",
+		1992: "",   # held at $1.6m
+		1999: "The salary cap goes up 29.8% to $4.25m in 1999.",
+		2021: "",   # under 2020's $12.79m
+		2027: "",   # the 2026 cap
+		2028: "The salary cap goes up 3% to $18.99m in 2028.",
+	}
+	for y in said:
+		_check(LeagueNews.cap_line(y) == str(said[y]), "%d: '%s'" % [y, LeagueNews.cap_line(y)])
+	var wrong := []
+	for y in range(2028, 2061):
+		if not LeagueNews.cap_line(y).begins_with("The salary cap goes up 3% to "):
+			wrong.append("%d: %s" % [y, LeagueNews.cap_line(y)])
+	_check(wrong.is_empty(), "Every season after 2027 it goes up 3%% (%s)" % " | ".join(PackedStringArray(wrong)))
+
+
+## Rolls `seasons` off-seasons of a career from `year` (as _career): each one's news has the cap
+## line once, for the season it starts, or none when the cap doesn't grow.
+func _test_cap_news(year: int, seasons: int) -> void:
+	_career(year)
+	for i in range(seasons):
+		var from := GameState.season_year
+		_to_offseason()
+		if GameState.is_sacked():   # nobody coaches this side (_test_campaign_rolls_through_the_eras)
+			GameState.board["sacked"] = false
+			GameState.board["warned"] = false
+		GameState.open_offseason()
+		GameState.open_offseason()   # a second visit says nothing more
+		_check(GameState.offseason_year == from, "%d's off-season opens" % from)
+		var want := LeagueNews.cap_line(from + 1)
+		var got := []
+		for it in GameState.news:
+			if int(it["year"]) == from and str(it["text"]).begins_with("The salary cap"):
+				got.append(str(it["text"]))
+		_check(got == ([] if want == "" else [want]), "%d's off-season news: %s, expected '%s'" % [from, str(got), want])
+		if want != "":
+			_check(want.ends_with(" to %s in %d." % [Contracts.money(GameState.salary_cap), from + 1]),
+					"It is the cap the off-season works to (%s)" % Contracts.money(GameState.salary_cap))
+			_check(_brief_of(want) == "Around the league", "On the news page, under Around the league (%s)" % _brief_of(want))
+		print("  %d off-season news: %s" % [from, want if want != "" else "(no cap line)"])
+		if i < seasons - 1:
+			_check(GameState.start_next_season(), "%d rolls into %d" % [from, from + 1])
+
+
+## The heading the news page puts a line under ("" when it is under none).
+func _brief_of(line: String) -> String:
+	for b in NewsFront.front(GameState.news, GameState.my_club)["briefs"]:
+		for st in b["entries"]:
+			if str(st["text"]) == line:
+				return str(b["title"])
+	return ""
 
 
 ## A 1990 start is the first season of a campaign (director 2026-11-13: "its

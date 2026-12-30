@@ -3,7 +3,6 @@ extends SceneTree
 ## The AFL knowledge layer (row 76, T5.Q11d): the premiership item in the news
 ## feed carries one sentence of the club's flag history, computed from the
 ## save's honour roll and the sourced pre-career flags (data/club_premierships.csv).
-## P-55: the off-season's salary cap line, over a few off-seasons of today's career and a 1990 one.
 ## Seeded by design: SUITE_SEED pins the career.
 
 var _state: Node
@@ -12,7 +11,6 @@ var _ln: GDScript
 var _nf: GDScript
 var _ch: GDScript
 var _cs: GDScript
-var _ct: GDScript
 const SUITE_SEED := 2027
 var _checks := 0
 var _failures: Array[String] = []
@@ -41,7 +39,6 @@ func _run() -> void:
 	_nf = load("res://scripts/ui/NewsFront.gd")
 	_ch = load("res://scripts/core/ClubHistory.gd")
 	_cs = load("res://scripts/state/ClubStories.gd")
-	_ct = load("res://scripts/sim/Contracts.gd")
 	_state = root.get_node("GameState")
 	_db = root.get_node("GameDB")
 	_state.autosave_enabled = false
@@ -52,9 +49,6 @@ func _run() -> void:
 	_t("_test_premiers_line")
 	_t("_test_front_page")
 	_t("_test_season_seeded")
-	_t("_test_cap_line")
-	_t("_test_cap_news", ["", 3])
-	_t("_test_cap_news", ["1990", 3])
 	_state.delete_saved_career()
 	print(Ran.line("League news", self))
 	for f in _failures:
@@ -210,90 +204,3 @@ func _test_season_seeded() -> void:
 		if got != _expected(str(code), int(on["year"]), on["roll"]):
 			bad.append("%s: %s" % [code, got])
 	_check(bad.is_empty(), "Each club's history line agrees with the csv (%s)" % " | ".join(PackedStringArray(bad)))
-
-
-## What the cap line says of each year: growth from the record, growth after it, and nothing
-## in a year the cap holds or falls.
-func _test_cap_line() -> void:
-	var said := {
-		1991: "The salary cap goes up 6.7% to $1.6m in 1991.",
-		1992: "",   # held at $1.6m
-		1999: "The salary cap goes up 29.8% to $4.25m in 1999.",
-		2021: "",   # under 2020's $12.79m
-		2027: "",   # the 2026 cap
-		2028: "The salary cap goes up 3% to $18.99m in 2028.",
-	}
-	for y in said:
-		_check(_ln.cap_line(y) == str(said[y]), "%d: '%s'" % [y, _ln.cap_line(y)])
-	var wrong := []
-	for y in range(2028, 2061):
-		if not str(_ln.cap_line(y)).begins_with("The salary cap goes up 3% to "):
-			wrong.append("%d: %s" % [y, _ln.cap_line(y)])
-	_check(wrong.is_empty(), "Every season after 2027 it goes up 3%% (%s)" % " | ".join(PackedStringArray(wrong)))
-
-
-## Rolls `seasons` off-seasons of a career on `dataset` ("" for today's lists): each one's news has
-## the cap line once, for the season it starts, or no cap line when the cap doesn't grow. The
-## seasons are given results, not played: the news is under test, not the football.
-func _test_cap_news(dataset: String, seasons: int) -> void:
-	_state.replay_seed = SUITE_SEED
-	if dataset == "":
-		_state.reset()
-	else:
-		_state.reset(dataset)
-	_state.season_year = _db.START_YEAR
-	_state.start_season("GEE", _db.club_list("GEE"))
-	_state.tutorials = false
-	for i in range(seasons):
-		var year: int = _state.season_year
-		_finish_season()
-		# Nobody coaches this side: a sacking would hold the off-season for his next job.
-		if _state.is_sacked():
-			_state.board["sacked"] = false
-			_state.board["warned"] = false
-		_state.open_offseason()
-		_state.open_offseason()   # a second visit says nothing more
-		_check(int(_state.offseason_year) == year, "%d's off-season opens" % year)
-		var want := str(_ln.cap_line(year + 1))
-		var got := []
-		for it in _state.news:
-			if int(it["year"]) == year and str(it["text"]).begins_with("The salary cap"):
-				got.append(str(it["text"]))
-		_check(got == ([] if want == "" else [want]), "%d's off-season news: %s, expected '%s'" % [year, str(got), want])
-		if want != "":
-			_check(want.contains(" to %s in %d." % [_ct.money(_state.salary_cap), year + 1]),
-					"It is the cap the off-season works to (%d)" % int(_state.salary_cap))
-			_check(_where(want) == "Around the league", "On the front page, under Around the league (%s)" % _where(want))
-		print("  cap news, %d off-season: %s" % [year, want if want != "" else "(no line)"])
-		if i < seasons - 1:
-			_check(_state.start_next_season(), "%d rolls on" % year)
-	_state.reset()
-	_db.reload()
-
-
-## The heading the front page puts a line under ("" when it is not there).
-func _where(line: String) -> String:
-	for b in _nf.front(_state.news, str(_state.my_club))["briefs"]:
-		for st in b["entries"]:
-			if str(st["text"]) == line:
-				return str(b["title"])
-	return ""
-
-
-## Ends the season without playing it: every final goes to the side higher on the ladder.
-func _finish_season() -> void:
-	var s = _state.season
-	s.round_index = s.fixture.size()
-	_state.ensure_finals()
-	var guard := 0
-	while not s.is_season_over() and guard < 10:
-		guard += 1
-		var played := []
-		for m in s.finals_week_matches():
-			var top: Array = s.finals["top"]
-			var home_higher := top.find(str(m["home"])) < top.find(str(m["away"]))
-			var res := {"home": str(m["home"]), "away": str(m["away"]), "score": [80, 60] if home_higher else [60, 80]}
-			s.record_final(m, res)
-			played.append(res)
-		s.complete_finals_week(played)
-	_check(s.is_season_over(), "%d is over" % int(_state.season_year))
