@@ -270,7 +270,7 @@
 		"category": "leadership",
 		"phase": ["season_end"],
 		"subject": {"kind": "player", "pick": "highest:overall", "where": {"bf_place": 1}},
-		"actor_b": {"role": "teammate", "where": {"injured_weeks_min": 6}, "pick": "highest:overall"},
+		"actor_b": {"role": "teammate", "where": {"injured_weeks_min": 6}, "pick": "highest:overall", "required": false, "fallback": "a mate"},
 		"title": ["{name} wants a long speech"],
 		"text": ["{name} has won the club champion award. He wants to dedicate it to {player_b}, who's out injured. That means a long speech, and the board wants it short."],
 		"choices": [

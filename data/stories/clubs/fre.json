@@ -259,7 +259,7 @@
 		"category": "leadership",
 		"phase": ["season_end"],
 		"subject": {"kind": "player", "pick": "highest:overall", "where": {"bf_place": 2}},
-		"actor_b": {"role": "teammate", "where": {"bf_place": 1}, "pick": "random"},
+		"actor_b": {"role": "teammate", "where": {"bf_place": 1}, "pick": "random", "required": false, "fallback": "A teammate"},
 		"title": ["Runner-up"],
 		"text": ["{player_b} has won the best and fairest, and {name} came second. He's gutted. He asks you privately whether the coaches' votes were fair."],
 		"choices": [
