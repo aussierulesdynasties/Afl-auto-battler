@@ -676,9 +676,9 @@ static func seat_guests(gs, draft: Draft) -> void:
 
 
 ## A pick that must be traded for a senior player. The club offers it round
-## the league; each rival puts up the senior player it would
-## give for that pick by its own valuation (the one it uses in every trade),
-## and the new club takes the best of them. Never with your club yet.
+## the league; each rival puts up the best senior player the pick pays for on
+## the price list every club trades by (TradePrice), and the new club takes
+## the best of them. Never with your club yet.
 ## Only a player in the rival's best 22 answers the pick (director,
 ## 2026-12-07, row 235: "Best-22 players only"; a depth ruck with 4 games went
 ## for pick 5): the side TradeValue.side_of picks from its list.
@@ -702,6 +702,12 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 			entry = e
 	if entry.is_empty():
 		return
+	# What the pick is worth on the price list every club trades by (TradePrice;
+	# director 2026-12-30, "Hold picks to it"): pick 5 (1,878 points) fetches a
+	# 79 (985), where the clubs' own sums had it go for a 76.
+	var price := TradePrice.asset_points({"pick": true, "positions": [[pick_no, 1.0]],
+			"super": gs.super_draft_known(int(gs.season_year))})
+	var moved: Dictionary = gs._traded_this_year()   # nobody is traded twice in a year
 	var best := {}
 	var best_club := ""
 	for club in gs.season.lists:
@@ -710,13 +716,7 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 		var list: Array = gs.season.lists[club]
 		if list.size() <= Contracts.min_list():
 			continue
-		var phase: String = gs.club_phase(str(club))
-		# Each rival prices the pick on its own scouts' read of the class.
-		var prospects: Array = (gs.trade_prospects(str(club)) as Dictionary).get(str(gs.season_year), [])
-		var most := TradeValue.pick_value([[pick_no, 1.0]], prospects, phase) \
-				/ (1.0 + Contracts.TRADE_MARGIN)
-		var bars := TradeValue.selection_bars(list)
-		var proj := TradeValue.selection_bars(list, true)
+		var held: Dictionary = gs.franchise_players(str(club))
 		# The side holds copies of its players (Ratings._for_slot): read who is
 		# in it, and deal in the players on the list.
 		var side := TradeValue.side_of(list)
@@ -727,10 +727,9 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 			if not in_side.has(str(q["id"])):
 				continue
 			if float(q.get("age", 0.0)) < Expansion.SENIOR_AGE or float(q.get("age", 0.0)) >= Expansion.TARGET_MAX_AGE \
-					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])):
+					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])) or moved.has(str(q["id"])):
 				continue
-			var v := float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj, "own": true})["total"])
-			if v > most:
+			if TradePrice.points(q, held.has(str(q["id"]))) > price:
 				continue
 			if best.is_empty() or _better(q, best):
 				best = q
