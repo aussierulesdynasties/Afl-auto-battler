@@ -185,9 +185,12 @@ func _test_a_man_who_leaves_is_kept() -> void:
 	var row: Dictionary = _rows(cls).filter(func(r): return str(r["id"]) == id)[0]
 	_check(not bool(row["here"]) and int(row["games"]) == 77 and int(row["aa"]) == 1 and int(row["bf"]) == 2 and row["name"] == shown,
 			"his career stays on his line after he retires: %s" % row)
-	p["career"]["games"] = 500
+	# Let go, drafted again years later, and gone for good: still a man of the class he came from.
+	p["drafted_year"] = 2031
+	p["drafted_type"] = "rookie"
+	p["career"]["games"] = 90
 	DraftClasses.leave(GameState, p)
-	_check(int(cls["men"][4]["games"]) == 77, "and is written once")
+	_check(int(cls["men"][4]["games"]) == 90, "a man drafted again keeps his line in his first class")
 
 
 func _test_lasting_name() -> void:

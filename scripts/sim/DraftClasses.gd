@@ -248,18 +248,15 @@ static func count_word(n: int) -> String:
 # The years after: what each man did
 # ---------------------------------------------------------------------------
 ## He has left the game (GameState._career_over): his career goes on his line in the book, from
-## the last day he is in hand.
+## the last day he is in hand. His line is found by his id, not his draft year: a man let go and
+## drafted again carries the later year, and still belongs to the class he came from.
 static func leave(gs, p: Dictionary) -> void:
-	var cls: Dictionary = gs.draft_classes.get(str(int(p.get("drafted_year", 0))), {})
 	var id := str(p.get("id", ""))
-	for m in cls.get("men", []):
-		if str(m["id"]) != id or m.has("out"):
-			continue
-		var now := _playing(p)
-		for k in now:
-			m[k] = now[k]
-		m["out"] = int(gs.season_year)
-		return
+	for y in gs.draft_classes:
+		for m in gs.draft_classes[y].get("men", []):
+			if str(m["id"]) == id:
+				m.merge(_playing(p), true)
+				m["out"] = int(gs.season_year)
 
 
 ## What his own record says he has done: {"games", "goals", "aa", "bf", "at"}.
@@ -322,7 +319,7 @@ static func standing(gs, cls: Dictionary, players: Dictionary, won: Dictionary) 
 ## Everyone in the game, by id.
 static func everyone(gs) -> Dictionary:
 	var out := {}
-	for arr in (gs.season.lists.values() if gs.season != null else []) + gs.league_lists.values() + [gs.free_agents, gs.my_list]:
+	for arr in (gs.season.lists.values() if gs.season != null else []) + gs.league_lists.values() + [gs.free_agents, gs.draftee_pool, gs.my_list]:
 		for p in arr:
 			out[str(p.get("id", ""))] = p
 	return out

@@ -127,8 +127,8 @@ Every switch went on for good in #1072 and #1074 (director 2026-11-06: "i dont w
 - T3.R10 Accessibility, colour-blind kit-clash check (P-34: every disc pairing through deuteranopia and protanopia simulation, CI contrast floor) and text size on ground and vignette text (#1158 Q3); parked by the director 2026-11-10.
 - Captaincy meaning (composure, late-game stability): wanted, later (T5.Q12). Personality types became temperaments (rules 5.171-5.172, #2156).
 - Presentation wishlist: coach appearance, premiership guernsey history, player card
-  evolution, record-breaker marks, legends wall, archive gallery, retirement variants, dynamic
-  crowd, season poster, user guernseys and logos. (In already, at least in part: club records, legends, past seasons and named draft classes in the almanac; an honour board; the 3D crowd rises for a goal. Coach of the Year: built 2026-11-13. Clash and heritage guernseys: built on the 3D player. Stadium identity: row 202.)
+  evolution, record-breaker marks, legends wall, draft class identity, archive gallery, retirement variants, dynamic
+  crowd, season poster, user guernseys and logos. (In already, at least in part: club records, legends and past seasons in the almanac; an honour board; the 3D crowd rises for a goal. Coach of the Year: built 2026-11-13. Clash and heritage guernseys: built on the 3D player. Stadium identity: row 202.)
 - Deferred by ruling: league rule changes (P-57, not yet). Weather at a break is built (row 160, #1558).
 
 ## Working rules
