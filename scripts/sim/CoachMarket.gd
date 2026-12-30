@@ -1252,7 +1252,8 @@ static func _develop(coaches: Dictionary, year: int, seed: int) -> void:
 
 ## The same season for the list managers, and then for the heads of high
 ## performance: the one skill grows, drifts and declines as a coach's main one
-## does, and each group is held to ANCHOR_MEAN by itself.
+## does, and each group is held to ANCHOR_MEAN by itself. No slowing near the top:
+## with one skill to a man that emptied the Elite grade within a few seasons.
 static func _develop_offices(coaches: Dictionary, year: int, seed: int) -> void:
 	for job in Coaches.OFFICE_JOBS:
 		var k := str(Coaches.OFFICE_SKILL[job])
@@ -1265,8 +1266,7 @@ static func _develop_offices(coaches: Dictionary, year: int, seed: int) -> void:
 			var r: Callable = func(what: String) -> float: return _roll(seed, "dev|%d|%s|%s" % [year, cid, what])
 			var v := Coaches.skill(c, k)
 			if str(c.get("status", "")) == "club":
-				var g := int(r.call("main") * 2.5)
-				v += maxi(0, g - 1) if v >= 80 and r.call("slow") < 0.65 else g
+				v += int(r.call("main") * 2.5)
 			elif r.call("drift") < 0.3:
 				v -= 1
 			if age(c, year + 1) >= 60 and r.call("old" + k) < 0.4:
