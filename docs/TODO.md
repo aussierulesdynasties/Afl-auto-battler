@@ -94,7 +94,7 @@ Every switch went on for good in #1072 and #1074 (director 2026-11-06: "i dont w
 | 78 | Rare big margins come back through Momentum (T8.Q4) | #1029 #1038 | The dice engine it was measured in is gone (#2640). Left, after 233: measure 60+ margins on the brain and answer his 2026-11-12 report ("the score is unrealistic", 125 to 20); then his playtest; balance in Z (row Balance) |
 | 89 | Midfield intercepts (T8.Q8) | #1024 | Nothing plays it since the dice engine went (#2640; its old numbers still sit in MatchSim.gd). Left, after 233: measure them on the brain (real: about 2.5 a game; team intercepts about 63.4), then his playtest; balance in Z (row Balance) |
 | 92 | Back-zone carries retuned (T9.Q22) | #1023 #1109 | Nothing plays it since the dice engine went (#2640; its old numbers still sit in MatchSim.gd). Left, after 233: measure them on the brain, then his playtest; balance in Z (row Balance) |
-| 164 | The draft needs list room: a full list must delist or trade before the draft starts, three players at least; rivals work to the same rule | #1443 #1470 #1482 | his playtest. Open faults: an upgrade during a paused draft can pass the 44; the expansion forced trade skips the 44 check |
+| 164 | The draft needs list room: a full list must delist or trade before the draft starts, three players at least; rivals work to the same rule | #1443 #1470 #1482 | his playtest. Fixed: no rookie is upgraded while the National Draft is on; a new club's must-trade pick asks the list rule |
 
 ## C. Needs his look or call (shown, then ask)
 
