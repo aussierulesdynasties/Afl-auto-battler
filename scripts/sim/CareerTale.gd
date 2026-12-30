@@ -340,7 +340,7 @@ static func _exits(id: String, stints: Array, complete: bool, ctx: Dictionary) -
 		var y := int(d["y"])
 		var club := str(d["club"])
 		var to := str(d["to"])
-		var us := _coached(ctx, y, club)
+		var us := str(d["coach"]) == Departures.YOU or _coached(ctx, y, club)
 		var to_us := to != "" and _coached(ctx, y + 1, to)
 		var f := {"year": y, "club": str(name_call.call(club)), "to": "us" if to_us else str(name_call.call(to)),
 				"spell": _spell_words(stints, club, y, int(before.get(club, 0)), us) if complete else "", "next": ""}
