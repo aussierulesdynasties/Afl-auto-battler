@@ -12437,16 +12437,100 @@ func draft_pick_owners(year: int) -> Dictionary:
 	return out
 
 
-## The draft classes a club can see, best first: {year: [prospects]}. This
-## year's open class (not the players tied to a club).
-func trade_prospects() -> Dictionary:
+## The draft classes a club prices picks on, best first: {year: [prospects]}.
+## This year's open class (not the players tied to a club). `club`: as its own
+## scouts read the kids, the read it drafts with and the one you are shown for
+## yours (row 219, director 2026-12-30: "Same as you"). "": as they truly are,
+## which no club trades on.
+func trade_prospects(club := "") -> Dictionary:
 	var out := {}
+	var kept := {}
+	if club != "":
+		kept = _class_reads_for(club)
+		if kept.has("read"):
+			return kept["read"]
 	for year in trade_pick_years():
 		# Next year's class isn't known yet: this year's stands in for it, whole
 		# (tonight's picks don't thin a class that hasn't been drafted).
-		out[str(year)] = _forecast_class(TradeValue.rank_prospects(
-				_open_class(mini(int(year), season_year), int(year) <= season_year)), int(year))
+		var open := _open_class(mini(int(year), season_year), int(year) <= season_year)
+		if club != "":
+			open = open.map(func(p): return _prospect_as_read(club, p, kept["copies"]))
+		out[str(year)] = _forecast_class(TradeValue.rank_prospects(open), int(year))
+	if club != "" and not draft_night_open():   # on the night the class thins pick by pick
+		kept["read"] = out
 	return out
+
+
+## Each club's read of the class (trade_prospects), kept while the class and
+## that club's scouts stay the same. Not saved.
+var _class_reads := {}
+## The class's own key while the trade market is frozen (_freeze_league).
+var _frozen_class := 0
+
+
+## What _class_reads holds for `club`: {"key", "copies": {id: the kid as read},
+## "read": trade_prospects once worked out}, started afresh when the class or what
+## its scouts have seen has changed.
+func _class_reads_for(club: String) -> Dictionary:
+	var key := hash([_class_key(), _prospect_seed(), club_read_mult(club)])
+	var kept: Dictionary = _class_reads.get(club, {})
+	if int(kept.get("key", 0)) != key or kept.is_empty():
+		kept = {"key": key, "copies": {}}
+		_class_reads[club] = kept
+	return kept
+
+
+## A key for the class as it stands: who is in it, how good, who has watched
+## him, and who is already drafted.
+func _class_key() -> int:
+	if _frozen_fingerprint != "" and _frozen_class != 0:
+		return _frozen_class
+	var h := hash([season_year, draft_night_open(), super_draft_known(season_year + 1), super_draft_known(season_year + 2)])
+	for p in draftee_pool:
+		h = hash([h, str(p["id"]), int(Rating.ovr(p, 0)), int(p.get("potential", 0)), str(p.get("tied_club", "")),
+				p.get("seen", null), p.get("watch", null), drafted_draftees.has(str(p["id"]))])
+	if _frozen_fingerprint != "":
+		_frozen_class = h
+	return h
+
+
+## `p` as `club`'s scouts read him (DraftScouting.read_copy); himself when he is
+## no prospect but a player everyone has seen. `copies`: those already read.
+func _prospect_as_read(club: String, p: Dictionary, copies: Dictionary) -> Dictionary:
+	if not bool(p.get("projected", false)):
+		return p
+	var id := str(p["id"])
+	if not copies.has(id):
+		copies[id] = DraftScouting.read_copy(p, club, _prospect_seed(), club_read_mult(club))
+	return copies[id]
+
+
+## The seed of the reads of this year's class: the draft's own once it is on,
+## and the same number before it (prospect_read_seed).
+func _prospect_seed() -> int:
+	return int(draft.seed) if draft_night_open() else prospect_read_seed()
+
+
+## How wide `club`'s scouts' reads are, yours as every screen shows them
+## (recruiting_uncertainty_mult), a rival's from its own Recruiting money.
+func club_read_mult(club: String) -> float:
+	return recruiting_uncertainty_mult() if club == my_club else club_scouting_mult(club)
+
+
+## `club`'s scouts as they judge other clubs' players in a trade
+## (DraftScouting.eye; row 219, director 2026-12-30: "Same as you"). Yours read
+## exactly what pot_view shows you. Kept, so each player is drawn for once.
+func scouts_of(club: String) -> Dictionary:
+	var mult := club_read_mult(club)
+	var kept: Dictionary = _scouts.get(club, {})
+	if kept.is_empty() or int(kept["seed"]) != career_seed or not is_equal_approx(float(kept["mult"]), mult):
+		kept = DraftScouting.eye(club, career_seed, mult)
+		_scouts[club] = kept
+	return kept
+
+
+## Each club's scouts (scouts_of). Not saved.
+var _scouts := {}
 
 
 ## This year's class, best first, standing in for `year`'s: lifted to a super
@@ -12602,7 +12686,7 @@ func evaluate_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 	ctx["names"] = names
 	# On the night a club judges a pick by its own read of the prospects left
 	# (the same read it drafts with), not the consensus.
-	ctx["prospects"] = _night_prospects(club) if night else trade_prospects()
+	ctx["prospects"] = _night_prospects(club) if night else trade_prospects(club)
 	# Each side's cap less what it still owes players it let go (dead_for), as
 	# cap_room counts it: a release leaves part of the contract on the cap.
 	# Each also keeps the room to fill its list (held_room).
@@ -12658,7 +12742,7 @@ func trade_context(club: String) -> Dictionary:
 		if str(trade_requests[id]["club"]) == club:
 			asked[str(id)] = true
 	return {"phase": club_phase(club), "games": games, "name": GameDB.club_name(club), "asked": asked,
-			"year": season_year, "franchise": franchise_players(club)}
+			"year": season_year, "franchise": franchise_players(club), "scouts": scouts_of(club)}
 
 
 ## Where a club is in its cycle - "rebuilding", "building" or "contending" -
@@ -12723,6 +12807,7 @@ var _frozen_fingerprint := ""
 ## Freezes (on) or thaws the league fingerprint and the trade market's remembered bars.
 func _freeze_league(on: bool) -> void:
 	_frozen_fingerprint = ""
+	_frozen_class = 0
 	TradeValue.remember_bars(on)
 	if on:
 		_frozen_fingerprint = _league_fingerprint()
@@ -12975,11 +13060,13 @@ const UNASKED_BID := 0.8
 
 
 ## Would `club` accept `gets` (assets from `other`) for `gives` (its own)?
-## The same rules and valuation as a trade with you.
+## The same rules and valuation as a trade with you. `prospects`: the class it
+## prices picks on, here and in _worth_to, _bids and all that call them; {}:
+## its own scouts' read (trade_prospects), as every trade but a night one is.
 func _club_verdict(club: String, other: String, gives: Array, gets: Array, margin: float,
 		prospects: Dictionary) -> Dictionary:
 	var ctx := trade_context(club)
-	ctx["prospects"] = prospects
+	ctx["prospects"] = prospects if not prospects.is_empty() else trade_prospects(club)
 	ctx["hold_take"] = held_take()
 	return Contracts.evaluate_trade(season.lists[club], gives, gets, _trade_cap(club),
 			season.lists[other], _trade_cap(other), margin, ctx)
@@ -13026,7 +13113,12 @@ func _night_prospects(club: String) -> Dictionary:
 		if sa != sb:
 			return sa > sb
 		return str(a["id"]) < str(b["id"]))
-	var left := whole.filter(func(p): return not draft.picked.has(str(p["id"])))
+	# In its board's order, each worth what its scouts read in him: the kid's
+	# true rating is no more its to know tonight than yours (row 219).
+	var copies: Dictionary = _class_reads_for(club)["copies"]
+	var left := whole.filter(func(p): return not draft.picked.has(str(p["id"]))) \
+			.map(func(p): return _prospect_as_read(club, p, copies))
+	whole = whole.map(func(p): return _prospect_as_read(club, p, copies))
 	# Only this year's picks buy from what is left tonight; a future pick is
 	# judged against the whole stand-in class.
 	for year in trade_pick_years():
@@ -13329,13 +13421,13 @@ func _open_trade_market() -> void:
 	for id in untouchable.keys():
 		if you and not my_list.any(func(q): return str(q["id"]) == str(id)):
 			untouchable.erase(id)
-	var prospects := trade_prospects()
 	_freeze_league(true)
-	_requested_trades(prospects)
-	_super_draft_trades(prospects)
-	_ai_trades(prospects)
+	# Every club by its own scouts' read of the class ({}).
+	_requested_trades({})
+	_super_draft_trades({})
+	_ai_trades({})
 	if you:
-		_make_trade_offers(prospects)
+		_make_trade_offers({})
 	_freeze_league(false)
 
 
@@ -13345,21 +13437,23 @@ func _open_trade_market() -> void:
 func _trade_target(club: String, from_list: Array, skip: Dictionary) -> Dictionary:
 	var phase := club_phase(club)
 	var bars := TradeValue.selection_bars(season.lists[club])
+	var scouts := scouts_of(club)
+	var gone := _traded_away(club)
 	var best := {}
 	var best_v := 0.0
 	for p in from_list:
-		if skip.has(str(p["id"])):
+		if skip.has(str(p["id"])) or gone.has(str(p["id"])):
 			continue
 		var age := float(p.get("age", 30.0))
 		var wants := false
 		if phase == "rebuilding":
-			wants = age <= 23.0 and TradeValue.future_rating(p) >= TradeValue.now_rating(p) + 3.6 \
-					and TradeValue.fit(p, bars) >= 0.8
+			wants = age <= 23.0 and TradeValue.future_rating(p, scouts) >= TradeValue.now_rating(p, scouts) + 3.6 \
+					and TradeValue.fit(p, bars, scouts) >= 0.8
 		else:
-			wants = age <= 31.0 and TradeValue.fit(p, bars) >= 1.15
+			wants = age <= 31.0 and TradeValue.fit(p, bars, scouts) >= 1.15
 		if not wants:
 			continue
-		var v := float(TradeValue.value(p, {"phase": phase, "bars": bars})["total"])
+		var v := float(TradeValue.value(p, {"phase": phase, "bars": bars, "scouts": scouts})["total"])
 		if v > best_v:
 			best_v = v
 			best = p
@@ -13377,6 +13471,8 @@ func _trade_target(club: String, from_list: Array, skip: Dictionary) -> Dictiona
 ## includes them.
 func _bids(buyer: String, most: float, prospects: Dictionary, to := "") -> Array:
 	var phase := club_phase(buyer)
+	if prospects.is_empty():
+		prospects = trade_prospects(buyer)
 	var bars := TradeValue.selection_bars(season.lists[buyer])
 	var proj := TradeValue.selection_bars(season.lists[buyer], true)
 	var pool := []
@@ -13484,7 +13580,7 @@ func _bid(club: String, asset: Dictionary, worth: float, shade: float, prospects
 		return float(x[3]) < float(y[3]))
 	# Never one that pays with a pick worth more than it gets (TradePrice).
 	var held := franchise_players(club)
-	var known := {}
+	var known := {} if Contracts.is_pick(asset) else TradePrice.seen_by([asset], scouts_of(club))
 	options = options.filter(func(o): return TradePrice.refuses(o[0], [asset], held, {}, known).is_empty())
 	# Six packages weighed, nearest the price first. One the list limits
 	# refuse (a list over its spots) is no bid, so it uses none of the six.
@@ -13640,6 +13736,25 @@ func _log_ai_trade(buyer: String, seller: String, target: Dictionary, pkg: Array
 		row["request"] = why
 	offseason_log.append(row)
 	add_news("trade", "Trade: " + said)
+
+
+## The players `club` has traded away this off-season, {id: true}: no rival
+## goes after one again until the next. It knew him exactly, and reads him
+## afresh once he has gone (scouts_of): without this, two clubs that each
+## thought more of the other's kid swapped the same pair back and forth.
+func _traded_away(club: String) -> Dictionary:
+	var out := {}
+	for e in offseason_log:
+		var kind := str(e.get("kind", ""))
+		if kind != "ai_trade" and kind != "trade":
+			continue
+		# A rival's trade names the buyer, yours the other club: `with` sold.
+		var buyer := str(e["club"]) if kind == "ai_trade" else my_club
+		var seller := str(e["with"]) if kind == "ai_trade" else str(e["club"])
+		for id in ((e.get("out", []) as Array) if club == buyer else []) + ((e.get("in", []) as Array) if club == seller else []):
+			if not str(id).begins_with("pick"):
+				out[str(id)] = true
+	return out
 
 
 ## Trades a club has made with other rivals this off-season.
@@ -13970,7 +14085,6 @@ func _story_offers(ids: Array, prospects: Dictionary) -> Dictionary:
 func _story_close() -> void:
 	var ids := trade_requests.keys()
 	ids.sort()
-	var prospects := {}
 	for id in ids:
 		if not trade_requests.has(id) or str(trade_requests[id]["why"]) != "story":
 			continue
@@ -13982,15 +14096,13 @@ func _story_close() -> void:
 			if not p.is_empty():
 				add_news("trade", LegacyRollover.story_stays_line(p, from))
 			continue
-		if prospects.is_empty():
-			prospects = trade_prospects()
 		var open := []
 		for i in open_trade_offers():
 			var o: Dictionary = trade_offers[i]
 			if str(o.get("canon", "")) == "" or not (o["take"] as Array).has(str(id)):
 				continue
 			var gets: Array = _trade_assets(o["give"], str(o["club"]))["assets"]
-			open.append([i, TradeValue.package(gets.map(func(a): return _worth_to(my_club, a, prospects)))])
+			open.append([i, TradeValue.package(gets.map(func(a): return _worth_to(my_club, a, {})))])
 		open.sort_custom(func(a, b):
 			if float(a[1]) != float(b[1]):
 				return float(a[1]) > float(b[1])
@@ -14051,10 +14163,17 @@ func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, 
 	# seller's for him, or the buyer's for a better pick it would pay with.
 	var franchise := franchise_players(seller)
 	var asked := {str(target["id"]): true} if trade_requests.has(str(target["id"])) else {}
-	var known := {}
+	# Each club reads the other's men as its own scouts do.
+	var known := TradePrice.seen_by(season.lists[buyer], scouts_of(seller))
+	var seen := {} if Contracts.is_pick(target) else TradePrice.seen_by([target], scouts_of(buyer))
 	var ours := franchise_players(buyer)
 	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known).is_empty() \
-			and TradePrice.refuses(b[0], [target], ours, {}, known).is_empty())
+			and TradePrice.refuses(b[0], [target], ours, {}, seen).is_empty())
+	# Nobody goes back to a club that traded him away this off-season.
+	var left := _traded_away(seller)
+	if _traded_away(buyer).has(str(target["id"])):
+		return []
+	bids = bids.filter(func(b): return not (b[0] as Array).any(func(a): return left.has(str(a["id"]))))
 	if bids.is_empty():
 		return []
 	var sells := func(pkg: Array) -> bool:
@@ -14143,18 +14262,22 @@ func _make_trade_offers(prospects: Dictionary) -> void:
 func _worth_to(club: String, asset: Dictionary, prospects: Dictionary, seen := false) -> float:
 	var phase := club_phase(club)
 	if Contracts.is_pick(asset):
+		if prospects.is_empty():
+			prospects = trade_prospects(club)
 		return TradeValue.pick_value(asset["positions"], prospects.get(str(asset["year"]), []), phase,
 				int(asset["year"]) - season_year)
+	var scouts := scouts_of(club)
 	var own := (season.lists[club] as Array).has(asset)
 	var bars := TradeValue.selection_bars((season.lists[club] as Array).filter(func(q): return q != asset))
 	var growing := phase == "rebuilding" and float(asset.get("age", 30.0)) <= 23.0 \
-			and TradeValue.future_rating(asset) >= TradeValue.now_rating(asset) + 3.6
-	if not own and TradeValue.fit(asset, bars) < 0.6 and not growing:
+			and TradeValue.future_rating(asset, scouts) >= TradeValue.now_rating(asset, scouts) + 3.6
+	if not own and TradeValue.fit(asset, bars, scouts) < 0.6 and not growing:
 		return 0.0
 	var games := -1
 	if seen and season_tally.has(str(asset["id"])):
 		games = int((season_tally[str(asset["id"])] as Dictionary).get("games", 0))
-	return float(TradeValue.value(asset, {"phase": phase, "bars": bars, "own": own, "games": games})["total"])
+	return float(TradeValue.value(asset, {"phase": phase, "bars": bars, "own": own, "games": games,
+			"scouts": scouts})["total"])
 
 
 ## Put one of your players or picks on the trade table. Every rival values
@@ -14177,7 +14300,7 @@ func put_on_trade_table(id: String) -> Dictionary:
 		return {"ok": false, "reason": str(found["error"]), "offers": 0}
 	trade_table.append(id)
 	var asset: Dictionary = found["assets"][0]
-	var prospects := trade_prospects()
+	var prospects := {}   # each suitor by its own scouts
 	_freeze_league(true)
 	var keen := []
 	for club in _club_order("table"):
@@ -14504,7 +14627,7 @@ func ask_around(id: String) -> Array:
 		return []
 	var asset: Dictionary = found["assets"][0]
 	var who := GameDB.player_display_name(asset)
-	var prospects := trade_prospects()
+	var prospects := {}   # each club by its own scouts
 	var margin := float(difficulty_rules()["trade_margin"])
 	var out := []
 	_freeze_league(true)
@@ -14591,7 +14714,8 @@ func ask_price(club: String, id: String) -> Dictionary:
 		return none
 	var target: Dictionary = found["assets"][0]
 	var who := _ask_name(id, "their")
-	var prospects := trade_prospects()
+	var prospects := trade_prospects(club)
+	var scouts := scouts_of(club)
 	var phase := club_phase(club)
 	var margin := float(difficulty_rules()["trade_margin"])
 	_freeze_league(true)
@@ -14611,7 +14735,7 @@ func ask_price(club: String, id: String) -> Dictionary:
 			if untouchable.has(qid) or retiring_now(q) or _wont_go([q], club) != "":
 				continue
 			pool.append([qid, float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj,
-					"games": int(games.get(qid, -1))})["total"])])
+					"games": int(games.get(qid, -1)), "scouts": scouts})["total"])])
 	pool = pool.filter(func(a): return float(a[1]) > 0.0)
 	# What they'd give up, and any refusal no package can answer (a closed
 	# market, your challenge, a player who asked to go elsewhere).
@@ -14900,14 +15024,13 @@ func _asked_again(p: Dictionary) -> Dictionary:
 ## comes out ahead by the trade margin, and the bidder still stands by it
 ## (make_trade). The offer worth most to your club is answered first.
 func _answer_offers_like_a_rival() -> void:
-	var prospects := trade_prospects()
 	var rows := []
 	for i in open_trade_offers():
 		var o: Dictionary = trade_offers[i]
 		if str(o.get("canon", "")) != "":
 			continue
 		var gets: Array = _trade_assets(o["give"], str(o["club"]))["assets"]
-		rows.append([i, TradeValue.package(gets.map(func(a): return _worth_to(my_club, a, prospects)))])
+		rows.append([i, TradeValue.package(gets.map(func(a): return _worth_to(my_club, a, {})))])
 	rows.sort_custom(func(a, b):
 		if float(a[1]) != float(b[1]):
 			return float(a[1]) > float(b[1])
@@ -14920,7 +15043,7 @@ func _answer_offers_like_a_rival() -> void:
 		var club := str(o["club"])
 		var gives: Array = _trade_assets(o["take"], my_club)["assets"]
 		var gets: Array = _trade_assets(o["give"], club)["assets"]
-		var ok := bool(_club_verdict(my_club, club, gives, gets, Contracts.TRADE_MARGIN, prospects)["ok"])
+		var ok := bool(_club_verdict(my_club, club, gives, gets, Contracts.TRADE_MARGIN, {})["ok"])
 		if ok and bool(accept_trade_offer(i)["ok"]):
 			offseason_log[-1]["autopilot"] = true
 
@@ -14931,11 +15054,10 @@ func _answer_offers_like_a_rival() -> void:
 ## so at most one deal. The trade is recorded as your club's own trades are
 ## (make_trade), marked as made for you.
 func _shop_like_a_rival() -> void:
-	var prospects := trade_prospects()
 	var thaw := _frozen_fingerprint == ""
 	if thaw:
 		_freeze_league(true)
-	var deal := _buyer_turn(my_club, _club_order("sellers"), prospects)
+	var deal := _buyer_turn(my_club, _club_order("sellers"), {})
 	if not deal.is_empty():
 		var seller := str(deal["seller"])
 		var pkg: Array = deal["pkg"]

@@ -1065,7 +1065,8 @@ static func is_pick(a: Dictionary) -> bool:
 ## with them (TradeValue.pick_value, from ctx "prospects": {year: ranked
 ## class}) and join the package like players. It weighs both sides by TradeValue from its own position: `ctx` =
 ## {"phase": its cycle, "games": {player id: last season's games}, "name":
-## its club name, "names": {player id: display name}}. What it receives is
+## its club name, "names": {player id: display name}, "scouts": what it knows of
+## your players' POT (DraftScouting.eye; unset: the truth)}. What it receives is
 ## judged against its side without the players it gives up, and counted as
 ## a package (its lesser pieces for less); what it gives up is counted in
 ## full. Returns {"ok": bool,
@@ -1117,17 +1118,18 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 			return _verdict(false, "trade_your_room", ctx)
 	var phase := str(ctx.get("phase", "building"))
 	var games: Dictionary = ctx.get("games", {})
+	var scouts: Dictionary = ctx.get("scouts", {})
 	var remaining := ai_list.filter(func(q): return not give.has(q))
 	# Newcomers are fitted one at a time, the most valuable first, each into
 	# the side with the earlier ones already in it: two players for one
 	# gap don't both fill it, and the order you pick them in changes nothing.
 	var ranked := take.duplicate()
 	var standalone := {}
-	var start_bars := TradeValue.selection_bars(remaining)
-	var start_proj := TradeValue.selection_bars(remaining, true)
+	var start_bars := TradeValue.selection_bars(remaining, false, scouts)
+	var start_proj := TradeValue.selection_bars(remaining, true, scouts)
 	for p in ranked:
 		standalone[str(p["id"])] = float(TradeValue.value(p, {"phase": phase, "bars": start_bars, "proj": start_proj,
-				"games": int(games.get(str(p["id"]), -1))})["total"])
+				"games": int(games.get(str(p["id"]), -1)), "scouts": scouts})["total"])
 	ranked.sort_custom(func(a, b):
 		var va := float(standalone[str(a["id"])])
 		var vb := float(standalone[str(b["id"])])
@@ -1138,11 +1140,11 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	var benchwarmer := ""
 	var side := remaining.duplicate()
 	for p in ranked:
-		var bars := TradeValue.selection_bars(side)
-		var v := TradeValue.value(p, {"phase": phase, "bars": bars, "proj": TradeValue.selection_bars(side, true),
-				"games": int(games.get(str(p["id"]), -1))})
+		var bars := TradeValue.selection_bars(side, false, scouts)
+		var v := TradeValue.value(p, {"phase": phase, "bars": bars, "proj": TradeValue.selection_bars(side, true, scouts),
+				"games": int(games.get(str(p["id"]), -1)), "scouts": scouts})
 		in_values.append(float(v["total"]))
-		if TradeValue.fit(p, bars) < 0.5 and benchwarmer == "":
+		if TradeValue.fit(p, bars, scouts) < 0.5 and benchwarmer == "":
 			benchwarmer = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))
 		side.append(p)
 	var prospects: Dictionary = ctx.get("prospects", {})
@@ -1181,7 +1183,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	# is worth to it (TradePrice; director 2026-12-13, 2026-12-30).
 	var price := {}
 	if ctx.has("franchise"):
-		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked)
+		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked, TradePrice.seen_by(take, scouts))
 	if not price.is_empty():
 		var who := str(price["player"])
 		out = _verdict(false, str(price["code"]), ctx, {"price": str(price["price"]),
