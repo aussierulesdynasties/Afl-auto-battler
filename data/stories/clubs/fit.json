@@ -275,15 +275,16 @@
 		"category": "leadership",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
+		"advisors": ["senior_assistant"],
 		"title": ["Our assistant is wanted interstate"],
-		"text": ["A wealthy interstate club wants your senior assistant as its head coach next year. Your assistant would like to stay loyal, but it's the job of a lifetime."],
+		"text": ["A wealthy interstate club wants {senior_assistant_name} as its head coach next year. Your senior assistant would like to stay loyal, but it's the job of a lifetime."],
 		"choices": [
-			{"key": "promote", "label": "Promote him to a bigger role now",
-			 "effects": [{"op": "morale", "d": 3, "who": "all"}, {"op": "culture", "strand": "standards", "d": 2, "why": "The club kept its best coach"}, {"op": "board", "d": -2, "was": "funds"}],
-			 "result": "He stays, on a wage the club can barely afford."},
-			{"key": "blessing", "label": "Let him go with your blessing",
-			 "effects": [{"op": "board", "d": 2}, {"op": "forgo_xp", "d": 5, "who": "all"}],
-			 "result": "He leaves with the club's name on his CV. The coaching panel is thin."}
+			{"key": "promote", "label": "Offer a bigger role now",
+			 "effects": [{"op": "morale", "d": 3, "who": "all"}, {"op": "culture", "strand": "standards", "d": 2, "why": "The club kept its best coach"}, {"op": "board", "d": -2, "was": "funds"}, {"op": "council", "seat": "senior_assistant", "do": "agenda_served", "why": "You gave {senior_assistant_name} a bigger role"}],
+			 "result": "{senior_assistant_name} stays, on a wage the club can barely afford."},
+			{"key": "blessing", "label": "Say go for it, with your blessing",
+			 "effects": [{"op": "board", "d": 2}, {"op": "forgo_xp", "d": 5, "who": "all"}, {"op": "standing", "r": 1, "why": "You let your senior assistant chase a head coach job"}],
+			 "result": "{senior_assistant_name} flies out to meet them. The other coaches cover the work."}
 		]
 	},
 	{

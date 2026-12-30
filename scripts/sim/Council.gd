@@ -163,9 +163,24 @@ static func check_agendas(d: Dictionary) -> Array:
 			var lines: Array = voice.get(m, [])
 			if lines.is_empty():
 				bad.append("%s: no %s voice" % [k, m])
+			if not lines.any(func(l): return l is String):
+				bad.append("%s: %s needs a plain line that fits any card" % [k, m])
 			for line in lines:
-				if str(line).ends_with(".") or str(line).strip_edges() == "":
+				var say := str((line as Dictionary).get("say", "")) if line is Dictionary else str(line)
+				if say.ends_with(".") or say.strip_edges() == "":
 					bad.append("%s: a %s line must be words with no full stop" % [k, m])
+				if line is Dictionary:
+					if (line.get("for", []) as Array).is_empty():
+						bad.append("%s: \"%s\" does not say what it is for" % [k, say])
+					for w in line.get("for", []):
+						if not (a.get("weigh", {}) as Dictionary).has(w):
+							bad.append("%s: \"%s\" is for %s, which does not weigh with him" % [k, say, w])
+					for w in line.get("about", []):
+						if not (w in ["player", "kid", "group"]):
+							bad.append("%s: \"%s\" is about '%s'" % [k, say, w])
+					for w in line.get("category", []):
+						if not StoryDeck.CATEGORIES.has(w):
+							bad.append("%s: \"%s\" names a category '%s'" % [k, say, w])
 	for j in SEAT_JOB.values():
 		if j != "SC" and not held.has(j):
 			bad.append("no agenda for the %s" % ROLE_WORD[j])
@@ -369,24 +384,44 @@ static func _new_man(gs, p: Dictionary, _club: String) -> bool:
 
 ## How much a choice's effects suit an agenda (agendas.json "weigh").
 static func suits(ag: String, effects: Array) -> int:
-	var w: Dictionary = agenda(ag).get("weigh", {})
 	var total := 0
+	for v in weighed(ag, effects).values():
+		total += int(v)
+	return total
+
+
+## The same, by what it is that suits him: {weigh key: points}, only the keys
+## these effects touch.
+static func weighed(ag: String, effects: Array) -> Dictionary:
+	var w: Dictionary = agenda(ag).get("weigh", {})
+	var out := {}
 	for e in effects:
 		if not (e is Dictionary):
 			continue
 		var op := str(e.get("op", ""))
 		if op == "odds":
-			total += suits(ag, e.get("hit", []))
+			var hit := weighed(ag, e.get("hit", []))
+			for k in hit:
+				out[k] = int(out.get(k, 0)) + int(hit[k])
 			continue
 		var d := float(e.get("d", 0))
 		var sign := "+" if d > 0 else ("-" if d < 0 else "")
-		if op == "culture":
-			total += int(w.get("culture:%s:%s" % [str(e.get("strand", "")), sign], 0))
-			continue
-		total += int(w.get(op, 0))
-		if sign != "":
-			total += int(w.get("%s:%s" % [op, sign], 0))
-	return total
+		var keys := ["culture:%s:%s" % [str(e.get("strand", "")), sign]] if op == "culture" else [op, "%s:%s" % [op, sign]]
+		for k in keys:
+			if w.has(k):
+				out[k] = int(out.get(k, 0)) + int(w[k])
+	return out
+
+
+## Whether the card is about this seat's own holder: a choice on it goes their way
+## or against it, so they give no advice on it.
+static func _in_it(card: Dictionary, seat: String) -> bool:
+	for o in card.get("options", []):
+		for e in (o as Dictionary).get("effects", []):
+			var all := [e] + (e.get("hit", []) as Array) + (e.get("miss", []) as Array)
+			if all.any(func(x): return str(x.get("op", "")) == "council" and str(x.get("seat", "")) == seat):
+				return true
+	return false
 
 
 ## The member who backs one choice on this card, as the card carries it:
@@ -401,6 +436,8 @@ static func pitch(gs, card: Dictionary) -> Dictionary:
 	var best := {}
 	var best_gap := 0
 	for m in members(gs, str(gs.my_club)):
+		if _in_it(card, str(m["seat"])):
+			continue
 		var scores := []
 		for o in opts:
 			scores.append(suits(str(m["agenda"]), (o as Dictionary).get("effects", [])))
@@ -424,10 +461,90 @@ static func pitch(gs, card: Dictionary) -> Dictionary:
 	return _signed(best, card)
 
 
+## The oldest player a line can call a kid.
+const LINE_YOUNG := 23.0
+
+
+## Why he backs that choice: the weigh keys on which it beats another choice on
+## the card (what it brings, or what another choice would cost), and for each
+## whether it lands on the card's own player: {key: true or false}.
+static func reasons(ag: String, card: Dictionary, option: int) -> Dictionary:
+	var opts: Array = card.get("options", [])
+	if option < 0 or option >= opts.size():
+		return {}
+	var mine := weighed(ag, (opts[option] as Dictionary).get("effects", []))
+	var out := {}
+	for i in opts.size():
+		if i == option:
+			continue
+		var other := weighed(ag, (opts[i] as Dictionary).get("effects", []))
+		for k in mine.merged(other):
+			if int(mine.get(k, 0)) > int(other.get(k, 0)):
+				# What it brings is on this choice; what it avoids is on the other.
+				var at := option if int(mine.get(k, 0)) > 0 else i
+				out[k] = bool(out.get(k, false)) or _on_him((opts[at] as Dictionary).get("effects", []), str(k))
+	return out
+
+
+## Whether one of these effects moves weigh key `k` for the card's own player
+## (the kid the captain brings you counts as him).
+static func _on_him(effects: Array, k: String) -> bool:
+	for e in effects:
+		var d := float(e.get("d", 0))
+		var key := "%s:%s" % [str(e.get("op", "")), "+" if d > 0 else "-"]
+		if (key == k or str(e.get("op", "")) == k) and str(e.get("who", "subject")) == "subject":
+			return true
+	return false
+
+
+## Whether a line that says what it is for (agendas.json "voice") fits this
+## card: it speaks to a reason he backs the choice ("for"), and to who and what
+## the card is about ("about": player, kid or group; "category"; "discipline").
+static func line_fits(line: Dictionary, card: Dictionary, why: Dictionary) -> bool:
+	var about: Array = line.get("about", [])
+	var on_him := about.has("player") or about.has("kid")
+	# A line about the player needs a reason that lands on him, not on the group.
+	if not (line.get("for", []) as Array).any(func(k): return why.has(k) and (why[k] or not on_him or about.has("group"))):
+		return false
+	if not about.is_empty():
+		var one := str(card.get("player_id", "")) != ""
+		# A run for the kid the captain brings you is about the kid, not the captain.
+		var kid: bool = why.has("back_kid") or (one and float((card.get("facts", {}) as Dictionary).get("age", 99.0)) <= LINE_YOUNG)
+		if not ((one and about.has("player")) or (kid and about.has("kid")) or (not one and about.has("group"))):
+			return false
+	var cats: Array = line.get("category", [])
+	if not cats.is_empty() and not cats.has(str(card.get("category", ""))):
+		return false
+	return not bool(line.get("discipline", false)) or _disciplines(card)
+
+
+## Whether a card is about pulling someone into line (a choice moves an opinion or a mood by "discipline").
+static func _disciplines(card: Dictionary) -> bool:
+	for o in card.get("options", []):
+		for e in (o as Dictionary).get("effects", []):
+			if str((e as Dictionary).get("temper", "")) == "discipline":
+				return true
+	return false
+
+
+## The words he can use on this card: the lines that fit it, or else the plain
+## ones, which fit any choice he would back.
+static func voice_lines(ag: String, manner: String, card: Dictionary, option: int) -> Array:
+	var fits := []
+	var plain := []
+	var why := reasons(ag, card, option)
+	for l in (agenda(ag).get("voice", {}) as Dictionary).get(manner, []):
+		if not (l is Dictionary):
+			plain.append(str(l))
+		elif line_fits(l, card, why):
+			fits.append(str(l.get("say", "")))
+	return fits if not fits.is_empty() else plain
+
+
 ## A member's pitch as the card carries it: his line in his own voice.
 static func _signed(m: Dictionary, card: Dictionary) -> Dictionary:
 	var best := m.duplicate()
-	var lines: Array = (agenda(str(best["agenda"])).get("voice", {}) as Dictionary).get(str(best["manner"]), [])
+	var lines := voice_lines(str(best["agenda"]), str(best["manner"]), card, int(best.get("option", -1)))
 	var line := ""
 	if not lines.is_empty():
 		line = str(lines[int(_roll("voice|%s|%s" % [str(best["id"]), str(card.get("tid", card.get("title", "")))]) * lines.size()) % lines.size()])
@@ -448,7 +565,7 @@ static func clash(gs, card: Dictionary, first: Dictionary) -> Dictionary:
 	var best := {}
 	var best_gap := PITCH_MARGIN - 1
 	for m in members(gs, str(gs.my_club)):
-		if str(m["id"]) == str(first.get("id", "")):
+		if str(m["id"]) == str(first.get("id", "")) or _in_it(card, str(m["seat"])):
 			continue
 		var scores := []
 		for o in opts:

@@ -247,6 +247,11 @@
 						"strand": "standards",
 						"d": 1,
 						"why": "You pulled the group up after a fight at match sim"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You pulled the group up after a fight at match sim"
 					}
 				],
 				"result": "You pull the group up. The standard is set."

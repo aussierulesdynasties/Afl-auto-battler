@@ -53,6 +53,8 @@ const OPS := {
 	# The papers (pre-season): talking the club up puts a finish on the record (the
 	# board's target never moves; mid-season, behind your own words, a card comes).
 	"on_record": false,
+	# Behind your own words: you own up, and the finish comes off the record.
+	"own_up": false,
 	# The captain's cards: a dispute left to the captain, settled by his Leadership and his
 	# trust in you; a promised run for the young player the card names; the vice-captain
 	# takes the armband (through the Captaincy rules and their costs).
@@ -138,6 +140,10 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# His opinion of you out of 100 (Trust.opinion), the opinion the trust rule
 		# starts at, and under 50 the odds he refuses to re-sign (director 2026-11-08).
 		"opinion", "holds_opinion_at", "refuse_line",
+		# Whether you told him the armband is his as long as he wants it.
+		"armband_promised",
+		# The week your season ends: his place in your best and fairest (1 to 3, else 0).
+		"bf_place",
 		"new_club", "keep_price", "keep_seasons", "keep_note", "comp_line",
 		# The finals cards: the ageing rule says this is his last season, the finals he has
 		# played in this save (and whether this save has seen every game he has played),
@@ -197,7 +203,9 @@ const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "w
 		"restless_staff", "restless_backing", "restless_group", "restless_name", "restless_role",
 		# The bonding deck: the club's Indigenous players (the cultural day needs one,
 		# director 2026-11-17), and the player a card's sore falls on, with his odds.
-		"indigenous", "sore_one_name", "sore_one_pct"]
+		"indigenous", "sore_one_name", "sore_one_pct",
+		# The man of theirs a card about this week's opponent names (ClubStories._opp_man).
+		"opp_man"]
 
 ## The values a card takes when it leaves them out.
 const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_season": 0, "subject_per_season": 0,
@@ -382,6 +390,9 @@ static func _check_card(t: Dictionary) -> Array:
 	for k in (subject.get("where", {}) as Dictionary):
 		if not _known_condition(str(k), PLAYER_FACTS):
 			errs.append("%s: unknown player condition '%s'" % [id, str(k)])
+	for k in (subject.get("prefer", {}) as Dictionary):
+		if not player or not _known_condition(str(k), PLAYER_FACTS):
+			errs.append("%s: unknown preferred player condition '%s'" % [id, str(k)])
 	for k in (t.get("when", {}) as Dictionary):
 		if not _known_condition(str(k), CLUB_FACTS):
 			errs.append("%s: unknown club condition '%s'" % [id, str(k)])
@@ -551,6 +562,8 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 			errs.append("%s: a promise's kind '%s' is not one of %s" % [where, pk, ", ".join(Promises.CARD_KINDS)])
 		elif pk in Promises.PLAYER_KINDS and not player:
 			errs.append("%s: a promise to a player needs a player card" % where)
+		elif pk == "finish":
+			errs.append("%s: a finish goes on the record with on_record, which knows the place you named" % where)
 		var pw := int(e.get("weeks", Promises.CARD_WEEKS.get(pk, 0)))
 		if pw < 0 or pw > 26 or (pk == "wins" and pw < 1):
 			errs.append("%s: a promise runs 0..26 weeks (wins at least one), not %d" % [where, pw])

@@ -258,15 +258,16 @@
 		"controversy": false,
 		"category": "leadership",
 		"phase": ["season_end"],
-		"subject": {"kind": "player", "pick": "highest:overall"},
-		"title": ["One vote short"],
-		"text": ["The best and fairest count went to the last round, and {name} finished one vote short. He's gutted, and he asks you privately whether the coaches' votes were fair."],
+		"subject": {"kind": "player", "pick": "highest:overall", "where": {"bf_place": 2}},
+		"actor_b": {"role": "teammate", "where": {"bf_place": 1}, "pick": "random"},
+		"title": ["Runner-up"],
+		"text": ["{player_b} has won the best and fairest, and {name} came second. He's gutted. He asks you privately whether the coaches' votes were fair."],
 		"choices": [
 			{"key": "straight", "label": "Show him the votes and tell him straight",
-			 "effects": [{"op": "trust", "d": 3, "why": "You showed him the votes and told him straight"}, {"op": "morale", "d": -5, "who": "subject"}],
+			 "effects": [{"op": "trust", "d": 3, "why": "You showed him the votes and told him straight", "temper": "respect"}, {"op": "morale", "d": -5, "who": "subject"}, {"op": "standing", "r": 1, "why": "You showed {name} the votes and told him straight"}],
 			 "result": "{name} sees every vote. It stings, but he knows where he stands."},
 			{"key": "heart", "label": "Tell him he's the heart of the club",
-			 "effects": [{"op": "morale", "d": 6, "who": "subject"}, {"op": "odds", "chance": 15, "hit": [{"op": "trust", "d": -4, "why": "He found out the margin later"}], "hit_result": "He hears the margin from someone else, and it bites."}],
+			 "effects": [{"op": "morale", "d": 6, "who": "subject"}, {"op": "odds", "chance": 15, "hit": [{"op": "trust", "d": -4, "why": "He found out the margin later", "temper": "promise_broken"}], "hit_result": "He hears the margin from someone else, and it bites."}],
 			 "result": "{name} walks out a bit taller."}
 		]
 	},
@@ -276,14 +277,15 @@
 		"controversy": false,
 		"category": "leadership",
 		"subject": {"kind": "club"},
+		"advisors": ["fwd_coach"],
 		"title": ["A club great comes back"],
-		"text": ["One of the club's greats, a former best and fairest, offers to spend a week with the forwards. Some of the coaching staff feel their toes being trodden on."],
+		"text": ["One of the club's greats, a former best and fairest, offers to spend a week with the forwards. {fwd_coach_name}, your forwards coach, feels a few toes being trodden on."],
 		"choices": [
 			{"key": "forwards", "label": "Give him the forwards for a week",
-			 "effects": [{"op": "xp", "d": 10, "who": "side"}, {"op": "morale", "d": 4, "who": "all"}, {"op": "board", "d": -1}],
-			 "result": "The forwards hang on every word. The assistants are put out."},
+			 "effects": [{"op": "xp", "d": 10, "who": "side"}, {"op": "morale", "d": 4, "who": "all"}, {"op": "board", "d": -1}, {"op": "council", "seat": "fwd_coach", "do": "agenda_crossed", "why": "You gave a club great the forwards for a week"}],
+			 "result": "The forwards hang on every word. {fwd_coach_name} is put out."},
 			{"key": "function", "label": "Make him a guest at the club function",
-			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "culture", "strand": "together", "d": -1, "why": "A club great felt he wasn't wanted at training"}],
+			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "culture", "strand": "together", "d": -1, "why": "A club great felt he wasn't wanted at training"}, {"op": "council", "seat": "fwd_coach", "do": "agenda_served", "why": "You left the forwards to {fwd_coach_name}"}],
 			 "result": "The members love seeing him. He'd hoped to be at training."}
 		]
 	},

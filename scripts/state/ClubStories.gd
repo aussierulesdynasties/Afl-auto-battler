@@ -219,7 +219,22 @@ static func context(gs, ph_override := "") -> Dictionary:
 	var ph := phase(gs) if ph_override == "" else ph_override
 	return {"seed": int(gs.season.seed), "year": int(gs.season_year), "week": week, "phase": ph,
 			"big": ph == "finals" or (ph == "regular" and (week == 1 or week == gs.season.regular_rounds())),
-			"club": club_facts(gs, week, ph), "players": player_facts(gs)}
+			"club": club_facts(gs, week, ph), "players": _placed(gs, player_facts(gs)) if ph == "season_end" else player_facts(gs)}
+
+
+## The players with where each finished in your best and fairest (bf_place: 1, 2
+## or 3, else 0), once your season is over. The count is the one club champion
+## night reads, so a card never names another winner.
+static func _placed(gs, players: Array) -> Array:
+	var bf: Dictionary = Awards.season_awards(gs.season_tally, gs._season_players(), int(gs.season_year),
+			gs.rising_star_noms)["best_and_fairest"]
+	var rows: Array = bf.get(gs.my_club, [])
+	for p in players:
+		p["bf_place"] = 0
+		for i in rows.size():
+			if str(rows[i]["id"]) == str(p["id"]):
+				p["bf_place"] = i + 1
+	return players
 
 
 ## The finals week as the cards count it, the wildcard series' weeks: 1 the
@@ -265,6 +280,7 @@ static func club_facts(gs, week: int, ph: String) -> Dictionary:
 	facts.merge(_leader_facts(gs), true)
 	facts.merge(_finals_facts(gs, ph), true)
 	facts.merge(papers_facts(gs), true)
+	facts["opp_man"] = _opp_man(gs)
 	# The cultural day comes only to a club with an Indigenous player (director,
 	# 2026-11-17: "if a club has no indigenous players then the card shouldnt appear").
 	facts["indigenous"] = indigenous_players(gs.my_list).size()
@@ -654,6 +670,25 @@ static func _opponent_name(gs) -> String:
 	return NO_OPP
 
 
+## The man of this week's opponent a card names: their best fit player who is not
+## shown under a real name (a card puts words in his mouth), or "One of theirs"
+## in words when every one of them is. "" with no opponent.
+static func _opp_man(gs) -> String:
+	var name := _opponent_name(gs)
+	if name == NO_OPP or gs.season == null:
+		return ""
+	var best := {}
+	for code in gs.season.lists:
+		if GameDB.club_name(str(code)) != name:
+			continue
+		for q in gs.season.lists[code]:
+			if str(q.get("real_name", "")).strip_edges() != "" or int(q.get("injury_weeks", 0)) > 0:
+				continue
+			if best.is_empty() or int(Rating.ovr(q, 0)) > int(Rating.ovr(best, 0)):
+				best = q
+	return GameDB.player_display_name(best) if not best.is_empty() else "One of %s players" % CopyRules.possessive(name)
+
+
 ## Your wins in a row this season, from the season's results.
 static func _winning_run(gs) -> int:
 	var n := 0
@@ -757,6 +792,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"games": gs.games_played(p), "fit": fit, "selected": selected, "overall": ovr, "potential": pot,
 			"pot_gap": pot - ovr, "contract_years": int(p.get("contract_years", 2)), "morale": ClubLife.morale(p),
 			"trust": t, "trust_band": Trust.band(t), "opinion": Trust.opinion(t),
+			"armband_promised": Promises.owes(gs, id, "armband"),
 			# How hard a broken promise lands with him (Promises.broken_trust).
 			"broken_scale": Temperament.scale(p, "promise_broken"),
 			# Under 50 he may refuse to re-sign (director 2026-11-08); "" at 50 or over.
@@ -1294,6 +1330,11 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			return "%s is cleared to play. Name him in the side." % name
 		"on_record":
 			gs.papers_on_record(int(facts.get("claim_rank", 0)))
+			# Said in public, so it is a promise like any other: settled when the season is.
+			if int(facts.get("claim_rank", 0)) > 0:
+				Promises.card_made(gs, {}, {"kind": "finish", "rank": int(facts["claim_rank"])})
+		"own_up":
+			Promises.own_up(gs, "finish")
 		"role_trial":
 			return gs.start_role_trial(p, int(e.get("weeks", 3)))
 		"sore":

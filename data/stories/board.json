@@ -278,11 +278,14 @@
 		"subject": {
 			"kind": "club"
 		},
+		"advisors": [
+			"high_performance"
+		],
 		"title": [
 			"The board's asking about the injury list"
 		],
 		"text": [
-			"Too many players in the rehab group. They want to know why."
+			"Too many players in the rehab group. They want to know what {high_performance_name} is doing about it."
 		],
 		"choices": [
 			{
@@ -298,9 +301,15 @@
 						"strand": "together",
 						"d": 1,
 						"why": "You stood by the medical staff"
+					},
+					{
+						"op": "council",
+						"seat": "high_performance",
+						"do": "agenda_served",
+						"why": "You stood by the medical staff"
 					}
 				],
-				"result": "You stand by the medical staff."
+				"result": "You stand by {high_performance_name} and the medical staff."
 			},
 			{
 				"key": "review",
@@ -315,9 +324,15 @@
 						"strand": "together",
 						"d": -1,
 						"why": "You put the medical staff under review"
+					},
+					{
+						"op": "council",
+						"seat": "high_performance",
+						"do": "agenda_crossed",
+						"why": "You put the medical staff under review"
 					}
 				],
-				"result": "You promise a review. The physios aren't happy."
+				"result": "You promise a review. {high_performance_name} isn't happy, and neither are the physios."
 			}
 		],
 		"when": {

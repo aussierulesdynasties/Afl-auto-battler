@@ -244,11 +244,14 @@
     "id": "arc_feud_budget",
     "category": "board",
     "gap": 1,
+    "advisors": [
+     "high_performance"
+    ],
     "title": [
      "The football budget"
     ],
     "text": [
-     "{chairman} wants the club's football spending cut, starting now."
+     "{chairman} wants the club's football spending cut, starting now. {high_performance_name} would wear most of it."
     ],
     "choices": [
      {
@@ -264,9 +267,15 @@
         "strand": "standards",
         "d": -1,
         "why": "The football side lost money it needed"
+       },
+       {
+        "op": "council",
+        "seat": "high_performance",
+        "do": "agenda_crossed",
+        "why": "You let the board cut the football budget"
        }
       ],
-      "result": "You find the savings."
+      "result": "You find the savings. {high_performance_name} loses staff."
      },
      {
       "key": "fight",
@@ -275,6 +284,12 @@
        {
         "op": "board",
         "d": -8
+       },
+       {
+        "op": "council",
+        "seat": "high_performance",
+        "do": "agenda_served",
+        "why": "You fought the cut to the football budget"
        }
       ],
       "result": "You tell the board the cut costs games.",
@@ -295,11 +310,21 @@
       "fit": true
      }
     },
+    "actor_b": {
+     "role": "teammate",
+     "where": {
+      "fit": true,
+      "selected": true
+     },
+     "pick": "lowest:overall",
+     "required": false,
+     "fallback": "one of the regulars"
+    },
     "title": [
      "The sponsor's favourite"
     ],
     "text": [
-     "A major sponsor wants {name} in the side, and {chairman} has made sure you know it."
+     "A major sponsor wants {name} in the side, and {chairman} has made sure you know it. {player_b} would make way."
     ],
     "choices": [
      {
@@ -314,6 +339,19 @@
        {
         "op": "board",
         "d": 6
+       },
+       {
+        "op": "standing",
+        "r": -1,
+        "a": -1,
+        "why": "You let a sponsor pick a player"
+       },
+       {
+        "op": "trust",
+        "d": -4,
+        "who": "b",
+        "temper": "dropped",
+        "why": "You gave his spot to the sponsor's favourite"
        }
       ],
       "result": "{name} gets his game. The rooms notice."
@@ -325,6 +363,18 @@
        {
         "op": "board",
         "d": -4
+       },
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You told a sponsor selection was yours"
+       },
+       {
+        "op": "trust",
+        "d": 3,
+        "who": "leaders",
+        "temper": "backed",
+        "why": "You kept a sponsor out of selection"
        }
       ],
       "result": "Selection stays yours.",
@@ -352,6 +402,13 @@
        {
         "op": "board",
         "d": -5
+       },
+       {
+        "op": "trust",
+        "d": -2,
+        "who": "leaders",
+        "temper": "authority",
+        "why": "You dragged the footy side into a board election"
        }
       ],
       "result": "You put your name to the other ticket.",
@@ -368,6 +425,11 @@
         "strand": "standards",
         "d": 1,
         "why": "You kept football out of club politics"
+       },
+       {
+        "op": "standing",
+        "r": 1,
+        "why": "You stayed out of club politics"
        }
       ],
       "result": "You tell both camps your job is the football."
@@ -429,11 +491,19 @@
     "id": "arc_protege_debut",
     "category": "selection",
     "gap": 1,
+    "actor_b": {
+     "role": "incumbent",
+     "where": {
+      "fit": true
+     },
+     "required": false,
+     "fallback": "one of the regulars"
+    },
     "title": [
      "How much does {first} play?"
     ],
     "text": [
-     "{name} has made his mark early. The question is how much senior football he plays this year."
+     "{name} has made his mark early. {player_b} holds the spot he wants. The question is how much senior football {first} plays this year."
     ],
     "choices": [
      {
@@ -443,6 +513,22 @@
        {
         "op": "xp",
         "d": 20
+       },
+       {
+        "op": "trust",
+        "d": 4,
+        "temper": "backed",
+        "why": "You told him he'd play every week"
+       },
+       {
+        "op": "promise",
+        "kind": "senior_game",
+        "weeks": 4
+       },
+       {
+        "op": "bond",
+        "kind": "rival",
+        "s": 1
        }
       ],
       "result": "{first} plays every week he is fit.",
@@ -457,6 +543,12 @@
        {
         "op": "morale",
         "d": -2
+       },
+       {
+        "op": "trust",
+        "d": -4,
+        "temper": "dropped",
+        "why": "You held him back when he wanted to play"
        }
       ],
       "result": "{first} sits out some weeks, and does not enjoy watching."
@@ -516,11 +608,22 @@
     "id": "arc_protege_group",
     "category": "leadership",
     "next_season": true,
+    "actor_b": {
+     "role": "teammate",
+     "where": {
+      "fit": true,
+      "age_min": 26,
+      "games_min": 100
+     },
+     "pick": "highest:leadership",
+     "required": false,
+     "fallback": "one of the older ones"
+    },
     "title": [
      "The leadership group"
     ],
     "text": [
-     "{name} has the respect of the young group. Some of the older ones want him to wait his turn."
+     "{name} has the respect of the young group. {player_b} and some of the older ones want him to wait his turn."
     ],
     "choices": [
      {
@@ -530,12 +633,20 @@
        {
         "op": "trust",
         "d": 5,
-        "why": "You put him in the leadership group"
+        "why": "You put him in the leadership group",
+        "temper": "backed"
        },
        {
         "op": "morale",
         "who": "others",
         "d": -2
+       },
+       {
+        "op": "trust",
+        "d": -4,
+        "who": "b",
+        "temper": "authority",
+        "why": "You put {name} in the leadership group over the older players"
        }
       ],
       "result": "{name} joins the leaders.",
@@ -550,6 +661,19 @@
        {
         "op": "morale",
         "d": -2
+       },
+       {
+        "op": "trust",
+        "d": -4,
+        "temper": "dropped",
+        "why": "You told him to wait his turn"
+       },
+       {
+        "op": "trust",
+        "d": 4,
+        "who": "b",
+        "temper": "backed",
+        "why": "You made {name} wait his turn"
        }
       ],
       "result": "You tell {first} his time will come. He wanted it now."
@@ -563,11 +687,20 @@
     "subject_where": {
      "age_min": 21
     },
+    "actor_b": {
+     "role": "teammate",
+     "where": {
+      "captain": true
+     },
+     "pick": "random",
+     "required": false,
+     "fallback": "the captain"
+    },
     "title": [
      "The next captain"
     ],
     "text": [
-     "The club asks who leads after the current captain. Everyone knows you would say {name}."
+     "The club asks who leads after {player_b}. Everyone knows you would say {name}."
     ],
     "choices": [
      {
@@ -577,7 +710,15 @@
        {
         "op": "trust",
         "d": 6,
-        "why": "You named him the next captain"
+        "why": "You named him the next captain",
+        "temper": "backed"
+       },
+       {
+        "op": "trust",
+        "d": -4,
+        "who": "b",
+        "temper": "dropped",
+        "why": "You named the next captain while he still had the armband"
        }
       ],
       "result": "{name} is the captain-in-waiting.",
@@ -592,6 +733,19 @@
        {
         "op": "morale",
         "d": -3
+       },
+       {
+        "op": "trust",
+        "d": -4,
+        "temper": "dropped",
+        "why": "You didn't put his name forward for captain"
+       },
+       {
+        "op": "trust",
+        "d": 4,
+        "who": "b",
+        "temper": "backed",
+        "why": "You left the captaincy alone"
        }
       ],
       "result": "No change at the top. {first} hears his name was not put forward."
@@ -624,10 +778,15 @@
        {
         "op": "trust",
         "d": 4,
-        "why": "You thanked him in public for staying"
+        "why": "You thanked him in public for staying",
+        "temper": "praised"
+       },
+       {
+        "op": "promise",
+        "kind": "stays"
        }
       ],
-      "result": "A handshake for the cameras."
+      "result": "A handshake for the cameras. You tell the papers {first} is going nowhere."
      },
      {
       "key": "team",
@@ -708,7 +867,15 @@
        {
         "op": "trust",
         "d": 4,
-        "why": "You told him you wanted him for another year"
+        "why": "You told him you wanted him for another year",
+        "temper": "backed"
+       },
+       {
+        "op": "trust",
+        "d": 3,
+        "who": "leaders",
+        "temper": "backed",
+        "why": "You asked {name} to go round again"
        }
       ],
       "result": "{first} says he'll decide at season's end."
@@ -720,6 +887,11 @@
        {
         "op": "morale",
         "d": 3
+       },
+       {
+        "op": "standing",
+        "r": 1,
+        "why": "You planned a proper send-off for {name}"
        }
       ],
       "result": "You start planning a proper farewell."
@@ -789,6 +961,11 @@
      "hero_is_arc_player": true
     },
     "skip_after": 4,
+    "actor_b": {
+     "role": "close_mate",
+     "required": false,
+     "fallback": "his mates"
+    },
     "title": [
      "{first} has still got it"
     ],
@@ -803,6 +980,12 @@
        {
         "op": "morale",
         "d": 4
+       },
+       {
+        "op": "trust",
+        "d": 4,
+        "temper": "praised",
+        "why": "You said he'd earned his say on when he goes"
        }
       ],
       "result": "{first} reads it on Monday and stands a little taller."
@@ -814,7 +997,15 @@
        {
         "op": "trust",
         "d": -3,
-        "why": "You said his last season is still his last"
+        "why": "You said his last season is still his last",
+        "temper": "dropped"
+       },
+       {
+        "op": "trust",
+        "d": -4,
+        "who": "b",
+        "temper": "bond",
+        "why": "You said {name}'s last season was still his last"
        }
       ],
       "result": "{first} nods, and says nothing."
@@ -1114,11 +1305,14 @@
     "id": "arc_star_manager",
     "category": "contracts",
     "gap": 0,
+    "advisors": [
+     "list_manager"
+    ],
     "title": [
      "{first}'s manager calls"
     ],
     "text": [
-     "{name}'s manager says {first} is open to a move, and wants every talk to go through the manager."
+     "{name}'s manager says {first} is open to a move, and wants every talk to go through the manager. {list_manager_name} says that's how it's done."
     ],
     "choices": [
      {
@@ -1128,7 +1322,14 @@
        {
         "op": "trust",
         "d": 4,
-        "why": "You came to him yourself"
+        "why": "You came to him yourself",
+        "temper": "backed"
+       },
+       {
+        "op": "council",
+        "seat": "list_manager",
+        "do": "agenda_crossed",
+        "why": "You went to {name} yourself"
        }
       ],
       "result": "You sit down with {first}, no manager in the room.",
@@ -1143,7 +1344,14 @@
        {
         "op": "trust",
         "d": -4,
-        "why": "You only spoke to his manager"
+        "why": "You only spoke to his manager",
+        "temper": "dropped"
+       },
+       {
+        "op": "council",
+        "seat": "list_manager",
+        "do": "agenda_served",
+        "why": "You let the list manager deal with {name_s} manager"
        }
       ],
       "result": "Phone calls with the manager."
@@ -1154,6 +1362,11 @@
     "id": "arc_star_role",
     "category": "contracts",
     "gap": 3,
+    "actor_b": {
+     "role": "close_mate",
+     "required": false,
+     "fallback": "his mates"
+    },
     "title": [
      "What would keep {first}?"
     ],
@@ -1168,9 +1381,19 @@
        {
         "op": "morale",
         "d": 6
+       },
+       {
+        "op": "trust",
+        "d": 4,
+        "temper": "praised",
+        "why": "You told him he's the heart of the side"
+       },
+       {
+        "op": "promise",
+        "kind": "stays"
        }
       ],
-      "result": "{first} hears it, and trains like it."
+      "result": "You tell {first} he's going nowhere. He hears it, and trains like it."
      },
      {
       "key": "shop",
@@ -1179,7 +1402,15 @@
        {
         "op": "trust",
         "d": -6,
-        "why": "You shopped him to other clubs"
+        "why": "You shopped him to other clubs",
+        "temper": "dropped"
+       },
+       {
+        "op": "trust",
+        "d": -4,
+        "who": "b",
+        "temper": "bond",
+        "why": "You shopped {name} to other clubs"
        }
       ],
       "result": "Calls go out to the other clubs.",
@@ -1659,6 +1890,17 @@
     "id": "arc_family_welcome",
     "category": "family",
     "gap": 0,
+    "actor_b": {
+     "role": "teammate",
+     "where": {
+      "fit": true,
+      "age_min": 26,
+      "games_min": 100
+     },
+     "pick": "highest:leadership",
+     "required": false,
+     "fallback": "one of the older ones"
+    },
     "title": [
      "{father}'s boy"
     ],
@@ -1673,9 +1915,20 @@
        {
         "op": "morale",
         "d": 5
+       },
+       {
+        "op": "trust",
+        "d": 4,
+        "temper": "backed",
+        "why": "You looked after him when he arrived"
+       },
+       {
+        "op": "bond",
+        "kind": "mentor",
+        "s": 1
        }
       ],
-      "result": "You make sure {first} settles."
+      "result": "You ask {first_b} to keep an eye on {first}."
      },
      {
       "key": "nofavours",
@@ -1686,6 +1939,11 @@
         "strand": "standards",
         "d": 1,
         "why": "You gave the father-son no favours"
+       },
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You gave {name} no favours for his surname"
        }
       ],
       "result": "{first} gets no favours."
@@ -1714,6 +1972,12 @@
        {
         "op": "morale",
         "d": 6
+       },
+       {
+        "op": "trust",
+        "d": 4,
+        "temper": "praised",
+        "why": "You got his father in to present his jumper"
        }
       ],
       "result": "Father hands son the jumper."
@@ -1787,6 +2051,11 @@
         "op": "morale",
         "who": "all",
         "d": 4
+       },
+       {
+        "op": "standing",
+        "r": 1,
+        "why": "You turned your own milestone over to the players"
        }
       ],
       "result": "You turn the day over to the players."
@@ -1798,6 +2067,11 @@
        {
         "op": "board",
         "d": 4
+       },
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "The club honoured your milestone"
        }
       ],
       "result": "A guard of honour and a speech.",
@@ -1811,6 +2085,9 @@
     "id": "arc_legacy_successor",
     "category": "leadership",
     "gap": 6,
+    "advisors": [
+     "senior_assistant"
+    ],
     "title": [
      "Who comes after you?"
     ],
@@ -1827,9 +2104,20 @@
         "strand": "standards",
         "d": 2,
         "why": "You started planning your succession"
+       },
+       {
+        "op": "council",
+        "seat": "senior_assistant",
+        "do": "agenda_served",
+        "why": "You named {senior_assistant_name} as the next coach"
+       },
+       {
+        "op": "standing",
+        "a": -1,
+        "why": "You named the coach who comes after you"
        }
       ],
-      "result": "You name your senior assistant as the next coach.",
+      "result": "You name {senior_assistant_name}, your senior assistant, as the next coach.",
       "arc": {
        "flag": "successor"
       }
@@ -1841,6 +2129,17 @@
        {
         "op": "board",
         "d": -2
+       },
+       {
+        "op": "council",
+        "seat": "senior_assistant",
+        "do": "agenda_crossed",
+        "why": "You wouldn't name a successor"
+       },
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You told the board you're not going anywhere"
        }
       ],
       "result": "You tell {chairman} there is time. He wanted a name."
@@ -2482,6 +2781,9 @@
     "id": "arc_assist_lunch",
     "category": "board",
     "gap": 0,
+    "advisors": [
+     "senior_assistant"
+    ],
     "title": [
      "{assistant} at lunch with {chairman}"
     ],
@@ -2498,6 +2800,17 @@
         "strand": "standards",
         "d": 1,
         "why": "You would not be undermined"
+       },
+       {
+        "op": "council",
+        "seat": "senior_assistant",
+        "do": "agenda_crossed",
+        "why": "You had it out over a lunch"
+       },
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You had it out with {assistant} over a lunch"
        }
       ],
       "result": "You ask {assistant} what the lunch was about. He says it was about nothing."
@@ -2509,6 +2822,12 @@
        {
         "op": "board",
         "d": 2
+       },
+       {
+        "op": "council",
+        "seat": "senior_assistant",
+        "do": "agenda_served",
+        "why": "You gave {assistant} more to do"
        }
       ],
       "result": "You hand {assistant} the forward line. If he wants the job, he can earn it."
@@ -2519,6 +2838,9 @@
     "id": "arc_assist_offer",
     "category": "board",
     "gap": 4,
+    "advisors": [
+     "senior_assistant"
+    ],
     "title": [
      "{assistant_to} want {assistant}"
     ],
@@ -2535,6 +2857,12 @@
         "strand": "together",
         "d": 1,
         "why": "You backed your assistant to take a senior job"
+       },
+       {
+        "op": "council",
+        "seat": "senior_assistant",
+        "do": "agenda_served",
+        "why": "You backed {assistant} to take a senior job"
        }
       ],
       "result": "You tell {assistant} to take it. He will be a friend at {assistant_to}.",
@@ -2551,6 +2879,17 @@
         "strand": "together",
         "d": -1,
         "why": "You stood in your assistant's way"
+       },
+       {
+        "op": "council",
+        "seat": "senior_assistant",
+        "do": "agenda_crossed",
+        "why": "You stood in the way of a senior job"
+       },
+       {
+        "op": "standing",
+        "r": -1,
+        "why": "You stood in the way of {assistant}"
        }
       ],
       "result": "You ask {assistant} to stay. He thinks it over, and stays. The group knows what it cost him.",

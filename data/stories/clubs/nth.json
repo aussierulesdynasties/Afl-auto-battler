@@ -337,15 +337,16 @@
 		"phase": ["bonding"],
 		"per_season": 1,
 		"subject": {"kind": "player", "pick": "highest:potential", "where": {"games_max": 0}},
+		"actor_b": {"role": "teammate", "where": {"games_min": 100}, "pick": "highest:leadership"},
 		"title": ["A great's number"],
-		"text": ["The list manager wants to give a famous premiership number to {name}. It would put a target on his back from his first game."],
+		"text": ["The list manager wants to give a famous premiership number to {name}. It would put a target on his back from his first game. {player_b} has asked for it too."],
 		"choices": [
 			{"key": "cabinet", "label": "Keep it in the cabinet for now",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The number is earned"}],
 			 "result": "The number waits. {name} will earn it."},
 			{"key": "give", "label": "Give him the number",
-			 "effects": [{"op": "morale", "d": 4, "who": "subject"}, {"op": "culture", "strand": "ambition", "d": 1, "why": "A great's number back on the field"}, {"op": "morale", "d": -2, "who": "others"}],
-			 "result": "{name} has the number. A few senior players wanted it."}
+			 "effects": [{"op": "morale", "d": 4, "who": "subject", "temper": "praised"}, {"op": "culture", "strand": "ambition", "d": 1, "why": "A great's number back on the field"}, {"op": "morale", "d": -2, "who": "others"}, {"op": "trust", "d": -4, "who": "b", "temper": "dropped", "why": "You gave a great's number to {name} ahead of him"}],
+			 "result": "{name} has the number. {player_b} wanted it, and he's not hiding it."}
 		]
 	},
 	{
