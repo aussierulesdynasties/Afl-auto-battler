@@ -49,6 +49,7 @@ func run() -> void:
 	_t("_test_best_offer_wins")
 	_t("_test_rivals_use_their_scouts")
 	_t("_test_picks_by_own_scouts")
+	_t("_test_nobody_goes_straight_back")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Potential", self))
@@ -983,6 +984,40 @@ func _test_picks_by_own_scouts() -> void:
 	_check((GameState.trade_prospects("CAR")[year] as Array).any(func(q):
 			return str(q["id"]) == str(kid["id"]) and int(q["potential"]) == int(DraftScouting.projection(kid, "CAR", seed, GameState.club_read_mult("CAR"))["potential_mid"])),
 			"A class that changes is read again")
+
+
+## A rival never goes after a man it traded away in the same off-season, nor
+## takes one back in a package: two clubs that each read more in the other's kid
+## swapped the same pair four times (row 219).
+func _test_nobody_goes_straight_back() -> void:
+	_open_trades()
+	var tried := 0
+	for pair in [["CAR", "BRL"], ["ESS", "HAW"], ["GEE", "GWS"], ["GCS", "ADE"], ["STK", "FRE"], ["NTH", "SYD"], ["PAD", "WBD"],
+			["RIC", "BRL"], ["WCE", "GEE"], ["MEL", "GCS"], ["BRL", "STK"], ["HAW", "CAR"]]:
+		var club: String = pair[0]
+		var seller: String = pair[1]
+		GameState.offseason_log = []
+		var target := GameState._trade_target(club, GameState.season.lists[seller], {})
+		if target.is_empty():
+			continue
+		var id := str(target["id"])
+		var bids := GameState._bids(club, GameState._worth_to(club, target, {}) / (1.0 + Contracts.TRADE_MARGIN), {})
+		var pkg := GameState._negotiate(club, seller, target, bids, {})
+		GameState.offseason_log = [{"kind": "ai_trade", "club": seller, "with": club, "in": [id], "out": []}]
+		_check(GameState._traded_away(club).has(id) and GameState._traded_away(seller).is_empty(), "%s sold him" % club)
+		_check(str(GameState._trade_target(club, GameState.season.lists[seller], {}).get("id", "")) != id, "%s look elsewhere" % club)
+		_check(GameState._negotiate(club, seller, target, bids, {}).is_empty(), "And no deal brings him back")
+		if pkg.is_empty() or pkg.all(func(a): return Contracts.is_pick(a)):
+			continue
+		tried += 1
+		var men: Array = pkg.filter(func(a): return not Contracts.is_pick(a)).map(func(a): return str(a["id"]))
+		GameState.offseason_log = [{"kind": "ai_trade", "club": club, "with": seller, "in": men, "out": []}]
+		_check(not GameState._negotiate(club, seller, target, bids, {}).any(func(a): return men.has(str(a["id"]))),
+				"%s never take back a man they sold %s" % [seller, club])
+	_check(tried > 0, "Some deals had a player in the package (%d)" % tried)
+	GameState.offseason_log = [{"kind": "trade", "club": "CAR", "in": ["a", "pick:x"], "out": ["b"]}]
+	_check(GameState._traded_away("CAR") == {"a": true} and GameState._traded_away("COL") == {"b": true}, "Your own trades count the same")
+	GameState.offseason_log = []
 
 
 ## What Brisbane rate `pkg` from `buyer` at, for `p`.

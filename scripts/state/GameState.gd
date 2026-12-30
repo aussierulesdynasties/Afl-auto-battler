@@ -13402,10 +13402,11 @@ func _trade_target(club: String, from_list: Array, skip: Dictionary) -> Dictiona
 	var phase := club_phase(club)
 	var bars := TradeValue.selection_bars(season.lists[club])
 	var scouts := scouts_of(club)
+	var gone := _traded_away(club)
 	var best := {}
 	var best_v := 0.0
 	for p in from_list:
-		if skip.has(str(p["id"])):
+		if skip.has(str(p["id"])) or gone.has(str(p["id"])):
 			continue
 		var age := float(p.get("age", 30.0))
 		var wants := false
@@ -13693,6 +13694,25 @@ func _log_ai_trade(buyer: String, seller: String, target: Dictionary, pkg: Array
 		row["request"] = why
 	offseason_log.append(row)
 	add_news("trade", "Trade: " + said)
+
+
+## The players `club` has traded away this off-season, {id: true}: no rival
+## goes after one again until the next. It knew him exactly, and reads him
+## afresh once he has gone (scouts_of): without this, two clubs that each
+## thought more of the other's kid swapped the same pair back and forth.
+func _traded_away(club: String) -> Dictionary:
+	var out := {}
+	for e in offseason_log:
+		var kind := str(e.get("kind", ""))
+		if kind != "ai_trade" and kind != "trade":
+			continue
+		# A rival's trade names the buyer, yours the other club: `with` sold.
+		var buyer := str(e["club"]) if kind == "ai_trade" else my_club
+		var seller := str(e["with"]) if kind == "ai_trade" else str(e["club"])
+		for id in ((e.get("out", []) as Array) if club == buyer else []) + ((e.get("in", []) as Array) if club == seller else []):
+			if not str(id).begins_with("pick"):
+				out[str(id)] = true
+	return out
 
 
 ## Trades a club has made with other rivals this off-season.
@@ -14103,6 +14123,11 @@ func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, 
 	# The seller reads what the buyer puts up as it reads any other club's men.
 	var known := TradePrice.seen_by(season.lists[buyer], scouts_of(seller))
 	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known).is_empty())
+	# Nobody goes back to a club that traded him away this off-season.
+	var left := _traded_away(seller)
+	if _traded_away(buyer).has(str(target["id"])):
+		return []
+	bids = bids.filter(func(b): return not (b[0] as Array).any(func(a): return left.has(str(a["id"]))))
 	if bids.is_empty():
 		return []
 	var sells := func(pkg: Array) -> bool:
