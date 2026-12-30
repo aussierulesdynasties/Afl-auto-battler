@@ -1066,9 +1066,12 @@ func _test_trust_in_play() -> void:
 	GameState.week_event = GameState.story_card("media_in_the_papers", p)
 	var hint := str(GameState.week_event["options"][1]["detail"])
 	var out := GameState.resolve_week_event(1)
-	_check(hint.contains(" opinion of you up 5, to 55 out of 100") and not hint.contains("His opinion")
+	# His temperament sizes it (row 214): what he feels at being backed.
+	var lift := roundi(10.0 * Temperament.scale(p, "backed"))
+	var to := Trust.opinion(lift)
+	_check(hint.contains(" opinion of you up %d, to %d out of 100" % [to - 50, to]) and not hint.contains("His opinion")
 			and not hint.contains("{name_s}"), "The choice says what it does to his opinion of you (%s)" % hint)
-	_check(Trust.value(GameState.relations, key) == 10 and out.contains("'s opinion of you: 50 → 55 out of 100.") and not out.contains("His opinion"),
+	_check(Trust.value(GameState.relations, key) == lift and out.contains("'s opinion of you: 50 → %d out of 100." % to) and not out.contains("His opinion"),
 			"Backing him in the papers: his opinion of you rises, and the result says so (%s)" % out)
 	_check(_whys(key).has("You kept him in when the papers wanted him out"),
 			"The reason is kept in plain words (%s)" % str(_whys(key)))
