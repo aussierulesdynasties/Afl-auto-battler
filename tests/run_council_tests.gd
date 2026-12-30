@@ -377,7 +377,10 @@ func _test_card_moves_the_second_man() -> void:
 		var bid := str(card["facts"].get("b_id", ""))
 		var chips: Array = _storyengine.stakes_chips(opt["effects"], card["facts"])
 		var named: Array = chips.filter(func(c): return str(c["what"]) == "opinion" and str(c["when"]) != "")
-		_check(named.size() == (0 if bid == "" else 1), "his mate's opinion is on the card only when he has one")
+		var whose := named.map(func(c): return str(c["when"]))
+		var f: Dictionary = card["facts"]
+		var both := [str(f["name"]), str(f["player_b"])] if str(f["first"]) == str(f["first_b"]) else [str(f["first"]), str(f["first_b"])]
+		_check(whose == ([] if bid == "" else both), "his mate's opinion is on the card only when he has one, each under his name: %s" % [whose])
 		_check(str(card["text"]).contains(str(card["facts"]["player_b"])), "the card's words name the mate, or his mates")
 		var st: Dictionary = _promises.standing(_state).duplicate(true)
 		var was := 0.0 if bid == "" else float(_opinion.value(_state.relations, _opinion.player_key(bid)))

@@ -56,7 +56,7 @@ const CALENDAR := 2
 ## A trust move on a group (the bonding deck): whose opinion moves.
 const GROUP_TRUST := {"leaders": "Each leader's", "indigenous": "Each of our Indigenous players'", "b": "{first_b_s}"}
 ## Whose opinion that is, in the few words under the figure on the card.
-const GROUP_WHOSE := {"leaders": "each leader", "indigenous": "each Indigenous player", "b": "{player_b}"}
+const GROUP_WHOSE := {"leaders": "each leader", "indigenous": "each Indigenous player", "b": "{first_b}"}
 ## The week stored for something that has never happened.
 const NEVER := -99999
 ## The kinds of card in the draw: an arc beat, an arc start and a one-off (tier()).
@@ -1162,12 +1162,16 @@ static func stakes_chips(effects: Array, facts: Dictionary) -> Array:
 				into.append(c)
 	var out := notes + gains + costs
 	# Two players' opinions on one choice: each says whose it is.
-	if effects.any(func(e): return str(e.get("op", "")) == "trust" and str(e.get("who", "")) == "b"):
+	if str(facts.get("b_id", "none")) != "" and effects.any(func(e): return str(e.get("op", "")) == "trust" and str(e.get("who", "")) == "b"):
+		# First names do, unless they share one ("Jack" and "Jack").
+		var same := str(facts.get("first", "")) == str(facts.get("first_b", ""))
 		for c in out:
-			if str(c["what"]) != "opinion" or str(c["when"]) != "":
+			if str(c["what"]) != "opinion":
 				continue
-			var b_s := str(facts.get("first_b_s", ""))
-			c["when"] = str(facts.get("first_b", "")) if b_s != "" and str(c["text"]).begins_with(b_s + " ") else str(facts.get("first", ""))
+			if str(c["when"]) == "":
+				c["when"] = str(facts.get("name" if same else "first", ""))
+			elif same and str(c["when"]) == str(facts.get("first_b", "")):
+				c["when"] = str(facts.get("player_b", ""))
 	for c in out:
 		c["text"] = _named_one(str(c["text"]), facts)
 		c.erase("who")
