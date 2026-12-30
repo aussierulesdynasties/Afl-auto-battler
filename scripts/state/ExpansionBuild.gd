@@ -567,6 +567,40 @@ static func _year_picks(gs, year: int, n: int, rounds: int) -> Dictionary:
 	return out
 
 
+## The state-league signings on `list`'s senior list in the order they make
+## way: the lowest rated first, a real player (a Legacy foundation) last.
+static func _state_league(list: Array) -> Array:
+	var out := list.filter(func(p): return str(p["id"]).begins_with("FND_") and not RookieList.is_rookie(p))
+	out.sort_custom(func(a, b):
+		var ra := str(a.get("real_name", "")) != ""
+		var rb := str(b.get("real_name", "")) != ""
+		if ra != rb:
+			return rb
+		return int(Rating.ovr(a)) < int(Rating.ovr(b)))
+	return out
+
+
+## Whether the player a must-trade pick brings in fits `code`'s list, making a
+## spot for him where a rival can. A club still building always says yes:
+## _make_room trims its state-league signings afterwards. A club that is
+## playing asks the one list rule (RookieList.add_block), as every other
+## arrival does. A full rival delists its lowest-rated state-league signing for
+## him; nobody is ever delisted for the coach, so his full club keeps the pick.
+static func _trade_fits(gs, code: String) -> bool:
+	if not gs.season.lists.has(code):
+		return true
+	var list: Array = gs.season.lists[code]
+	if RookieList.add_block(list) == "":
+		return true
+	if code == str(gs.my_club):
+		return false
+	for p in _state_league(list):
+		if RookieList.add_block(list, "senior", "", [p]) == "":
+			gs._release(code, p, false, false)
+			return true
+	return false
+
+
 ## The club's lowest-rated state-league signings make way, so every pick it
 ## still holds fits in the senior spots the draft fills.
 static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep: Dictionary = {}) -> void:
@@ -578,14 +612,7 @@ static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep
 	var over := RookieList.draft_size(list) + held - RookieList.senior_spots()
 	if over <= 0:
 		return
-	var state_league := list.filter(func(p): return str(p["id"]).begins_with("FND_") and not RookieList.is_rookie(p))
-	# A real player (a Legacy foundation) makes way last.
-	state_league.sort_custom(func(a, b):
-		var ra := str(a.get("real_name", "")) != ""
-		var rb := str(b.get("real_name", "")) != ""
-		if ra != rb:
-			return rb
-		return int(Rating.ovr(a)) < int(Rating.ovr(b)))
+	var state_league := _state_league(list)
 	# With no state-league signing left (a concession club's list is all
 	# drafted and signed men), its least valuable other player makes way,
 	# never the one it has just taken (Ablett to Gold Coast, 2011).
@@ -677,9 +704,9 @@ static func seat_guests(gs, draft: Draft) -> void:
 
 
 ## A pick that must be traded for a senior player. The club offers it round
-## the league; each rival puts up the senior player it would
-## give for that pick by its own valuation (the one it uses in every trade),
-## and the new club takes the best of them. Never with your club yet.
+## the league; each rival puts up the best senior player the pick pays for on
+## the price list every club trades by (TradePrice), and the new club takes
+## the best of them. Never with your club yet.
 ## Only a player in the rival's best 22 answers the pick (director,
 ## 2026-12-07, row 235: "Best-22 players only"; a depth ruck with 4 games went
 ## for pick 5): the side TradeValue.side_of picks from its list.
@@ -703,6 +730,12 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 			entry = e
 	if entry.is_empty():
 		return
+	# What the pick is worth on the price list every club trades by (TradePrice;
+	# director 2026-12-30, "Hold picks to it"): pick 5 (1,878 points) fetches a
+	# 79 (985), where the clubs' own sums had it go for a 76.
+	var price := TradePrice.asset_points({"pick": true, "positions": [[pick_no, 1.0]],
+			"super": gs.super_draft_known(int(gs.season_year))})
+	var moved: Dictionary = gs._traded_this_year()   # nobody is traded twice in a year
 	var best := {}
 	var best_club := ""
 	for club in gs.season.lists:
@@ -711,13 +744,7 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 		var list: Array = gs.season.lists[club]
 		if list.size() <= Contracts.min_list():
 			continue
-		var phase: String = gs.club_phase(str(club))
-		# Each rival prices the pick on its own scouts' read of the class.
-		var prospects: Array = (gs.trade_prospects(str(club)) as Dictionary).get(str(gs.season_year), [])
-		var most := TradeValue.pick_value([[pick_no, 1.0]], prospects, phase) \
-				/ (1.0 + Contracts.TRADE_MARGIN)
-		var bars := TradeValue.selection_bars(list)
-		var proj := TradeValue.selection_bars(list, true)
+		var held: Dictionary = gs.franchise_players(str(club))
 		# The side holds copies of its players (Ratings._for_slot): read who is
 		# in it, and deal in the players on the list.
 		var side := TradeValue.side_of(list)
@@ -728,16 +755,22 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 			if not in_side.has(str(q["id"])):
 				continue
 			if float(q.get("age", 0.0)) < Expansion.SENIOR_AGE or float(q.get("age", 0.0)) >= Expansion.TARGET_MAX_AGE \
-					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])):
+					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])) or moved.has(str(q["id"])):
 				continue
-			var v := float(TradeValue.value(q, {"phase": phase, "bars": bars, "proj": proj, "own": true})["total"])
-			if v > most:
+			if TradePrice.points(q, held.has(str(q["id"]))) > price:
 				continue
 			if best.is_empty() or _better(q, best):
 				best = q
 				best_club = str(club)
 	if best.is_empty():
 		return   # nobody would deal: the pick stays, and the news says nothing
+	if not _trade_fits(gs, code):
+		# No room for him: the pick stays, and the coach is told why.
+		if code == str(gs.my_club):
+			var full := RookieList.block_words(list_of(gs, code), RookieList.add_block(list_of(gs, code)))
+			gs.add_news("trade", "We had to trade pick %d for a senior player, but there was no spot for him, so we keep the pick. %s" % [
+					pick_no, full])
+		return
 	(gs.season.lists[best_club] as Array).erase(best)
 	# His deal runs on from where it was, ticked down a season at the rollover
 	# like everyone's (the list he joins is not ticked).
