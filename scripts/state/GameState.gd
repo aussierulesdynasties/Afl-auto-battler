@@ -17028,14 +17028,24 @@ func _season_news() -> void:
 
 
 ## Years after a big trade of yours the papers judge it (TradeVerdicts): one a season at most, each once.
+## The board of the club you made it at reads it too, while you are still there.
 func _trade_verdict_news() -> void:
-	var told: Dictionary = milestone_log["told"] if milestone_log.get("told") is Dictionary else {}
-	var j := TradeVerdicts.due(career_facts, honour_roll, season_year, _any_player, told)
-	if j.is_empty() or not Milestones.tell_once(self, TradeVerdicts.key(j)):
+	if not (milestone_log.get("told") is Dictionary):
+		milestone_log["told"] = {}
+	var j := TradeVerdicts.due(career_facts, honour_roll, season_year, _any_player, milestone_log["told"])
+	if j.is_empty():
 		return
 	var w := TradeVerdicts.words(j, season_year, GameDB.player_display_name_by_id, GameDB.club_name, season_year)
-	add_news("trade_verdict", "%s. %s" % [w["headline"], w["standfirst"]], "", {"headline": w["headline"],
-			"standfirst": w["standfirst"], "by": w["by"], "club": j["us"]})
+	var said := ""
+	if str(j["us"]) == my_club and not board.is_empty() and not is_sacked():
+		var from := board_confidence()
+		board["confidence"] = clampi(from + TradeVerdicts.board_move(j), 0, 100)
+		said = TradeVerdicts.board_line(board_confidence() - from)
+		if said != "":
+			board["why"] = ("%s %s: \"%s.\" %s" % [board_why(), MediaConference.byline(w["by"]), w["headline"], said]).strip_edges()
+	var stand := ("%s %s" % [w["standfirst"], said]).strip_edges()
+	add_news("trade_verdict", "%s. %s" % [w["headline"], stand], "", {"headline": w["headline"], "standfirst": stand,
+			"by": w["by"], "club": j["us"]})
 
 
 ## The player with this id on any season list, or {}.

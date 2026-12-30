@@ -7,21 +7,25 @@ extends RefCounted
 ## players left (Departures), so there is no second record of it. Each side is
 ## judged on what the players it got did for it since, picks included: games,
 ## the rating everyone can see, All-Australians, medals, flags. Never on
-## potential. Reads only: nothing here changes a rating, a morale or a trade.
+## potential. Your board reads the verdict too (director 2026-12-31: "Move the
+## board too"); nothing else moves, no rating, morale or trade.
 
 ## Seasons played since the trade before the papers judge it.
 const AFTER := 3
-## A trade not judged by this many seasons on is left alone.
+## One waiting on a first-round pick can be judged later, up to this many seasons on.
 const LATEST := 5
 ## A trade worth remembering has a player rated this much on the day, or since.
 const BIG := 80
 ## Or a pick this early.
 const BIG_PICK := 10
 ## One side won when its men gave it this many times what the other's did.
-const CLEAR := 1.6
+const CLEAR := 1.4
 ## A side worth less than this got little; both over GOOD did well out of it.
 const LITTLE := 60.0
 const GOOD := 80.0
+## What the board's confidence in you moves by, up when you won and down when
+## you lost (director 2026-12-31). Nothing when both clubs won, or neither.
+const BOARD := 3
 ## What an honour counts for, in games of a good player.
 const HONOUR := {"brownlow": 40.0, "norm_smith": 20.0, "coleman": 20.0, "aa": 15.0, "flag": 15.0, "bf": 10.0}
 
@@ -187,8 +191,9 @@ static func judge(t: Dictionary, facts: Dictionary, roll: Array, find: Callable)
 	return out
 
 
-## The trade of yours the papers judge as season `year` closes, {} for none: the
-## biggest one not judged yet. `told`: the keys of those that were.
+## The trade of yours the papers judge as season `year` closes: the biggest of
+## those that can be judged. {} for none. `told`: the keys of those done with;
+## the ones passed over this time are added to it, so they never come up late.
 static func due(facts: Dictionary, roll: Array, year: int, find: Callable, told: Dictionary) -> Dictionary:
 	var best := {}
 	for t in yours(facts):
@@ -196,12 +201,27 @@ static func due(facts: Dictionary, roll: Array, year: int, find: Callable, told:
 		if since < AFTER or since > LATEST or told.has(key(t)):
 			continue
 		var j := judge(t, facts, roll, find)
-		if not j.is_empty() and float(j["size"]) > float(best.get("size", 0.0)):
+		if j.is_empty():
+			continue
+		told[key(t)] = true
+		if float(j["size"]) > float(best.get("size", 0.0)):
 			best = j
 	return best
 
 
-## A trade's name in the told book (Milestones.tell_once).
+## How far this verdict moves the board's confidence in you.
+static func board_move(j: Dictionary) -> int:
+	return {"us": BOARD, "them": -BOARD}.get(str(j["who"]), 0)
+
+
+## The board's side of it, "" when it did not move.
+static func board_line(moved: int) -> String:
+	if moved == 0:
+		return ""
+	return "The board's confidence in you %s %d%%." % ["rises" if moved > 0 else "drops", absi(moved)]
+
+
+## A trade's name in the told book (the milestone log's, as Milestones.tell_once keeps it).
 static func key(t: Dictionary) -> String:
 	return "trade_verdict|%d|%s|%s|%s" % [int(t["y"]), t["us"], t["them"], ",".join(PackedStringArray(_plain(t["gave"]) + ["for"] + _plain(t["got"])))]
 

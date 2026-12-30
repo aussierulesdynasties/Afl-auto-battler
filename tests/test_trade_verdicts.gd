@@ -208,7 +208,12 @@ func _test_filed_once() -> void:
 	_check(GameState.news.size() == before, "Nobody judges it on the day")
 	GameState.season_year = int(GameState.season_year) + TradeVerdicts.AFTER
 	star["career"]["games"] = int(star["career"]["games"]) + 66
+	GameState.board["confidence"] = 60
+	GameState.board["why"] = "Goal met."
 	GameState._trade_verdict_news()
+	_check(GameState.board_confidence() == 57 and GameState.board_why().begins_with("Goal met. Gary Haddon")
+			and GameState.board_why().ends_with("The board's confidence in you drops 3%."),
+			"The board reads it, and says so: %d, %s" % [GameState.board_confidence(), GameState.board_why()])
 	var item: Dictionary = GameState.news[0]
 	_check(GameState.news.size() == before + 1 and item["kind"] == "trade_verdict" and item["by"] == "muckraker"
 			and str(item["standfirst"]).contains("has played 66 games"), "Three seasons on it is judged: %s" % item)
@@ -217,4 +222,15 @@ func _test_filed_once() -> void:
 			"It sits under the Brownlow and over the other awards: %s" % st)
 	_check(GameState.save_career() and GameState.load_career(), "The career saves")
 	GameState._trade_verdict_news()
-	_check(GameState.news.size() == before + 1, "And it is told once")
+	_check(GameState.news.size() == before + 1 and GameState.board_confidence() == 57, "And it is told once")
+	# At another club by then: still your story, but not your new board's business.
+	(GameState.milestone_log["told"] as Dictionary).clear()
+	GameState.my_club = "FRE"
+	GameState._trade_verdict_news()
+	_check(GameState.news.size() == before + 2 and GameState.board_confidence() == 57
+			and not str(GameState.news[0]["standfirst"]).contains("board"), "A new club's board doesn't mind")
+	GameState.my_club = "MEL"
+	for c in [["us", 3, "rises 3%"], ["them", -3, "drops 3%"], ["both", 0, ""], ["neither", 0, ""]]:
+		var move := TradeVerdicts.board_move({"who": c[0]})
+		_check(move == c[1] and (TradeVerdicts.board_line(move) == "" if c[2] == "" else TradeVerdicts.board_line(move).contains(c[2])),
+				"The board when %s won: %d" % [c[0], move])
