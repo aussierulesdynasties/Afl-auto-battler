@@ -540,6 +540,7 @@ static func _merge(gs, to_draft: bool) -> void:
 	var taken := []
 	for i in range(ranked.size()):
 		var p: Dictionary = ranked[i]
+		gs.note_left(MERGED, p, "merged", MERGED_INTO if i < LIONS_TAKE else "")
 		if i < LIONS_TAKE:
 			p["club"] = MERGED_INTO
 			p["joined"] = TALKS_YEAR + 1

@@ -13,7 +13,8 @@ extends RefCounted
 ##   finals_l, premier (code), runner_up (code), flag (bool: your club won it),
 ##   bf, brownlow, coleman, golden_fist ([{id, name, club, ...}] 0 or 1 row; a joint Brownlow has more),
 ##   goalkicker ({id, name, goals} or {}), records ([text]), legends
-##   ([{id, name, games, goals, why}]), club_records_broken ([text]),
+##   ([{id, name, games, goals, why, farewell {title, paras}}], the goodbye from
+##   2026-12-31 on, Farewell.gd), club_records_broken ([text]),
 ##   season_hero ([{id, name, count}], with the match story on),
 ##   story_of_the_season (3 to 5 sentences, story_parts + compose) and
 ##   story_parts {result, hero, match, turn, arc, legends}. "arc" is the
@@ -176,12 +177,26 @@ static func add_legends(gs, retired: Array, listed: Dictionary) -> void:
 		if why.is_empty():
 			continue
 		var t := club_totals(p, club)
-		legends.append({"id": str(r["id"]), "name": GameDB.player_display_name(p),
-				"games": int(t["games"]), "goals": int(t["goals"]), "why": why})
+		var row := {"id": str(r["id"]), "name": GameDB.player_display_name(p),
+				"games": int(t["games"]), "goals": int(t["goals"]), "why": why}
+		# His goodbye, written now while he is still in hand. The medical panel's
+		# rows bring the player along (GameState.medical_retired).
+		var told := Farewell.tell(p, club, Farewell.context(p, r.has("player")))
+		if not told.is_empty():
+			row["farewell"] = {"title": told["title"], "paras": told["paras"]}
+		legends.append(row)
 	entry["legends"] = legends
 	if entry.has(PARTS_KEY):
 		entry[PARTS_KEY]["legends"] = legends_sentence(legends)
 		entry[STORY_KEY] = compose(entry[PARTS_KEY])
+
+
+## The goodbyes to read before season `year`: the legends who left your club after
+## the season before it, [] for none.
+static func goodbyes(pages: Array, year: int, club: String) -> Array:
+	if pages.is_empty() or int(pages[-1].get("year", 0)) != year - 1 or str(pages[-1].get("club", "")) != club:
+		return []
+	return (pages[-1].get("legends", []) as Array).filter(func(l): return l is Dictionary and l.has("farewell"))
 
 
 ## A player's games and goals for one club (Career stints).

@@ -20,6 +20,8 @@ Season stats shows the whole season: the ladder, every player's numbers, player 
 | scripts/ui/AlmanacScene.gd | The almanac screen. |
 | scripts/sim/DraftClasses.gd | Names each National Draft class, keeps what its men did and gives it a lasting name. |
 | scripts/sim/Almanac.gd | Writes almanac pages, legends, club records, the season story and the season hero. |
+| scripts/sim/Farewell.gd | A legend's goodbye when he retires, in the words of data/tales/farewell.json: his career, what he won, and what passed between him and you. |
+| scripts/core/PastHonours.gd | What a real player won before the career began, from data/legacy/honours/ and data/club_premierships.csv. |
 | scripts/sim/Awards.gd | The season tally, the Brownlow vote draw, every season award, league records. |
 | scripts/sim/AwardsCount.gd | Keeps each round's votes for the awards-night count and reads them back. |
 | scripts/ui/AwardsCountView.gd | The count view: live or a round at a time, with the board so far. |
@@ -59,7 +61,7 @@ When the Grand Final has been played, the same function calls GameState::_close_
 - When you coach a club, appends the page from Almanac::season_entry to `almanac`, after Challenge.mark_season.
 - Runs GameState::_close_season_achievements. That builds the season context and calls Achievements::check_season. New unlocks go into `achievements` as id -> {year, club}.
 
-**Rollover.** Almanac::add_legends adds the retirees who reached a mark in `LEGEND_MARKS` (Almanac::legend_marks) to the season's page and its story. `season_tally`, `season_stats` and `rising_star_noms` reset. `award_counts` restarts through AwardsCount::fresh.
+**Rollover.** Almanac::add_legends adds the retirees who reached a mark in `LEGEND_MARKS` (Almanac::legend_marks) to the season's page and its story. Each row keeps his `farewell` {title, paras} (Farewell::tell), shown on the page and, before Round 1, on the off-season wrap (HubScene, Almanac::goodbyes). `season_tally`, `season_stats` and `rising_star_noms` reset. `award_counts` restarts through AwardsCount::fresh.
 
 **Awards season** (rule 5.125, spec docs/specs/awards-season.spec.md). Three nights, each kept in `awards_nights` with "due", "opened" or "done". The hub opens each night by itself the first time it opens in that night's week (HubScene, `opens_itself()`), unless a press conference or a pop-up is up. A button opens it again until it is seen or skipped. Back keeps the place. A night passed by unopened counts as skipped: the season review replays it and Stats shows its result.
 - **AFL Awards night** (AwardsNight, AwardsNightScene), the week after Round 24: one AwardBeat each for Coach of the Year, the Coaches Award, the Golden Fist, the Rising Star and the Coleman, then the All-Australian team line by line with its captains. Skip the night, there from every beat's first frame, opens a results sheet with every winner. Its place is `awards_nights["afl_beat"]`.
