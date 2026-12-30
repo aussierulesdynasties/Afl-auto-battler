@@ -1,0 +1,256 @@
+[
+	{
+		"id": "grudge_broken_word",
+		"category": "selection",
+		"tier": "urgent",
+		"subject": {
+			"kind": "player",
+			"where": {
+				"old_word_ago_min": 1,
+				"opinion_max": 59,
+				"fit": true,
+				"selected": false,
+				"no_flag": "raised_word"
+			},
+			"pick": "lowest:opinion"
+		},
+		"when": {
+			"round_min": 2
+		},
+		"weight": 3,
+		"cooldown": 20,
+		"subject_cooldown": 8,
+		"title": [
+			"{name} doesn't believe you"
+		],
+		"text": [
+			"He hasn't forgotten {old_word_when}. You {old_word_did}. He's out of the side this week, and he wants to know what your word is worth."
+		],
+		"choices": [
+			{
+				"key": "game",
+				"label": "Give {first} his game",
+				"effects": [
+					{
+						"op": "expects_game",
+						"sting": 12
+					},
+					{
+						"op": "trust",
+						"d": 8,
+						"why": "You made good on a promise you'd broken",
+						"temper": "promise_kept",
+						"scar": true
+					},
+					{
+						"op": "flag",
+						"name": "raised_word"
+					}
+				],
+				"result": "You tell {first} he's in, and that you owed him one."
+			},
+			{
+				"key": "own",
+				"label": "Admit you let him down",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 4,
+						"why": "You owned up to a broken promise",
+						"scar": true
+					},
+					{
+						"op": "standing",
+						"a": -2,
+						"why": "You told {first} you'd got it wrong"
+					},
+					{
+						"op": "flag",
+						"name": "raised_word"
+					}
+				],
+				"result": "No excuses and no new promise. {first} nods and goes back to the track."
+			},
+			{
+				"key": "earn",
+				"label": "Tell {first} to earn it",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 2,
+						"why": "You told {first} nobody is owed a game"
+					},
+					{
+						"op": "trust",
+						"d": -6,
+						"why": "You brushed off a promise you'd broken",
+						"temper": "promise_broken",
+						"scar": true
+					},
+					{
+						"op": "flag",
+						"name": "raised_word"
+					}
+				],
+				"result": "{first} says he thought as much, and walks out."
+			}
+		]
+	},
+	{
+		"id": "grudge_left_out_of_final",
+		"category": "selection",
+		"tier": "urgent",
+		"phase": [
+			"finals"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {
+				"old_final_ago_min": 1,
+				"opinion_max": 59,
+				"fit": true,
+				"selected": false,
+				"no_flag": "raised_final"
+			},
+			"pick": "highest:overall"
+		},
+		"weight": 3,
+		"cooldown": 20,
+		"subject_cooldown": 0,
+		"title": [
+			"{name} is watching another final"
+		],
+		"text": [
+			"He hasn't forgotten the {old_final_year} finals. You {old_final_did}. He's fit, and he's out of the side again. He wants to hear why from you, not read it on the team sheet."
+		],
+		"choices": [
+			{
+				"key": "in",
+				"label": "Bring {first} in",
+				"effects": [
+					{
+						"op": "expects_game",
+						"sting": 12
+					},
+					{
+						"op": "trust",
+						"d": 10,
+						"why": "You gave him the final he'd missed",
+						"temper": "backed",
+						"scar": true
+					},
+					{
+						"op": "flag",
+						"name": "raised_final"
+					}
+				],
+				"result": "{first} gets his final."
+			},
+			{
+				"key": "stick",
+				"label": "Tell him he's out",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "together",
+						"d": 1,
+						"why": "You stuck with the side that earned the final"
+					},
+					{
+						"op": "trust",
+						"d": -8,
+						"why": "You left him out of a second final",
+						"temper": "dropped",
+						"scar": true
+					},
+					{
+						"op": "flag",
+						"name": "raised_final"
+					}
+				],
+				"result": "You tell {first} to his face. He doesn't say much."
+			}
+		]
+	},
+	{
+		"id": "grudge_captaincy",
+		"category": "contracts",
+		"tier": "urgent",
+		"subject": {
+			"kind": "player",
+			"where": {
+				"old_captaincy_ago_min": 1,
+				"captain": false,
+				"contract_years_max": 1,
+				"opinion_max": 59,
+				"no_flag": "raised_captaincy"
+			},
+			"pick": "highest:overall"
+		},
+		"when": {
+			"round_min": 8
+		},
+		"weight": 3,
+		"cooldown": 20,
+		"subject_cooldown": 8,
+		"title": [
+			"{name} brings up the captaincy"
+		],
+		"text": [
+			{
+				"when": {
+					"captain_name": ""
+				},
+				"text": "He's out of contract at season's end. Before he talks about a new deal, he wants to talk about {old_captaincy_year}. You {old_captaincy_did}."
+			},
+			"He's out of contract at season's end. Before he talks about a new deal, he wants to talk about {old_captaincy_year}. You {old_captaincy_did}. {captain_name} leads the side now."
+		],
+		"choices": [
+			{
+				"key": "own",
+				"label": "Tell him you got it wrong",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 8,
+						"why": "You told him you got the captaincy wrong",
+						"scar": true
+					},
+					{
+						"op": "standing",
+						"a": -3,
+						"why": "You told {first} you got the captaincy wrong"
+					},
+					{
+						"op": "flag",
+						"name": "raised_captaincy"
+					}
+				],
+				"result": "It takes an hour. {first} says he's waited a long time to hear it."
+			},
+			{
+				"key": "stand",
+				"label": "Stand by the call",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 2,
+						"why": "You stood by your call on the captaincy"
+					},
+					{
+						"op": "trust",
+						"d": -6,
+						"why": "You told him you'd make the same call on the captaincy again",
+						"contract": true,
+						"scar": true
+					},
+					{
+						"op": "flag",
+						"name": "raised_captaincy"
+					}
+				],
+				"result": "You tell {first} you'd do it again. He says that's all he needed to know."
+			}
+		]
+	}
+]
