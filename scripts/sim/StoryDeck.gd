@@ -171,11 +171,15 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# with it, what it is called and what it wants.
 		"faction", "faction_state", "faction_leader", "faction_size", "faction_group", "faction_demand",
 		# The bench and the veteran (PlayerCalls.facts): he played your last game, the
-		# coach of his line,
-		# what your state-league side plays in, whether he has asked to go this season,
-		# is on his first deal, or has been told he will play in the twos.
+		# coach of his line, what your state-league side plays in, whether he has asked to
+		# go this season, is on his first deal, or has been told he will play in the twos.
 		"played_last", "has_line_coach", "his_coach", "his_coach_role", "twos",
-		"asked_out", "on_first_deal", "twos_told"]
+		"asked_out", "on_first_deal", "twos_told",
+		# What you did to him in an earlier season that he still carries (Grudges.gd):
+		# seasons ago (0 for nothing), what it was, when, and its year.
+		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
+		"old_captaincy_ago", "old_captaincy_did", "old_captaincy_when", "old_captaincy_year",
+		"old_final_ago", "old_final_did", "old_final_when", "old_final_year"]
 ## Facts about the club and the week (GameState._story_club_facts).
 const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "winning_run", "ladder",
 		"board", "fit_count", "run_games", "finals_week", "captain_name", "vice_name", "vice_id",
@@ -216,6 +220,8 @@ const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_seas
 
 ## The international prospects' cards (data/stories/international.json).
 const INTERNATIONAL_FILE := "res://data/stories/international.json"
+## The cards where a player brings up what you did to him seasons ago (Grudges.gd).
+const GRUDGES_FILE := "res://data/stories/grudges.json"
 
 static var _cache: Array = []
 
@@ -225,6 +231,7 @@ static func all() -> Array:
 	if _cache.is_empty():
 		_cache = load_dir(DIR)
 		_cache.append_array(load_file(INTERNATIONAL_FILE))
+		_cache.append_array(load_file(GRUDGES_FILE))
 		_cache.append_array(club_decks())
 	return _cache
 
@@ -595,7 +602,7 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 	if op == "mates_band" and (int(e.get("chance", 0)) < ODDS_MIN or int(e.get("chance", 0)) > ODDS_MAX):
 		errs.append("%s: the chance his mates band together must be %d..%d percent" % [where, ODDS_MIN, ODDS_MAX])
 	if op == "his_coach" and Opinion.def(str(e.get("do", ""))).is_empty():
-		errs.append("%s: his coach's mark '%s' is not in modifiers.json" % [where, str(e.get("do", ""))])
+		errs.append("%s: his coach's mark '%s' is not a known mark" % [where, str(e.get("do", ""))])
 	if op == "mates" and str(e.get("do", "back")) != "back":
 		errs.append("%s: his mates see you back him, nothing else" % where)
 	if op == "twos_talk" and not ["valued", "straight"].has(str(e.get("do", ""))):
