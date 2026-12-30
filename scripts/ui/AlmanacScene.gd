@@ -91,7 +91,7 @@ func _wide_page(room: float, seasons: Array, records: Control, gone: Control, cl
 	var page := UiKit.hbox(UiKit.Space.SPREAD)
 	page.name = "AlmanacPage"
 	var coach := _coach(seasons, true)
-	var beside := [coach, classes, records, gone].filter(func(c): return c != null)
+	var beside := [coach, records, gone, classes].filter(func(c): return c != null)
 	var side_w := minf(SIDE_W, room * 0.36) if not beside.is_empty() else 0.0
 	var lead_w := room - side_w - UiKit.Space.SPREAD if not beside.is_empty() else minf(room, WIDE)
 	var lead := _years(seasons, lead_w) if not seasons.is_empty() else _waiting(lead_w, true)
@@ -676,8 +676,8 @@ class Fold extends Control:
 # ---------------------------------------------------------------------------
 # The draft classes
 # ---------------------------------------------------------------------------
-## Every National Draft class by its name, newest first, each a row that opens what became of it. The years stand
-## under their own heading when they are `headed`.
+## Every National Draft class by its name, newest first, each a row that opens what became of it. Under a heading
+## when they are `headed`.
 func _classes(headed: bool) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "DraftClasses"
@@ -759,11 +759,12 @@ func _class_page(cls: Dictionary, rows: Array, told: Array) -> Control:
 	if ours.is_empty():
 		return v
 	v.add_child(UiKit.subhead("Our picks"))
+	var widest := "88" if int(ours[-1]["pick"]) < 100 else "188"
 	for r in ours:
 		var h := UiKit.hbox(UiKit.Space.ROOM)
 		h.name = "OurPick_%d" % int(r["pick"])
 		var pick := UiKit.figure(str(int(r["pick"])), UiKit.HEADING, UiKit.club_ink(GameState.my_club))
-		pick.custom_minimum_size.x = ceilf(UiKit.DISPLAY.get_string_size("88", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.HEADING)).x)
+		pick.custom_minimum_size.x = ceilf(UiKit.DISPLAY.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.HEADING)).x)
 		pick.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		h.add_child(pick)
 		var who := UiKit.lbl(str(r["name"]), UiKit.BODY, UiKit.TEXT, true)

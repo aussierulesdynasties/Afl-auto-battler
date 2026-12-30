@@ -56,8 +56,8 @@ const GOOD_GAMES := 100
 const FLAG_MEN := 4
 ## All-Australian jumpers that make a class known by one man.
 const STAR_AA := 3
-## A class with this many of its first EARLY making it, or fewer, was a dud.
-const DUD_GOOD := 4
+## A class with this many of its first EARLY making it by then, or fewer, was a dud: an ordinary one has 11 to 13.
+const DUD_GOOD := 7
 ## A pick this late who turned out the best was a steal.
 const STEAL_FROM := 40
 ## An early pick (to MISS_TO) gone from the game with fewer games than this didn't make it, told from this many seasons on.
