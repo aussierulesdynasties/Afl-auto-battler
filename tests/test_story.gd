@@ -3381,6 +3381,11 @@ func _test_line_numbers_match_effects() -> void:
 				var op := str(e.get("op", ""))
 				var s := StoryEngine.fill(" ".join(PackedStringArray((StoryEngine._effect_parts(e, card["facts"]) as Array).map(func(x): return str(x[1])))), card["facts"])
 				var want := ""
+				# A card whose second man may be missing says nothing about him when he is.
+				if str(e.get("who", "")) == "b" and str(card["facts"].get("b_id", "")) == "":
+					if s != "":
+						bad.append("%s/%s names a second man it has not got: %s" % [t["id"], o["key"], s])
+					continue
 				match op:
 					"morale", "board":
 						want = "%d%%" % absi(StoryEngine.effect_d(e, card["facts"]))
