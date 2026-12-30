@@ -32,10 +32,14 @@ static func curve(rating: float) -> float:
 ## injury-shortened season, shown on his profile) closes most of the gap to
 ## his POT at the next rollover, by the rule every club's players follow
 ## (Potential.REHAB_PULL): judge him on that, not on the season he missed.
-static func rating(p: Dictionary) -> float:
+##
+## `scouts` here and below: the club judging him (DraftScouting.eye). It knows
+## its own players' POT and goes by its scouts' read of anyone else's, as you do
+## (row 219, director 2026-12-30: "Same as you"). {}: his true POT.
+static func rating(p: Dictionary, scouts := {}) -> float:
 	var ovr := float(Rating.ovr(p, 64))
 	if bool(p.get("rehab", false)):
-		ovr += maxf(0.0, float(p.get("potential", ovr)) - ovr) * Potential.REHAB_PULL
+		ovr += maxf(0.0, float(DraftScouting.pot_for(p, scouts)) - ovr) * Potential.REHAB_PULL
 	return ovr
 
 
@@ -43,8 +47,8 @@ static func rating(p: Dictionary) -> float:
 ## Form (Contracts.form) takes a fifth of it, as in the plan's AI selection
 ## (RATING_REBUILD.md Economy: 0.8 x OVR + 0.2 x Form); under five games
 ## Form is his OVR, so nothing moves.
-static func now_rating(p: Dictionary) -> float:
-	var r := rating(p)
+static func now_rating(p: Dictionary, scouts := {}) -> float:
+	var r := rating(p, scouts)
 	r += 0.2 * (Contracts.form(p) - float(Rating.ovr(p, 64)))
 	return r - 0.72 * maxf(0.0, float(p.get("age", 25.0)) - 30.0)
 
@@ -61,20 +65,20 @@ const GROWTH_COUNTED := 0.6
 
 
 ## His rating now plus the counted share of his projected gain, less 0.72 for each year past 30.
-static func future_rating(p: Dictionary) -> float:
-	var ovr := rating(p)
+static func future_rating(p: Dictionary, scouts := {}) -> float:
+	var ovr := rating(p, scouts)
 	var age := float(p.get("age", 25.0))
-	return ovr + projected_gain(p, ovr) * GROWTH_COUNTED * proven(p) - 0.72 * maxf(0.0, age - 30.0)
+	return ovr + projected_gain(p, ovr, scouts) * GROWTH_COUNTED * proven(p) - 0.72 * maxf(0.0, age - 30.0)
 
 
 ## The rise from `from` to his projected rating at GROWTH_TO_AGE (none from
 ## then on).
-static func projected_gain(p: Dictionary, from: float) -> float:
+static func projected_gain(p: Dictionary, from: float, scouts := {}) -> float:
 	var age := float(p.get("age", 25.0))
 	var seasons := int(ceil(GROWTH_TO_AGE - age))
 	if seasons <= 0:
 		return 0.0
-	return maxf(0.0, _outlook_end(p, age, seasons + 1) - from)
+	return maxf(0.0, _outlook_end(p, age, seasons + 1, scouts) - from)
 
 
 ## Potential.outlook's last rating, remembered: the outlook reads nothing but
@@ -86,13 +90,14 @@ static var _outlook_memo := {}
 const _OUTLOOK_MEMO_MAX := 50000
 
 
-static func _outlook_end(p: Dictionary, age: float, years: int) -> float:
+static func _outlook_end(p: Dictionary, age: float, years: int, scouts := {}) -> float:
 	var r := float(Rating.ovr(p, 64))
-	var key := [r, float(p.get("potential", r)), age, bool(p.get("rehab", false)),
+	var pot := float(DraftScouting.pot_for(p, scouts))
+	var key := [r, pot, age, bool(p.get("rehab", false)),
 			Traits.fine_wine(p), Rating.apos_of(p), years]
 	if _outlook_memo.has(key):
 		return _outlook_memo[key]
-	var path: Array = Potential.outlook(p, years)
+	var path: Array = Potential.outlook(p, years, pot)
 	var end := float((path.back() as Array)[0])
 	if _outlook_memo.size() >= _OUTLOOK_MEMO_MAX:
 		_outlook_memo.clear()
@@ -149,16 +154,16 @@ static func contract_factor(p: Dictionary) -> float:
 ## bench: the bar a newcomer has to clear (see `fit`). `projected`: rate the
 ## side at what its players are expected to become (`future_rating`: part
 ## of the way to potential, never all of it), for judging future cover.
-static func selection_bars(list: Array, projected := false) -> Dictionary:
+static func selection_bars(list: Array, projected := false, scouts := {}) -> Dictionary:
 	if not _bars_memo_on:
-		return _selection_bars(list, projected)
+		return _selection_bars(list, projected, scouts)
 	var side_k := _side_key(list)
-	var k := ("1," if projected else "0,") + side_k
+	var k := ("1," if projected else "0,") + side_k + _reads_key(list, scouts)
 	if not _bars_memo.has(k):
 		# The bars now and projected read the same side: it is picked once.
 		if not _side_memo.has(side_k):
 			_side_memo[side_k] = Ratings.select_22(list)
-		_bars_memo[k] = _bars_of(_side_memo[side_k], projected)
+		_bars_memo[k] = _bars_of(_side_memo[side_k], projected, scouts)
 	return (_bars_memo[k] as Dictionary).duplicate()
 
 
@@ -190,6 +195,18 @@ static func _side_key(list: Array) -> String:
 	for q in list:
 		key.append("%s:%d" % [str(q["id"]), int(Rating.ovr(q, 0))])
 	return ",".join(key)
+
+
+## What a club reads for the players in a list who aren't its own yet (a
+## newcomer it is weighing): "" when they all are.
+static func _reads_key(list: Array, scouts: Dictionary) -> String:
+	var key := ""
+	for q in list:
+		if DraftScouting.reads(q, scouts):
+			key += "|%s~%d" % [str(q["id"]), DraftScouting.pot_for(q, scouts)]
+	return key
+
+
 ## How many times the bars were worked out from scratch (perf guard in tests).
 static var bars_built := 0
 
@@ -208,29 +225,29 @@ static func remember_bars(on: bool) -> void:
 
 
 ## The bars of the list's best 22.
-static func _selection_bars(list: Array, projected: bool) -> Dictionary:
-	return _bars_of(Ratings.select_22(list), projected)
+static func _selection_bars(list: Array, projected: bool, scouts := {}) -> Dictionary:
+	return _bars_of(Ratings.select_22(list), projected, scouts)
 
 
 ## The lowest rating at each role on the ground and on the bench (0 for an empty bench), counting each build.
-static func _bars_of(side: Dictionary, projected: bool) -> Dictionary:
+static func _bars_of(side: Dictionary, projected: bool, scouts := {}) -> Dictionary:
 	bars_built += 1
 	var bars := {}
 	for q in side["ground"]:
 		var r := str(q["role"])
-		bars[r] = mini(int(bars.get(r, 999)), _bar_rating(q, projected))
+		bars[r] = mini(int(bars.get(r, 999)), _bar_rating(q, projected, scouts))
 	var bench := 999
 	for q in side["bench"]:
-		bench = mini(bench, _bar_rating(q, projected))
+		bench = mini(bench, _bar_rating(q, projected, scouts))
 	bars["bench"] = bench if bench < 999 else 0
 	return bars
 
 
 ## His rating, or the higher of it and his future rating when projected.
-static func _bar_rating(q: Dictionary, projected: bool) -> int:
+static func _bar_rating(q: Dictionary, projected: bool, scouts := {}) -> int:
 	if not projected:
-		return roundi(rating(q))
-	return maxi(roundi(rating(q)), roundi(future_rating(q)))
+		return roundi(rating(q, scouts))
+	return maxi(roundi(rating(q, scouts)), roundi(future_rating(q, scouts)))
 
 
 ## Will he still have a place once the club's young players grow? His
@@ -238,8 +255,8 @@ static func _bar_rating(q: Dictionary, projected: bool) -> int:
 ## 0.85 on the bench, 0.7 if young players already cover his position. Only
 ## the future part of his value uses this, and it never reaches zero:
 ## projections are not promises.
-static func cover(p: Dictionary, projected_bars: Dictionary) -> float:
-	var fut := roundi(future_rating(p))
+static func cover(p: Dictionary, projected_bars: Dictionary, scouts := {}) -> float:
+	var fut := roundi(future_rating(p, scouts))
 	for r in [str(p.get("role", ""))] + Traits.positions_of(p):  # learned positions count too
 		if r != "" and projected_bars.has(r) and fut > int(projected_bars[r]):
 			return 1.0
@@ -252,8 +269,8 @@ static func cover(p: Dictionary, projected_bars: Dictionary) -> float:
 ## (a big upgrade where the club is weakest): a club with a poor ruckman pays
 ## more for a good one. A bench player counts 0.65; a player who would not
 ## get a game, 0.4.
-static func fit(p: Dictionary, bars: Dictionary) -> float:
-	var ovr := roundi(rating(p))
+static func fit(p: Dictionary, bars: Dictionary, scouts := {}) -> float:
+	var ovr := roundi(rating(p, scouts))
 	var gain := -999
 	for r in [str(p.get("role", ""))] + Traits.positions_of(p):  # learned positions count too
 		if r != "" and bars.has(r):
@@ -268,15 +285,17 @@ static func fit(p: Dictionary, bars: Dictionary) -> float:
 ## His value to a club: {"now", "future", "total"}. `ctx` = {"phase",
 ## "bars" and "proj" (the club's side now and projected - without him for
 ## its own players, as it would be for a newcomer), "games" (last season's
-## games or -1), "own" (true for a player the club would be giving up)}.
+## games or -1), "own" (true for a player the club would be giving up),
+## "scouts" (the club judging him, DraftScouting.eye; none: his true POT)}.
 ## Now and future stay separate: this season's fit judges the now part,
 ## future cover the future part.
 static func value(p: Dictionary, ctx: Dictionary) -> Dictionary:
 	var w: Array = WEIGHTS.get(str(ctx.get("phase", "building")), WEIGHTS["building"])
-	var now := curve(now_rating(p)) * availability(p, int(ctx.get("games", -1))) * fit(p, ctx.get("bars", {}))
-	var future := curve(future_rating(p)) * runway(p)
+	var scouts: Dictionary = ctx.get("scouts", {})
+	var now := curve(now_rating(p, scouts)) * availability(p, int(ctx.get("games", -1))) * fit(p, ctx.get("bars", {}), scouts)
+	var future := curve(future_rating(p, scouts)) * runway(p)
 	if ctx.has("proj"):
-		future *= cover(p, ctx["proj"])
+		future *= cover(p, ctx["proj"], scouts)
 	# Durability once, on the whole value and outside the curve (decision 3):
 	# Contracts.durability_factor, 0.85 at 20 to 1.05 at 95.
 	var total := (float(w[0]) * now + float(w[1]) * future) * contract_factor(p) \
@@ -284,7 +303,7 @@ static func value(p: Dictionary, ctx: Dictionary) -> Dictionary:
 	# A rebuilding club guards the young talent it already has: giving away
 	# a player with real growth ahead of him costs it a quarter more.
 	if bool(ctx.get("own", false)) and str(ctx.get("phase", "")) == "rebuilding" \
-			and future_rating(p) >= now_rating(p) + 3.6:
+			and future_rating(p, scouts) >= now_rating(p, scouts) + 3.6:
 		total *= 1.25
 	return {"now": now, "future": future, "total": total}
 
