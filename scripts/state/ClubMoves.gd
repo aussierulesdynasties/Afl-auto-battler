@@ -222,6 +222,7 @@ static func take_state_job(gs, code: String) -> bool:
 	CoachArcs.log_line(st, year, "Season end", "move", "Takes the senior job at %s, in the %s." % [GameDB.club_name(code), league])
 	gs.board["sacked"] = false
 	gs.board["verdict"] = "Sacked. You have taken the senior job at %s." % GameDB.club_name(code)
+	OldAssistants.you_leave(gs, from)
 	# The job he leaves: the assistant who was after it, else the best coach
 	# out of work who would take it.
 	var heir := _heir(gs, st, str(sk.get("heir", "")), from, year)
@@ -639,6 +640,7 @@ static func _assistant_leaves(gs, st: Dictionary) -> void:
 	var sc := _senior_coach(gs, to)
 	if not sc.is_empty():
 		CoachMarket._leave_job(sc, year)
+	OldAssistants.gone(gs, str(asst.get("cid", "")), "backed")
 	CoachMarket._appoint(asst, to, "SC", year, int(gs.career_seed))
 	if not gs._vacancy_open(job):
 		gs.staff_vacancies.append({"job": job, "reason": "%s has left %s to coach %s." % [str(mem.get("assistant", "")),
@@ -695,6 +697,7 @@ static func apply_move(gs) -> void:
 	var seed := int(gs.career_seed)
 	# The new club's senior coach makes way: he takes the job left open, or
 	# the assistant who was after it does and he is let go.
+	OldAssistants.you_leave(gs, from)
 	var theirs := _senior_coach(gs, to)
 	var heir := _heir(gs, st, str(mv.get("heir", "")), from, year)
 	if not heir.is_empty():

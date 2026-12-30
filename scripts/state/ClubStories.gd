@@ -1338,6 +1338,9 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 				return CultureCrisis.told(gs)
 		"standing":
 			Promises.move(gs, int(e.get("r", 0)), int(e.get("a", 0)), StoryEngine.fill(str(e.get("why", "")), facts))
+		"old_coach":
+			OldAssistants.said(gs, str(facts.get("old_id", "")), d, str(e.get("said", "")),
+					StoryEngine.fill(str(e.get("why", "")), facts), gs.season.round_name(int(facts.get("round", 1)) - 1))
 		"faction":
 			# The coach answers the group the card's player leads (Factions).
 			var grp := Factions.of_player(gs, gs.my_club, str(p["id"]))

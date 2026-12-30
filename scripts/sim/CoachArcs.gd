@@ -50,6 +50,8 @@ const ARC_FACTS := ["chairman", "journalist", "rival_club", "father", "seasons_c
 		"coach_games", "coach_flags", "drought", "arc_year", "arc_seasons", "opp_is_rival",
 		"old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to", "opp_is_old",
 		"crisis_spark", "crisis_goal", "arc_times", "flag_year", "flag_years_on", "flag_reunion",
+		# A rival's senior coach who once worked for you (OldAssistants.facts).
+		"old_name", "old_job", "old_from", "old_year", "old_how", "old_side", "old_until", "old_said",
 		# From the match stories (plan step 1b; MatchStory.arc_facts), this season:
 		"hero_streak", "hero_count", "last_hero_mine", "hero_is_arc_player", "close_losses", "turned_against"]
 ## Facts a closing rule reads at a season's start (ClubArcs.close_facts).

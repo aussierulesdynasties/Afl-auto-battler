@@ -18971,6 +18971,7 @@ func _make_room(job: String) -> String:
 		_close_vacancy(move)
 	else:
 		CoachMarket.release(coaches, icid, season_year)
+		OldAssistants.gone(self, icid, "let_go")
 		Council.staff_gone(self, my_club, job, GameDB.player_display_name(inc), "sacked")
 		relations.erase(Council.KEY_PREFIX + icid)
 	var line := CoachBoard.made_room_line(inc, move)
@@ -19082,6 +19083,11 @@ func _coaching_offseason() -> void:
 		if not bool(a.get("kept", false)):
 			promised[str(a["cid"])] = [str(a["club"]), str(a["job"]), float(a.get("over", 0.0))]
 	ctx["promised"] = promised
+	# Your coaches you told to take it: they go with your backing (OldAssistants).
+	var backed := {}
+	for a in coach_approaches:
+		if str(a.get("choice", "")) == "go":
+			backed[str(a["cid"])] = true
 	# The Council first: a member at the end of his tether walks out, at every
 	# club (Council.season_end); then the market moves everyone else.
 	var walked := {}
@@ -19092,13 +19098,24 @@ func _coaching_offseason() -> void:
 				staff_vacancies.append({"job": str(w["job"]), "reason": "%s has walked out." % str(w["name"])})
 			add_news("coaching", "Our %s, %s, has walked out on the club." % [Council.role_word(str(w["job"])), str(w["name"])])
 	var before := Council.posts(self)
+	var seniors := OldAssistants.senior_coaches(self)
 	var watching := CoachBoard.watch_snapshot(coaches)
 	var out := CoachMarket.offseason(ctx)
 	for v in out["vacancies"]:
 		if not _vacancy_open(str(v["job"])):
 			staff_vacancies.append(v)
+	# One who worked for you and is now a rival's senior coach: how he left you is the story.
+	for cid in before:
+		if str(before[cid][0]) == my_club and coaches.has(cid) and not walked.has(cid) \
+				and str(coaches[cid].get("status", "")) == "club" and str(coaches[cid].get("club", "")) != my_club:
+			OldAssistants.gone(self, str(cid), "backed" if backed.has(cid) else "left")
+	var tops := OldAssistants.top_jobs(self, seniors)
 	for t in out["news"]:
-		add_news("coaching", str(t))
+		if not tops.any(func(j): return (j["plain"] as Array).has(str(t))):
+			add_news("coaching", str(t))
+	for j in tops:
+		add_news(OldAssistants.NEWS_KIND, "%s. %s" % [j["headline"], j["line"]], "",
+				{"headline": j["headline"], "standfirst": j["line"], "club": j["club"]})
 	# Your watchlist (CoachBoard): a line for each watched coach the market moved.
 	for t in CoachBoard.watch_lines(watching, coaches, my_club, season_year):
 		add_news("coaching", str(t))
@@ -19440,8 +19457,8 @@ func can_release_staff() -> bool:
 
 
 ## Releases a coach of yours (not the senior coach) after the season: his job opens, the players he coached
-## react and his loyalty record goes. Marks dirty.
-func release_staff(cid: String) -> void:
+## react and his loyalty record goes. `how`: why, as he remembers it (OldAssistants). Marks dirty.
+func release_staff(cid: String, how := "let_go") -> void:
 	if not can_release_staff() or not coaches.has(cid):
 		return
 	var c: Dictionary = coaches[cid]
@@ -19452,6 +19469,7 @@ func release_staff(cid: String) -> void:
 	staff_vacancies.append({"job": job, "reason": "You released %s." % GameDB.player_display_name(c)})
 	# The men he coached take it (Council.staff_gone); his loyalty goes with him.
 	Council.staff_gone(self, my_club, job, GameDB.player_display_name(c), "sacked")
+	OldAssistants.gone(self, cid, how)
 	relations.erase(Council.KEY_PREFIX + cid)
 	_dirty = true
 
@@ -19492,7 +19510,7 @@ func _settle_staff_contracts() -> void:
 	for c in expiring_staff():
 		if coach_short(str(c["cid"]), str(c["job"])) > 0:
 			add_news("coaching", "%s leaves: his new deal was more than our football department had left." % _coach_name(c))
-			release_staff(str(c["cid"]))
+			release_staff(str(c["cid"]), "unpaid")
 			continue
 		CoachMarket.resign(c, season_year)
 

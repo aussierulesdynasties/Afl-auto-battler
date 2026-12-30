@@ -1238,6 +1238,8 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			if int(e.get("a", 0)) != 0:
 				out.append(["authority", _signed(int(e["a"]), "")])
 			return out
+		"old_coach":
+			return [["opinion", _signed(d, ""), str(facts.get("old_name", ""))]]
 		"mates_band":
 			return [["together", "A group forms", _pct(int(e.get("chance", 0))) + " chance"]]
 		"mates":
@@ -1551,6 +1553,9 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 				if int(pair[0]) != 0:
 					parts.append(["gain" if int(pair[0]) > 0 else "cost", "%s %s %d." % [pair[1], "up" if int(pair[0]) > 0 else "down", absi(int(pair[0]))]])
 			return parts
+		"old_coach":
+			return [["gain" if d > 0 else "cost", "%s opinion of you %s %d, for good." % [
+					CopyRules.possessive(str(facts.get("old_name", "the coach"))), "up" if d > 0 else "down", absi(d)]]]
 		"faction":
 			return Factions.effect_parts(str(e.get("do", "")), int(facts.get("faction_size", 0)),
 					str(facts.get("faction_state", "")) == "ultimatum")

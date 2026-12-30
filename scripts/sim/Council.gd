@@ -779,6 +779,8 @@ static func season_end(gs) -> Array:
 		for m in members(gs, club):
 			if str(m["job"]) == "SC" or loyalty(gs, m) > WALK_LINE:
 				continue
+			if club == str(gs.my_club):
+				OldAssistants.gone(gs, str(m["id"]), "walked")
 			gone.append({"club": club, "job": str(m["job"]), "name": str(m["name"]), "id": str(m["id"])})
 			if OFFICE_JOBS.has(str(m["job"])):
 				gs.council["office"][club][str(m["job"])] = _new_office(gs, club, str(m["job"]))

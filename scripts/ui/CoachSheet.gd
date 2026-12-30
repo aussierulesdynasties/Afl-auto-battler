@@ -76,14 +76,15 @@ static func _who(c: Dictionary) -> VBoxContainer:
 
 
 ## A coach of ours: his loyalty on its plate, what he pushes for, and every reason behind it
-## now with how long each lasts. Null for anyone else: another club's loyalties are its own.
+## now with how long each lasts. One who used to work for you: how it ended (_once_ours). Null for
+## anyone else: another club's loyalties are its own.
 static func _standing(c: Dictionary) -> Control:
 	var m := {}
 	for x in Council.members(GameState, GameState.my_club):
 		if str(x["id"]) == str(c.get("cid", "")) and str(x["id"]) != "":
 			m = x
 	if m.is_empty():
-		return null
+		return _once_ours(c)
 	var loyal := Council.loyalty(GameState, m)
 	var p := UiKit.panel(UiKit.PANEL_ALT, UiKit.Space.ROOM, 4)
 	p.name = "CoachLoyalty"
@@ -109,6 +110,29 @@ static func _standing(c: Dictionary) -> Control:
 		l.name = "LoyaltyWhy"
 		v.add_child(UiParts.point(l, UiKit.stake_ink("Gain" if int(mark["points"]) > 0 else "Consequence")))
 	return p
+
+
+## A coach who once worked for you (OldAssistants): where, how it ended, what he thinks of you
+## now and every reason for it. Null when he never did.
+static func _once_ours(c: Dictionary) -> Control:
+	var sp := OldAssistants.spell(GameState, c)
+	if sp.is_empty():
+		return null
+	var v := _part("With you")
+	v.name = "CoachWithYou"
+	var job := CoachBoard.job_words(str(sp["job"]))
+	v.add_child(_wrapped("%s at %s %s." % [job.substr(0, 1).to_upper() + job.substr(1), GameDB.club_name(str(sp["club"])),
+			OldAssistants.until(sp)]))
+	var think := OldAssistants.opinion(GameState, c)
+	var said := _wrapped("His opinion of you: %d out of 100. %s" % [think, OldAssistants.feeling(think)])
+	said.name = "OldOpinion"
+	v.add_child(said)
+	for r in Opinion.reasons(GameState.relations, OldAssistants.key(str(c.get("cid", "")))):
+		var up := int(r.get("o", 0)) > 0
+		var l := UiKit.lbl(Opinion.reason_text(r), UiKit.SECONDARY, UiKit.TEXT)
+		l.name = "OldOpinionWhy"
+		v.add_child(UiParts.point(l, UiKit.stake_ink("Gain" if up else "Consequence")))
+	return v
 
 
 ## What kind of coach he is: each skill's grade drawn and said with what it does (`beside` it, or

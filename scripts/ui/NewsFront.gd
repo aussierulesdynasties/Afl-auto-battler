@@ -203,6 +203,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		# Your own club's business, told as yours.
 		s.merge({"group": _YOURS, "club": my_club, "weight": 30, "mine": true}, true)
 		return s
+	elif kind == "old_assistant":
+		# One who worked for you is a rival's senior coach (OldAssistants.top_jobs).
+		s.merge({"club": str(item.get("club", "")), "weight": 70, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "medical":
 		# The concussion medical panel sat (MedicalPanel): the item carries who and how it went.
 		var who := str(item.get("name", ""))

@@ -95,6 +95,9 @@ const OPS := {
 	# or win him back ("do": called_out or won_back), and your standing as senior
 	# coach moves ("r" Respect, "a" Authority).
 	"council": false, "standing": false,
+	# A rival's senior coach who once worked for you hears what you said about him
+	# (OldAssistants.said): `d` on his opinion of you, out of 100, for good.
+	"old_coach": false,
 	# The first new dilemmas (row 214, director 2026-12-31; PlayerCalls, CultureCrisis).
 	# A dropped man's mates may stand together (`chance` percent); his close mates see
 	# you back him; the coach of his line remembers whose side you took ("do": a mark);

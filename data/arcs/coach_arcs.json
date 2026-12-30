@@ -2953,5 +2953,246 @@
     "line": "{assistant} stays at {club}, loyal to you for now."
    }
   }
+ },
+ {
+  "id": "old_assistant",
+  "name": "The coach who used to work for you",
+  "catalogue": 15,
+  "kind": "club",
+  "trigger": {
+   "kind": "old_assistant"
+  },
+  "max_seasons": 1,
+  "cooldown_seasons": 1,
+  "start_line": "{club} against {opp}: {old_name}, once your {old_job} at {old_from}, is in the other box.",
+  "beats": [
+   {
+    "id": "arc_old_assistant_asked",
+    "category": "rivals",
+    "gap": 0,
+    "title": [
+     {
+      "when": {
+       "old_said": ""
+      },
+      "text": "{old_name} in the other box"
+     },
+     "{old_name} again"
+    ],
+    "text": [
+     {
+      "when": {
+       "old_said": "stood",
+       "old_side": "cut"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you stood by how it ended. He's coaching {opp} again this week, and {journalist} asks if you still do."
+     },
+     {
+      "when": {
+       "old_said": "credit",
+       "old_side": "cut"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you gave him his due. He's coaching {opp} again this week, and {journalist} asks if you regret how it ended."
+     },
+     {
+      "when": {
+       "old_said": "stood"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you took some of the credit. He's coaching {opp} again this week, and {journalist} asks if he still owes you."
+     },
+     {
+      "when": {
+       "old_said": "credit"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you gave him a wrap. He's coaching {opp} again this week, and {journalist} asks if you meant it."
+     },
+     {
+      "when": {
+       "old_how": "let_go"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks if you got it wrong."
+     },
+     {
+      "when": {
+       "old_how": "unpaid"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks if you ought to have found the money."
+     },
+     {
+      "when": {
+       "old_how": "walked"
+      },
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks what went wrong."
+     },
+     {
+      "when": {
+       "old_how": "took_job"
+      },
+      "text": "{old_name} was your {old_job} at {old_from}, and they gave him your job in {old_year}. This week he's coaching {opp}, and {journalist} asks how that sits with you."
+     },
+     "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks how much of his coaching he got from you."
+    ],
+    "choices": [
+     {
+      "key": "stand_cut",
+      "label": "Stand by it",
+      "when": {
+       "old_side": "cut"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You stood by how it ended with {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You stood by how it ended with {old_name}"
+       }
+      ],
+      "result": "You tell {journalist} you'd do the same again.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "due_cut",
+      "label": "Give him his due",
+      "when": {
+       "old_side": "cut"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 6,
+        "said": "credit",
+        "why": "You gave {old_name} his due in the papers"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell {journalist} he's a good coach and you could have handled it better. The board would rather you hadn't.",
+      "arc": {
+       "end": "credit"
+      }
+     },
+     {
+      "key": "stand_moved",
+      "label": "Take some credit",
+      "when": {
+       "old_side": "moved"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You took some credit for {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You took some credit for {old_name}"
+       }
+      ],
+      "result": "You tell {journalist} he learned plenty working for you.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "due_moved",
+      "label": "Give him the credit",
+      "when": {
+       "old_side": "moved"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 6,
+        "said": "credit",
+        "why": "You gave {old_name} a wrap in the papers"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell {journalist} he got there on his own work. The board would rather you talked up our side.",
+      "arc": {
+       "end": "credit"
+      }
+     },
+     {
+      "key": "stand_took",
+      "label": "Say you left him a good side",
+      "when": {
+       "old_side": "took"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You said {old_name} took over a good side"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You said {old_name} took over a good side"
+       }
+      ],
+      "result": "You tell {journalist} the hard work was done before he got the job.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "due_took",
+      "label": "Say he earned it",
+      "when": {
+       "old_side": "took"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 6,
+        "said": "credit",
+        "why": "You said {old_name} earned your old job"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell {journalist} he earned it. The board would rather you talked up our side.",
+      "arc": {
+       "end": "credit"
+      }
+     }
+    ]
+   }
+  ],
+  "close": [
+   {
+    "when": {},
+    "ending": "quiet"
+   }
+  ],
+  "endings": {
+   "stood": {
+    "line": "You had your say on {old_name} before the game, and he'll have read it."
+   },
+   "credit": {
+    "line": "You had a good word for {old_name} before the game."
+   },
+   "quiet": {
+    "line": "You never answered {journalist} about {old_name}."
+   }
+  }
  }
 ]
