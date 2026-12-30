@@ -509,7 +509,7 @@ static func stake_words(c: Dictionary) -> String:
 		"role":
 			words = fig + (" out of his spot" if cost else " in the role")
 		"record":
-			words = "On the record" if cost else "That promise is off"
+			words = "On the record"
 		"captain":
 			words = "Loses the armband" if cost else "New captain"
 		"contract":

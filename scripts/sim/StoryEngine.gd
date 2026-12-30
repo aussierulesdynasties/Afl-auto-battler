@@ -1263,7 +1263,7 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 					["respect", _signed(int(Promises.BROKEN["finish"][0]), ""), "if we miss"],
 					["authority", _signed(int(Promises.BROKEN["finish"][1]), ""), "if we miss"]]
 		"own_up":
-			return [["record", ""]]
+			return [["promise", _games(0)]]
 		"open_price":
 			return [["money", _signed(-EARLY_PREMIUM_PCT, "%")]]
 		"bond":
@@ -1650,11 +1650,11 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 			var kept: Array = Promises.KEPT["finish"]
 			var missed: Array = Promises.BROKEN["finish"]
 			return [["cost", _record_words(facts)],
-					["gain", "Finish there or better and your Authority goes up %d." % int(kept[1])],
-					["cost", "Miss it and your Respect falls %d." % -int(missed[0])],
-					["cost", "Miss it and your Authority falls %d." % -int(missed[1])]]
+					["gain", "Your Authority up %d if we finish there or better." % int(kept[1])],
+					["cost", "Your Respect down %d if we miss it." % -int(missed[0])],
+					["cost", "Your Authority down %d if we miss it." % -int(missed[1])]]
 		"own_up":
-			return [["gain", "The finish you named comes off the record: nothing more to pay for it when the season ends."]]
+			return [["gain", "No promise to keep."]]
 		# The pre-season cards' club levers: a culture strand (-100 to 100, so one
 		# step is 1%), weeks of running toward the fitness base, weeks of drilling.
 		"culture":
@@ -1796,7 +1796,7 @@ static func _promise_parts(e: Dictionary, facts: Dictionary) -> Array:
 			return [["cost", "He is promised a new deal%s. If he isn't signed by then, the promise breaks: his opinion of you falls %d." % [
 					by if by != "" else " by season's end", drop]]]
 		"armband":
-			return [["cost", "{first} is promised the armband for as long as he wants it. Take it off him or move him on and the promise breaks: his opinion of you falls %d." % drop]]
+			return [["cost", "He is promised the armband for as long as he wants it. Take it off him or move him on and the promise breaks: his opinion of you falls %d." % drop]]
 		"stays":
 			return [["cost", "He is promised a future here. Trade or delist him this season and the promise breaks: his opinion of you falls %d." % drop]]
 		"finals":

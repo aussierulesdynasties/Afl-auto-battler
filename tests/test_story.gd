@@ -265,7 +265,7 @@ const GAIN_WORDS := {
 const COST_WORDS := {
 	"morale": "(?i)morale", "board": "(?i)board confidence", "trust": "opinion of you (down (about )?[0-9]+|falls [0-9]+|slips a little)",
 	"rest": "misses", "heavy_legs": "Heavy legs", "sore": "chance he is injured", "expects_game": "expects a game",
-	"start_backing": "expects to be picked", "back_kid": "is promised the next", "promise": "is promised a (senior|new|future)", "rival": "become rivals", "promise_win": "Lose or draw and", "extend_early": "Locked in", "captaincy_swap": "mid-season",
+	"start_backing": "expects to be picked", "back_kid": "is promised the next", "promise": "is promised (a (senior|new|future)|the armband)", "rival": "become rivals", "promise_win": "Lose or draw and", "extend_early": "Locked in", "captaincy_swap": "mid-season",
 	"xp": "(?i)loses [0-9]+ development",
 	"rush_back": "hurt again", "slow_start": "slowly", "loss_sting": "also falls", "role_trial": "away from his usual spot", "on_record": "on the record",
 	"culture": "(Standards|Togetherness|Ambition) down [0-9]+%", "running": "less running", "forgo_xp": "Slower growth",
@@ -317,6 +317,9 @@ func _stakes_in(effects: Array) -> Array:
 					costs.append(k)
 		if op == "slow_start" or op == "on_record" or op == "forgo_xp":
 			costs.append(op)
+			continue
+		if op == "own_up":
+			gains.append("no_promise")   # a public promise given up: nothing left to keep
 			continue
 		if op == "open_price" or op == "no_promise":
 			gains.append(op)
@@ -415,7 +418,10 @@ func _stakes_problems(effects: Array, lines: PackedStringArray) -> Array:
 			var has: bool = (want[side] as Array).has(kind)
 			# A board mention is fine where the line explains a later board cost: a promise
 			# to win, or a finish put on the record (the papers' reckoning card).
-			if named and not has and not (kind == "board" and ((want[side] as Array).has("promise_win") or (want[side] as Array).has("on_record"))):
+			# So is the Respect and Authority that finish settles for at season's end.
+			var on_record: bool = (want[0] as Array).has("on_record") or (want[1] as Array).has("on_record")
+			if named and not has and not (kind == "board" and ((want[side] as Array).has("promise_win") or on_record)) \
+					and not (kind == "standing" and on_record):
 				problems.append("%s line names %s which the effects do not contain" % [label, kind])
 			if has and not named:
 				problems.append("%s line leaves out %s" % [label, kind])
