@@ -11005,7 +11005,17 @@ func note_left(code: String, p: Dictionary, how: String, to := "", got := [], wi
 	var why := "refused" if how == "free_agent" and (p.get("talks", {}) as Dictionary).has("refused") else ""
 	Departures.add(career_facts, id, season_year, _left_when(), code, how, to, {"coach": coach_of_record(code),
 			"asked": str((trade_requests.get(id, {}) as Dictionary).get("why", "")), "why": why,
-			"got": got.map(Departures.asset), "with": with.map(Departures.asset)})
+			"got": got.map(Departures.asset), "with": with.map(Departures.asset),
+			"buyer": Departures.YOU if how == "traded" and coach_of_record(to) == Departures.YOU else "",
+			"then": numbers_now(p)})
+
+
+## A player's numbers today as his departure keeps them (Departures.THEN), this season's games included.
+func numbers_now(p: Dictionary) -> Array:
+	var t: Dictionary = season_tally.get(str(p.get("id", "")), {})
+	var c: Dictionary = p["career"] if p.get("career") is Dictionary else {}
+	var counted := int(c.get("through", 0)) >= season_year
+	return Departures.numbers(p, [0, 0] if counted else [int(t.get("games", 0)), int(t.get("goals", 0))])
 
 
 ## When a player leaves now: the match just played in the season, "" before
@@ -17014,6 +17024,18 @@ func _season_news() -> void:
 	if premier() != "":
 		# Plus one sentence of the club's flag history (row 76).
 		add_news("premiers", LeagueNews.premiers_line(premier(), season_year, honour_roll))
+	_trade_verdict_news()
+
+
+## Years after a big trade of yours the papers judge it (TradeVerdicts): one a season at most, each once.
+func _trade_verdict_news() -> void:
+	var told: Dictionary = milestone_log["told"] if milestone_log.get("told") is Dictionary else {}
+	var j := TradeVerdicts.due(career_facts, honour_roll, season_year, _any_player, told)
+	if j.is_empty() or not Milestones.tell_once(self, TradeVerdicts.key(j)):
+		return
+	var w := TradeVerdicts.words(j, season_year, GameDB.player_display_name_by_id, GameDB.club_name, season_year)
+	add_news("trade_verdict", "%s. %s" % [w["headline"], w["standfirst"]], "", {"headline": w["headline"],
+			"standfirst": w["standfirst"], "by": w["by"], "club": j["us"]})
 
 
 ## The player with this id on any season list, or {}.
@@ -19016,7 +19038,7 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	var gone_id := str(p.get("id", ""))
 	HonourBoard.leave(self, p, how)
 	Departures.ended(career_facts, gone_id, season_year, _left_when(), str(p.get("club", "")), how,
-			coach_of_record(str(p.get("club", ""))))
+			coach_of_record(str(p.get("club", ""))), numbers_now(p))
 	if gone_id != "" and not departed_names.has(gone_id):
 		departed_names[gone_id] = _departed_card(p)
 	if coaches.is_empty():
