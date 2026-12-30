@@ -210,6 +210,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `combine_screen` | The Combine screen: reached by real taps from the draft room, each test's class best first, search |
 | `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |
 | `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
+| `inner_circle` | The Inner Circle (InnerCircleScene, row 215): its button on the hub by a real tap, the Council, players, groups and ties it lists against the live systems, tabs on a phone and columns on a PC, Back, nothing changed by opening it, and every line inside the screen at the largest text |
 | `crowd` | The crowd knows the score: one seeded match watched to full time on the real match screen |
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |

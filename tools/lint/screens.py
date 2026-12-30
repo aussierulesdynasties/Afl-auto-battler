@@ -63,6 +63,11 @@ COLOUR_CUES = {
         ["\"hot\", \"up\", UiKit.GOOD", "the headings: In good form / In poor form", 1],
         ["UiKit.TEXT if room >= 0 else UiKit.BAD", "under the cap / over the cap", 1],
         ["UiKit.GOOD if at >= 3", "the job security word itself", 1]],
+    "InnerCircleScene.gd": [
+        ["return UiKit.BAD", "an opinion under 50: RelationsView.players gives its word beside the name (Wary of you, May not re-sign)", 1],
+        ["return UiKit.GOOD if shown", "an opinion: its word stands beside the name (Trusts you)", 1],
+        ["return UiKit.GOOD if state", "an ambition: its line says He got it or It has gone sour", 1],
+        ["str(g[\"word\"])", "a group: the words are Want an answer or Final word", 1]],
     "StaffScene.gd": [["\"Broken_\", UiKit.BAD]", "the line says You broke a promise to him", 1]],
     "DraftScene.gd": [
         ["Traits.is_bad(str(t))", "the weakness mark", 1],

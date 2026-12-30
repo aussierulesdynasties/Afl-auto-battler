@@ -132,3 +132,106 @@ static func drop_preview(gs: Object, p: Dictionary, rel: Dictionary, final := fa
 			out["fallout"].append({"id": str(f["id"]), "name": GameDB.player_display_name(op), "what": str(what.get(str(f["id"]), "")),
 					"opinion": int(f["opinion"]), "why": str(f.get("why", ""))})
 	return out
+
+
+# ---------------------------------------------------------------------------
+# The Inner Circle (InnerCircleScene): the whole club at once
+# ---------------------------------------------------------------------------
+
+## The order ties are listed in, and each kind's heading.
+const TIE_HEADS := {"family": "Family", "ally": "Leadership allies", "mentor": "Mentors", "mate": "Close mates",
+		"rival": "Rivals for a spot"}
+
+
+## Your groups of unhappy players: [{"k", "label", "state", "word" (where it stands, short),
+## "ids", "leader", "want" (what they ask for, "" until they ask), "next" (what comes next)}].
+static func groups(gs: Object) -> Array:
+	if gs == null or not ("factions" in gs):
+		return []
+	var out := []
+	for f in Factions.of_club(gs, str(gs.get("my_club"))):
+		var e := Factions.kind_cfg(str(f["k"]))
+		var state := str(f["state"])
+		var word := "Talking"
+		var next := "Pressure %d out of 100. At %d they ask for something." % [int(f["pressure"]), Factions.num("demand_at")]
+		match state:
+			"demanding":
+				word = "Want an answer"
+				next = "Pressure %d out of 100. At %d they give their final word." % [int(f["pressure"]), Factions.num("ultimatum_at")]
+			"ultimatum":
+				word = "Final word"
+				var left := maxi(0, Factions.num("ultimatum_rounds") - (int(gs.call("story_week")) - int(f.get("ult", 0))))
+				next = "%s left. Then %s asks to be traded after the season." % [
+						"1 round" if left == 1 else "%d rounds" % left, _name_of(str(f["leader"]))]
+		out.append({"k": str(f["k"]), "label": str(e.get("label", "")), "state": state, "word": word,
+				"ids": (f["members"] as Array).duplicate(), "leader": str(f["leader"]),
+				"want": "" if state == "forming" else "They want %s." % str(e.get("demand", "")), "next": next})
+	return out
+
+
+## Your players with something to say: an ambition this season, or an opinion of you that has moved.
+## The lowest opinion first, then the best player: {"rows": [{"p", "opinion", "word" (the opinion in
+## words, "" when level), "want" (his ambition, {} for none)}], "rest": how many are left out}.
+static func players(gs: Object) -> Dictionary:
+	var rows := []
+	var rest := 0
+	if gs == null:
+		return {"rows": rows, "rest": rest}
+	for p in (gs.get("my_list") as Array):
+		var trust := Opinion.value(gs.get("relations"), Opinion.player_key(str(p["id"])))
+		var want := ambition(gs, p)
+		if want.is_empty() and Opinion.opinion(trust) == Opinion.opinion(0):
+			rest += 1
+			continue
+		var word := ""
+		for b in Opinion.BANDS:
+			if str(b[1]) == Opinion.band(trust):
+				word = str(b[2])
+		if word == "" and Opinion.opinion(trust) < Contracts.REFUSE_BELOW:
+			word = "May not re-sign"
+		rows.append({"p": p, "opinion": Opinion.opinion(trust), "word": word, "want": want})
+	rows.sort_custom(func(a, b):
+		if int(a["opinion"]) != int(b["opinion"]):
+			return int(a["opinion"]) < int(b["opinion"])
+		var x := int(Rating.ovr(a["p"], 0))
+		var y := int(Rating.ovr(b["p"], 0))
+		return x > y if x != y else str(a["p"]["id"]) < str(b["p"]["id"]))
+	return {"rows": rows, "rest": rest}
+
+
+## The ties between two of your own players, each pair once, by kind in TIE_HEADS' order:
+## [{"kind", "head", "pairs": [[id, id, "" or what the second is to the first ("brother")]]}]. A
+## mentor stands before the man he looks after.
+static func club_ties(gs: Object) -> Array:
+	if gs == null or not gs.has_method("bond_ties"):
+		return []
+	var mine := {}
+	for p in (gs.get("my_list") as Array):
+		mine[str(p["id"])] = true
+	var by_kind := {}
+	var seen := {}
+	for id: String in mine:
+		for t in (gs.call("bond_ties", id) as Array):
+			var other := str(t["id"])
+			var key := "|".join([id, other] if id < other else [other, id])
+			if not mine.has(other) or seen.has(key):
+				continue
+			seen[key] = true
+			var kind := str(t["kind"])
+			var pair := [id, other, str(t["rel"]) if kind == "family" else ""]
+			if kind == "mentor":
+				pair = [other, id, ""]
+			if kind == "protege":
+				kind = "mentor"
+			by_kind[kind] = by_kind.get(kind, []) + [pair]
+	var out := []
+	for k in TIE_HEADS:
+		if by_kind.has(k):
+			out.append({"kind": k, "head": str(TIE_HEADS[k]), "pairs": by_kind[k]})
+	return out
+
+
+## A player's name by id.
+static func _name_of(id: String) -> String:
+	var p := NameLink.find(id)
+	return "their leader" if p.is_empty() else GameDB.player_display_name(p)
