@@ -1,0 +1,228 @@
+{
+	"_about": "Your coaching career in short chapters (scripts/sim/CoachTale.gd). Same shape as the career story's bank (career.json): each angle declares the slots its phrases may use, and CareerTale.validate rejects any other. Names and numbers come in ready-made from the slots. Voice: the story is told to the coach (you), and every club goes by its name, because the coach has had more than one. Every phrase says a thing that happened. One phrase is picked from the club and the year, so a career reads the same every time.",
+	"titles": {
+		"start": ["The first job", "The start"],
+		"second": ["The second chance"],
+		"flag": ["The flag"],
+		"flags": ["The glory years"],
+		"after": ["After the flag"],
+		"close": ["So close"],
+		"walked": ["Walking out"],
+		"sack": ["The sack"],
+		"last_sack": ["The last sack"]
+	},
+	"angles": {
+		"open_first": {
+			"slots": ["club", "year"],
+			"coach": ["{club} gave you your first job in {year}.", "It started at {club} in {year}."]
+		},
+		"open_second": {
+			"slots": ["club", "year", "before", "was"],
+			"coach": ["{club} had just finished {was}, and they gave you a second go in {year}."]
+		},
+		"open_poached": {
+			"slots": ["club", "year", "before", "was"],
+			"coach": ["You walked out on {before} for {club}, who'd just finished {was}, and started in {year}."]
+		},
+		"open_letter": {
+			"slots": ["club", "year", "was"],
+			"coach": ["{club} had just finished {was} when they handed you the job for {year}."]
+		},
+		"spoon": {
+			"slots": ["club", "year"],
+			"coach": ["You copped the wooden spoon in {year}."]
+		},
+		"climb": {
+			"slots": ["club", "from", "year", "to", "by"],
+			"coach": ["You took {club} from {from} in {year} to {to} in {by}."]
+		},
+		"slide": {
+			"slots": ["club", "from", "year", "to", "by"],
+			"coach": ["{club} slid from {from} in {year} to {to} in {by}."]
+		},
+		"missed": {
+			"slots": ["club", "n", "year"],
+			"coach": ["{club} missed the finals {n} years running."]
+		},
+		"gf_lost": {
+			"slots": ["club", "year", "opp"],
+			"coach": ["You made the {year} Grand Final and lost it to {opp}."]
+		},
+		"gf_lost_old_club": {
+			"slots": ["club", "year", "opp"],
+			"coach": ["You made the {year} Grand Final and lost it to {opp}, your old club."]
+		},
+		"gf_lost_sacked_you": {
+			"slots": ["club", "year", "opp"],
+			"coach": ["You made the {year} Grand Final and lost it to {opp}, the club that sacked you."]
+		},
+		"gf_lost_many": {
+			"slots": ["club", "n", "years"],
+			"coach": ["You lost {n} Grand Finals, in {years}."]
+		},
+		"flag": {
+			"slots": ["club", "year", "opp"],
+			"coach": ["In {year} you beat {opp} in the Grand Final and won {club} the flag."]
+		},
+		"flag_after_loss": {
+			"slots": ["club", "year", "opp"],
+			"coach": ["A year later you went back, beat {opp} and won {club} the flag."]
+		},
+		"flag_old_club": {
+			"slots": ["club", "year", "opp"],
+			"coach": ["In {year} you won {club} the flag, and the side you beat was {opp}, your old club."]
+		},
+		"flag_sacked_you": {
+			"slots": ["club", "year", "opp"],
+			"coach": ["In {year} you won {club} the flag, and the side you beat was {opp}, the club that sacked you."]
+		},
+		"flag_many": {
+			"slots": ["club", "n", "years"],
+			"coach": ["You won {club} {n} flags, in {years}."]
+		},
+		"flag_without_you": {
+			"slots": ["old", "year", "after"],
+			"coach": ["{old} won the {year} flag without you, {after} you left."]
+		},
+		"flag_without_you_sacked": {
+			"slots": ["old", "year", "after"],
+			"coach": ["{old} won the {year} flag without you, {after} they sacked you."]
+		},
+		"warned": {
+			"slots": ["club", "year"],
+			"coach": ["The board put you on a final warning after {year}, and you got out of it."]
+		},
+		"coty": {
+			"slots": ["year"],
+			"coach": ["You were Coach of the Year in {year}."]
+		},
+		"made_it": {
+			"slots": ["name", "pick", "drafted", "won"],
+			"coach": ["{name}, the kid you took at pick {pick} in {drafted}, {won}."]
+		},
+		"made_it_nopick": {
+			"slots": ["name", "drafted", "won"],
+			"coach": ["{name}, the kid you drafted in {drafted}, {won}."]
+		},
+		"got_away_asked": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["{name} asked out after {year}, went to {to} and {won}."]
+		},
+		"got_away_traded": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["You traded {name} to {to} after {year}, and he {won}."]
+		},
+		"got_away_delisted": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["You cut {name} after {year}. {to} picked him up and he {won}."]
+		},
+		"got_away_free_agent": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["{name} walked to {to} as a free agent after {year} and {won}."]
+		},
+		"left_asked": {
+			"slots": ["name", "to", "year", "had"],
+			"coach": ["{name}, your {had}, asked out after {year} and went to {to}."]
+		},
+		"left_free_agent": {
+			"slots": ["name", "to", "year", "had"],
+			"coach": ["{name}, your {had}, walked to {to} as a free agent after {year}."]
+		},
+		"end_sacked": {
+			"slots": ["club", "year", "pos"],
+			"coach": ["You finished {pos}, and they sacked you."]
+		},
+		"end_sacked_bare": {
+			"slots": ["club", "year"],
+			"coach": ["Then they sacked you."]
+		},
+		"end_sacked_after_flag": {
+			"slots": ["club", "year", "n", "pos"],
+			"coach": ["{n} after the flag, they sacked you."]
+		},
+		"end_left": {
+			"slots": ["club", "year", "next"],
+			"coach": ["Then {next} came calling, and you went."]
+		},
+		"end_retired": {
+			"slots": ["club", "year"],
+			"coach": ["After {year} you gave it away, on your own terms."]
+		},
+		"open_second_bare": {
+			"slots": ["club", "year", "before"],
+			"coach": ["{club} gave you a second go in {year}."]
+		},
+		"open_poached_bare": {
+			"slots": ["club", "year", "before"],
+			"coach": ["You walked out on {before} to start {club} from scratch in {year}."]
+		},
+		"open_letter_bare": {
+			"slots": ["club", "year"],
+			"coach": ["{club} handed you the job for {year}."]
+		},
+		"best": {
+			"slots": ["club", "year", "pos"],
+			"coach": ["You finished {pos} in {year}."]
+		},
+		"best_finals": {
+			"slots": ["club", "year", "pos", "out"],
+			"coach": ["You finished {pos} in {year} and went out in {out}."]
+		},
+		"got_away_home": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["{name} wanted to go home after {year}, went to {to} and {won}."]
+		},
+		"got_away_games": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["{name} couldn't get a game, went to {to} after {year} and {won}."]
+		},
+		"got_away_unsettled": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["{name} had had enough, asked out after {year}, went to {to} and {won}."]
+		},
+		"left_home": {
+			"slots": ["name", "to", "year", "had"],
+			"coach": ["{name}, your {had}, wanted to go home after {year} and went to {to}."]
+		},
+		"left_games": {
+			"slots": ["name", "to", "year", "had"],
+			"coach": ["{name}, once your {had}, couldn't get a game and went to {to} after {year}."]
+		},
+		"left_unsettled": {
+			"slots": ["name", "to", "year", "had"],
+			"coach": ["{name}, your {had}, had had enough, asked out after {year} and went to {to}."]
+		},
+		"recruit_traded": {
+			"slots": ["name", "old", "in", "won"],
+			"coach": ["You traded for {name} from {old} after {in}, and he {won}."]
+		},
+		"recruit_free_agent": {
+			"slots": ["name", "old", "in", "won"],
+			"coach": ["You signed {name} as a free agent from {old} after {in}, and he {won}."]
+		},
+		"recruit_delisted": {
+			"slots": ["name", "old", "in", "won"],
+			"coach": ["{old} cut {name} after {in}. You took him, and he {won}."]
+		},
+		"best_top": {
+			"slots": ["club", "year"],
+			"coach": ["You finished on top of the ladder in {year}."]
+		},
+		"best_finals_top": {
+			"slots": ["club", "year", "out"],
+			"coach": ["You finished {year} on top of the ladder and went out in {out}."]
+		},
+		"open_first_pos": {
+			"slots": ["club", "year", "pos"],
+			"coach": ["{club} gave you your first job in {year}, and you finished {pos}."]
+		},
+		"open_first_spoon": {
+			"slots": ["club", "year"],
+			"coach": ["{club} gave you your first job in {year}, and you copped the wooden spoon."]
+		},
+		"climb_on": {
+			"slots": ["club", "to", "by"],
+			"coach": ["By {by} you had them up to {to}."]
+		}
+	}
+}
