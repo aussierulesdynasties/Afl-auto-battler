@@ -30,6 +30,10 @@ const GOALS := 200
 ## A lasting mark this big (in trust) is said, the MARKS biggest of them.
 const MARK := 4
 const MARKS := 2
+## The live marks worth saying when they are still heavy as he goes, in the words a
+## logged reason has: a final he was left out of is kept as one (Opinion.mods).
+const LIVE := {"dropped_final": "You left him out of a final", "dropped_star": "You left him out of the side",
+		"dropped": "You left him out of the side"}
 
 static var _bank: Dictionary = {}
 
@@ -116,6 +120,10 @@ static func _arrival(id: String, p: Dictionary, club: String, stints: Array, ctx
 	var type := str(p.get("drafted_type", ""))
 	var by := str(p.get("drafted_club", club))
 	if dy <= 0 or (by != "" and by != club) or not CareerTale.DRAFT_WORDS.has(type):
+		return ""
+	# The national draft is for next season: a man who played in its own year was a
+	# rookie being moved up at a late pick, so its number says nothing about him.
+	if type == "national" and int(stints[0][1]) <= dy:
 		return ""
 	var f := {"year": dy, "pick": pick, "before": pick - 1, "draft": str(CareerTale.DRAFT_WORDS[type])}
 	if pick > 0 and type == "national":
@@ -254,7 +262,8 @@ static func _won(id: String, p: Dictionary, club: String, past: Dictionary, ctx:
 	return _list([first] + out)
 
 
-## The biggest lasting things you did, good or bad, in the order they happened.
+## The biggest lasting things you did, good or bad, in the order they happened:
+## {"why", "y", "d"}, the reason in the record's own words.
 static func _marks(id: String, ctx: Dictionary) -> Array:
 	var by_why := {}
 	var log := Opinion.reasons(ctx.get("relations", {}), Opinion.player_key(id))
@@ -268,13 +277,20 @@ static func _marks(id: String, ctx: Dictionary) -> Array:
 		# The same thing done twice is said once, the time it cost most.
 		if not by_why.has(why) or absi(int(m["d"])) > absi(int(by_why[why]["d"])):
 			by_why[why] = m
+	for r in Opinion.mods(ctx.get("relations", {}), Opinion.player_key(id)):
+		var said := str(LIVE.get(str(r.get("k", "")), ""))
+		var d := roundi(float(r.get("v", 0.0)) * Opinion.PER_POINT)
+		if said == "" or d > -MARK or by_why.values().any(func(m): return _of_a_final(m) and int(m["y"]) == int(r["y"])):
+			continue
+		if not by_why.has(said) or d < int(by_why[said]["d"]):
+			by_why[said] = {"why": said, "y": int(r["y"]), "d": d, "at": 1}
 	var top := by_why.values()
 	top.sort_custom(func(a, b):
 		if absi(int(a["d"])) != absi(int(b["d"])):
 			return absi(int(a["d"])) > absi(int(b["d"]))
 		return int(a["at"]) > int(b["at"]))
 	top = top.slice(0, MARKS)
-	top.sort_custom(func(a, b): return int(a["at"]) < int(b["at"]))
+	top.sort_custom(func(a, b): return int(a["y"]) * 100 + int(a["at"]) < int(b["y"]) * 100 + int(b["at"]))
 	return top
 
 

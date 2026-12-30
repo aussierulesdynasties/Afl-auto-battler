@@ -136,6 +136,11 @@ func _test_one_club() -> void:
 		_check(said.contains(want), "Bontempelli's goodbye says \"%s\": %s" % [want, said])
 	p["play_on"] = 2028
 	_check(not _said(Farewell.tell(p, "WBD", _ctx(p, roll, {}, {}, 2029))).contains("one more"), "Only the season he was talked into is told as one")
+	# Cunningham was a 2011 rookie moved up at pick 107 the next year, his debut season.
+	var c := _man("SYD", "Cunningham")
+	_check(not _said(Farewell.tell(c, "SYD", _ctx(c))).contains("pick"), "A rookie moved up is not told as a late pick")
+	var r := _man("FRE", "Ryan")
+	_check(_said(Farewell.tell(r, "FRE", _ctx(r))).contains("pick 66 in 2016, after 65 other blokes"), "A late pick is")
 	_check(Farewell.tell(p, "GEE", _ctx(p)).is_empty(), "No goodbye from a club he never played for")
 
 
@@ -221,6 +226,13 @@ func _test_you_and_him() -> void:
 	said = _said(Farewell.tell(p, "FRE", _ctx(p, roll, mended)))
 	_check(said.contains("left him out in 2027. He got past it, and he goes out trusting you.") and not said.contains("Something"),
 			"A hurt he got past: %s" % said)
+	# A final he was left out of is a live mark, not a logged reason.
+	var out := {}
+	Opinion.add_raw(out, key, "dropped_final", -26.0, 0.4, "selection", "Left out of a final while fit", 2032, "Semi Finals", "FRE")
+	Opinion.add_raw(out, key, "coach_left", -2.6, 0.5, "staff", "His coach left the club", 2032, "", "FRE")
+	var told := Farewell.tell(p, "FRE", _ctx(p, roll, out))
+	_check(_said(told).ends_with("You left him out of a final in 2032. By the end he'd stopped listening to you.") and told["kind"] == "fell_out",
+			"The final still hurts: %s" % _said(told))
 	said = _said(Farewell.tell(p, "FRE", _ctx(p, roll)))
 	_check(said.ends_with("You coached him for seven years."), "Nothing between you: only the years: %s" % said)
 	var ctx := _ctx(p, roll)
