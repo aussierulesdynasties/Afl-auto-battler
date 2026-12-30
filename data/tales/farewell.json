@@ -1,0 +1,341 @@
+{
+	"_about": "A club great's farewell (scripts/sim/Farewell.gd). Each part declares the slots its phrases may use; CareerTale.validate rejects any other. Voice: the senior coach (director 2026-11-10): we/our for the club, you for what passed between him and you. Every phrase states a fact on record; none quotes the man.",
+	"angles": {
+		"title_fell_out": {
+			"slots": [],
+			"coach": [
+				"He never forgot it"
+			]
+		},
+		"title_came_back": {
+			"slots": [],
+			"coach": [
+				"The one who came back"
+			]
+		},
+		"title_one_club": {
+			"slots": [
+				"games"
+			],
+			"coach": [
+				"{games}, one club"
+			]
+		},
+		"title_premier": {
+			"slots": [
+				"games",
+				"flags"
+			],
+			"coach": [
+				"{flags} and {games}"
+			]
+		},
+		"title_no_flag": {
+			"slots": [],
+			"coach": [
+				"Everything but a flag"
+			]
+		},
+		"title_games": {
+			"slots": [
+				"games"
+			],
+			"coach": [
+				"{games} for us"
+			]
+		},
+		"open_one": {
+			"slots": [
+				"name",
+				"tally"
+			],
+			"coach": [
+				"{name} has hung up the boots after {tally}, every one of them for us."
+			]
+		},
+		"open": {
+			"slots": [
+				"name",
+				"tally"
+			],
+			"coach": [
+				"{name} has hung up the boots after {tally} for us."
+			]
+		},
+		"draft": {
+			"slots": [
+				"pick",
+				"year"
+			],
+			"coach": [
+				"We took him at pick {pick} in {year}."
+			]
+		},
+		"draft_late": {
+			"slots": [
+				"pick",
+				"year",
+				"before"
+			],
+			"coach": [
+				"We took him at pick {pick} in {year}, after {before} other blokes had been picked."
+			]
+		},
+		"draft_other": {
+			"slots": [
+				"year",
+				"draft"
+			],
+			"coach": [
+				"We found him in the {year} {draft}."
+			]
+		},
+		"came": {
+			"slots": [
+				"from",
+				"year"
+			],
+			"coach": [
+				"He came to us from {from} in {year}."
+			]
+		},
+		"away": {
+			"slots": [
+				"to",
+				"left",
+				"back"
+			],
+			"coach": [
+				"He left for {to} after {left}."
+			]
+		},
+		"away_asked": {
+			"slots": [
+				"to",
+				"left",
+				"back",
+				"got",
+				"want"
+			],
+			"coach": [
+				"{want}, so we traded him to {to} in {left} for {got}."
+			]
+		},
+		"away_traded": {
+			"slots": [
+				"to",
+				"left",
+				"back",
+				"got"
+			],
+			"coach": [
+				"We traded him to {to} in {left} for {got}."
+			]
+		},
+		"away_delisted": {
+			"slots": [
+				"to",
+				"left",
+				"back"
+			],
+			"coach": [
+				"We delisted him in {left}, and {to} took him."
+			]
+		},
+		"away_free": {
+			"slots": [
+				"to",
+				"left",
+				"back"
+			],
+			"coach": [
+				"He walked to {to} as a free agent in {left}."
+			]
+		},
+		"back": {
+			"slots": [
+				"back"
+			],
+			"coach": [
+				"He came back in {back}."
+			]
+		},
+		"back_flag": {
+			"slots": [
+				"back",
+				"flag"
+			],
+			"coach": [
+				"He came back in {back}, and won a flag with us in {flag}."
+			]
+		},
+		"flags_here": {
+			"slots": [
+				"here",
+				"here_flags",
+				"played",
+				"played_flags"
+			],
+			"coach": [
+				"He was here for the {here} {here_flags}."
+			]
+		},
+		"flags_played": {
+			"slots": [
+				"here",
+				"here_flags",
+				"played",
+				"played_flags"
+			],
+			"coach": [
+				"He played in our {played} {played_flags}."
+			]
+		},
+		"flags_missed": {
+			"slots": [
+				"years",
+				"flags"
+			],
+			"coach": [
+				"We won the {years} {flags} and he wasn't in the side."
+			]
+		},
+		"flags_none": {
+			"slots": [],
+			"coach": [
+				"He never got a flag."
+			]
+		},
+		"won": {
+			"slots": [
+				"won"
+			],
+			"coach": [
+				"He {won}."
+			]
+		},
+		"coached": {
+			"slots": [
+				"years"
+			],
+			"coach": [
+				"You coached him for {years}."
+			]
+		},
+		"mark": {
+			"slots": [
+				"did",
+				"year"
+			],
+			"coach": [
+				"{did} in {year}."
+			]
+		},
+		"mark_won": {
+			"slots": [
+				"did",
+				"year"
+			],
+			"coach": [
+				"{did} in {year}, and we won it."
+			]
+		},
+		"mark_without": {
+			"slots": [
+				"did",
+				"year"
+			],
+			"coach": [
+				"{did} in {year}, and we won the flag without him."
+			]
+		},
+		"end_medical": {
+			"slots": [],
+			"coach": [
+				"The doctors ended it, not his footy."
+			]
+		},
+		"end_again": {
+			"slots": [
+				"games"
+			],
+			"coach": [
+				"He was ready to finish a year ago. You talked him into one more, and he gave us {games}."
+			]
+		},
+		"left_close": {
+			"slots": [],
+			"coach": [
+				"He goes out trusting you completely."
+			]
+		},
+		"left_trusts": {
+			"slots": [],
+			"coach": [
+				"He goes out trusting you."
+			]
+		},
+		"left_wary": {
+			"slots": [],
+			"coach": [
+				"He was never sure about you."
+			]
+		},
+		"left_lost": {
+			"slots": [],
+			"coach": [
+				"By the end he'd stopped listening to you."
+			]
+		},
+		"left_close_after": {
+			"slots": [],
+			"coach": [
+				"You won him back, and he goes out trusting you completely."
+			]
+		},
+		"left_trusts_after": {
+			"slots": [],
+			"coach": [
+				"He got past it, and he goes out trusting you."
+			]
+		},
+		"left_neutral_after": {
+			"slots": [],
+			"coach": [
+				"The two of you got on with it."
+			]
+		},
+		"left_wary_after": {
+			"slots": [],
+			"coach": [
+				"He never forgot it."
+			]
+		},
+		"left_lost_after": {
+			"slots": [],
+			"coach": [
+				"By the end he'd stopped listening to you."
+			]
+		},
+		"flags_both": {
+			"slots": [
+				"here",
+				"here_flags",
+				"played",
+				"played_flags"
+			],
+			"coach": [
+				"He was here for the {here} {here_flags} and played in the {played} {played_flags}."
+			]
+		},
+		"flags_away": {
+			"slots": [
+				"club",
+				"year"
+			],
+			"coach": [
+				"He was at {club} for their {year} flag, but he never got one with us."
+			]
+		}
+	}
+}

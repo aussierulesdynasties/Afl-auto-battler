@@ -406,7 +406,7 @@ func _season_page(e: Dictionary, club: String, room: float) -> Control:
 	var story := _story(e)
 	var facts := _facts(e, club, w)
 	var parts := [story, facts, _record_rows("League records", "Record", _league_set(e)),
-			_record_rows("Club records", "ClubRecordBroken", _club_set(e, club))].filter(func(c): return c != null)
+			_record_rows("Club records", "ClubRecordBroken", _club_set(e, club)), _farewells(e)].filter(func(c): return c != null)
 	if not flat:
 		var v := UiKit.vbox(UiKit.Space.PAD)
 		for c in parts:
@@ -419,8 +419,8 @@ func _season_page(e: Dictionary, club: String, room: float) -> Control:
 		var i := 0 if tall[0] <= tall[1] else 1
 		(columns[i] as Control).add_child(c)
 		tall[i] += UiKit.Space.PAD
-		if c == story:
-			for l: Label in c.get_children():
+		if c == story or c.name == &"Farewells":
+			for l: Label in c.find_children("*", "Label", true, false):
 				tall[i] += StatsSide.wrapped_tall(l.text, w, UiKit.BODY) + UiKit.GAP
 		elif c == facts:
 			tall[i] += c.get_child_count() * (UiKit.px(UiKit.BODY) + UiKit.px(UiKit.SECONDARY) + UiKit.Space.LOOSE)
@@ -461,7 +461,7 @@ func _story(e: Dictionary) -> Control:
 
 
 ## Who the season's page keeps, in `room` px: your goal on the season it was met, the men who won
-## something, their counts in a column close after their names, and the legends who left. Null when it
+## something, their counts in a column close after their names. Null when it
 ## keeps none of them.
 func _facts(e: Dictionary, club: String, room: float) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
@@ -498,15 +498,6 @@ func _facts(e: Dictionary, club: String, room: float) -> Control:
 	var gfist: Array = e.get("golden_fist", [])
 	if not gfist.is_empty():
 		v.add_child(_man("GoldenFist", "", Awards.GOLDEN_FIST_SHORT, gfist[0], str(gfist[0].get("club", ""))))
-	var gone: Array = e.get("legends", [])
-	if not gone.is_empty():
-		v.add_child(UiKit.subhead("Farewell"))
-		for lg in gone:
-			var left := UiKit.vbox(0)
-			left.name = "Legend"
-			left.add_child(UiKit.lbl(str(lg.get("name", "")), UiKit.BODY, UiKit.TEXT, true))
-			left.add_child(UiKit.lbl(games_goals(int(lg.get("games", 0)), int(lg.get("goals", 0))), UiKit.SECONDARY))
-			v.add_child(left)
 	if bool(e.get("partial", false)):
 		var p := UiKit.lbl("Played before the almanac was kept: the honour roll's record only.", UiKit.SECONDARY, UiKit.MUTED)
 		p.name = "PartialNote"
@@ -514,6 +505,28 @@ func _facts(e: Dictionary, club: String, room: float) -> Control:
 	if v.get_child_count() == 0:
 		v.free()
 		return null
+	return v
+
+
+## The legends who left after this season: each one's goodbye (Farewell), or his games and goals on a
+## page kept before those were written. Null when nobody did.
+func _farewells(e: Dictionary) -> Control:
+	var gone: Array = e.get("legends", [])
+	if gone.is_empty():
+		return null
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "Farewells"
+	v.add_child(UiKit.subhead("Farewell"))
+	for lg in gone:
+		var left: VBoxContainer
+		if lg.has("farewell"):
+			left = UiParts.goodbye(lg)
+		else:
+			left = UiKit.vbox(0)
+			left.add_child(UiKit.lbl(str(lg.get("name", "")), UiKit.BODY, UiKit.TEXT, true))
+			left.add_child(UiKit.lbl(games_goals(int(lg.get("games", 0)), int(lg.get("goals", 0))), UiKit.SECONDARY))
+		left.name = "Legend"
+		v.add_child(left)
 	return v
 
 
