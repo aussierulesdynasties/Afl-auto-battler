@@ -3416,10 +3416,11 @@ func _test_line_numbers_match_effects() -> void:
 		for o in card["options"]:
 			for e in o["effects"]:
 				var op := str(e.get("op", ""))
-				var s := StoryEngine.fill(" ".join(PackedStringArray((StoryEngine._effect_parts(e, card["facts"]) as Array).map(func(x): return str(x[1])))), card["facts"])
+				var s := StoryEngine.fill(" ".join(PackedStringArray((StoryEngine._effect_parts(e, card["facts"]) as Array).map(func(x): return str(x[1])))), _with_b(t, card))
 				var want := ""
-				# A card whose second man may be missing says nothing about him when he is.
-				if str(e.get("who", "")) == "b" and str(card["facts"].get("b_id", "")) == "":
+				# A card whose second man may be missing says nothing about him when he is. One that
+				# can't be dealt without him has no b_id here, and is read with a stand-in.
+				if str(e.get("who", "")) == "b" and str(card["facts"].get("b_id", "none")) == "":
 					if s != "":
 						bad.append("%s/%s names a second man it has not got: %s" % [t["id"], o["key"], s])
 					continue
