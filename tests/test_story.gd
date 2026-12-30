@@ -4205,5 +4205,7 @@ func _test_card_pass_one_deck() -> void:
 				if str(e.get("op", "")) == "promise":
 					tracked += 1
 	# Eleven, less the five club finals promises now two shared cards (row 214 part B: 11 - 4 + 2).
-	_check(tracked == 9, "The promises the cards used to leave untracked are on the record (%d of 9)" % tracked)
+	# Five more with the old event cards' rework: the armband, a side deal and a proper
+	# one (ADE), the prized teenager's and the dropped kid's senior game (STK, TAS).
+	_check(tracked == 14, "The promises the cards used to leave untracked are on the record (%d of 14)" % tracked)
 
