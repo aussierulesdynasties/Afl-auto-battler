@@ -1146,6 +1146,21 @@ static func meaning(v: Container, word: String, kind: String, lines: Array, ink 
 	return out
 
 
+## A great's goodbye (Farewell) from his row on the almanac's page: his name over what kind of
+## goodbye it is, then its short paragraphs.
+static func goodbye(legend: Dictionary) -> VBoxContainer:
+	var told: Dictionary = legend.get("farewell", {})
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "Goodbye"
+	var head := UiKit.vbox(UiKit.Space.TIGHT)
+	v.add_child(head)
+	head.add_child(UiKit.lbl(str(legend.get("name", "")), UiKit.SECONDARY, UiKit.HEAD, true))
+	head.add_child(UiKit.lbl(str(told.get("title", "")), UiKit.NAME, UiKit.TEXT, true))
+	for para in told.get("paras", []):
+		v.add_child(UiKit.lbl(str(para), UiKit.BODY))
+	return v
+
+
 ## A page with nothing on it yet, `tall` high: the ground at dusk, what the page waits for on its painted
 ## board (`says_on_it`, two to four words), and on the turf what will stand here and when (`says`). Only where the
 ## message is all the page holds: one empty part of a page says it in a line. On a phone the picture is a little
