@@ -121,7 +121,7 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `awards` | Brownlow, Coleman, best and fairest, All-Australian |
 | `achievements` | The 100 achievements (club and coach) |
 | `contracts` | Contracts, free agency and trades (seeded: a clock seed once made the pick-limit check flaky) |
-| `era_money` | Legacy money (row 142, L3): GameDB.era_rule reads data/legacy/era_rules.csv; a 1990 career shows the $1.5m cap and 1990-dollar contracts, minimums, offer steps and club budget; 2026 on scale by exactly 1 |
+| `era_money` | Legacy money (row 142, L3): GameDB.era_rule reads data/legacy/era_rules.csv; a 1990 career shows the $1.5m cap and 1990-dollar contracts, minimums, offer steps and club budget; 2026 on scale by exactly 1; the off-season's salary cap news line (P-55), over three off-seasons of today's career and a 1990 one |
 | `recruit_undo` | Undo for a delisting, a free-agent signing and a re-signing (row 119): exact restore of list, cap, contracts, pool and news; an unsettled offer has none (part one of two) |
 | `recruit_undo_2` | Part two of recruit_undo: newest first, gone once the national draft starts or after a reload, a real tap on Undo at 390 x 844 |
 | `league` | The two difficulty dials (saved, old saves mapped, trade bargaining) and the league news feed |
@@ -211,6 +211,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `combine_screen` | The Combine screen: reached by real taps from the draft room, each test's class best first, search |
 | `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |
 | `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
+| `inner_circle` | The Inner Circle (InnerCircleScene, row 215): its button on the hub by a real tap, the Council, players, groups and ties it lists against the live systems, tabs on a phone and columns on a PC, Back, nothing changed by opening it, and every line inside the screen at the largest text |
 | `crowd` | The crowd knows the score: one seeded match watched to full time on the real match screen |
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |

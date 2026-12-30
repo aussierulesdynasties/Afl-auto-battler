@@ -10400,6 +10400,9 @@ func open_offseason(keep_staff := false) -> void:
 	_fa_phase = {}
 	_open_market_from_day_one()
 	Season.beat()
+	var cap_line := LeagueNews.cap_line(season_year + 1)
+	if cap_line != "":
+		add_news("league", cap_line)
 	mark_dirty()
 
 
