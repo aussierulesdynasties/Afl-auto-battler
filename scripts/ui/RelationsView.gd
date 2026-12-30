@@ -227,13 +227,13 @@ static func players(gs: Object) -> Dictionary:
 
 
 ## What moved someone's opinion of you most, and how many other things did ("You went against the
-## advice: -4. Gone in 8 weeks. And 5 more."), or "" with nothing on it now.
+## advice: -4, and 5 more."), or "" with nothing on it now. How long each lasts is on the profile.
 static func why(rel: Dictionary, key: String) -> String:
 	var marks := Opinion.breakdown(rel, key)
 	if marks.is_empty():
 		return ""
-	var said := Opinion.mark_text(marks[0])
-	return said if marks.size() == 1 else "%s And %d more." % [said, marks.size() - 1]
+	var more := "" if marks.size() == 1 else ", and %d more" % (marks.size() - 1)
+	return "%s: %+d%s." % [str(marks[0]["why"]), int(marks[0]["points"]), more]
 
 
 ## The ties between two of your own players, each pair once, by kind in TIE_HEADS' order:
