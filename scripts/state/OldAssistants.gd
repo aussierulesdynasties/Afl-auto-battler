@@ -274,12 +274,12 @@ static func trigger(gs, club: Dictionary, ctx: Dictionary, season_start: bool) -
 		var met: Dictionary = c.get("you_met", {})
 		if sp.is_empty() or int(met.get("n", 0)) >= MOST_MEETINGS or int(met.get("year", 0)) == int(gs.season_year):
 			return {}
-		return {"mem": facts(gs, c, sp)}
+		return {"mem": facts(c, sp)}
 	return {}
 
 
 ## What the card may say about him (CoachArcs.ARC_FACTS).
-static func facts(gs, c: Dictionary, sp: Dictionary) -> Dictionary:
+static func facts(c: Dictionary, sp: Dictionary) -> Dictionary:
 	var how := str(sp["how"])
 	return {"old_id": str(c.get("cid", "")), "old_name": GameDB.player_display_name(c),
 			"old_job": CoachBoard.job_words(str(sp["job"])), "old_from": GameDB.club_name(str(sp["club"])),
