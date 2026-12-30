@@ -151,6 +151,10 @@ var _pick_by_player := {}         # player id -> history entry
 ## A rival that calls him bids; his club may match (take him at that pick and
 ## pay its points with its next picks) or let him go to the bidder.
 var bid_ties := {}
+## The picks that count as early ones.
+const EARLY_PICKS := 5
+## The draft preview's first name (DraftPreview.first_id), "" when it ran none.
+var preview_first := ""
 ## Each club's ladder finish this season (1 = minor premier): the price of a bid.
 var ladder_pos := {}
 ## A rival's bid on your tied prospect, waiting for your answer: {"pick", "bidder",
@@ -1723,6 +1727,9 @@ func _pass_end(scan: Dictionary) -> Dictionary:
 	var forced_role := str(scan["forced"])
 	var best: Dictionary = scan["best"]
 	var best_score := float(scan["best_score"])
+	var first := _preview_first_for(code)
+	if not first.is_empty():
+		best = first
 	# If a forced role cannot be filled, or a League Draft club has only fourth
 	# rucks left to choose from, keep the draft moving with the best affordable
 	# player: a full list comes first. This should be rare, but protects small
@@ -1748,6 +1755,32 @@ func _pass_end(scan: Dictionary) -> Dictionary:
 		_why_scored(code, best, best_score, scored, why)
 	_terms_out()
 	return best
+
+
+## The draft preview's first name when `code` takes him with the pick on the
+## clock, {} otherwise. Your club's picks are never read here.
+func _preview_first_for(code: String) -> Dictionary:
+	if preview_first == "" or not intake_mode or pick_index >= EARLY_PICKS or picked.has(preview_first):
+		return {}
+	var p := _pool_player(preview_first)
+	if p.is_empty() or not _can_call(code, p, 0):
+		return {}
+	var picks := {code: 1}   # picks each club makes before the one weighed
+	for k in range(pick_index + 1, mini(EARLY_PICKS, pick_sequence.size())):
+		var c := str(pick_sequence[k])
+		if _can_call(c, p, int(picks.get(c, 0))):
+			return {}
+		picks[c] = int(picks.get(c, 0)) + 1
+	return p
+
+
+## Whether a rival could take `p` after `before` more picks of its own: room on
+## the list and under the cap, no ruck it has to take, and not out of the draft.
+func _can_call(code: String, p: Dictionary, before: int) -> bool:
+	return code != user_club and not passed_clubs.has(code) \
+			and open_spots(code) - before > _unclaimed_ties(code) \
+			and count_for(code) + before < pick_limit(code) \
+			and _forced_role(code) == "" and _can_afford_for(code, p)
 
 
 ## Each pool player's _worth, by his index in the pool (League Draft: it does

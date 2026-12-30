@@ -22,6 +22,13 @@ matches would get `?` (unknown) rather than zero; none does today. When the
 rating model changes, merge only the columns you mean to refresh: a full
 re-run also re-rates past `seasons`, which moves POT.
 
+## Honours before a career (data/legacy/honours/, read by PastHonours.gd)
+- `league_honours.csv`: every Brownlow, Norm Smith and Coleman winner 1987-2026 (Wikipedia's lists), and 2026's
+  All-Australian side (Wikipedia) and club best and fairests (AFL.com.au). Each row names its page. Read 31 December
+  2026. All 123 medals to 2025 were matched to a season of that man at that club in the AFL Tables season stats.
+- `club_bf.csv`, `all_australian.csv`, `team_of_the_year.csv`: 1987-2025, gathered for the Legacy starts.
+- Nobody's 2010 Norm Smith is missing: the drawn Grand Final's (Hayes) and the replay's (Pendlebury) are both kept.
+
 ## Best games (tools/build_bests.py)
 
 `data/player_bests_2026.csv` gives every 2026 player with a senior game his best

@@ -124,6 +124,7 @@ static func week(gs) -> void:
 	_people(gs, st)
 	if int(st["counts"].get("year", 0)) != int(gs.season_year):
 		st["counts"] = {"year": int(gs.season_year), "refusals": 0, "statements": 0}
+	keep_games(gs, st)
 	var defs := CoachArcs.all()
 	var ctx := ClubStories.context(gs)
 	# A player arc whose player has gone ends now, by its own rule for it.
@@ -391,6 +392,10 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 			var mv: Dictionary = c.get("moved", {})
 			if season_start and str(mv.get("why", "")) == "sacked" and int(mv.get("year", 0)) == int(gs.season_year) - 1:
 				return {"mem": _old_club_mem(gs, st, str(mv.get("from", "")))}
+			# Back in the AFL by way of a state league: the same story, about
+			# the AFL club that sacked him (StateJob._become_afl_coach).
+			if season_start and str(mv.get("sacked_from", "")) != "" and int(mv.get("year", 0)) == int(gs.season_year) - 1:
+				return {"mem": _old_club_mem(gs, st, str(mv["sacked_from"]))}
 		"poached":
 			return ClubMoves.poach_trigger(gs, st, tr, season_start)
 		"reunion":
@@ -421,6 +426,15 @@ static func _old_club_mem(gs, st: Dictionary, code: String) -> Dictionary:
 static func _player_hit(p: Dictionary) -> Dictionary:
 	return {"who": str(p["id"]), "mem": {"name": GameDB.player_display_name(p), "first": str(p.get("first", "")),
 			"games": int(p.get("games", 0))}}
+
+
+## Each player arc's games, kept up to date while he is on the list: the arc
+## outlives his playing record, and its last line counts his games.
+static func keep_games(gs, st: Dictionary) -> void:
+	for rec in (st["active"] as Dictionary).values():
+		var p: Dictionary = gs.list_player(str(rec.get("who", "")))
+		if not p.is_empty() and (rec.get("mem", {}) as Dictionary).has("games"):
+			rec["mem"]["games"] = int(gs.games_played(p))
 
 
 ## The shown name of the person with id `id`, listed or departed, or "his father" when neither is known.
@@ -464,6 +478,8 @@ static func close_facts(gs, rec: Dictionary) -> Dictionary:
 	if who != "":
 		var p: Dictionary = gs.list_player(who)
 		f["here"] = not p.is_empty()
+		# On another club's list: he left, he did not finish.
+		f["playing"] = p.is_empty() and not gs._find_player(who).is_empty()
 		f["morale"] = ClubLife.morale(p) if not p.is_empty() else 0
 	return f
 
