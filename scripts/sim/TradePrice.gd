@@ -92,6 +92,16 @@ static func rated(p: Dictionary, known := {}) -> int:
 	return r
 
 
+## The ratings (rated's `known`) a club puts on `players` when they aren't its
+## own: its scouts' read of their POT, not the truth (TradeValue.rating).
+static func seen_by(players: Array, scouts: Dictionary) -> Dictionary:
+	var out := {}
+	for p in players:
+		if DraftScouting.reads(p, scouts):
+			out[str(p["id"])] = roundi(maxf(TradeValue.rating(p, scouts), TradeValue.future_rating(p, scouts)))
+	return out
+
+
 ## His price in points.
 static func points(p: Dictionary, franchise := false, known := {}) -> float:
 	var r := rated(p, known)
