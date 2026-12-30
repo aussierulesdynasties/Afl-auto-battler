@@ -197,6 +197,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `calls` | The match calls: old calls (main ruck, play-through, rotation) load cleanly and are ignored |
 | `career_highs` | Career highs (CareerHighs.gd): a new best said once in the news and once in the match feed |
 | `career_tale` | A player's career story (CareerTale.gd): pinned stories, nothing for a thin career, every number traced |
+| `coach_tale` | Your coaching career in chapters (CoachTale.gd): a pinned career, nothing for a coach with nothing to tell, every number traced, old clubs and state league jobs, and where it is shown |
 | `departures` | How every player left a club, kept for good (Departures.gd): who let him go, for whom and where he went, the words his story and the one who got away say, one real off-season with everyone who left on record, an older save |
 | `career_ui_2` | Career UI part 2 (LATER_PARTS row 2 of run_career_ui_tests.gd): season awards, Back, finals cards, event cards, then new careers to the interview |
 | `career_ui_3` | Career UI part 3 (LATER_PARTS row 3 of run_career_ui_tests.gd): the year step, PC and phone layouts, contracts, restoring a save, topping up the list |

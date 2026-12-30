@@ -13,6 +13,13 @@
 		"last_sack": ["The last sack"],
 		"again": ["Another flag"]
 	},
+	"again": {
+		"So close": "So close again",
+		"The flag": "Another flag",
+		"The sack": "Sacked again",
+		"Walking out": "Walking out again",
+		"After the flag": "After another flag"
+	},
 	"angles": {
 		"open_first": {
 			"slots": ["club", "year"],
@@ -245,6 +252,26 @@
 		"end_over_bare": {
 			"slots": ["club", "year"],
 			"coach": ["They sacked you, and that was the end of it."]
+		},
+		"open_state": {
+			"slots": ["club", "year", "state", "league"],
+			"coach": ["You were coaching {state} in the {league} when {club} came and got you for {year}."]
+		},
+		"open_state_flag": {
+			"slots": ["club", "year", "state", "league", "flag"],
+			"coach": ["You won the {flag} {league} flag with {state}, and {club} came and got you for {year}."]
+		},
+		"open_back": {
+			"slots": ["club", "year", "state", "league"],
+			"coach": ["You went back to the {league} and coached {state}, until {club} came and got you for {year}."]
+		},
+		"open_back_flag": {
+			"slots": ["club", "year", "state", "league", "flag"],
+			"coach": ["You went back to the {league}, won the {flag} flag with {state}, and {club} came and got you for {year}."]
+		},
+		"flag_bare": {
+			"slots": ["club", "year"],
+			"coach": ["You won {club} the flag in {year}."]
 		}
 	}
 }

@@ -25,6 +25,7 @@ extends RefCounted
 ##   roll       the honour roll (every season, yours and the ones without you)
 ##   verdicts   the board's history: [{year, verdict, met, ...}]
 ##   left       Departures' store
+##   state      your state league seasons: [{year, club, league, premier, ...}]
 ##   year       the season now
 ##   over       your coaching career is over
 ##   retired    the year you retired, 0 if you did not
@@ -83,7 +84,7 @@ static func context() -> Dictionary:
 		clubs.append({"code": str(rec[i]["code"]), "from": int(rec[i]["from"]), "to": int(rec[i]["to"]),
 				"came": came, "left": str(rec[i]["why"])})
 	return {"clubs": clubs, "roll": gs.honour_roll, "verdicts": gs.board.get("history", []),
-			"left": gs.career_facts, "year": int(gs.season_year), "over": ClubMoves.career_over(gs),
+			"left": gs.career_facts, "state": gs.state_job.get("history", []), "year": int(gs.season_year), "over": ClubMoves.career_over(gs),
 			"retired": int(st["coach"]["retired"]), "coty": gs.my_coach_of_year_years(),
 			"drafted": _your_draft, "player": func(id): return gs.season_player_name(str(id)),
 			"club_name": func(code): return _said(str(code))}
@@ -114,6 +115,8 @@ static func tell(ctx: Dictionary) -> Array:
 	var used := {}
 	var out := []
 	var told := false
+	var again: Dictionary = bank().get("again", {})
+	var titles := {}
 	for ch in parts:
 		var beats := _choose(_facts(ch, ctx, used))
 		for b in beats:
@@ -123,10 +126,23 @@ static func tell(ctx: Dictionary) -> Array:
 		var said := _say(beats, ch, ctx)
 		if said.is_empty():
 			continue
-		out.append({"title": _title(beats, ch, ctx), "club": ch["code"], "from": ch["from"],
+		var title := _title(beats, ch, ctx)
+		if titles.has(title):
+			title = str(again.get(title, title))
+		titles[title] = true
+		out.append({"title": title, "club": ch["code"], "from": ch["from"],
 				"to": ch["to"], "beats": said,
 				"text": " ".join(PackedStringArray(said.map(func(b): return str(b["text"]))))})
 	return out if told else []
+
+
+## A chapter's years: "2027 to 2030", "2044", or "2038 on" while it is still going.
+static func span(chapter: Dictionary) -> String:
+	var from := int(chapter["from"])
+	var to := int(chapter["to"])
+	if to == 0:
+		return "%d on" % from
+	return str(from) if to == from else "%d to %d" % [from, to]
 
 
 ## The line a finished career closes on ("Eleven seasons, two clubs, one
@@ -244,6 +260,14 @@ static func _facts(ch: Dictionary, ctx: Dictionary, used: Dictionary) -> Array:
 			how = {"sacked": "open_second", "poached": "open_poached", "letter": "open_letter"}.get(ch["came"], "open_first")
 		if how != "open_first" and was <= 0:
 			how += "_bare"
+		var state := _state_job(ctx, int(ch["from"]))
+		if not state.is_empty():
+			f["state"] = str(named.call(state["club"]))
+			f["league"] = str(state["league"])
+			f["flag"] = int(state["flag"])
+			how = "open_state_flag" if int(state["flag"]) > 0 else "open_state"
+			if str(ch["before"]) != "":
+				how = "open_back_flag" if int(state["flag"]) > 0 else "open_back"
 		# The first job says how its first season went, so the climb starts from it.
 		# A short stay that made finals says it whole instead ("best_finals").
 		if how == "open_first" and not ss.is_empty() and int(ss[0]["pos"]) > 0 \
@@ -272,6 +296,21 @@ static func _place(ctx: Dictionary, code: String, y: int) -> int:
 		if e is Dictionary and int(e.get("year", 0)) == y:
 			return (e.get("ladder_order", []) as Array).find(code) + 1
 	return 0
+
+
+## The state league job you came from when you started in season `from`: {club,
+## league, flag (the last premiership there, 0 for none)}, {} when you did not.
+static func _state_job(ctx: Dictionary, from: int) -> Dictionary:
+	var out := {}
+	for h in ctx.get("state", []):
+		if h is Dictionary and int(h.get("year", 0)) == from - 1:
+			out = {"club": str(h.get("club", "")), "league": str(h.get("league", "")), "flag": 0}
+	if out.is_empty():
+		return {}
+	for h in ctx["state"]:
+		if str(h.get("club", "")) == out["club"] and bool(h.get("premier", false)) and int(h.get("year", 0)) < from:
+			out["flag"] = int(h["year"])
+	return out
 
 
 ## The climb, the slide, the wooden spoon and the years without finals.
@@ -331,8 +370,8 @@ static func _grand_finals(beats: Array, ch: Dictionary, ctx: Dictionary, base: D
 		if how == "flag" and lost.any(func(s): return int(s["y"]) == int(won[0]["y"]) - 1):
 			how = "flag_after_loss"
 		beats.append(_beat("flag", int(won[0]["y"]), {"club": base["club"], "year": int(won[0]["y"]),
-				"opp": str(named.call(won[0]["opp"]))}, how))
-		if how == "flag" and _won_before(ctx, ch):
+				"opp": str(named.call(won[0]["opp"]))}, _opp_known(won[0], how)))
+		if beats[-1]["phrase"] == "flag" and _won_before(ctx, ch):
 			beats[-1]["phrase"] = "flag_again"
 	elif won.size() > 1:
 		beats.append(_beat("flag", int(won[0]["y"]), {"club": base["club"], "n": _word(won.size()),
@@ -580,6 +619,11 @@ static func _ending(beats: Array, ch: Dictionary, ctx: Dictionary, club: String)
 		how = "end_over"
 	if how != "":
 		beats.append(_beat("end", y, f, how))
+
+
+## `phrase`, or its bare version when an older season never kept who the other side was.
+static func _opp_known(s: Dictionary, phrase: String) -> String:
+	return phrase if str(s["opp"]) != "" else "flag_bare"
 
 
 static func _beat(angle: String, year: int, facts: Dictionary, phrase := "") -> Dictionary:
