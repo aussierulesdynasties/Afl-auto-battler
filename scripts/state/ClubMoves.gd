@@ -222,6 +222,7 @@ static func take_state_job(gs, code: String) -> bool:
 	CoachArcs.log_line(st, year, "Season end", "move", "Takes the senior job at %s, in the %s." % [GameDB.club_name(code), league])
 	gs.board["sacked"] = false
 	gs.board["verdict"] = "Sacked. You have taken the senior job at %s." % GameDB.club_name(code)
+	OldAssistants.you_leave(gs, from)
 	# The job he leaves: the assistant who was after it, else the best coach
 	# out of work who would take it.
 	var heir := _heir(gs, st, str(sk.get("heir", "")), from, year)

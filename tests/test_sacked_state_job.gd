@@ -186,7 +186,13 @@ func _test_take_state_job() -> void:
 	_to = str(state[0]["code"])
 	var stale := [{"job": "MID", "reason": "left over"}]
 	GameState.staff_vacancies = stale.duplicate(true)
+	var left_behind := []
+	for c in (GameState.club_staff(GameState.my_club) as Dictionary).values():
+		if str(c.get("job", "")) != "SC":
+			left_behind.append(str(c["cid"]))
 	_check(ClubMoves.take_state_job(GameState, _to), "He takes the job at %s" % _to)
+	_check(not left_behind.is_empty() and left_behind.all(func(cid): return GameState.relations.has("x:" + cid)),
+			"The coaches he leaves behind keep their opinion of him (OldAssistants)")
 	_check(StateJob.on(GameState) and StateJob.club(GameState) == _to and str(GameState.my_club) == "" and GameState.my_list.is_empty(),
 			"He coaches %s with no AFL club" % _to)
 	_check(not GameState.is_sacked() and GameState.resume_screen() == "state_hub", "The career goes on, on the State Hub")
