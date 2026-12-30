@@ -469,6 +469,7 @@ static func _settle(gs, code: String, st: Dictionary, t: Dictionary) -> void:
 		t["status"] = "stayed"   # he would not get a game there either
 		return
 	var deal := terms(p)
+	gs.note_left(club, p, "free_agent" if wanted else "delisted", code)
 	list.erase(p)
 	p["released_by"] = club
 	p["comp_eligible"] = wanted and gs.comp_tenure_ok(p)
@@ -774,6 +775,7 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 	# His deal runs on from where it was, ticked down a season at the rollover
 	# like everyone's (the list he joins is not ticked).
 	var years := maxi(1, int(best.get("contract_years", 1)) - (0 if gs.season.lists.has(code) else 1))
+	gs.note_left(best_club, best, "traded", code, [{"id": gs.pick_id(int(gs.season_year), 1, code), "spot": pick_no}])
 	_sign(gs, code, best, int(best.get("salary", Contracts.asking_salary(best))), years)
 	entry["club"] = best_club
 	entry["traded"] = true

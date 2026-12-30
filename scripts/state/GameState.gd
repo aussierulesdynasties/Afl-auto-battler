@@ -2401,6 +2401,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	market_stats = {}
 	_targets_signed = {}
 	_autopilot = false
+	_list_left_alone = false
 	_holding = 0
 	fa_lost = []
 	recruit_undo = []
@@ -3750,6 +3751,7 @@ func finish_intake_draft() -> bool:
 			add_news("draft", "National Draft: no club bid on %s, so he joined us with pick %d." % [
 					GameDB.player_display_name(draft._pool_player(str(e["player_id"]))), int(e["pick"])])
 	bid_owed = draft.bid_deficit.duplicate()
+	Departures.picks_used(career_facts, _picks_used())
 	draft = null
 	if opening_draft:
 		# The 2026 National Draft is done: the first season, 2027, starts on
@@ -3788,6 +3790,30 @@ func finish_intake_draft() -> bool:
 	RookieList.open_draft(self, rookie_order)
 	autosave()
 	return true
+
+
+## Who each pick of the draft just run became, by its first owner, as a traded
+## pick is kept: "2029:1:MEL" -> [the club that used it, player id, number]. A
+## pick a bid moved into the round of that club's next one is left out: the two
+## can't be told apart.
+func _picks_used() -> Dictionary:
+	var out := {}
+	var twice := {}
+	for i in range(mini(draft.pick_origin.size(), draft.pick_rounds.size())):
+		if draft.is_matched(i) or not draft.comp_at(i).is_empty():
+			continue
+		var key := "%d:%d:%s" % [season_year, int(draft.pick_rounds[i]), str(draft.pick_origin[i])]
+		if out.has(key):
+			twice[key] = true
+		out[key] = []
+	for e in draft.pick_history:
+		var i := int(e["pick"]) - 1
+		if i >= draft.pick_origin.size() or draft.is_matched(i) or not draft.comp_at(i).is_empty():
+			continue
+		var key := "%d:%d:%s" % [season_year, int(draft.pick_rounds[i]), str(draft.pick_origin[i])]
+		if not twice.has(key) and str(e.get("player_id", "")) != "":
+			out[key] = [str(e["club"]), str(e["player_id"]), i + 1]
+	return out
 
 
 ## Roll every list forward one year and rebuild the season. Split out so a
@@ -4033,6 +4059,10 @@ func _start_next_season(next_year: int, signed: int) -> void:
 		add_news("expansion", "%s join the competition for %d, their first season." % [
 				GameDB.club_name(code), next_year])
 	Season.beat()
+	# A man let go and then drafted again joined his new club without a signing.
+	for code in league_lists:
+		for p in league_lists[code]:
+			Departures.joined(career_facts, str(p["id"]), str(code), season_year)
 
 	# One array per club from here on: the season, the league lists and your
 	# list are the same arrays, so trades and signings touch them all.
@@ -7082,7 +7112,7 @@ func former_players(code: String) -> Array:
 	if season == null or code == "" or code == my_club or not season.lists.has(code):
 		return []
 	return FormerPlayers.against(season.lists[code], my_club, season_year, season_wrap,
-			captaincy_record(code), honour_roll)
+			captaincy_record(code), honour_roll, career_facts)
 
 
 
@@ -10725,6 +10755,7 @@ func _merger_cut_by_club() -> void:
 	var list: Array = season.lists.get(my_club, my_list)
 	var n := 0
 	var needs := merger_cut_needs()
+	_list_left_alone = true
 	for kind in needs:
 		for _i in range(int(needs[kind])):
 			# Talked round to play on this season: he stays.
@@ -10734,6 +10765,7 @@ func _merger_cut_by_club() -> void:
 			_release(my_club, worst, false, false)
 			HonourBoard.leave(self, worst, "delisted")
 			n += 1
+	_list_left_alone = false
 	var merger := list_cut_after_merger()
 	merger_cut_due = false
 	if n > 0:
@@ -11031,6 +11063,31 @@ func _ambition_news(club: String, p: Dictionary, how: String) -> void:
 		add_news("club", "%s has given up on %s this season, and holds it against you." % [who, label])
 
 
+## He leaves `code` for good: how, for whom and on whose call go on his career
+## facts (Departures). Called while he is still on the list; `got` and `with`
+## are the trade's other pieces (_trade_assets).
+func note_left(code: String, p: Dictionary, how: String, to := "", got := [], with := []) -> void:
+	var id := str(p.get("id", ""))
+	var why := "refused" if how == "free_agent" and (p.get("talks", {}) as Dictionary).has("refused") else ""
+	Departures.add(career_facts, id, season_year, _left_when(), code, how, to, {"coach": coach_of_record(code),
+			"asked": str((trade_requests.get(id, {}) as Dictionary).get("why", "")), "why": why,
+			"got": got.map(Departures.asset), "with": with.map(Departures.asset)})
+
+
+## When a player leaves now: the match just played in the season, "" before
+## Round 1 and in the off-season.
+func _left_when() -> String:
+	return "" if season == null or season.round_index == 0 or offseason_year == season_year else last_label
+
+
+## Who coaches `code` now, as a departure keeps it: Departures.YOU, his cid, or
+## Departures.CLUB when nobody does or the club is settling your list for you.
+func coach_of_record(code: String) -> String:
+	if code == my_club and code != "":
+		return Departures.CLUB if _list_left_alone else Departures.YOU
+	return str(Coaches.staff(coaches, code).get("SC", Departures.CLUB))
+
+
 ## Off a list and into free agency. `wanted`: the club wanted him (he walked,
 ## or it could not fit his price) rather than delisting him, so losing him
 ## can earn a compensation pick - if he had been there long enough.
@@ -11043,6 +11100,8 @@ func _release(code: String, p: Dictionary, wanted := false, announce := true) ->
 	if not wanted and not retiring_now(p) and not p.has("real_end"):
 		apply_bond_fallout(str(p["id"]), "delist")
 		Promises.break_now(self, str(p["id"]), "armband")
+	# Before free agency (to 2011) a man let go is delisted (_build_season_wrap).
+	note_left(code, p, "free_agent" if wanted and EraRules.on("free_agency") else "delisted")
 	(season.lists[code] as Array).erase(p)
 	p["released_by"] = code
 	# A delisted rookie is a free agent: whoever signs him, his old club
@@ -12142,6 +12201,7 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "ev
 func _join(code: String, p: Dictionary) -> void:
 	var list: Array = season.lists[code]
 	clear_market_marks(p)
+	Departures.joined(career_facts, str(p.get("id", "")), code, season_year)
 	if str(p.get("club", "")) != code:
 		p["joined"] = season_year
 		# A move lands him on the new club's senior list (row 88, RookieList).
@@ -14933,6 +14993,10 @@ func _execute_trade(a: String, b: String, a_gives: Array, b_gives: Array) -> voi
 	for x in a_gives + b_gives:
 		if not Contracts.is_pick(x):
 			apply_bond_fallout(str(x["id"]), "trade", club_of)
+	for side in [[a, b, a_gives, b_gives], [b, a, b_gives, a_gives]]:
+		for x in side[2]:
+			if not Contracts.is_pick(x):
+				note_left(side[0], x, "traded", side[1], side[3], (side[2] as Array).filter(func(o): return o["id"] != x["id"]))
 	for x in a_gives:
 		_move_asset(x, a, b)
 		_note_pick_got(x, a, b, b_gave)
@@ -14986,6 +15050,7 @@ func _close_free_agency() -> void:
 	open_offseason()
 	var alone := coach_left_list_alone()
 	fa_closed_year = season_year
+	_list_left_alone = alone
 	if alone:
 		_ask_veterans_like_a_rival()
 	else:
@@ -14997,6 +15062,7 @@ func _close_free_agency() -> void:
 		_close_like_a_rival()
 	else:
 		_close_your_list()
+	_list_left_alone = false
 	# Nobody signed them: their AFL careers end here, except the best of the
 	# young ones (_fa_staying), who stay in the pool for the Rookie Draft and
 	# the mid-season draft. One of yours who went out of contract left as a
@@ -15060,6 +15126,9 @@ func coach_left_list_alone() -> bool:
 ## True only while free agency closes on a club left alone: your club then
 ## bids in the market by the rivals' rules (_open_market, _decide_fa).
 var _autopilot := false
+## True while your club settles its own list, by the rivals' rules, because you
+## left it alone or never cut it: those calls are not yours (coach_of_record).
+var _list_left_alone := false
 
 
 ## Free agency closes on a club you left alone (row 163, director 2026-12-06,
@@ -19214,6 +19283,8 @@ func _retirees_to_coaching(retired: Array, listed: Dictionary) -> void:
 func _career_over(p: Dictionary, how := "retired") -> void:
 	var gone_id := str(p.get("id", ""))
 	HonourBoard.leave(self, p, how)
+	Departures.ended(career_facts, gone_id, season_year, _left_when(), str(p.get("club", "")), how,
+			coach_of_record(str(p.get("club", ""))))
 	if gone_id != "" and not departed_names.has(gone_id):
 		departed_names[gone_id] = _departed_card(p)
 	if coaches.is_empty():
