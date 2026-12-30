@@ -278,7 +278,7 @@ static func _facts(ch: Dictionary, ctx: Dictionary, used: Dictionary) -> Array:
 	_ladder(beats, ch, base)
 	_grand_finals(beats, ch, ctx, base)
 	_board(beats, ch, ctx, base)
-	_players(beats, ch, ctx, used, base)
+	_players(beats, ch, ctx, used)
 	_old_clubs(beats, ch, ctx)
 	for y in ctx.get("coty", []):
 		if ss.any(func(s): return int(s["y"]) == int(y)):
@@ -410,7 +410,7 @@ static func _board(beats: Array, ch: Dictionary, ctx: Dictionary, base: Dictiona
 
 
 ## The kids who made it for you, and the ones who got away.
-static func _players(beats: Array, ch: Dictionary, ctx: Dictionary, used: Dictionary, base: Dictionary) -> void:
+static func _players(beats: Array, ch: Dictionary, ctx: Dictionary, used: Dictionary) -> void:
 	var player: Callable = ctx["player"]
 	var named: Callable = ctx["club_name"]
 	var made := {}
