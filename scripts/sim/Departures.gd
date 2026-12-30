@@ -23,6 +23,9 @@ extends RefCounted
 ##          a player's id, or a pick as "pick:2029:1:MEL#4=ND_12": its year,
 ##          round and first owner, its number when it was known, and once it
 ##          was used by the club that got it, who it became
+##   buyer  YOU when you made the trade that brought him to `to`, else ""
+##   then   his numbers that day, in THEN's order: a later look back takes them
+##          from what he has now, or had when he next left (TradeVerdicts)
 ##
 ## A save from before this has no rows: an older move stays unknown, never
 ## guessed.
@@ -35,11 +38,14 @@ const YOU := "you"
 const CLUB := "club"
 ## Every way to leave.
 const HOW := ["traded", "delisted", "free_agent", "retired", "medical", "merged"]
+## What `then` keeps, all of it on his sheet: his rating, AFL games and goals,
+## times All-Australian and club best and fairests.
+const THEN := ["ovr", "games", "goals", "aa", "bf"]
 ## The most of one side of a trade named in a sentence.
 const NAMED := 2
 
 
-## Keep one departure. `more`: any of coach, asked, why, got, with.
+## Keep one departure. `more`: any of coach, asked, why, got, with, buyer, then.
 static func add(store: Dictionary, id: String, year: int, at: String, club: String, how: String,
 		to := "", more := {}) -> void:
 	if club == "":
@@ -64,7 +70,8 @@ static func all(store: Dictionary, id: String, club := "") -> Array:
 		out.append({"y": int(r[CareerFacts.Y]), "at": str(r[CareerFacts.AT]), "club": str(r[CareerFacts.CLUB]),
 				"how": str(r[CareerFacts.D]), "to": str(r[CareerFacts.OUT]), "coach": str(more.get("coach", "")),
 				"asked": str(more.get("asked", "")), "why": str(more.get("why", "")),
-				"got": more.get("got", []), "with": more.get("with", [])})
+				"got": more.get("got", []), "with": more.get("with", []),
+				"buyer": str(more.get("buyer", "")), "then": more.get("then", [])})
 	return out
 
 
@@ -102,14 +109,26 @@ static func joined(store: Dictionary, id: String, code: String, year: int) -> vo
 ## His career is over. A man let go whom nobody signed keeps how he was let go;
 ## one who retires while out of contract this year retired.
 static func ended(store: Dictionary, id: String, year: int, at: String, club: String, how: String,
-		coach := "") -> void:
+		coach := "", then := []) -> void:
 	var r := _open(store, id)
 	if r.is_empty():
 		var rows := all(store, id)
 		if rows.is_empty() or not str(rows[-1]["how"]) in ["retired", "medical"]:
-			add(store, id, year, at, club, how, "", {"coach": coach})
+			add(store, id, year, at, club, how, "", {"coach": coach, "then": then})
 	elif how in ["retired", "medical"] and int(r[CareerFacts.Y]) == year:
 		r[CareerFacts.D] = how
+
+
+## A player's numbers today, in THEN's order. `extra`: games and goals of a
+## season not yet on his career record.
+static func numbers(p: Dictionary, extra := [0, 0]) -> Array:
+	var c: Dictionary = p["career"] if p.get("career") is Dictionary else {}
+	var h: Dictionary = p["honours"] if p.get("honours") is Dictionary else {}
+	var bf := 0
+	for n in (h.get("bf", {}) as Dictionary).values():
+		bf += int(n)
+	return [int(Rating.ovr(p, 0)), int(c.get("games", 0)) + int(extra[0]), int(c.get("goals", 0)) + int(extra[1]),
+			int(h.get("aa", 0)), bf]
 
 
 ## An asset in a trade as it is kept: a player's id, or a pick's with its number when known.
@@ -119,18 +138,20 @@ static func asset(a: Dictionary) -> String:
 
 
 ## The draft is done: a pick on record says who it became, when the club that
-## got it for a player used it. `used`: "2029:1:MEL" -> [club, player id, number].
+## got it in the trade used it. `used`: "2029:1:MEL" -> [club, player id, number].
 static func picks_used(store: Dictionary, used: Dictionary) -> void:
 	for id in store:
 		for r in store[id]:
 			if str(r[CareerFacts.K]) != KIND or r.size() <= CareerFacts.MORE:
 				continue
-			var got: Array = (r[CareerFacts.MORE] as Dictionary).get("got", [])
-			for i in range(got.size()):
-				var p := pick(str(got[i]))
-				var u: Array = used.get(str(p.get("key", "")), [])
-				if not u.is_empty() and str(u[0]) == str(r[CareerFacts.CLUB]):
-					got[i] = "pick:%s#%d=%s" % [p["key"], int(u[2]), str(u[1])]
+			var more: Dictionary = r[CareerFacts.MORE]
+			for side in [["got", CareerFacts.CLUB], ["with", CareerFacts.OUT]]:
+				var kept: Array = more.get(side[0], [])
+				for i in range(kept.size()):
+					var p := pick(str(kept[i]))
+					var u: Array = used.get(str(p.get("key", "")), [])
+					if not u.is_empty() and str(u[0]) == str(r[side[1]]):
+						kept[i] = "pick:%s#%d=%s" % [p["key"], int(u[2]), str(u[1])]
 
 
 ## A kept pick read back: {"key", "year", "round", "from", "at" (0: not known),

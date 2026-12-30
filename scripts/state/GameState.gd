@@ -11071,7 +11071,17 @@ func note_left(code: String, p: Dictionary, how: String, to := "", got := [], wi
 	var why := "refused" if how == "free_agent" and (p.get("talks", {}) as Dictionary).has("refused") else ""
 	Departures.add(career_facts, id, season_year, _left_when(), code, how, to, {"coach": coach_of_record(code),
 			"asked": str((trade_requests.get(id, {}) as Dictionary).get("why", "")), "why": why,
-			"got": got.map(Departures.asset), "with": with.map(Departures.asset)})
+			"got": got.map(Departures.asset), "with": with.map(Departures.asset),
+			"buyer": Departures.YOU if how == "traded" and coach_of_record(to) == Departures.YOU else "",
+			"then": numbers_now(p)})
+
+
+## A player's numbers today as his departure keeps them (Departures.THEN), this season's games included.
+func numbers_now(p: Dictionary) -> Array:
+	var t: Dictionary = season_tally.get(str(p.get("id", "")), {})
+	var c: Dictionary = p["career"] if p.get("career") is Dictionary else {}
+	var counted := int(c.get("through", 0)) >= season_year
+	return Departures.numbers(p, [0, 0] if counted else [int(t.get("games", 0)), int(t.get("goals", 0))])
 
 
 ## When a player leaves now: the match just played in the season, "" before
@@ -17249,6 +17259,28 @@ func _season_news() -> void:
 	if premier() != "":
 		# Plus one sentence of the club's flag history (row 76).
 		add_news("premiers", LeagueNews.premiers_line(premier(), season_year, honour_roll))
+	_trade_verdict_news()
+
+
+## Years after a big trade of yours the papers judge it (TradeVerdicts): one a season at most, each once.
+## The board of the club you made it at reads it too, while you are still there.
+func _trade_verdict_news() -> void:
+	if not (milestone_log.get("told") is Dictionary):
+		milestone_log["told"] = {}
+	var j := TradeVerdicts.due(career_facts, honour_roll, season_year, _any_player, milestone_log["told"])
+	if j.is_empty():
+		return
+	var w := TradeVerdicts.words(j, season_year, GameDB.player_display_name_by_id, GameDB.club_name, season_year)
+	var said := ""
+	if str(j["us"]) == my_club and not board.is_empty() and not is_sacked():
+		var from := board_confidence()
+		board["confidence"] = clampi(from + TradeVerdicts.board_move(j), 0, 100)
+		said = TradeVerdicts.board_line(board_confidence() - from)
+		if said != "":
+			board["why"] = ("%s %s: \"%s.\" %s" % [board_why(), MediaConference.byline(w["by"]), w["headline"], said]).strip_edges()
+	var stand := ("%s %s" % [w["standfirst"], said]).strip_edges()
+	add_news("trade_verdict", "%s. %s" % [w["headline"], stand], "", {"headline": w["headline"], "standfirst": stand,
+			"by": w["by"], "club": j["us"]})
 
 
 ## The player with this id on any season list, or {}.
@@ -19284,7 +19316,7 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	var gone_id := str(p.get("id", ""))
 	HonourBoard.leave(self, p, how)
 	Departures.ended(career_facts, gone_id, season_year, _left_when(), str(p.get("club", "")), how,
-			coach_of_record(str(p.get("club", ""))))
+			coach_of_record(str(p.get("club", ""))), numbers_now(p))
 	if gone_id != "" and not departed_names.has(gone_id):
 		departed_names[gone_id] = _departed_card(p)
 	if coaches.is_empty():
