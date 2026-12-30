@@ -173,6 +173,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 				"standfirst": "The story of the season is in the club almanac."}, true)
 		s["mine"] = true
 		return s
+	elif kind == "draft_class":
+		# A draft class gets its name, or its lasting one (DraftClasses): the item carries both halves.
+		s.merge({"weight": int(item.get("weight", 60)), "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return s
 	elif kind == "match_story":
 		# Your match's hero: "<headline>. <hero>: <his game>."
 		m = _re("hero", "^((.+) stars as (.+?) (?:beat|and) .+?)\\. (.+)$").search(text)
