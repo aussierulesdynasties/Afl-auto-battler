@@ -10251,6 +10251,14 @@ var _leaving_offseason := false
 func offseason_without_you() -> bool:
 	if season == null or not (season.is_season_over() or season.is_regular_done()):
 		return false
+	offseason_by_staff()
+	return begin_intake_draft()
+
+
+## This off-season up to the draft with your club run by its own staff, as
+## every rival's is (offseason_without_you, and a sacked coach who takes a state
+## league job, ClubMoves.take_state_job).
+func offseason_by_staff() -> void:
 	var club := my_club
 	var list := my_list
 	my_club = ""
@@ -10270,7 +10278,6 @@ func offseason_without_you() -> bool:
 	trade_requests = {}
 	trade_offers = []
 	week_events = []
-	return begin_intake_draft()
 
 
 ## Season over: rivals decide on their expiring players at once - keep who
@@ -10282,7 +10289,7 @@ func open_offseason(keep_staff := false) -> void:
 		return
 	# Sacked with jobs to choose from: the off-season waits for his choice and
 	# opens at the club he takes (ClubMoves.take_job), never at the one he left.
-	if is_sacked() and not ClubMoves.offers(self).is_empty():
+	if ClubMoves.choosing(self):
 		return
 	ensure_contracts()
 	# The season is over: every unfinished project is judged where it stands.

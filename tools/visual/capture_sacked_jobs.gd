@@ -1,6 +1,7 @@
 extends SceneTree
 ## Review capture for row 111 (sacked is not the end), dark: the Hub's sacked
-## card with three clubs offering a job (top and bottom), the retire sheet,
+## card with three clubs offering a job (top and bottom), the state league jobs
+## under them and the State Hub once one is taken (row 128), the retire sheet,
 ## the card once he has retired, the card when his career is over, and the
 ## board's final-warning card with the second-chance line. Needs a real
 ## renderer and a window (keep it off screen with an override.cfg):
@@ -53,13 +54,15 @@ func _sacked(offers: bool) -> void:
 	_state.career_seed = 4403
 	_state.replay_seed = 4403
 	_state.start_season("FRE", _db.club_list("FRE"))
-	# The season played out to its end, where a sacking comes, so the ladder
-	# and this season's line on the record are real.
-	var guard := 0
-	while not _state.season.is_season_over() and guard < 40:
-		guard += 1
-		_state.week_events = []
-		_state.advance()
+	# The season finished with no match engine (tests/made_season.gd: made-up
+	# results, the game's own ladder and close), Fremantle last and sacked.
+	var order: Array = (_state.season.ladder as Dictionary).keys().filter(func(c): return str(c) != "FRE")
+	order.sort()
+	order.append("FRE")
+	load("res://tests/made_season.gd").finish(_state, order)
+	_state.board["confidence"] = 0
+	_state.board["warned"] = true
+	_state._close_season_awards()
 	_state.coach_arcs = arcs.ensure(_state.coach_arcs)
 	var st: Dictionary = _state.coach_arcs
 	var year := int(_state.season_year)
@@ -70,11 +73,12 @@ func _sacked(offers: bool) -> void:
 		h["from"] = year - 2
 	_state.honour_roll.push_front({"year": year - 1, "my_club": "FRE", "my_record": "8-15-0", "premier": "BRL"})
 	_state.honour_roll.push_front({"year": year - 2, "my_club": "FRE", "my_record": "13-10-0", "my_finals": "Elimination final", "premier": "GEE"})
-	_state.board["sacked"] = true
-	st["sack"] = {"from": "FRE", "year": year, "heir": ""}
-	st["offers"] = moves._jobs_after_sack(_state, st) if offers else []
 	if not offers:
+		# The same sacking with no second chance left.
 		st["coach"]["reprieves"] = 0
+		st["offers"] = []
+		st["state_offers"] = []
+		moves.season_close(_state)
 	_state.week_events = []
 
 
@@ -128,10 +132,32 @@ func _run() -> void:
 		await _shot(_name("1b_joining_club"))
 	else:
 		print("no Tasmania offer")
+	# 1c: the state league jobs under them (row 128).
+	var state_head: Control = hub.find_child("StateJobOffersHead", true, false)
+	if state_head != null:
+		await _scroll_to(hub, state_head, 60)
+		await _shot(_name("1c_state_jobs"))
+	else:
+		print("no state league jobs")
 	var retire: Control = hub.find_child("RetireCoach", true, false)
 	if retire != null:
 		await _scroll_to(hub, retire, int(_size.y * 0.55) if _size.y > _size.x else 150)
 	await _shot(_name("2_offers_foot"))
+	# 2b: a state job taken: the State Hub, and his record with his AFL seasons.
+	if state_head != null:
+		var keep: Dictionary = _state.coach_arcs.duplicate(true)
+		var code := str(keep["state_offers"][0]["code"])
+		_state.save_career()
+		load("res://scripts/state/ClubMoves.gd").take_state_job(_state, code)
+		var state_hub = load("res://scenes/StateHubScene.tscn").instantiate()
+		root.add_child(state_hub)
+		await _frames(12)
+		await _shot(_name("2b_state_hub"))
+		state_hub.call("_open_club")
+		await _shot(_name("2c_state_record"))
+		await _done(state_hub)
+		UK.club_override = ""
+		_state.load_career()
 	# 3: the retire sheet, record read out first.
 	hub.call("_confirm_retire")
 	await _frames(8)
