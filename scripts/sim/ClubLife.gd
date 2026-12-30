@@ -528,9 +528,10 @@ static func extension_wanted(p: Dictionary, memory: Dictionary, min_ovr: int = E
 
 ## Signing now, a season early, costs a certainty premium on today's price:
 ## at least a cap point, about 15%. Waiting pays whatever his rating is worth
-## at season's end - less if he drops, more if he improves.
-static func early_price(p: Dictionary) -> int:
-	var ask := Contracts.asking_salary(p)
+## at season's end - less if he drops, more if he improves. `off`: what our list
+## manager takes off his price (GameState.resign_off).
+static func early_price(p: Dictionary, off := 0.0) -> int:
+	var ask := Contracts.asking_salary(p, off)
 	return ask + maxi(1, roundi(float(ask) * 0.15))
 
 

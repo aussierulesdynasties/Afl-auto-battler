@@ -111,17 +111,17 @@ func _test_seed_structure() -> void:
 	var bad := ""
 	for code in GameDB.active_clubs(2026):
 		var staff := Coaches.staff(cs, code)
-		var want := 5 if code == "CAR" else 6
+		var want := 7 if code == "CAR" else 8
 		if staff.size() != want:
 			six = false
 			bad = "%s has %d" % [code, staff.size()]
-		for job in Coaches.JOBS:
+		for job in Coaches.ALL_JOBS:
 			if job == "SC" and code == "CAR":
 				continue
 			if not staff.has(job):
 				six = false
 				bad = "%s has no %s" % [code, job]
-	_check(six, "Every AI club has six coaches, yours five plus you (%s)" % bad)
+	_check(six, "Every AI club has its eight, yours seven plus you (%s)" % bad)
 	_check(not Coaches.staff(cs, "CAR").has("SC"), "No NPC holds your senior coach job")
 	var voss: Dictionary = cs.get("C_michael_voss", {})
 	_check(str(voss.get("status", "")) == "free" and str(voss.get("club", "x")) == ""
@@ -289,7 +289,7 @@ func _test_old_save() -> void:
 	state.erase("coaches")
 	CareerSave.write(state, CareerSave.read_meta(GameState.save_path), GameState.save_path)
 	_check(GameState.load_career(), "A save from before coaches loads")
-	_check(Coaches.staff(GameState.coaches, "ADE").size() == 5
+	_check(Coaches.staff(GameState.coaches, "ADE").size() == 7
 			and str((GameState.coach("C_matthew_nicks") as Dictionary).get("status", "")) == "free",
 			"It gets the Round 1 coaching world for its club")
 
@@ -643,8 +643,8 @@ func _test_ui_first_staff() -> void:
 			"accent": "#FFFFFF", "design": "hoops", "kit": "p/s/a"}
 	_check(GameState.create_club(spec) == "", "(the club is made)")
 	GameState.start_season("PMB", GameDB.club_list("CAR").duplicate(true))
-	_check(GameState.first_staff_open() and GameState.staff_vacancies.size() == 5,
-			"A created club's career opens with five jobs to fill")
+	_check(GameState.first_staff_open() and GameState.staff_vacancies.size() == 7,
+			"A created club's career opens with seven jobs to fill")
 	tree.root.size = Vector2i(390, 844)
 	var scene: Control = load("res://scenes/StaffScene.tscn").instantiate()
 	tree.root.add_child(scene)
@@ -689,7 +689,7 @@ func _test_ui_first_staff() -> void:
 		for i in range(2):
 			await tree.process_frame
 	var hired: Dictionary = GameState.club_staff("PMB").get("SA", {})
-	_check(GameDB.player_display_name(hired) == want and GameState.staff_vacancies.size() == 4,
+	_check(GameDB.player_display_name(hired) == want and GameState.staff_vacancies.size() == 6,
 			"A tap on Appoint hires the third of the four (%s)" % want)
 	_check(Staff.appoint_button(_tree(), "MID", 0, scene, true) != null,
 			"The next open job's shortlist follows")
@@ -702,7 +702,7 @@ func _test_ui_first_staff() -> void:
 	if auto != null:
 		await _press(auto, "Auto-fill")
 		await tree.process_frame
-	_check(GameState.club_staff("PMB").has("DEV") and GameState.staff_vacancies.size() == 3,
+	_check(GameState.club_staff("PMB").has("DEV") and GameState.staff_vacancies.size() == 5,
 			"Auto-fill gives a job the club's pick")
 	scene.queue_free()
 	await tree.process_frame

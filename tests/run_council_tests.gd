@@ -203,6 +203,8 @@ func _test_walk_out() -> void:
 		ids[str(g["id"])] = true
 	_check(ids.has(str(sa["id"])) and ids.has(str(lm["id"])), "both disloyal members walk (%s)" % [gone])
 	_check(str(_state.coaches[str(sa["id"])].get("club", "")) == "", "the assistant has left his job")
+	_check(_member("CAR", "LM").is_empty(), "the list manager's seat is open until the market fills it")
+	_coachmarket.fill_club_job(_state.coaches, "CAR", "LM", int(_state.season_year), 1)
 	var lm2 := _member("CAR", "LM")
 	_check(not lm2.is_empty() and str(lm2["id"]) != str(lm["id"]), "a new list manager takes the seat")
 	_check(_council.loyalty(_state, lm2) == 50, "the new man starts level")
@@ -251,11 +253,13 @@ func _test_faction_sway() -> void:
 
 
 func _test_save() -> void:
-	var before := JSON.stringify(_state.council)
+	var lm := _member("COL", "LM")
+	var before := JSON.stringify(lm["coach"])
 	var agenda := str(_member("COL", "SA")["agenda"])
 	_check(_state.save_career(), "the career saves")
 	_check(_state.load_career(), "the career loads")
-	_check(JSON.stringify(_state.council) == before, "the office seats come back as they were")
+	_check(JSON.stringify(JSON.parse_string(JSON.stringify(_member("COL", "LM")["coach"]))) == JSON.stringify(JSON.parse_string(before)),
+			"the list manager comes back as he was")
 	_check(str(_member("COL", "SA")["agenda"]) == agenda, "a coach keeps his agenda through a save")
 
 
@@ -300,10 +304,13 @@ func _test_no_match_effect() -> void:
 	var home: Array = _state.season.lists["COL"]
 	var away: Array = _state.season.lists["CAR"]
 	var r1 := _play(home, away)
-	var keep: Dictionary = _state.council
-	_state.council = {}
+	var keep: Dictionary = _state.coaches
+	_state.coaches = keep.duplicate()
+	for cid in keep:
+		if keep[cid].has("office"):
+			_state.coaches.erase(cid)
 	var r2 := _play(home, away)
-	_state.council = keep
+	_state.coaches = keep
 	_check(r1 == r2, "a match plays the same with or without the council (%s / %s)" % [r1, r2])
 
 
@@ -317,10 +324,7 @@ func _card(a: Array, b: Array) -> Dictionary:
 func _set_agendas(club: String, ag: String, but: Dictionary) -> void:
 	for m in _council.members(_state, club):
 		var want := str(but.get(str(m["job"]), ag))
-		if (m["coach"] as Dictionary).is_empty():
-			_state.council["office"][club][str(m["job"])]["agenda"] = want
-		else:
-			(m["coach"] as Dictionary)["agenda"] = want
+		(m["coach"] as Dictionary)["agenda"] = want
 
 
 func _member(club: String, job: String) -> Dictionary:

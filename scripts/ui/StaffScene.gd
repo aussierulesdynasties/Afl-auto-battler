@@ -1,5 +1,5 @@
 extends Control
-## A club's coaching staff: six jobs, then the list manager and the head of high performance
+## A club's staff: six coaching jobs, then the list manager and the head of high performance
 ## (the Council's eight seats), each with his job, his name, what he is good at and what he
 ## pushes for. At your club the senior coach is you, and each of the others has his loyalty
 ## to you on a plate. Tap a coach for his profile. An open job shows its shortlist (appoint or
@@ -12,10 +12,10 @@ const Deal := preload("res://scripts/ui/DealParts.gd")
 
 ## A PC window under this height is a low one: its cards take the smaller type.
 const LOW := 640.0
-## What the two seats beyond the coaching jobs look after: [what, [[icon, part of it], ...]].
+## What the two seats beyond the coaching jobs look after: [[icon, part of it], ...].
 const OFFICE_ABOUT := {
-	"LM": ["Looks after the list", [["pick", "The draft"], ["role", "Trades"], ["contract", "Contracts"]]],
-	"HP": ["Looks after the bodies", [["running", "Fitness"], ["legs", "Loads"], ["injury", "Injuries"]]],
+	"LM": [["pick", "The draft"], ["role", "Trades"], ["contract", "Contracts"]],
+	"HP": [["running", "Fitness"], ["legs", "Loads"], ["injury", "Injuries"]],
 }
 
 
@@ -144,7 +144,7 @@ func _vacancies() -> Dictionary:
 	for v in GameState.staff_vacancies:
 		said[str(v["job"])] = v
 	var open := {}
-	for job in Coaches.JOBS:
+	for job in Coaches.ALL_JOBS:
 		if said.has(job):
 			open[job] = said[job]
 	if not open.has(_open_job):
@@ -249,12 +249,12 @@ func _turn_to(page: String) -> void:
 	_build()
 
 
-## The seats in order: the six jobs, then the two beyond them. An open job is in them only on
+## The seats in order: the six coaching jobs, then the two beyond them. An open job is in them only on
 ## a PC, where its card is the way to its shortlist.
 func _seats(mine: bool, open: Dictionary) -> Array:
 	var out := []
 	var staff := GameState.club_staff(_club)
-	for job in Coaches.JOBS:
+	for job in Coaches.ALL_JOBS:
 		if job == "SC" and mine:
 			out.append(_you())
 		elif open.has(job):
@@ -264,9 +264,6 @@ func _seats(mine: bool, open: Dictionary) -> Array:
 			out.append(_coach(job, staff[job], mine))
 		else:
 			out.append(_empty(job))
-	for m in Council.members(GameState, _club):
-		if Council.OFFICE_JOBS.has(str(m["job"])):
-			out.append(_office(m, mine))
 	return out
 
 
@@ -531,6 +528,8 @@ func _coach(job: String, c: Dictionary, mine: bool) -> Control:
 	if _wide:
 		has["low"] = Parts.grades(c, job if str(c.get("status", "")) == "club" else "", _ink(), _fs, _between(), not _slim)
 		(has["low"] as Control).name = "Grades_" + job
+		if OFFICE_ABOUT.has(job):
+			_add_about(has["low"], job)
 		has["spare"] = spare
 		var ends_on := CoachBoard.contract_line(c)
 		if ends_on != "":
@@ -695,25 +694,15 @@ func _you() -> Control:
 	return _still("StaffRow_SC", _face("Senior coach", "You", {"pushes": calls, "low": stand, "spread": 0.7}), true)
 
 
-## The list manager or the head of high performance: his seat, what he pushes for and, at our
-## club, where his loyalty stands. A PC's card says what the seat looks after.
-func _office(m: Dictionary, mine: bool) -> Control:
-	var job := str(m["job"])
-	var has := _standing(job, m, mine)
-	has["spare"] = (has["why"] as Array).slice(1)
-	if _wide and OFFICE_ABOUT.has(job):
-		var about := UiKit.vbox(UiKit.Space.THIN if _low else UiKit.GAP)
-		about.name = "About_" + job
-		about.add_child(UiKit.line(str(OFFICE_ABOUT[job][0]), _fs, UiKit.TEXT, true))
-		for r in OFFICE_ABOUT[job][1]:
-			var h := UiKit.hbox(UiKit.Space.CLOSE)
-			h.add_child(Deal.icon(str(r[0]), 16 if _low else 18, _ink()))
-			h.add_child(UiKit.line(str(r[1]), _fs, UiKit.TEXT))
-			about.add_child(h)
-		has["low"] = about
-		has["spread"] = 0.5 if _low else 0.8
-		_spread(about)
-	return _still("StaffRow_" + job, _face(str(Council.OFFICE_LABEL[job]), str(m["name"]), has))
+## What a list manager or a head of high performance looks after, under his grade on a PC's card,
+## which has the room three coaching grades take.
+func _add_about(grades: VBoxContainer, job: String) -> void:
+	for r in OFFICE_ABOUT[job]:
+		var h := UiKit.hbox(UiKit.Space.CLOSE)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(Deal.icon(str(r[0]), 16 if _low else 18, _ink()))
+		h.add_child(UiKit.line(str(r[1]), _fs, UiKit.TEXT))
+		grades.add_child(h)
 
 
 ## A job nobody holds (an expansion club before it has hired).
@@ -744,7 +733,7 @@ func _terms() -> VBoxContainer:
 	v.name = "StaffTermRows"
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var staff := GameState.club_staff(_club)
-	for job in Coaches.JOBS:
+	for job in Coaches.ALL_JOBS:
 		if job != "SC" and staff.has(job):
 			v.add_child(_term_row(job, staff[job]))
 	return v
@@ -860,7 +849,7 @@ func _first_staff_intro(n: int) -> Control:
 
 ## The jobs we hire for: every one but yours.
 func _our_jobs() -> int:
-	return Coaches.JOBS.size() - 1
+	return Coaches.ALL_JOBS.size() - 1
 
 
 ## How many of the jobs are filled, drawn, and how many are left.
@@ -908,7 +897,7 @@ func _vacancy(job: String, vac: Dictionary) -> Control:
 	var p := UiParts.ask_card("%s vacancy" % _job_title(job))
 	p.name = "Vacancy_" + job
 	var v := p.find_child("Words", true, false) as VBoxContainer
-	v.add_child(UiKit.lbl(("%s " % _reason(vac) if _reason(vac) != "" else "") + "Each figure compares him with an average coach.",
+	v.add_child(UiKit.lbl(("%s " % _reason(vac) if _reason(vac) != "" else "") + _against(job),
 			UiKit.SECONDARY, UiKit.TEXT))
 	var list := _shortlist(job)
 	for i in range(list.size()):
@@ -939,7 +928,7 @@ func _shortlist_page(job: String, vac: Dictionary, left: int) -> Control:
 		under.append("Any job still open at the first bounce gets the club's pick.")
 	elif _reason(vac) != "":
 		words.add_child(UiKit.lbl(_reason(vac), UiKit.BODY, UiKit.TEXT, true))
-	under.append("Each figure compares him with an average coach.")
+	under.append(_against(job))
 	words.add_child(UiKit.lbl(" ".join(under), UiKit.SECONDARY, UiKit.TEXT))
 	if not GameState.can_auto_fill(job):
 		words.add_child(_auto_short(job))
@@ -1045,7 +1034,7 @@ func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Co
 		who.custom_minimum_size.y = 30 if tight else 40
 		var plain := UiKit.text_scale <= 1.0
 		if plain:
-			facts.add_child(UiParts.fact_line([["Specialty", Parts.specialty(c)]]))
+			facts.add_child(UiParts.fact_line([["Specialty", Parts.specialty(c)]] if Parts.specialty(c) != "" else [["Job", _job_title(job)]]))
 		var does := Parts.hire(c, job, i, false, fs)
 		does.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		for side in [["Gain", parts.y], ["Cost", parts.z]]:
@@ -1081,10 +1070,15 @@ func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Co
 	return box
 
 
-## The job's title ("coach" added except for the senior coach and senior assistant).
+## The job's title: "Senior assistant", "Forwards coach", "List manager".
 func _job_title(job: String) -> String:
-	var label := str(Coaches.JOB_LABEL[job])
-	return label if job == "SC" or job == "SA" else label + " coach"
+	var said := Coaches.job_name(job)
+	return said.left(1).to_upper() + said.substr(1)
+
+
+## What a shortlist's figures are measured against.
+func _against(job: String) -> String:
+	return "Each figure compares him with an average %s." % (Coaches.job_name(job) if Coaches.OFFICE_JOBS.has(job) else "coach")
 
 
 ## Router back hook: close a sheet first, then return to your own staff, then leave.

@@ -9,6 +9,11 @@ extends RefCounted
 ##                      AI club reads the match when it picks its plan
 ##   Man-management  -> how much being left out hurts a player's morale
 ##
+## And two from the office (director, 2026-12-30, "Set them up this way"):
+##
+##   List manager              -> what the club's own players ask to re-sign
+##   Head of high performance  -> how fast its players recover between games
+##
 ## Each works from the coaches in the jobs that fit it, not one staff total:
 ## the forwards coach teaches the forwards, the development coach the kids
 ## and the reserves. A coach's skill is centred on 70 (a Good coach adds
@@ -263,6 +268,32 @@ static func softened(loss: int, s: float) -> int:
 
 
 # ---------------------------------------------------------------------------
+# The office: the list manager and the head of high performance
+# ---------------------------------------------------------------------------
+## The share an Elite list manager takes off what our players ask to re-sign; a poor
+## one adds as much.
+const LIST_OFF := 0.03
+## How much faster players recover under an Elite head of high performance, and slower
+## under a poor one.
+const FITNESS_UP := 0.05
+
+
+## An office skill as -1 .. 1 around an average one (70): 1 where Elite starts (86).
+static func office_level(v: float) -> float:
+	return clampf((v - AVERAGE) / 16.0, -1.0, 1.0)
+
+
+## The share off a re-signing at a club with this staff; below 0, it adds.
+static func list_off(staff: Dictionary) -> float:
+	return LIST_OFF * office_level(_skill(staff, "LM", "list"))
+
+
+## The multiplier on a week's recovery at a club with this staff.
+static func fitness_mult(staff: Dictionary) -> float:
+	return 1.0 + FITNESS_UP * office_level(_skill(staff, "HP", "fitness"))
+
+
+# ---------------------------------------------------------------------------
 # A hire's gate: what he would do in the job, against an average coach
 # ---------------------------------------------------------------------------
 ## The skill an average coach has: Good, adding nothing (level 0).
@@ -307,6 +338,12 @@ static func hire_lines(c: Dictionary, job: String, year: int) -> Dictionary:
 					"Dropped players lose %d%% less morale.", "Dropped players lose %d%% more morale.")
 			add.call(_pct(TEACH_SA * teach_level(Coaches.skill(c, "teach"))),
 					"The whole list develops %d%% more each game.", "The whole list develops %d%% less each game.")
+		"LM":
+			add.call(_pct(LIST_OFF * office_level(Coaches.skill(c, "list"))),
+					"Our players re-sign for %d%% less.", "Our players re-sign for %d%% more.")
+		"HP":
+			add.call(_pct(FITNESS_UP * office_level(Coaches.skill(c, "fitness"))),
+					"Our players recover %d%% faster between games.", "Our players recover %d%% slower between games.")
 	# The market's rules about him.
 	var bar := poach_rep(job)
 	if bar > 0 and int(c.get("rep", 0)) >= bar:
@@ -315,7 +352,7 @@ static func hire_lines(c: Dictionary, job: String, year: int) -> Dictionary:
 	if age >= CoachMarket.RETIRE_FROM - 2:
 		cost.append("He is %d: coaches retire from %d." % [age, CoachMarket.RETIRE_FROM])
 	if gain.is_empty():
-		gain.append("Nothing beyond an average coach.")
+		gain.append("Nothing beyond an average %s." % (Coaches.job_name(job) if Coaches.office(c) != "" else "coach"))
 	if cost.is_empty():
 		cost.append("Nothing against him.")
 	return {"gain": gain, "cost": cost}

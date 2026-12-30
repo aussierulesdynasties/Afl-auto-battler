@@ -2945,7 +2945,8 @@ func _offer_answers(i: int, after: Callable) -> Array[Control]:
 		out.append(_approach_option(i, "promote", "Senior assistant now",
 				"The job is his next season on %s a season. He's on %s now. His %s job opens for you to fill." % [
 					ClubMoney.text(ClubMoney.coach_ask(c, "SA"), year), ClubMoney.text(int(c.get("wage", 0)), year), job_word], after))
-	elif not Coaches.staff(GameState.coaches, GameState.my_club).has("SA") and str(a["from_job"]) != "SA":
+	elif not Coaches.staff(GameState.coaches, GameState.my_club).has("SA") and str(a["from_job"]) != "SA" \
+			and not Coaches.OFFICE_JOBS.has(str(a["from_job"])):
 		var cannot := UiKit.lbl(GameState.approach_promote_block(i), UiKit.BODY, UiKit.TEXT, true)
 		cannot.name = "Approach_%d_short" % i
 		out.append(cannot)

@@ -739,7 +739,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	var need_line := "What a %s has to show: %s." % [str(i.get("job", "player")), str(i.get("need", ""))]
 	var sore := p.duplicate()
 	sore["sore"] = true
-	var early := ClubLife.early_price(p)
+	var early := ClubLife.early_price(p, gs.resign_off(str(gs.my_club)))
 	var more := ClubLife.early_years(p) - 1
 	var t := Trust.value(gs.relations, Trust.player_key(id))
 	var ovr := int(Rating.ovr(p, 0))
@@ -783,7 +783,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"injury_pct": _about_pct(roundi(Injuries.chance(p) * 100.0)),
 			# How he rates in the spot a role trial would play him (his usual rating when he has none).
 			"trial_ovr": gs.rating_as(p, trial_role(p)) if trial_role(p) != "" and p.has("attr") else ovr,
-			"ask": Contracts.money(Contracts.asking_salary(p)), "early_price": Contracts.money(early),
+			"ask": Contracts.money(Contracts.asking_salary(p, gs.resign_off(str(gs.my_club)))), "early_price": Contracts.money(early),
 			"more_seasons": "%s more season%s" % [MatchNotes.count_word(more), "" if more == 1 else "s"],
 			"extension_ok": ClubLife.extension_wanted(p, {}) and early - int(p.get("salary", 0)) <= cap_room,
 			"intl_extension_ok": ClubLife.extension_wanted(p, {}, ClubLife.INTL_EXTENSION_MIN_OVR),
@@ -1448,7 +1448,7 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 ## contract after this season, the cap has room and he does not refuse. Adds
 ## StoryEngine.EXTEND_MORALE to his morale. Returns the sentence that says what happened.
 static func _extend(gs, p: Dictionary, name: String) -> String:
-	var cost := ClubLife.early_price(p)
+	var cost := ClubLife.early_price(p, gs.resign_off(str(gs.my_club)))
 	var years := ClubLife.early_years(p)
 	if int(p.get("contract_years", 1)) > 1:
 		return "%s is already signed beyond this season." % name
