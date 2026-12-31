@@ -376,8 +376,11 @@ static func settle(gs, club: String, p: Dictionary, how: String) -> void:
 
 
 ## Would he ask out at season's end over an ambition gone sour? Rolled once a
-## season, times his temperament's "faction" lever.
+## season, times his temperament's "faction" lever. A player his club broke its
+## promise to can ask out too (RecruitPromises.asks_out).
 static func asks_out(p: Dictionary, year: int) -> bool:
+	if RecruitPromises.asks_out(p, year):
+		return true
 	if not soured(p, year):
 		return false
 	var chance := float(cfg().get("ask_out", 0.0)) * Temperament.scale(p, "faction")

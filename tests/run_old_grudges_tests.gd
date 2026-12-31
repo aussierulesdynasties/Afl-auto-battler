@@ -8,7 +8,7 @@ extends SceneTree
 const CARDS := ["grudge_broken_word", "grudge_left_out_of_final", "grudge_captaincy"]
 ## Where each reason Grudges.KINDS looks for is written, so a reworded reason
 ## fails here and never quietly stops a card.
-const SOURCES := ["res://scripts/state/GameState.gd", "res://scripts/sim/Promises.gd",
+const SOURCES := ["res://scripts/sim/RecruitPromises.gd", "res://scripts/state/GameState.gd", "res://scripts/sim/Promises.gd",
 		"res://data/stories/selection.json", "res://data/stories/health.json"]
 
 var _gs: Node

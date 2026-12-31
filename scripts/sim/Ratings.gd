@@ -227,7 +227,7 @@ static func select_22(list_players: Array, dual := -1) -> Dictionary:
 	# available.
 	var promised := {}
 	for p in pool:
-		if p.has("expects_game") or Backing.is_active(p):
+		if p.has("expects_game") or Backing.is_active(p) or Backing.recruit_first(p):
 			promised[p["id"]] = true
 	# Each player's place in the queue is read once, not at every comparison
 	# (a sort compares each player many times): the same order.
@@ -519,7 +519,7 @@ static func select_on_form(list_players: Array, form: Dictionary) -> Dictionary:
 	for p in list_players:
 		if available(p):
 			pool.append(p)
-			if p.has("expects_game") or Backing.is_active(p):
+			if p.has("expects_game") or Backing.is_active(p) or Backing.recruit_first(p):
 				promised[str(p["id"])] = true
 	var score := func(p: Dictionary) -> float:
 		var v := float(form.get(str(p["id"]), -1))
