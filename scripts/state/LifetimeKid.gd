@@ -23,7 +23,7 @@ extends RefCounted
 ##   {"from": the season the wait counts from, "year": his draft,
 ##    "region": "bush" | "WA" | "SA", "told": [ages the papers have done],
 ##    "id": his, once his class is made,
-##    "men": [{"id", "name", "year", "since", "club", "pick", "asked": bool}]}
+##    "men": [{"id", "name", "year", "since", "club", "pick", "asked": bool, "headline", "line"}]}
 
 ## His ceiling, his from draft night.
 const POT := 99
@@ -284,7 +284,7 @@ static func piece(gs, age: int) -> Dictionary:
 	var from := str(kid["region"])
 	match age:
 		15:
-			return _said("bogan", "Radio caller raps a 15-year-old",
+			return _said("bogan", "Talkback caller tips a 15-year-old for big things",
 					"%s reckons there's a 15-year-old out his way who'll be better than anyone going around now. Heard that one before." % CALLER[from])
 		16:
 			return _said("muckraker", "Six recruiters at an under-16s game",
@@ -399,9 +399,19 @@ static func draft_night(gs, history: Array) -> void:
 	else:
 		line += " %s passed on him before %s took him at pick %d." % [
 				"One club" if passed.size() == 1 else "%s clubs" % _word(passed.size()).capitalize(), GameDB.club_name(club), pick]
-	_file(gs, {"headline": "%s is the kid they wouldn't name" % name, "standfirst": line, "club": club})
-	(kid["men"] as Array).append({"id": id, "name": name, "year": int(kid["year"]), "since": since, "club": club, "pick": pick, "asked": false})
+	var headline := "%s is the kid they wouldn't name" % name
+	_file(gs, {"headline": headline, "standfirst": line, "club": club})
+	(kid["men"] as Array).append({"id": id, "name": name, "year": int(kid["year"]), "since": since, "club": club, "pick": pick, "asked": false,
+			"headline": headline, "line": line})
 	_start(gs, next_year(gs.career_seed, int(kid["year"])))
+
+
+## Who was named at the draft before season `year`, for the wrap before Round 1; {} for nobody.
+static func named(gs, year: int) -> Dictionary:
+	for m in gs.lifetime_kid.get("men", []):
+		if int(m["year"]) == year - 1:
+			return m
+	return {}
 
 
 ## The season closes: this year's piece if it has not run, what each of them

@@ -198,6 +198,8 @@ func _test_draft_night_and_after() -> void:
 	var line := str(_news()[0]["standfirst"])
 	_check(line == "The kid they'd talked about since %d is %s. Two clubs passed on him before Carlton took him at pick 4." % [year - 3,
 			GameDB.player_display_name(p)], "Named, with who passed (%s)" % line)
+	_check(str(LifetimeKid.named(GameState, year + 1).get("line", "")) == line and LifetimeKid.named(GameState, year).is_empty(),
+			"The wrap before the next season has it, and no other's")
 	_check(int(p["potential"]) == 99 and bool(p["lifetime"]), "He can reach 99 from then on")
 	_check(int(GameState.lifetime_kid["year"]) > year + 30 and str(GameState.lifetime_kid["id"]) == "", "The next is over 30 seasons away")
 	# Not a star yet: an ordinary first contract and an ordinary price.
