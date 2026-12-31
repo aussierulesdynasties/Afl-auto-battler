@@ -113,6 +113,12 @@ coach) and his profile. It reaches no match, trade or coach market.
 `Factions.ai_answer`. `GameState::faction_answer` applies `Factions.answer`.
 `GameState::_factions_season_end` breaks any group still on an ultimatum, then clears all.
 
+**What clubs think of a coach** (director, 2026-12-31). `GameState.club_ties`, `ClubTies.gd`: each
+club's marks on you and on each rival senior coach. `GameState::_execute_trade` files a trade
+(`ClubTies.traded`), `ClubMoves.apply_move` a walk-out (`ClubTies.walked_out`), and
+`ClubTies.new_offseason` fades them from `open_offseason`. `GameState::evaluate_trade` and
+`_club_verdict` weigh every deal through `ClubTies.answer`; no club goes under `TradePrice`.
+
 **Ambitions.** On the player as `p["ambition"] = {"k", "y", "state", "have", "need", "target",
 "c0"}`. `Ambitions.ensure` picks them (`Ambitions.pick`), `Ambitions.after_round` moves them,
 `Ambitions.season_end` closes them from `open_offseason`, `Ambitions.contract_signed` from
