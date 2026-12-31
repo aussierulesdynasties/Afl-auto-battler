@@ -66,7 +66,7 @@ func _test_who_is_a_star() -> void:
 	for id in ["a", "b", "c", "d", "e"]:
 		players[id] = {"id": id, "honours": {"aa": 1}}
 	players["d"]["honours"]["aa"] = 2
-	var aw := {"brownlow": [{"id": "a", "votes": 30}, {"id": "b", "votes": 12}], "norm_smith": {"id": "c"},
+	var aw := {"brownlow": [{"id": "a", "votes": 30}, {"id": "b", "votes": 12}], "brownlow_winners": [{"id": "a", "votes": 30}], "norm_smith": {"id": "c"},
 			"coleman": [{"id": "e", "goals": 70}, {"id": "d", "goals": 60}], "all_australian": [{"id": "a"}, {"id": "b"}, {"id": "d"}, {"id": "gone"}]}
 	var got := PassedOn.season_stars(aw, players)
 	_check(got == {"a": "brownlow", "c": "norm_smith", "e": "coleman", "b": "all_australian"},
@@ -158,16 +158,16 @@ func _fresh() -> void:
 	_check(GameState.load_career(), "(setup) the career loads")
 
 
-## The first draft's rows, as the story reads them.
+## Both drafts' rows, as the story reads them.
 func _rows() -> Array:
-	return GameState.draft_classes["2027"]["men"]
+	return GameState.draft_classes["2027"]["men"] + GameState.draft_classes["2028"]["men"]
 
 
 func _player(id: String) -> Dictionary:
 	return DraftClasses.everyone(GameState).get(id, {})
 
 
-## One of the first draft's picks the story could be told of, on `side`: his row.
+## One of the drafts' picks the story could be told of, on `side`: his row.
 func _pick_star(side: String) -> Dictionary:
 	var rows := _rows()
 	for r in rows:
@@ -213,6 +213,14 @@ func _test_missed_told_once() -> void:
 	_check(man.has(PassedOn.KEY), "And our player will ask about it")
 	PassedOn.season_end(GameState)
 	_check(_papers().size() == 1, "The papers tell it once")
+	# Other stars, the seasons after: the papers leave it alone for a while, and never name our player twice.
+	GameState.season_year = int(GameState.season_year) + PassedOn.REST - 1
+	_check(_pick_star("missed").is_empty(), "Not another one so soon")
+	GameState.season_year = int(GameState.season_year) + 1
+	var next := _pick_star("missed")
+	_check(not next.is_empty() and str(next["man"]["id"]) != str(s["man"]["id"]) and str(next["star"]["id"]) != str(s["star"]["id"]),
+			"Then another star, over another of our players: %s" % next)
+	GameState.season_year = int(GameState.season_year) - PassedOn.REST
 	_check(not bool(PassedOn.facts(man, int(GameState.season_year), "FRE")["passed_new"]), "He doesn't ask before the next season")
 
 
@@ -236,13 +244,16 @@ func _test_card_comes_once() -> void:
 	var s := _pick_star("missed")
 	PassedOn.season_end(GameState)
 	_check(_dealt().is_empty(), "Not in the season it was in the papers")
+	GameState.save_path = "user://test_passed_on_2.save"
 	_check(GameState.save_career() and GameState.load_career(), "(setup) it saves")
+	GameState.delete_saved_career()
+	GameState.save_path = "user://test_passed_on.save"
 	_next_season()
 	var card := _dealt()
 	_check(not card.is_empty(), "It comes the first week of the next season, after a save and a load")
 	_check(card["title"] == "%s asks if you'd pick him again" % s["man"]["name"], str(card["title"]))
-	_check(str(card["text"]).begins_with("%s was named in the All-Australian team last season. We could have drafted %s in 2027, but we took %s with pick %d." % [
-			s["star"]["name"], s["star"]["name"], s["man"]["name"], int(s["man"]["pick"])]) and not str(card["text"]).contains("{"), str(card["text"]))
+	_check(str(card["text"]).begins_with("%s was named in the All-Australian team last season. We could have drafted %s in %d, but we took %s with pick %d." % [
+			s["star"]["name"], s["star"]["name"], int(s["year"]), s["man"]["name"], int(s["man"]["pick"])]) and not str(card["text"]).contains("{"), str(card["text"]))
 	StoryEngine.record_choice(GameState.story, card, 0, int(card["week"]))
 	_check(_dealt("regular", 2).is_empty(), "Answered, it is over")
 	_next_season()
@@ -271,7 +282,11 @@ func _test_choices() -> void:
 		for i in (card["options"] as Array).size():
 			if str(card["options"][i]["key"]) == want[0]:
 				ClubStories.apply_choice(GameState, card, i)
-				_check(not str(card["options"][i]).contains("{"), "Every word is filled in: %s" % card["options"][i])
+				var o: Dictionary = card["options"][i]
+				_check(not (str(o["label"]) + str(o["detail"]) + str(o["result"])).contains("{"), "Every word is filled in: %s" % o)
+				var why: Array = Opinion.reasons(GameState.relations, key).map(func(r): return str(r["why"]))
+				_check((want[0] == "prove") != why.any(func(w): return w.begins_with("You told the papers") and not w.contains("{")),
+						"What you said stays on his record in full: %s" % [why])
 		var now := [Opinion.value(GameState.relations, key), ClubLife.morale(p), GameState.board_confidence(), int(p.get("xp", 0))]
 		for i in range(4):
 			_check(signi(int(now[i]) - int(was[i])) == want[i + 1], "%s: %s to %s" % [want[0], was, now])
@@ -294,7 +309,8 @@ func _test_not_your_draft() -> void:
 	_check(PassedOn.yours(GameState, 2027), "The draft you ran is yours")
 	_check(not PassedOn.yours(GameState, 2020), "One from before your time isn't")
 	_pick_star("missed")
-	GameState.honour_roll.filter(func(e): return int(e["year"]) == 2027)[0]["my_club"] = "GEE"
+	for e in GameState.honour_roll:
+		e["my_club"] = "GEE"
 	_check(PassedOn.stories(GameState).is_empty(), "Nor is one another coach ran at this club")
 	_fresh()
 	GameState.real_after_draft = true

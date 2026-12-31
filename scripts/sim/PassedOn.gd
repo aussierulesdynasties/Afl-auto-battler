@@ -16,6 +16,9 @@ extends RefCounted
 
 ## He went at most this many picks after yours (a round of 18 clubs).
 const WITHIN := 18
+## Seasons from one story of a side to its next. Ten years into a career there is a star you could have
+## had nearly every season, and a story told every season is no story.
+const REST := 3
 ## The honours that make a star, the biggest first, as a sentence tells them.
 const HONOURS := {
 	"brownlow": "won the Brownlow Medal",
@@ -33,7 +36,7 @@ const KEY := "passed_on"
 # The season's end
 # ---------------------------------------------------------------------------
 ## Files the season's stories, at most one of each side, and leaves the player you took instead with
-## what his card needs. A star is told once in a career.
+## what his card needs. A star is told once in a career, and a player is said to be taken instead once.
 static func season_end(gs) -> void:
 	if str(gs.my_club) == "" or gs.season == null:
 		return
@@ -42,6 +45,8 @@ static func season_end(gs) -> void:
 		if not found.has(side) or not Milestones.tell_once(gs, "passed_on|%s" % found[side]["star"]["id"]):
 			continue
 		var s: Dictionary = found[side]
+		gs.milestone_log["told"]["passed_on_man|%s" % s["man"]["id"]] = true
+		gs.milestone_log["told"]["passed_on_last|" + side] = int(gs.season_year)
 		var w := words(s, side, str(gs.my_club))
 		gs.add_news(KEY, "%s. %s" % [w["headline"], w["standfirst"]], "", {"headline": w["headline"],
 				"standfirst": w["standfirst"], "by": WRITER[side], "club": str(gs.my_club)})
@@ -81,7 +86,10 @@ static func stories(gs) -> Dictionary:
 			var s := {"year": int(cls["year"]), "did": honoured[id], "star": star}
 			var side := side_of(star, str(gs.my_club))
 			s["man"] = before(star, rows, str(gs.my_club), side)
-			if side != "" and not (s["man"] as Dictionary).is_empty() and (not out.has(side) or bigger(s, out[side])):
+			if side == "" or int(gs.season_year) - int(told.get("passed_on_last|" + side, 0)) < REST \
+					or told.has("passed_on_man|%s" % s["man"].get("id", "")):
+				continue
+			if not (s["man"] as Dictionary).is_empty() and (not out.has(side) or bigger(s, out[side])):
 				out[side] = s
 	return out
 
