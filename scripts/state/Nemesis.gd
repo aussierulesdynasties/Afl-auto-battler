@@ -53,7 +53,7 @@ const RINGS_AFTER := 6
 const QUOTES := {
 	"day_one": ["{over} have picked the wrong coach.", "I was the better coach for that job.", "I really wanted that job, and I won't forget missing out."],
 	"job": ["I can't wait to beat the coach that {over} picked ahead of me.", "I want to show {over} that they picked the wrong coach in {year}."],
-	"back": ["I said I would be a senior coach again.", "I learned a lot from losing my last job."],
+	"back": ["I never stopped believing I would get another job.", "I learned a lot from losing my last job."],
 	"sacked": ["I will be a senior coach again.", "I still want to beat the coach that {over} picked ahead of me."],
 	"yours": ["I am finally the senior coach of {over}.", "I will do a better job than the last coach did."],
 }
@@ -282,7 +282,7 @@ static func you_moved(gs, from: String, to: String, theirs: Dictionary, year: in
 		n["sc"] = ""
 		n["next"] = {}
 		_news(gs, "%s let %s go so they could hire you" % [GameDB.club_name(to), name],
-				"%s was the senior coach of %s until they hired you, and he is angry with you." % [name, GameDB.club_name(to)], to)
+				"%s is angry with you for taking his job as senior coach." % name, to)
 	elif to != "" and str(c.get("status", "")) == "club" and str(c.get("club", "")) == to:
 		var job := str(c["job"])
 		CoachMarket._leave_job(c, year)

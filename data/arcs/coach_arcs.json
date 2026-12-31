@@ -3592,7 +3592,7 @@
       },
       "text": "{nem_from} decided not to keep {old_name} as senior coach. It is the night before pre-season, and {old_name} is ringing you. He has never rung you before."
      },
-     "{nem_club} have made {old_name} their senior coach. In {nem_year}, {nem_over} chose you as senior coach ahead of him, and he told the papers he still thinks {nem_over} picked the wrong coach. {journalist} asks what you think of {old_name}."
+     "{nem_club} have made {old_name} their senior coach. In {nem_year}, {nem_over} chose you as senior coach ahead of him, and he told the papers he still thinks {nem_over} picked the wrong coach. Journalist {journalist} asks what you think of {old_name}."
     ],
     "choices": [
      {
@@ -3614,7 +3614,7 @@
         "why": "You criticised him in the papers when {nem_club} hired him"
        }
       ],
-      "result": "You tell {journalist} that {old_name} hasn't won a single game as a senior coach. The papers print what you said the next day.",
+      "result": "You tell journalist {journalist} that {old_name} hasn't won a single game as a senior coach. The papers print what you said the next day.",
       "arc": {
        "end": "bit"
       }
@@ -3637,7 +3637,7 @@
         "d": -2
        }
       ],
-      "result": "You tell {journalist} that {old_name} earned the job. The board didn't like you praising another club's coach.",
+      "result": "You tell journalist {journalist} that {old_name} earned the job. The board didn't like you praising another club's coach.",
       "arc": {
        "end": "wished"
       }
@@ -3890,7 +3890,7 @@
         "d": -2
        }
       ],
-      "result": "You tell {journalist} that {old_name} isn't as good a coach as he thinks he is. Your players love it, but the board doesn't.",
+      "result": "You tell journalist {journalist} that {old_name} isn't as good a coach as he thinks he is. Your players love it, but the board doesn't.",
       "arc": {
        "end": "crack"
       }
@@ -3917,7 +3917,7 @@
         "why": "You refused to talk about {old_name} before a game"
        }
       ],
-      "result": "You tell {journalist} that you only want to talk about the game. Some people think you are scared of {old_name}.",
+      "result": "You tell journalist {journalist} that you only want to talk about the game. Some people think you are scared of {old_name}.",
       "arc": {
        "end": "footy"
       }
