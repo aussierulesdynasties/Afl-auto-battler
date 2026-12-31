@@ -397,10 +397,10 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 					if int(counts[id]) >= int(tr["hero_count_min"]):
 						return {"mem": {}}
 		"rivalry":
+			# A rivalry that began in the last season or this one, while you were coach here.
+			var here := int((c["clubs"][-1] as Dictionary)["from"]) if not (c["clubs"] as Array).is_empty() else int(gs.season_year)
 			for code in gs.season.ladder:
-				if str(code) == str(gs.my_club) or not Rivalries.established(gs.my_club, str(code)).is_empty():
-					continue
-				if Rivalries.state(gs.rivalry_history, gs.my_club, str(code)) == "rivals":
+				if Rivalries.since(gs.rivalry_history, str(gs.my_club), str(code)) >= maxi(here, int(gs.season_year) - 1):
 					return {"mem": {"rival_club": GameDB.club_name(str(code)), "rival_code": str(code)}}
 		"family_club":
 			for p in gs.my_list:

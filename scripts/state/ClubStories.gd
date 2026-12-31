@@ -599,7 +599,7 @@ static func _grand_final_story(gs) -> Dictionary:
 		year -= 1
 	var words := {2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth"}
 	return {"gf_run": run, "gf_run_word": str(words.get(run, "%dth" % run)), "gf_again": again,
-			"rival": not Rivalries.established(gs.my_club, opp).is_empty()}
+			"rival": ClubRivals.rivals(gs, str(gs.my_club), opp)}
 
 
 ## Your captain, your best-rated vice-captain, and the young player a captain
