@@ -484,3 +484,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 128: Merged #2870: A sacked AFL coach is offered a state league job (row 128).
 - 214: Merged #2872: Four new event cards: the mate, the bench, the veteran and the culture crisis (row 214).
 - 214: Merged #2875: Old event cards on the new systems, and staff lines that fit the card (row 214).
+- 214: Merged #2887: How you treat a player can change who he is, and good years with a coach last.
