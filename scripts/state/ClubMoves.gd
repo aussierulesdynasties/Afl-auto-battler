@@ -724,6 +724,7 @@ static func apply_move(gs) -> void:
 	# The old club's honour board is put away and the new club's taken up.
 	HonourBoard.change_club(gs, from, to)
 	gs.my_club = to
+	Comebacks.new_coaches(gs)
 	gs.board = {"confidence": ClubLife.START_CONFIDENCE, "warned": false, "sacked": false, "history": hist}
 	# The old board's press move stays with the old board: nothing of it fades
 	# into, or stacks on, the new one (bug-bash 2).

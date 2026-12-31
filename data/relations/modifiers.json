@@ -9,6 +9,7 @@
 		"promise_broken": {"v": -15, "fade": 0, "tag": "promise", "why": "You broke your word to him", "scar": true},
 		"saw_promise_broken": {"v": -3, "fade": 0.5, "tag": "promise", "why": "You broke your word to a teammate"},
 		"mate_dropped": {"v": -2, "fade": 1, "tag": "bond", "why": "His mate was left out"},
+		"let_go": {"v": -3, "fade": 0.5, "tag": "goodbye", "why": "He was let go when he wanted to stay"},
 		"mate_traded": {"v": -6, "fade": 0.5, "tag": "bond", "why": "His mate was traded away"},
 		"mate_backed": {"v": 2, "fade": 1, "tag": "bond", "why": "You backed his mate"},
 		"rival_picked": {"v": -3, "fade": 1, "tag": "bond", "why": "His rival for the spot was picked ahead of him"},
