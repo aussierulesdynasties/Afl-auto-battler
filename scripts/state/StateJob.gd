@@ -178,6 +178,7 @@ static func open_board(gs) -> void:
 	b.erase("ended")
 	b.erase("verdict")
 	b["why"] = ClubLife.goal_reason(b["goal"], rank, n)
+	Heirs.season_start(gs)
 
 
 ## His board's confidence, 0 to 100.
@@ -332,7 +333,9 @@ static func season_close(gs) -> void:
 	var h: Dictionary = (gs.state_job["history"] as Array)[-1]
 	if bool(h.get("premier", false)):
 		gs.state_job["reprieves"] = maxi(int(gs.state_job["reprieves"]), 1)
-	if bool(b.get("sacked", false)):
+	if Heirs.finishing(gs):
+		retire(gs)
+	elif bool(b.get("sacked", false)):
 		_sacked(gs)
 	elif bool(h.get("met", false)) and bool(h.get("finals", false)):
 		_letter(gs)
@@ -592,6 +595,7 @@ static func retire(gs) -> void:
 		return
 	gs.state_job["offers"] = []
 	gs.state_job["over"] = int(gs.season_year)
+	gs.state_job["retired"] = int(gs.season_year)
 	gs.add_news("career", "You have retired from coaching.")
 
 

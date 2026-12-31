@@ -99,8 +99,9 @@ static func validate(angles: Dictionary) -> Array:
 ## The story's context from the running career.
 static func context(skip := {}) -> Dictionary:
 	var coached := {}
+	var since := Heirs.since(GameState)
 	for e in GameState.honour_roll:
-		if e is Dictionary and str(e.get("my_club", "")) != "":
+		if e is Dictionary and str(e.get("my_club", "")) != "" and int(e.get("year", 0)) >= since:
 			coached[int(e.get("year", 0))] = str(e["my_club"])
 	return {"honour_roll": GameState.honour_roll, "milestones": GameState.milestone_log,
 			"coached": coached, "year": int(GameState.season_year), "club": str(GameState.my_club),

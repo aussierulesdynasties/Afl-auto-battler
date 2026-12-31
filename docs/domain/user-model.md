@@ -104,7 +104,7 @@ stateDiagram-v2
 | Off-season | `offseason_open()`: the season is over, the off-season opened this year, the National Draft not started | Contracts, releases, free agency, trades (each call checks `offseason_open()`) | `scripts/state/GameState.gd::offseason_open`, `open_offseason` |
 | Leaving | A rival board's letter unanswered (`ClubMoves.letter_open`) or a move waiting in `coach_arcs.move` | The letter's two buttons; the off-season waits | `scripts/state/ClubMoves.gd::letter_open`, `season_close` |
 | `sacked` (blocking) | `is_sacked()` and `ClubMoves.offers()` not empty | The sacked card: the clubs with a job open, Retire, Season review, Main menu | `scripts/state/GameState.gd::is_sacked`, `scripts/state/ClubMoves.gd::offers` |
-| `career-over` (blocking, terminal) | `ClubMoves.career_over()`: sacked with no offers (no reprieve left, no club with a job, or retired) | The record, Season review, Main menu | `scripts/state/ClubMoves.gd::career_over`, `retired` |
+| `career-over` (blocking, terminal) | `ClubMoves.career_over()`: sacked with no offers (no reprieve left, no club with a job, or retired) | The record, Season review, Main menu, and Carry on as someone else when an heir can take over (`scripts/state/Heirs.gd::choosing`) | `scripts/state/ClubMoves.gd::career_over`, `retired` |
 
 Starts and modes change what the coach may do inside these states. They are not states of their own:
 

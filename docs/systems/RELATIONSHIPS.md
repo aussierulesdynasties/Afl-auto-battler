@@ -31,6 +31,7 @@ Every club runs on the same rules.
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
+| scripts/state/Heirs.gd | Your coach's age and son, retiring, and playing on as the son or an old assistant: a share of every player's opinion passes on with one reason. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |

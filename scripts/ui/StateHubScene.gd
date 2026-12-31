@@ -126,6 +126,11 @@ func _build() -> void:
 	if phase == StateWeek.OVER:
 		# A finished career has one thing to show: the record.
 		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if _heirs_open and Heirs.choosing(GameState):
+			page.add_child(HeirPage.build(_narrow(), _offer, _build, func():
+				_heirs_open = false
+				_build(), _become))
+			return
 		page.add_child(_career_over())
 		_root.add_child(_last_ways())
 		return
@@ -646,8 +651,22 @@ func _offers_card() -> Control:
 	return v
 
 
-## One club with a job open: its guernsey and name in its ink, what there is to know, and Take.
-func _offer(o: Dictionary) -> Control:
+## His career is over and he is choosing who to carry on as (HeirPage).
+var _heirs_open := false
+
+
+## You carry on as `id` at `club`, behind the cover.
+func _become(id: String, club: String) -> void:
+	ScreenTransition.run(_offseason_line(), func():
+		if Heirs.take(GameState, id, club):
+			GameState.autosave()
+			Router.replace(GameState.resume_screen())
+			return
+		_build())
+
+
+## One club with a job open: its guernsey and name in its ink, what there is to know, and Take (`taken`, or his own move).
+func _offer(o: Dictionary, taken := Callable()) -> Control:
 	var code := str(o["code"])
 	var ink := UiKit.club_ink(code, UiKit.PANEL_ALT)
 	var card := UiKit.card(ink, UiKit.Space.PAD)
@@ -669,6 +688,9 @@ func _offer(o: Dictionary) -> Control:
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
 	var take := _button("Take the job", "StateTakeOffer_" + code, func():
+		if taken.is_valid():
+			taken.call()
+			return
 		ScreenTransition.run(_offseason_line(), func():
 			StateJob.take_offer(GameState, code)
 			_saved_then_next()))
@@ -720,6 +742,10 @@ func _last_ways() -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	row.name = "StateHubFooter"
 	row.add_child(_button("News", "StateHubNews", _open_news))
+	if Heirs.choosing(GameState):
+		row.add_child(_button("Carry on as someone else", "CarryOn", func():
+			_heirs_open = true
+			_build(), true))
 	row.add_child(_action(StateWeek.OVER, {}))
 	if not _narrow():
 		# Under a page that stops short of a very wide window, the buttons stop with it.
@@ -1055,6 +1081,9 @@ func _open_news() -> void:
 func _open_club() -> void:
 	var body := _open_sheet("Your record", "StateClubSheet")
 	_history(body)
+	CoachStory.before(self, body)
+	if StateJob.on(GameState):
+		body.add_child(HeirPage.retiring(_open_club, _narrow()))
 
 
 ## A wrapping line of body text.

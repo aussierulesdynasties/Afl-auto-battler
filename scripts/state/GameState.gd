@@ -6150,6 +6150,7 @@ func finish_interview(picks: Array) -> Dictionary:
 	coach_arch = Archetypes.score_interview(picks)
 	interview_due = false
 	CoachEffects.my_arch = coach_arch
+	Heirs.named(self)
 	mark_dirty()
 	autosave()
 	return coach_arch
@@ -10408,6 +10409,9 @@ func open_offseason(keep_staff := false) -> void:
 	# Sacked with jobs to choose from: the off-season waits for his choice and
 	# opens at the club he takes (ClubMoves.take_job), never at the one he left.
 	if ClubMoves.choosing(self):
+		return
+	# A finished career someone can carry on: it waits for the heir and the club he takes.
+	if Heirs.choosing(self):
 		return
 	ensure_contracts()
 	# The season is over: every unfinished project is judged where it stands.
@@ -17382,6 +17386,7 @@ func _open_board_season() -> void:
 	StoryEngine.new_season(story)
 	Presidents.ensure(self)
 	ClubArcs.season_start(self)
+	Heirs.season_start(self)
 	_next_week_event()
 ## The board's confidence in you, 0 to 100.
 func board_confidence() -> int:
@@ -18381,6 +18386,7 @@ func _next_week_event() -> void:
 	CultureCrisis.week(self)
 	LegacyRollover.week(self)
 	CareerEnd.week(self)
+	Heirs.week(self)
 
 
 ## Skip to the end of the season (director, 2026-11-07: "We need to bring back
@@ -18586,6 +18592,7 @@ func _settle_week_event() -> void:
 		card["outcome"] = str(cost.get("text", "Business as usual."))
 		StoryEngine.record_choice(story, card, -1, story_week())
 		ClubArcs.answered(self, card, -1)
+		Heirs.answered(self, card, -1)
 		mark_dirty()
 
 
@@ -18618,6 +18625,8 @@ func resolve_card(index: int, choice: int) -> String:
 	ClubArcs.answered(self, card, choice)
 	LegacyRollover.answered(self, card, choice)
 	var ended := CareerEnd.answered(self, card, choice)
+	if ended == "":
+		ended = Heirs.answered(self, card, choice)
 	if ended != "":
 		out = ended
 		card["outcome"] = out
