@@ -246,7 +246,7 @@ static func shopped_card(gs, p: Dictionary) -> Dictionary:
 			_does("gain", "opinion", "%s opinion" % _signed(stay), _opinion_line(last, stay), _start(last)), _promise_does(gs, p, last, "He's here next season")]})
 	return _card(gs, "shopped", "%s knows you tried to trade him" % who,
 			"You offered %s to other clubs, but nobody took him. Now he's found out, and he wants to know why." % who, opts,
-			{"player_id": str(p["id"])})
+			{"player_id": str(p["id"]), "plain": [boss, _short(boss)]})
 
 
 static func _answer_shopped(gs, card: Dictionary, key: String) -> String:
@@ -349,7 +349,7 @@ static func star_card(gs, p: Dictionary, club: String) -> Dictionary:
 			{"key": "leave", "label": "Leave him alone", "effects": [
 				_does("gain", "together", "%s will still trade with us" % them, "%s will still trade with us this off-season." % them),
 				_does("cost", "money", "He still costs double", "%s still want twice what %s is worth." % [them, _short(who)])]}],
-			{"star_id": str(p["id"]), "club": club})
+			{"star_id": str(p["id"]), "club": club, "plain": [boss, _short(boss)]})
 
 
 static func _answer_star(gs, card: Dictionary, key: String) -> String:
@@ -540,7 +540,7 @@ static func first_pick_card(gs) -> Dictionary:
 				_does("gain", "authority", "%s Authority" % _signed(int(Council.OWN_WAY[1])), "Your Authority rises by %d." % int(Council.OWN_WAY[1])),
 				_does("cost", "loyalty-", "%s loyalty each" % _signed(both), "%s and %s both get less loyal to you, by %d out of 100 each." % [_start(short.call(boss)), short.call(coach_name), absi(both)],
 						"%s and %s" % [_start(short.call(boss)), short.call(coach_name)])]}],
-			{"lm": str(a["id"]), "coach": str(b["id"]), "coach_job": str(best["job"]), "at": int(draft.pick_history.size())})
+			{"plain": said + said.map(func(n): return _short(str(n))), "lm": str(a["id"]), "coach": str(b["id"]), "coach_job": str(best["job"]), "at": int(draft.pick_history.size())})
 
 
 static func _ahead(a: Array, b: Array) -> bool:
@@ -650,7 +650,7 @@ static func replacement_card(gs, p: Dictionary, kid: Dictionary, pick: int) -> D
 				_does("gain", "authority", "%s Authority" % _signed(FIGHT_AUTHORITY), "Your Authority rises by %d." % FIGHT_AUTHORITY),
 				_does("cost", "opinion-", "%s opinion" % _signed(hurt), _opinion_line(last, hurt), _start(last)),
 				_does("cost", "bond", "They become rivals", "%s and %s become rivals for the same spot." % [_start(last), kid_last], "%s and %s" % [_start(last), kid_last])]}],
-			{"player_id": str(p["id"]), "kid_id": str(kid["id"])})
+			{"player_id": str(p["id"]), "kid_id": str(kid["id"]), "plain": [young, kid_last]})
 
 
 static func _answer_replacement(gs, card: Dictionary, key: String) -> String:
