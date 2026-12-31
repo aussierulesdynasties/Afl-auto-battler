@@ -320,6 +320,10 @@ func _show_season_wrap() -> void:
 	var gone := Almanac.goodbyes(GameState.almanac, int(w.get("year", GameState.season_year)), GameState.my_club)
 	if not gone.is_empty():
 		v.add_child(_wrap_goodbyes(gone, wide))
+	# The once-in-a-lifetime kid, named at the draft just held (LifetimeKid).
+	var kid := LifetimeKid.named(GameState, int(w.get("year", GameState.season_year)))
+	if not kid.is_empty():
+		v.add_child(_wrap_kid(kid))
 	# The words' width: the sheet's, less its own sides and a phone's scroll bar.
 	var room := minf(max_w, UiKit.view_width(self) - UiKit.Space.GUTTER) - UiKit.Space.BROAD - (0.0 if wide else SCROLL_LANE)
 	var ours := _wrap_ours(w, wide)
@@ -368,6 +372,19 @@ func _wrap_goodbyes(gone: Array, wide: bool) -> Container:
 		card.add_child(UiParts.goodbye(lg))
 		row.add_child(card)
 	return row
+
+
+## The kid the papers wouldn't name, now that they have: on his club's colour, his name in it.
+func _wrap_kid(m: Dictionary) -> Control:
+	var club := str(m["club"])
+	var card := UiKit.card(UiKit.club_ink(club, UiKit.PANEL_ALT) if club != "" else Color.TRANSPARENT, UiKit.Space.ROOM)
+	card.name = "WrapKid"
+	var lines := UiKit.vbox(UiKit.Space.CLOSE)
+	card.add_child(lines)
+	var names := {str(m["name"]): club, "#" + str(m["name"]): str(m["id"]), GameDB.club_name(club): club} if club != "" else {}
+	lines.add_child(NameInk.label(str(m["headline"]), names, UiKit.NAME, UiKit.TEXT, true))
+	lines.add_child(NameInk.label(str(m["line"]), names, UiKit.BODY, UiKit.TEXT))
+	return card
 
 
 ## A fact said large under the words for it ("The board's goal" over "Make the finals"). The
