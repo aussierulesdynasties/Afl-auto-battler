@@ -106,12 +106,13 @@ static func standing(gs: Object) -> Dictionary:
 ## What leaving a fit player out this week would cost, without doing it:
 ## {"opinion": his change from being left out, "promise": his change from a
 ## broken promise, "broken": [promise texts], "fallout": [{"id", "name",
-## "opinion", "why"}], "respect", "authority" (the moves), "standing" (now)}.
+## "opinion", "why"}], "respect", "authority" (the moves), "standing" (now),
+## "turns": {cause: the odds it changes him}}.
 ## Each number is what the round will apply (GameState._opinion_after_round).
 static func drop_preview(gs: Object, p: Dictionary, rel: Dictionary, final := false) -> Dictionary:
 	var id := str(p.get("id", ""))
 	var out := {"opinion": 0, "promise": 0, "broken": [], "fallout": [], "respect": 0, "authority": 0,
-			"standing": standing(gs)}
+			"standing": standing(gs), "turns": {}}
 	var mark := Opinion.drop_mark(int(Rating.ovr(p, 0)), final, STAR_OVR)
 	out["opinion"] = Opinion.preview(rel, Opinion.player_key(id), mark,
 			Temperament.scale(p, "dropped") * (GreatNumbers.heavy(p, int(gs.season_year)) if gs != null else 1.0))
@@ -122,6 +123,11 @@ static func drop_preview(gs: Object, p: Dictionary, rel: Dictionary, final := fa
 	out["broken"] = (pd.get("broken", []) as Array).duplicate()
 	out["respect"] = int(pd.get("respect", 0))
 	out["authority"] = int(pd.get("authority", 0))
+	# What it could make of him: the odds the round rolls (TemperTurns).
+	for cause in (["word"] if not (out["broken"] as Array).is_empty() else []) + (["final"] if final else []):
+		var risk := TemperTurns.risk_line(gs, p, cause)
+		if risk != "":
+			out["turns"][cause] = risk
 	if gs.has_method("bond_fallout_moves"):
 		# Each one named as what he is to the man left out ("his brother").
 		var what := {}
