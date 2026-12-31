@@ -288,20 +288,27 @@ static func view_line(gs, club: String) -> String:
 	return said % GameDB.club_name(club) if said != "" else ""
 
 
-## What that means for a trade with it now, for the trade page. "" for no view.
+## What `club` thinks of you and what that means for a trade with it now, for the trade page. ""
+## for no view.
 static func trade_line(gs, club: String) -> String:
 	var owed := favour(gs, club, YOU)
 	if not owed.is_empty():
 		return favour_line(club, owed)
-	var name := GameDB.club_name(club)
-	return {"close": "%s will accept an even trade with us." % name, "likes": "%s will accept an even trade with us." % name,
-			"sour": "%s want more from us than they would from another club." % name,
-			"hates": "%s want a lot more from us than they would from another club." % name}.get(band(gs, club, YOU), "")
+	var view := view_line(gs, club).trim_suffix(".")
+	match band(gs, club, YOU):
+		"close", "likes":
+			return "%s, and will take an even trade from us." % view
+		"sour", "hates":
+			var year := int(gs.season_year)
+			var why := marks(gs, club, YOU).filter(func(m): return worth(m, year) < 0.0)
+			why.sort_custom(func(a, b): return worth(a, year) < worth(b, year))
+			return "%s %s, and want more from us than they would from another club." % [_reason(club, why[0]), view]
+	return ""
 
 
 ## A club that wants to return a favour.
 static func favour_line(club: String, m: Dictionary) -> String:
-	return "%s did very well out of the trade you made with them in %d, and might give us a good deal in return this year." % [
+	return "%s did very well out of the trade you made with them in %d, and might give us a good deal in return." % [
 			GameDB.club_name(club), int(m["y"])]
 
 

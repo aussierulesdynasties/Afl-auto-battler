@@ -401,10 +401,10 @@ static func answer_words(verdict: Dictionary, one_change: bool) -> String:
 ## What a club we are dealing with thinks of the coach, and what that means for a trade with it
 ## (ClubTies): null when it has no view of him.
 static func club_view(club: String) -> Label:
-	var view := ClubTies.view_line(GameState, club)
-	if view == "":
+	var said := ClubTies.trade_line(GameState, club)
+	if said == "":
 		return null
-	var l := UiKit.lbl("%s %s" % [view, ClubTies.trade_line(GameState, club)], UiKit.SECONDARY, UiKit.TEXT)
+	var l := UiKit.lbl(said, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "TradeClubView"
 	return l
 

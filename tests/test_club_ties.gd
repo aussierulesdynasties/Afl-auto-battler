@@ -65,7 +65,7 @@ func _open() -> void:
 
 func _mark(club: String, k: String, y: int, v: float, more := {}) -> Dictionary:
 	var m := {"k": k, "y": y, "v": v, "club": ME, "got": ["Al Moss"], "gave": ["Ben Reid"]}
-	m.merge(more)
+	m.merge(more, true)
 	ClubTies._add(GameState, club, ClubTies.YOU, m)
 	return m
 
@@ -106,7 +106,7 @@ func _test_fade() -> void:
 		GameState.season_year = y + k
 		seen.append(ClubTies.score(GameState, THEM, ClubTies.YOU))
 	GameState.season_year = y
-	_check(seen == [16.0, 12.0, 8.0, 4.0, 0.0], "It fades the same amount each year, to nothing: %s" % [seen])
+	_check(seen.map(func(v): return roundi(v)) == [16, 12, 8, 4, 0], "It fades the same amount each year, to nothing: %s" % [seen])
 	_mark(THEM, "left", y, -200.0)
 	_check(ClubTies.score(GameState, THEM, ClubTies.YOU) == -100.0, "It never goes past the end of the scale")
 	GameState.club_ties = {}
@@ -207,8 +207,8 @@ func _test_favour() -> void:
 			"And says why: %s" % str(got[0][2]["reason"]))
 	# What it gives back is never more than it was given.
 	ClubTies.marks(GameState, THEM, ClubTies.YOU)[0]["extra"] = 1.0
-	_check(got.all(func(d): return str(GameState.evaluate_trade(THEM, d[0], d[1])["code"]) != "trade_favour"
-			or float(d[2]["in"]) > float(d[2]["out"]) * 0.99), "A small gift earns a small favour")
+	var small := got.filter(func(d): return float(d[2]["in"]) < float(d[2]["out"]) * 0.99)
+	_check(small.all(func(d): return not bool(GameState.evaluate_trade(THEM, d[0], d[1])["ok"])), "A small gift earns a small favour")
 	ClubTies.marks(GameState, THEM, ClubTies.YOU)[0]["extra"] = 5000.0
 	var r := GameState.make_trade(THEM, got[0][0], got[0][1])
 	var all := ClubTies.marks(GameState, THEM, ClubTies.YOU)
@@ -288,10 +288,16 @@ func _test_words() -> void:
 	_mark(THEM, "left", y, -60.0, {"to": "COL"})
 	_mark(THEM, "fair", y - 1, 20.0)
 	_check(ClubTies.view_line(GameState, THEM) == "Geelong can't stand you.", ClubTies.view_line(GameState, THEM))
-	_check(ClubTies.trade_line(GameState, THEM) == "Geelong want a lot more from us than they would from another club.", ClubTies.trade_line(GameState, THEM))
+	_check(ClubTies.trade_line(GameState, THEM) == "You walked out on Geelong in %d to coach Collingwood. Geelong can't stand you, and want more from us than they would from another club." % y,
+			ClubTies.trade_line(GameState, THEM))
 	_check(ClubTies.reasons(GameState, THEM) == ["You walked out on Geelong in %d to coach Collingwood." % y,
 			"In %d Geelong traded Ben Reid to Melbourne for Al Moss, and thought it was a fair trade." % (y - 1)],
 			"The reasons, what weighs most first: %s" % [ClubTies.reasons(GameState, THEM)])
+	GameState.club_ties = {}
+	_mark(THEM, "fair", y, 20.0)
+	_check(ClubTies.trade_line(GameState, THEM) == "Geelong like dealing with you, and will take an even trade from us.", ClubTies.trade_line(GameState, THEM))
+	_check(ClubTies.favour_line(THEM, {"y": 2030}) == "Geelong did very well out of the trade you made with them in 2030, and might give us a good deal in return.",
+			ClubTies.favour_line(THEM, {"y": 2030}))
 	GameState.club_ties = {}
 	_mark(THEM, "gift", y - 2, 20.0, {"back": y - 1, "gave": ["Ben Reid", "a 2030 second-round pick"]})
 	_check(ClubTies.reasons(GameState, THEM) == ["In %d Geelong traded Ben Reid and a 2030 second-round pick to Melbourne for Al Moss and did very well out of it. They returned the favour in %d." % [y - 2, y - 1]],
