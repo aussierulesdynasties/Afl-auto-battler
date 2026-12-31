@@ -223,7 +223,7 @@ Core keys in full (types as the writers set them):
 | `real_name` | String | none | | `first + " " + last` for a real player, `""` for a generated one. Denormalised from `first` and `last` |
 | `name`, `generic_name` | String | none | | The fictional alias pool's label; shown only for a generated player (`scripts/core/GameDB.gd::player_display_name`) |
 | `dob` | String `YYYY-MM-DD` | the players file must have the column (`_load_players`) | | |
-| `age` | float (years) | must be above 0 at load, or no players load (`_load_players`) | | Taken at the first season's start (`scripts/core/GameDB.gd::age_at_start`); aged each rollover |
+| `age` | float (years) | must be above 0 at load, or no players load (`_load_players`) | | Taken at the first season's start (`scripts/core/GameDB.gd::age_at_start`); aged each rollover. A made-up draft prospect's comes from his birth date: draft night while he waits, 1 March once listed (`scripts/sim/DraftAges.gd`) |
 | `height_cm`, `weight_kg` | float | none | | |
 | stat keys (`gm`, `ki`, `mk`, ... 24 keys, `Ratings.STATS_ZERO_KEYS`) | float | none | | The data season's numbers; `blank` (Array) lists the ones not recorded |
 | `src` | int | none | | The season the numbers come from |
