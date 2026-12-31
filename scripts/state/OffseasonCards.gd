@@ -45,7 +45,7 @@ const FIGHT_AUTHORITY := 1
 const TAUGHT_XP := 26
 ## Percent of the time a manager talks his player into asking for a trade.
 const RING := 40
-## A star has fallen out with his coach at this opinion of him or under ("Wary").
+## A star is unhappy with his coach at this opinion of him or under ("Wary").
 const FALLEN_OUT := 40
 ## A star's rating, from which a club asks double and it matters.
 const STAR := 80
@@ -324,7 +324,7 @@ static func star_card(gs, p: Dictionary, club: String) -> Dictionary:
 	var kind := "%s best player" % CopyRules.possessive(them) if str(gs.franchise_players(club).get(str(p["id"]), "")) == "best" \
 			else "one of %s best players" % CopyRules.possessive(them)
 	return _card(gs, "star", "%s is unhappy at %s" % [who, them],
-			"%s is %s, and he's fallen out with his coach. %s don't want to lose him, so they're asking double: %s. You could ring %s, who manages %s, without telling %s." % [
+			"%s is %s, and he's unhappy with his coach. %s don't want to lose him, so they're asking double: %s. You could ring %s, who manages %s, without telling %s." % [
 			who, kind, them, double, boss, who, them],
 			[{"key": "ring", "label": "Ring %s on the quiet" % boss, "effects": [
 				_does("gain", "money", "%s asks to join us, for half the price" % who,
@@ -368,9 +368,9 @@ static func wants_line(gs, p: Dictionary) -> String:
 	if str(ask["club"]) == str(gs.my_club):
 		var t: Dictionary = _held(gs).get("theirs", {})
 		var them := GameDB.club_name(str(t.get("club", "")))
-		return "%s rang %s, who manages %s. Now %s has asked to be traded to %s, because he's fallen out with you." % [
+		return "%s rang %s, who manages %s. Now %s has asked to be traded to %s, because he's unhappy with you." % [
 				them, str(t.get("manager", "")), _name(p), _name(p), them]
-	return "%s has asked %s for a trade to us, because he's fallen out with his coach. You rang his manager, %s." % [_name(p), from, _manager(p)]
+	return "%s has asked %s for a trade to us, because he's unhappy with his coach. You rang his manager, %s." % [_name(p), from, _manager(p)]
 
 
 ## Did a quiet call to his manager start this request?

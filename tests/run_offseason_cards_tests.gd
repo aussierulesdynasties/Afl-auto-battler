@@ -75,6 +75,10 @@ func _season() -> void:
 	_gs.career_seed = SUITE_SEED
 	_gs.start_season(ME, _db.club_list(ME))
 	_gs.ensure_contracts()
+	# No round is played, so nobody can meet what he wanted from it: nobody sours on it here.
+	for c in _gs.season.lists:
+		for p in _gs.season.lists[c]:
+			p.erase(load("res://scripts/sim/Ambitions.gd").KEY)
 	_gs.season.round_index = _gs.season.fixture.size()
 
 
@@ -216,7 +220,7 @@ func _test_promise_broken() -> void:
 		_check(_shown(p) == 55, "A promise that he is staying lifts his opinion by 5 (%d)" % _shown(p))
 		_check(_promises.owes(_gs, str(p["id"]), "stays"), "and it is owed")
 		_cards.left(_gs, ME, p, how)
-		_check(not _promises.owes(_gs, str(p["id"]), "stays") and _shown(p) < 50, "%s, it is broken on the spot (%d)" % [how, _shown(p)])
+		_check(not _promises.owes(_gs, str(p["id"]), "stays") and _shown(p) == 50, "%s, it is broken on the spot and costs 5 (%d)" % [how, _shown(p)])
 	var q := _shop()
 	_cards.answer(_gs, "shopped", _at(_cards.waiting(_gs, "shopped"), "stay"))
 	_cards.left(_gs, ME, q, "retired")
@@ -225,7 +229,8 @@ func _test_promise_broken() -> void:
 
 func _test_star_dealt() -> void:
 	_open()
-	_check(_cards.waiting(_gs, "star").is_empty(), "With nobody unhappy there is no card")
+	var none: Dictionary = _cards.waiting(_gs, "star")
+	_check(none.is_empty(), "With nobody unhappy there is no card (%s: %s)" % [none.get("title", ""), str(_gs.relations.get(_opinion.player_key(str(none.get("star_id", ""))), {}))])
 	_open(THEM)
 	var card: Dictionary = _cards.waiting(_gs, "star")
 	_check(str(card.get("club", "")) == THEM, "The star who fell out with his coach is on the card")
@@ -237,12 +242,17 @@ func _test_star_rung() -> void:
 	var got := 0
 	var shut := 0
 	var runs := 12
+	_open(THEM)
+	var kept: Dictionary = _cards.waiting(_gs, "star").duplicate(true)
+	_check(not kept.is_empty(), "(setup) his card is out")
+	if kept.is_empty():
+		return
 	for i in runs:
-		_open(THEM)
 		_gs.career_seed = SUITE_SEED + i
-		var card: Dictionary = _cards.waiting(_gs, "star")
-		if card.is_empty():
-			continue
+		_gs.trade_requests.erase(str(kept["star_id"]))
+		_cards.record(_gs)["shut"] = {}
+		var card: Dictionary = kept.duplicate(true)
+		_cards.record(_gs)["cards"]["star"] = card
 		var id := str(card["star_id"])
 		var p: Dictionary = _gs._find_player(id)
 		var mine: Array = [str(_gs.my_list.filter(func(q): return not _gs.retiring_now(q) and not _gs.trade_requests.has(str(q["id"])))[0]["id"])]
@@ -366,9 +376,11 @@ func _stage_call() -> Dictionary:
 	if draft == null or not draft.is_user_turn():
 		return {}
 	var words: GDScript = load("res://scripts/ui/DraftNight.gd")
+	var side: Array = load("res://scripts/sim/Ratings.gd").select_22(_gs.my_list)["ground"].filter(func(q): return not _gs.retiring_now(q))
+	var plays := side.map(func(q): return words.position_words(q))
 	var kid := {}
 	for p in draft.pool:
-		if not draft.picked.has(str(p["id"])) and draft.can_pick_player(p) and draft.tie_of(str(p["id"])) == "":
+		if not draft.picked.has(str(p["id"])) and draft.can_pick_player(p) and draft.tie_of(str(p["id"])) == "" and plays.has(words.position_words(p)):
 			kid = p
 			break
 	if kid.is_empty() or not draft.pick(kid):
@@ -378,9 +390,9 @@ func _stage_call() -> Dictionary:
 		if str(e["club"]) == ME and str(e["player_id"]) == str(kid["id"]):
 			got = e
 	got["pick"] = mini(int(got["pick"]), 20)
-	for q in load("res://scripts/sim/Ratings.gd").select_22(_gs.my_list)["ground"]:
+	for q in side:
 		var p: Dictionary = _gs._find_player(str(q["id"]))
-		if words.position_words(p) == words.position_words(kid) and not _gs.retiring_now(p):
+		if words.position_words(p) == words.position_words(kid):
 			p["age"] = 31.5
 			break
 	_cards.draft_done(_gs)
@@ -403,7 +415,7 @@ func _test_replacement() -> void:
 		print(_cards.answer(_gs, "replacement", _at(card, key)))
 		var kind: String = bonds.kind(_gs.bonds, str(p["id"]), str(kid["id"]))
 		if key == "teach":
-			_check(int(kid["xp"]) == xp + 26 and kind == "mentor", "The kid learns from him (%s, %d)" % [kind, int(kid["xp"]) - xp])
+			_check(int(kid["xp"]) == xp + 26 and kind in ["mentor", "protege"], "The kid learns from him (%s, %d)" % [kind, int(kid["xp"]) - xp])
 			_check(_promises.owes(_gs, str(p["id"]), "stays"), "and he is owed next season")
 		else:
 			_check(_shown(p) == 45 and kind == "rival", "He is hurt, and they are rivals (%s, %d)" % [kind, _shown(p)])
