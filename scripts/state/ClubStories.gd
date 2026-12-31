@@ -855,6 +855,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	out["faction_state"] = str(grp.get("state", ""))
 	out["faction_leader"] = not grp.is_empty() and str(grp["leader"]) == id
 	out["faction_size"] = (grp.get("members", []) as Array).size()
+	out["faction_turned"] = bool(out["faction_leader"]) and Raids.turned(gs, str(gs.my_club), grp)
 	out["faction_group"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("label", "")).to_lower()
 	out["faction_demand"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("demand", ""))
 	# What you did to him in an earlier season (Grudges.gd), for the cards that bring it up.

@@ -143,6 +143,15 @@ and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` ent
 `Factions.ai_answer`. `GameState::faction_answer` applies `Factions.answer`.
 `GameState::_factions_season_end` breaks any group still on an ultimatum, then clears all.
 
+**Raids** (director, 2026-12-31). When a group of the kinds in `Factions.TURNED` gives up on its
+coach or is broken up, `GameState::faction_answer` keeps it (`Raids.note`, `GameState.raids`).
+In the off-season you can go after one of a rival's group (`Raids.go`: quiet or through his club),
+and one rival rings one of yours (`Raids.on_you`, from `GameState::open_offseason`). Rivals ring
+each other's the same way (`Raids.rivals`; `Raids.not_talking`, read by `_trade_ban_breaks`, keeps
+the two clubs from any other deal). All end as an
+ordinary trade request; `Raids.refusal` and `Raids.outbid` are read by `GameState::evaluate_trade`,
+`Raids.close` when trades close.
+
 **Ambitions.** On the player as `p["ambition"] = {"k", "y", "state", "have", "need", "target",
 "c0"}`. `Ambitions.ensure` picks them (`Ambitions.pick`), `Ambitions.after_round` moves them,
 `Ambitions.season_end` closes them from `open_offseason`, `Ambitions.contract_signed` from
