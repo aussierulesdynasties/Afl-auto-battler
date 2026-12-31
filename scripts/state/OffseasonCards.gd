@@ -587,6 +587,8 @@ static func draft_done(gs) -> void:
 	var side := {}
 	for q in Ratings.select_22(gs.my_list)["ground"]:
 		side[str(q["id"])] = true
+	# The one we tried to trade has had his say tonight.
+	side.erase(str(((_held(gs).get("cards", {}) as Dictionary).get("shopped", {}) as Dictionary).get("player_id", "")))
 	for e in gs.draft.pick_history:
 		if str(e["club"]) != str(gs.my_club) or str(e.get("player_id", "")) == "" or int(e["pick"]) > WORRY_PICK:
 			continue
