@@ -1583,10 +1583,10 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 					return [["gain", "He's picked every week he's fit until he has all %d games. Your Respect up %d when he does." % [RecruitPromises.GAMES, int(Promises.KEPT["recruit_games"][0])]],
 							["cost", "He's in for %s%s." % ["the next game" if int(facts.get("recruit_short", 1)) == 1 else "the next %d games" % int(facts.get("recruit_short", 1)), _backing_out_words(facts)]]]
 				"captain":
-					return [["gain", "{name} is captain, and your word is kept."],
+					return [["gain", "{name} takes the armband, and your word is kept."],
 							["cost", "{captain_name} hands it over. His opinion of you falls %d." % -Trust.opinion_move(0, RecruitPromises.HANDED_TRUST)]]
 				"share":
-					return [["gain", "{name} and {captain_name} are co-captains, and your word is kept."],
+					return [["gain", "{name} takes the armband alongside {captain_name}, and your word is kept."],
 							["cost", "{captain_name} gives up half the job. His opinion of you falls %d." % -Trust.opinion_move(0, RecruitPromises.SHARED_TRUST)]]
 			return [["gain", "No promise to keep."],
 					["cost", "You break your word to {name}: his opinion of you falls %d, for good." % int(facts.get("recruit_drop", 8))],

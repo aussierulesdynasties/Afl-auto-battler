@@ -276,7 +276,7 @@ const COST_WORDS := {
 	"old_coach": "opinion of you down [0-9]+, for good",
 	"recruit_in": "He's in for the next", "recruit_break": "You break your word .*chance he asks for a trade.*promises for half",
 }
-const SAMPLE_FACTS := {"sore_odds": "about 1 in 6", "take_odds": "about 6 in 10", "proj_word": "key forward", "proj_line": "up forward", "run_games": 3, "early_price": "$1m", "more_seasons": "two more seasons",
+const SAMPLE_FACTS := {"captain_name": "Jack", "sore_odds": "about 1 in 6", "take_odds": "about 6 in 10", "proj_word": "key forward", "proj_line": "up forward", "run_games": 3, "early_price": "$1m", "more_seasons": "two more seasons",
 		"new_club": "Tasmania", "keep_seasons": "three more seasons", "keep_price": "$600k", "comp_after": 20,
 		"comp_line": "We receive a draft pick after pick 20, early in the second round."}
 
@@ -375,7 +375,7 @@ func _stakes_in(effects: Array) -> Array:
 					gains.append_array(["recruit_play", "standing"])
 					costs.append("recruit_in")
 				"captain", "share":
-					gains.append("recruit_captain")
+					gains.append_array(["recruit_captain", "captaincy_swap"])   # he takes the armband
 					costs.append("trust")
 				_:
 					gains.append("no_promise")
@@ -3388,7 +3388,7 @@ func _test_silent_defaults_announced() -> void:
 func _test_every_line_has_a_size() -> void:
 	_start()
 	var p: Dictionary = GameState.my_list[4]
-	var sized := RegEx.create_from_string("[0-9]+%|[0-9]+ out of 100|[0-9]+ (pre-season )?development points|[0-9.]+ weeks?|this week's game|takes the armband|cleared to play|next (one|two|three|four|five|six) game|games? away from his usual spot|for (one|two|three|four|five) more seasons?|[$][0-9.]+[km]? a season|pick [0-9]+|when this season ends|^No promise to keep[.]$|opinion of you falls [0-9]+|become (close mates|rivals for the spot|mentor and protege|allies)|new close mates|loyalty to you (up|down) [0-9]+|Your (Respect|Authority) (up|down) [0-9]+")
+	var sized := RegEx.create_from_string("[0-9]+%|[0-9]+ out of 100|[0-9]+ (pre-season )?development points|[0-9.]+ weeks?|this week's game|takes the armband|cleared to play|next (one|two|three|four|five|six|[0-9]+) game|for half for two off-seasons|games? away from his usual spot|for (one|two|three|four|five) more seasons?|[$][0-9.]+[km]? a season|pick [0-9]+|when this season ends|^No promise to keep[.]$|opinion of you falls [0-9]+|become (close mates|rivals for the spot|mentor and protege|allies)|new close mates|loyalty to you (up|down) [0-9]+|Your (Respect|Authority) (up|down) [0-9]+")
 	var bad := []
 	var parts_seen := 0
 	for t in StoryDeck.all():
