@@ -34,6 +34,7 @@ MARKS = ["/100", "!"]
 ## Known marks, per file: [count, marks, why they stay]. Exact, like ALLOW.
 MARKS_ALLOW = {
     "data/stories/clubs/haw.json": [1, "!", "the card's title is the speech it is about: \"Do something!\""],
+    "scripts/sim/TradeRumours.gd": [1, "!", "a radio host shouting \"It's Wharfie Time!\", as the director okayed it"],
     "scripts/ui/SaveFiles.gd": [1, "!", "JavaScript (the web file picker), never shown"],
     "scripts/core/ScreenLayout.gd": [1, "!", "JavaScript (the touch probe), never shown"],
 }
