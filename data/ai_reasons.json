@@ -35,6 +35,7 @@
 		"fa_security": "{player} chose {club}: they offered him more seasons.",
 		"fa_club": "{player} chose {club} after their stronger season.",
 		"fa_push": "{player} chose {club}: they are pushing to win now.",
+		"fa_promise": "{player} chose {club}: they promised him what he wanted.",
 		"fa_first": "{player} chose {club}: their offer was the same as ours and came first.",
 		"fa_your_cap": "{player} chose {club}: we no longer had the cap room for our offer.",
 		"fa_your_list": "{player} chose {club}: our senior list was full.",

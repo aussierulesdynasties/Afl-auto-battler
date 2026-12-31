@@ -553,13 +553,14 @@ static func respond(p: Dictionary, salary: int, years: int, failed := 0, premium
 ## Would this free agent turn you down flat? A player who would not make
 ## your best 23 won't come while a club that would play him has an offer on
 ## the table. `facts` = {"in_best22": bool, "rivals": offers from clubs that
-## would play him}. Returns {"refuse": bool, "reasons": [words]}. His price
+## would play him, "promised": you promise him games, which gets you a hearing
+## (RecruitPromises)}. Returns {"refuse": bool, "reasons": [words]}. His price
 ## is settled by the offers themselves (see the market below).
 static func free_agent_terms(_p: Dictionary, facts: Dictionary) -> Dictionary:
 	var reasons := []
 	var refuse := false
 	var code := ""
-	if not bool(facts.get("in_best22", true)):
+	if not bool(facts.get("in_best22", true)) and not bool(facts.get("promised", false)):
 		if int(facts.get("rivals", 0)) > 0:
 			refuse = true
 			reasons.append("He wants senior football. He wouldn't make our best 23. A club that would play him has made an offer.")
@@ -586,12 +587,13 @@ const ROLE_RANK := {"ground": 2, "bench": 1, "depth": 0}
 ## How he rates an offer: salary normalised back to the old market scale,
 ## plus security (0.4 a year, up to the term he wants), role and club context.
 ## This keeps the pre-conversion bargaining balance intact. It adds the offer's
-## `amb` (the club culture's pull on free agents) and up to 0.8 for a club
+## `amb` (the club culture's pull on free agents), its `word` (what the club has
+## promised him is worth to him, RecruitPromises.points) and up to 0.8 for a club
 ## that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon).
 ## Never shown as a number; `offer_view` puts it in words.
 static func offer_score(p: Dictionary, o: Dictionary) -> float:
 	var wanted := int(wants(p)["years"])
-	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) \
+	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) + float(o.get("word", 0.0)) \
 			+ float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) \
 			+ 0.8 * (1.0 - clampf(float(o.get("finish_t", 0.5)), 0.0, 1.0))
 
@@ -631,7 +633,7 @@ static func prefers_why(p: Dictionary, a: Dictionary, b: Dictionary, why := true
 
 
 ## The part of his score (offer_score: money, security, role, last season,
-## a club pushing to win) by which `win` beats `lose` most, as a reason code.
+## a club pushing to win, a promise) by which `win` beats `lose` most, as a reason code.
 static func score_edge(p: Dictionary, win: Dictionary, lose: Dictionary) -> String:
 	var wanted := int(wants(p)["years"])
 	var gaps := {
@@ -640,9 +642,10 @@ static func score_edge(p: Dictionary, win: Dictionary, lose: Dictionary) -> Stri
 		"fa_role": float(ROLE_WEIGHT.get(str(win.get("role", "depth")), 0.0)) - float(ROLE_WEIGHT.get(str(lose.get("role", "depth")), 0.0)),
 		"fa_club": 0.8 * (clampf(float(lose.get("finish_t", 0.5)), 0.0, 1.0) - clampf(float(win.get("finish_t", 0.5)), 0.0, 1.0)),
 		"fa_push": float(win.get("amb", 0.0)) - float(lose.get("amb", 0.0)),
+		"fa_promise": float(win.get("word", 0.0)) - float(lose.get("word", 0.0)),
 	}
 	var top := "fa_money"
-	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push"]:
+	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_promise"]:
 		if float(gaps[k]) > float(gaps[top]):
 			top = k
 	return top
@@ -726,9 +729,10 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 		"role": float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) - float(ROLE_WEIGHT.get(str(other.get("role", "depth")), 0.0)),
 		"club": 0.8 * (float(other.get("finish_t", 0.5)) - float(o.get("finish_t", 0.5))),
 		"push": float(o.get("amb", 0.0)) - float(other.get("amb", 0.0)),
+		"promise": float(o.get("word", 0.0)) - float(other.get("word", 0.0)),
 	}
 	var top := ""
-	for k in ["money", "role", "security", "club", "push"]:
+	for k in ["money", "role", "security", "club", "push", "promise"]:
 		if float(gaps[k]) > 0.0 and (top == "" or float(gaps[k]) > float(gaps[top])):
 			top = k
 	match top:
@@ -740,6 +744,8 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 			return "More contract security."
 		"push":
 			return "Prefers %s offer. They are pushing to win now." % CopyRules.possessive(club_name)
+		"promise":
+			return "The promise that comes with it."
 		"club":
 			return "Prefers %s offer after their stronger season." % CopyRules.possessive(club_name)
 	return ""

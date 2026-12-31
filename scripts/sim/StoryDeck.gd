@@ -109,6 +109,9 @@ const OPS := {
 	# asks for a trade at the season's end (`next`: another one follows him); you ask
 	# what will save your job, or you don't.
 	"mates_band": true, "mates": true, "his_coach": true, "twos_talk": true, "asks_out": true, "crisis_goal": false,
+	# What you promised a free agent to land him (RecruitPromises): he plays until he has
+	# his games, he takes the captaincy or shares it, or you break your word ("do").
+	"recruit": true,
 }
 ## The odds a rolled outcome may carry, in percent.
 const ODDS_MIN := 5
@@ -186,6 +189,10 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# go this season, is on his first deal, or has been told he will play in the twos.
 		"played_last", "has_line_coach", "his_coach", "his_coach_role", "twos",
 		"asked_out", "on_first_deal", "twos_told",
+		# What you promised him to sign (RecruitPromises.facts): the promise still open, the
+		# games he has had, the rounds left, whether he needs nearly all of them, whether you
+		# have said he plays until he has them, and what breaking it costs.
+		"recruit_owed", "recruit_played", "recruit_rounds", "recruit_tight", "recruit_held",
 		# What you did to him in an earlier season that he still carries (Grudges.gd):
 		# seasons ago (0 for nothing), what it was, when, and its year.
 		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
@@ -631,6 +638,8 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 		errs.append("%s: his mates see you back him, nothing else" % where)
 	if op == "twos_talk" and not ["valued", "straight"].has(str(e.get("do", ""))):
 		errs.append("%s: he is told he is valued, or told straight" % where)
+	if op == "recruit" and not ["play", "captain", "share", "break"].has(str(e.get("do", ""))):
+		errs.append("%s: a promised recruit plays, is captain, shares it, or the promise is broken" % where)
 	if op == "faction" and not Factions.ANSWERS.has(str(e.get("do", ""))):
 		errs.append("%s: a faction answer is one of %s" % [where, ", ".join(Factions.ANSWERS)])
 	var group_ok: bool = (GROUP_PLAYER_WHO.get(op, []) as Array).has(who)

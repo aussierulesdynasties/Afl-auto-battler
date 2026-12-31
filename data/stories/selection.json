@@ -1400,5 +1400,55 @@
         "result": "It hurts, and {first} says so. He also shakes your hand on the way out."
       }
     ]
-  }
+  },
+	{
+		"id": "selection_promised_games",
+		"category": "selection",
+		"tier": "urgent",
+		"always": true,
+		"weight": 3,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"subject": {
+			"kind": "player",
+			"where": {
+				"recruit_owed": "games",
+				"recruit_tight": true,
+				"recruit_held": false,
+				"fit": true,
+				"selected": false
+			},
+			"pick": "highest:overall"
+		},
+		"title": [
+			"{name} is counting the rounds"
+		],
+		"text": [
+			"You promised him 10 senior games to get him here. He's played {recruit_played}, there are {recruit_rounds} rounds left, and he's in the twos again. He wants to know what's changed."
+		],
+		"choices": [
+			{
+				"key": "play",
+				"label": "Give {first} his games",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "play"
+					}
+				],
+				"result": "You tell {first} he's in, and he stays in."
+			},
+			{
+				"key": "break",
+				"label": "Tell him he hasn't earned them",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "break"
+					}
+				],
+				"result": "{first} says that wasn't the deal. He's right."
+			}
+		]
+	}
 ]

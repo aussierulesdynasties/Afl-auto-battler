@@ -13,6 +13,8 @@ extends RefCounted
 ##                dev_promise, p["dev_talk"], GameState._dev_owed)
 ##   "win"        a win promised to the board (card op promise_win,
 ##                gs.board["promise"]): no player, so no opinion marks
+##   "recruit_games", "recruit_position", "recruit_captain"  what you promised a
+##                free agent to land him (RecruitPromises, p["recruit_promise"])
 ## (no_promise, the honest "it's for depth" answer, is not a promise.)
 ## This class is the one door they all go through when a promise is made, kept,
 ## broken or lapses. It keeps:
@@ -28,8 +30,8 @@ extends RefCounted
 ##                      seasons), never where they must stay.
 ##   gs.club_standing   {code: the same shape} for every other club's senior
 ##                      coach, moved by the same drop rule after every round
-##                      (every club gets it, director 2026-11-09). Rival clubs
-##                      make no promises, so only drops move theirs for now.
+##                      (every club gets it, director 2026-11-09). A rival's
+##                      promises to free agents move it too (RecruitPromises).
 ## Saves from before 2026-11-26 start these empty (director: old saves need no
 ## care). Neither score touches the match: standing is read on the profile, the
 ## selection preview and (later phases) the Council and factions.
@@ -42,7 +44,7 @@ extends RefCounted
 ## broken_trust).
 
 ## The promise kinds.
-const KINDS := ["run", "game", "dev_games", "win"]
+const KINDS := ["run", "game", "dev_games", "win", "recruit_games", "recruit_position", "recruit_captain"]
 
 ## Both scores are out of 100, and start at 50 before the archetype's lean.
 const LOWEST := 0
@@ -65,13 +67,15 @@ const MADE := [1, 0]
 ## What a kept promise of each kind moves.
 const KEPT := {"run": [4, 0], "game": [2, 0], "dev_games": [4, 0], "win": [0, 2],
 		"senior_game": [2, 0], "deal": [3, 0], "stays": [2, 0], "finals": [0, 3], "wins": [0, 2],
-		"finish": [0, 3], "armband": [2, 0]}
+		"finish": [0, 3], "armband": [2, 0],
+		"recruit_games": [4, 0], "recruit_position": [4, 0], "recruit_captain": [4, 0]}
 ## Breaking your word costs Respect, and builds no Authority: hard selection
 ## and discipline calls build that, a broken promise only costs (director,
 ## 2026-11-26).
 const BROKEN := {"run": [-6, 0], "game": [-4, 0], "dev_games": [-6, 0], "win": [0, -2],
 		"senior_game": [-4, 0], "deal": [-6, 0], "stays": [-4, 0], "finals": [-2, -3], "wins": [0, -2],
-		"finish": [-2, -3], "armband": [-4, 0]}
+		"finish": [-2, -3], "armband": [-4, 0],
+		"recruit_games": [-6, 0], "recruit_position": [-6, 0], "recruit_captain": [-6, 0]}
 ## Dropping a fit player who played last week: the hard call.
 const DROP := [0, 1]
 ## The most drops that count towards Authority in one round.
@@ -81,7 +85,8 @@ const SETTLE := 0.25
 
 ## The trust a broken promise costs him (the call sites' own constants).
 const BROKEN_TRUST := {"run": StoryEngine.BROKEN_RUN_TRUST, "game": StoryEngine.BROKEN_PROMISE_TRUST,
-		"dev_games": StoryEngine.BROKEN_PROMISE_TRUST}
+		"dev_games": StoryEngine.BROKEN_PROMISE_TRUST,
+		"recruit_games": -16, "recruit_position": -16, "recruit_captain": -16}
 ## Line-mates who see a promise broken (Opinion "saw_promise_broken").
 const WITNESS_MAX := 6
 ## The most log entries kept.
@@ -90,7 +95,9 @@ const LOG_KEEP := 12
 ## What a kept or broken promise is called on the profile.
 const KIND_WORDS := {"run": "a run of games", "game": "a game", "dev_games": "games in a new position",
 		"win": "a win", "senior_game": "a senior game", "deal": "a new deal", "stays": "a future at the club",
-		"finals": "finals", "wins": "wins", "finish": "the finish you named", "armband": "the captaincy"}
+		"finals": "finals", "wins": "wins", "finish": "the finish you named", "armband": "the captaincy",
+		"recruit_games": "the games you signed him on", "recruit_position": "the position you signed him for",
+		"recruit_captain": "the captaincy you signed him on"}
 
 ## A card's promise (card op "promise", Card Pass 1, 2026-11-26): what a choice
 ## says out loud that nothing tracked before. Each sits in gs.coach_word["open"]
@@ -288,6 +295,12 @@ static func made(gs, p: Dictionary, kind: String) -> void:
 	_log_word(gs, p, kind, "made")
 	if not p.is_empty():
 		move(gs, int(MADE[0]), int(MADE[1]), "You backed %s with %s" % [GameDB.player_display_name(p), KIND_WORDS.get(kind, "a promise")])
+
+
+## A free agent signs on your promise: on the record. Respect waits for you to
+## keep it (he is the one it was for).
+static func log_made(gs, p: Dictionary, kind: String) -> void:
+	_log_word(gs, p, kind, "made")
 
 
 ## A promise is settled: `out` "kept", "broken" or "lapsed". The broken
@@ -596,6 +609,9 @@ static func of(gs, player_id: String) -> Array:
 	if p.has("expects_game") and run.is_empty() and dev.is_empty():
 		out.append({"kind": "game", "weeks_left": 1, "text": "Promised a game this week."})
 	out.append_array(_card_of(gs, player_id))
+	var signed_on := RecruitPromises.line(gs, p)
+	if signed_on != "":
+		out.append({"kind": str(RecruitPromises.RECORD[str(RecruitPromises.of(p)["k"])]), "weeks_left": -1, "text": signed_on})
 	return out
 
 
@@ -615,7 +631,7 @@ static func preview_drop(gs, player_id: String) -> Dictionary:
 	for pr in of(gs, player_id):
 		var k := str(pr["kind"])
 		# A card's promise has its own deadline: one week left out breaks none.
-		if k in CARD_KINDS:
+		if k in CARD_KINDS or k in RecruitPromises.RECORD.values():
 			continue
 		var m: Array = BROKEN.get(k, [0, 0])
 		r = clampi(r + int(m[0]), LOWEST, HIGHEST)

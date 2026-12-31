@@ -77,6 +77,8 @@ var _offer_salary := 0
 var _offer_years := 0
 ## How the deal is paid: CapRules.SHAPES.
 var _offer_shape := "even"
+## What we would promise him with it (RecruitPromises.KINDS), "" for nothing.
+var _offer_promise := ""
 ## The player's last reply in the talks.
 var _talk_reply := ""
 ## The free agent list's sort key.
@@ -731,7 +733,8 @@ func _confirm_release(p: Dictionary) -> void:
 	v.add_child(_para("He leaves our list and becomes a free agent. We get no draft pick if he signs elsewhere."
 			if EraRules.on("free_agency") else "He leaves our list, and any club may sign him.", UiKit.BODY, UiKit.TEXT))
 	var gc := ListCosts.release_lines(p)
-	v.add_child(Deal.stakes([[gc[0], "ReleaseGain"]], [[gc[1], "ReleaseCost"]]))
+	var broken := RecruitPromises.part_words(GameState, p)
+	v.add_child(Deal.stakes([[gc[0], "ReleaseGain"]], [[gc[1], "ReleaseCost"]] + ([] if broken == "" else [[broken, "ReleasePromise"]])))
 	var release := UiKit.danger_btn("Release player", UiKit.BODY)
 	release.name = "ConfirmRelease"
 	release.pressed.connect(func():
@@ -788,6 +791,7 @@ func _open_talks(player_id: String, free_agent := false) -> void:
 	# Never carry the last player's term into these talks.
 	_offer_years = 0
 	_offer_shape = "even"
+	_offer_promise = GameState.fa_my_promise(player_id) if free_agent else ""
 	if free_agent:
 		# Start from your standing offer, if you have one on the table.
 		for row in GameState.fa_offers(player_id):
@@ -822,7 +826,7 @@ func _show_talks() -> void:
 	var p := _talk_player()
 	var want := Contracts.wants(p, _talk_off())
 	var talks: Dictionary = p.get("talks", {})
-	var terms := GameState.free_agent_terms(_talk_id) if _talk_fa else {}
+	var terms := GameState.free_agent_terms(_talk_id, _offer_promise) if _talk_fa else {}
 	var wide := _wide()
 	if is_instance_valid(_talk_overlay) and not _talk_overlay.is_queued_for_deletion():
 		UiKit.clear(_talk_box["body"])
@@ -858,6 +862,8 @@ func _show_talks() -> void:
 	var left := Contracts.MAX_OFFERS - int(talks.get("failed", 0))
 	_talk_reply_card(ours, talks, left)
 	_talk_terms(ours)
+	if _talk_fa:
+		_talk_promise(ours, p)
 	# Your own player's current salary is already on the books; a free
 	# agent's is not.
 	var on_books := 0 if _talk_fa else int(p.get("salary", 0))
@@ -893,7 +899,7 @@ func _show_talks() -> void:
 	offer.name = "MakeOffer"
 	var no_room := over > 0 if CapRules.most_over(GameState) > 0 else room_after < 0
 	offer.disabled = (no_room and not can_breach) or blocked or later != ""
-	offer.pressed.connect(_make_offer.bind(_offer_salary, _offer_years, _offer_shape, can_breach))
+	offer.pressed.connect(_make_offer.bind(_offer_salary, _offer_years, _offer_shape, can_breach, _offer_promise))
 	var meet := UiKit.btn("Meet his terms:%s%s for %s" % [gap, Contracts.money(meet_salary), _seasons(int(want["years"]))], UiKit.BODY)
 	meet.name = "MeetTerms"
 	# The room held to fill the list counts here too, as the offer itself counts it.
@@ -903,7 +909,7 @@ func _show_talks() -> void:
 	# Our offer is his terms already: one button says it, not two.
 	meet.visible = _offer_salary < meet_salary or Contracts.money(_offer_salary) != Contracts.money(meet_salary) or _offer_years != int(want["years"]) or _offer_shape != "even" or offer.disabled
 	meet.disabled = meet_short > 0 or blocked or meet_salary < _floor_salary()
-	meet.pressed.connect(_make_offer.bind(meet_salary, int(want["years"])))
+	meet.pressed.connect(_make_offer.bind(meet_salary, int(want["years"]), "even", false, _offer_promise))
 	var stops := _no_deal(terms) if blocked else _too_dear(over, room_after, later, meet_short)
 	_talk_foot(stops, meet, offer, wide)
 
@@ -1112,6 +1118,42 @@ func _talk_terms(v: VBoxContainer) -> void:
 		v.add_child(_season_wages(CapRules.schedule(_offer_salary, _offer_years, _offer_shape)))
 
 
+## What we could promise him on top of the money (RecruitPromises): one thing, each with what
+## it is worth to him, then what keeping it takes and what breaking it costs. One on the table
+## stays there.
+func _talk_promise(v: VBoxContainer, p: Dictionary) -> void:
+	var given := GameState.fa_my_promise(_talk_id)
+	var open := RecruitPromises.open_to(GameState, p, GameState.my_club)
+	if given == "" and open.is_empty():
+		return
+	var box := UiKit.vbox(UiKit.Space.CLOSE)
+	box.name = "TalkPromise"
+	v.add_child(box)
+	box.add_child(UiKit.line("Promise him", UiKit.BODY, UiKit.TEXT, true))
+	if given != "":
+		var stands := _para("We've promised him %s. That stays on the table." % RecruitPromises.what_kind(given, p), UiKit.BODY, UiKit.TEXT)
+		stands.name = "PromiseStands"
+		box.add_child(stands)
+	else:
+		var opts := [["", "Nothing"]]
+		for k in open:
+			opts.append([k, {"games": "%d games" % RecruitPromises.GAMES, "position": "His position", "captain": "Captaincy"}[k]])
+		box.add_child(UiKit.choice_grid("Promise", opts, _offer_promise, 2 if UiParts.one_column() or not _wide() else opts.size(), func(k: String):
+			_offer_promise = k
+			_show_talks()))
+	if _offer_promise == "":
+		return
+	var trust := Trust.value(GameState.relations, Trust.player_key(_talk_id))
+	var worth := Contracts.points_money(RecruitPromises.points(GameState, p, GameState.my_club, _offer_promise, GameState.fa_role(p, GameState.my_club)))
+	var gain := "%s in his first season. It's worth %s a season to him" % [RecruitPromises.what_kind(_offer_promise, p).left(1).to_upper() + RecruitPromises.what_kind(_offer_promise, p).substr(1), Contracts.money(worth)]
+	var cost := "%s and we break our word: %s" % [RecruitPromises.break_words(_offer_promise, p), RecruitPromises.cost_words(p, _offer_promise, trust)]
+	box.add_child(Deal.stakes([[GateOdds.gain(gain), "PromiseGain"]], [[GateOdds.cost(cost), "PromiseCost"]]))
+	if RecruitPromises.share(GameState, GameState.my_club) < 1.0:
+		var half := _para("We broke our word to a recruit in %d, so he counts this for half." % RecruitPromises.broke_year(GameState, GameState.my_club), UiKit.SECONDARY, UiKit.BAD)
+		half.name = "PromiseHalf"
+		box.add_child(half)
+
+
 ## What an uneven deal pays each season, a column a season as tall as its wage.
 func _season_wages(wages: Array) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
@@ -1181,7 +1223,7 @@ func _offer_stakes(p: Dictionary, ask: int, left: int, over: int) -> Array:
 			if not bool(row["mine"]):
 				best_other = maxi(best_other, int(row["worth"]))
 		var fl := Contracts.fa_lines(_offer_salary, _offer_years,
-				GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years), best_other)
+				GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years, _offer_promise), best_other)
 		var said := str(fl[0])
 		if best_other > 0:
 			# What each offer is worth to him is drawn in the table of them.
@@ -1278,7 +1320,8 @@ func _talk_offers(v: VBoxContainer, terms: Dictionary) -> void:
 	var club_w := 0.0
 	# Ours as it stands now goes under theirs, his view of it moving as we change it.
 	rows.append({"club": GameState.my_club, "mine": true, "draft": true, "salary": _offer_salary, "years": _offer_years,
-			"view": "", "leading": false, "worth": GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years)})
+			"view": "", "leading": false, "promise": _offer_promise,
+			"worth": GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years, _offer_promise)})
 	for row in rows:
 		most = maxi(most, int(row["worth"]))
 		club_w = maxf(club_w, UiKit.BOLD.get_string_size(_bidder(row), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x)
@@ -1355,6 +1398,10 @@ func _offer_row(row: Dictionary, most: int, club_w: float) -> PanelContainer:
 	else:
 		top.add_child(bar)
 		top.add_child(worth)
+	if str(row.get("promise", "")) != "":
+		var word := UiKit.lbl("Promises him %s." % RecruitPromises.what_kind(str(row["promise"]), _talk_player()), UiKit.SECONDARY, UiKit.TEXT, true)
+		word.name = "OfferPromise"
+		v.add_child(word)
 	var more := str(row["view"])
 	if more != "Behind." and more != "":
 		v.add_child(UiKit.lbl(more, UiKit.SECONDARY, UiKit.TEXT))
@@ -1380,8 +1427,8 @@ func _weigh_facts() -> VBoxContainer:
 
 
 ## Makes the offer and shows the answer: the talks stay open on a tabled or countered offer.
-func _make_offer(salary: int, years: int, shape := "even", over_ok := false) -> void:
-	var r := GameState.offer_free_agent(_talk_id, salary, years, shape, over_ok) if _talk_fa \
+func _make_offer(salary: int, years: int, shape := "even", over_ok := false, promise := "") -> void:
+	var r := GameState.offer_free_agent(_talk_id, salary, years, shape, over_ok, promise) if _talk_fa \
 			else GameState.offer_contract(_talk_id, salary, years, shape, over_ok)
 	if str(r.get("answer", "")) == "table":
 		_talk_reply = str(r["reason"])
@@ -2147,6 +2194,12 @@ func _trade_foot() -> PanelContainer:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", UiKit.GAP)
 	row.add_theme_constant_override("v_separation", UiKit.GAP)
+	for id in _mine:
+		var broken := RecruitPromises.part_words(GameState, GameState.list_player(str(id)))
+		if broken != "":
+			var word := _para(broken, UiKit.SECONDARY, UiKit.BAD)
+			word.name = "TradePromise"
+			v.add_child(word)
 	if not counter.is_empty():
 		var ask := _para(str(counter["say"]), UiKit.SECONDARY if close else UiKit.BODY, UiKit.TEXT)
 		ask.name = "TradeCounter"

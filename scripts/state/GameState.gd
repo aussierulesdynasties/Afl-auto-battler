@@ -5635,6 +5635,8 @@ func _preseason_week_begin() -> Variant:
 	mark_dirty()
 	if bonded:
 		_preseason_cards()
+	else:
+		_recruit_captain_card()
 	if str(PreSeason.STOPS.get(w, "")) == "trial":
 		preseason["trial"] = PreSeason.trial(my_list, career_seed, season_year, my_club)
 		preseason["trial_seen"] = false
@@ -5695,6 +5697,7 @@ func _preseason_take(code: String, entry: Dictionary, wk: Dictionary, w: int) ->
 ## Week 8 is done: each club's drilled plans move up (_finish_drills), and the
 ## season is next.
 func _finish_preseason() -> void:
+	_recruit_news(RecruitPromises.round_one(self))
 	for club in season.clubs:
 		if season.lists.has(club):
 			TeamFamiliarity.round_one(season.lists[club])
@@ -6386,6 +6389,29 @@ func _preseason_cards() -> bool:
 	preseason["story_pending"] = true
 	mark_dirty()
 	return true
+
+
+## You promised a recruit the captaincy and he doesn't have it: he and the captain
+## you have come up once, in the first week of the pre-season with room for a card.
+func _recruit_captain_card() -> void:
+	if my_club == "" or not stories_on or is_sacked() or bool(preseason.get("story_pending", false)):
+		return
+	# With no captain named yet the Captaincy page asks for one, and says who is owed it.
+	if Captaincy.ids(captaincy_record(my_club), "captain").is_empty():
+		return
+	var due := RecruitPromises.captain_due(self, my_club)
+	if due.is_empty() or bool(RecruitPromises.of(due).get("asked", false)):
+		return
+	var card := ClubStories.card_for(self, "contracts_promised_captain", due)
+	if card.is_empty():
+		return
+	RecruitPromises.of(due)["asked"] = true
+	if not preseason.has("round1"):
+		preseason["round1"] = week_events
+	week_events = [card]
+	Council.pitch_cards(self, week_events)
+	preseason["story_pending"] = true
+	mark_dirty()
 
 
 ## The coach presses on from a card stop: what is still unanswered settles by
@@ -10400,6 +10426,7 @@ func open_offseason(keep_staff := false) -> void:
 				_finish_project(p, str(code) == my_club)
 	_dev_promises_lapse()
 	Promises.card_season_end(self)
+	_recruit_news(RecruitPromises.season_end(self))
 	Promises.season_end(self)
 	# Ambitions still open are judged where they stand (Ambitions.season_end).
 	for ev in Ambitions.season_end(self):
@@ -11128,6 +11155,7 @@ func _release(code: String, p: Dictionary, wanted := false, announce := true) ->
 		Promises.break_now(self, str(p["id"]), "armband")
 	# Before free agency (to 2011) a man let go is delisted (_build_season_wrap).
 	note_left(code, p, "free_agent" if wanted and EraRules.on("free_agency") else "delisted")
+	RecruitPromises.left(self, code, p)
 	(season.lists[code] as Array).erase(p)
 	p["released_by"] = code
 	# A delisted rookie is a free agent: whoever signs him, his old club
@@ -11327,8 +11355,9 @@ func free_agent(player_id: String) -> Dictionary:
 
 
 ## Would he turn you down flat? Only when he would not make your best 23
-## and a club that would play him has an offer on the table.
-func free_agent_terms(player_id: String) -> Dictionary:
+## and a club that would play him has an offer on the table, and you don't
+## promise him games.
+func free_agent_terms(player_id: String, promise := "") -> Dictionary:
 	var p := free_agent(player_id)
 	if p.is_empty() or season == null:
 		return {"premium": 0, "refuse": false, "reasons": []}
@@ -11336,13 +11365,14 @@ func free_agent_terms(player_id: String) -> Dictionary:
 	for o in p.get("offers", []):
 		if str(o["club"]) != my_club and not bool(o.get("withdrawn", false)) and str(o.get("role", "depth")) != "depth":
 			rivals += 1
-	return Contracts.free_agent_terms(p, {"in_best22": fa_role(p, my_club) != "depth", "rivals": rivals})
+	return Contracts.free_agent_terms(p, {"in_best22": fa_role(p, my_club) != "depth", "rivals": rivals,
+			"promised": promise == "games"})
 
 
 # ---------------------------------------------------------------------------
 # The free-agent market (Contracts has the rules). Offers live on the free
 # agent ("offers": [{"club", "salary", "years", "role", "finish_t",
-# "withdrawn"}], "market_round": your offers rivals have answered,
+# "withdrawn", "promise", "word"}], "market_round": your offers rivals have answered,
 # "market_log": the last responses), so a save keeps every offer and no
 # reload can change who he picks.
 # ---------------------------------------------------------------------------
@@ -11873,7 +11903,13 @@ func _rival_round(p: Dictionary, leader: Dictionary) -> Array:
 		if o == leader or (str(o["club"]) == my_club and not _autopilot) or bool(o.get("withdrawn", false)):
 			continue
 		var most := offer_max(p, o)
-		moves.append([o, Contracts.rival_response(p, o, leader, most)])
+		var answer := Contracts.rival_response(p, o, leader, most)
+		# Behind, it may promise him something rather than pay more (RecruitPromises).
+		if not Contracts.prefers(p, o, leader):
+			var pitch := RecruitPromises.rival_pitch(self, p, o, leader, most)
+			if not pitch.is_empty() and (str(answer["action"]) in ["hold", "withdraw"] or int(pitch["salary"]) < int(answer["salary"])):
+				answer = pitch
+		moves.append([o, answer])
 	var gone := []
 	var held := []
 	for m in moves:
@@ -11881,6 +11917,13 @@ func _rival_round(p: Dictionary, leader: Dictionary) -> Array:
 		var r: Dictionary = m[1]
 		market_stats[str(r["action"])] = int(market_stats.get(str(r["action"]), 0)) + 1
 		var name := GameDB.club_name(str(o["club"]))
+		if r.has("k"):
+			RecruitPromises.put(self, p, o, str(r["k"]))
+			o["salary"] = int(r["salary"])
+			o["years"] = int(r["years"])
+			lines.append("%s promise him %s: %s for %d season%s." % [name, RecruitPromises.what_kind(str(r["k"]), p),
+					Contracts.money(int(r["salary"])), int(r["years"]), "" if int(r["years"]) == 1 else "s"])
+			continue
 		match str(r["action"]):
 			"improve", "match":
 				o["salary"] = int(r["salary"])
@@ -11910,7 +11953,7 @@ func _name_list(names: Array) -> String:
 
 ## The offers on the table for a free agent, best first for him, each with
 ## his view of it in words: [{"club", "name", "salary", "years", "view",
-## "leading", "mine"}].
+## "leading", "mine", "promise"}].
 func fa_offers(player_id: String) -> Array:
 	var p := free_agent(player_id)
 	var standing := []
@@ -11929,7 +11972,7 @@ func fa_offers(player_id: String) -> Array:
 		elif i > 0:
 			view = "Behind."
 		out.append({"club": str(o["club"]), "name": club_name, "salary": int(o["salary"]), "years": int(o["years"]), "shape": str(o.get("shape", "even")),
-				"view": view, "leading": i == 0, "mine": str(o["club"]) == my_club,
+				"view": view, "leading": i == 0, "mine": str(o["club"]) == my_club, "promise": str(o.get("promise", "")),
 				"worth": Contracts.worth_to_him(p, o)})
 	return out
 
@@ -11938,11 +11981,13 @@ func fa_offers(player_id: String) -> Array:
 ## `player_id` a season (Contracts.worth_to_him), before you make it: your
 ## role for him, last year's finish and your culture, as `offer_free_agent`
 ## would put them on the table (row T1.R26 FA weights).
-func fa_offer_worth(player_id: String, salary: int, years: int) -> int:
+func fa_offer_worth(player_id: String, salary: int, years: int, promise := "") -> int:
 	var p := free_agent(player_id)
-	return Contracts.worth_to_him(p, {"club": my_club, "salary": salary, "years": years,
+	var o := {"club": my_club, "salary": salary, "years": years,
 			"role": fa_role(p, my_club), "finish_t": _finish_t(my_club),
-			"amb": culture_effect(my_club, "free_agent_score")})
+			"amb": culture_effect(my_club, "free_agent_score")}
+	RecruitPromises.put(self, p, o, promise)
+	return Contracts.worth_to_him(p, o)
 
 
 ## Where his market stands for you: "open" (you can make an offer), "final"
@@ -11958,9 +12003,11 @@ func fa_market_stage(player_id: String) -> String:
 ## you have overtaken answer once (improve, match, hold or withdraw). Your
 ## second offer is your final one: rivals answer, then he chooses. Untouched,
 ## he chooses when free agency closes. Cap room alone never signs anyone.
+## `promise` (RecruitPromises.KINDS) goes with the offer and stays on the table:
+## a promise made can't be taken back or swapped.
 ## Returns {"ok", "answer": "signed" | "table" | "lost" | "counter" | "walk" |
 ## "reject" | "", "salary", "reason", "responses": [lines]}.
-func offer_free_agent(player_id: String, salary: int, years: int, shape := "even", over_ok := false) -> Dictionary:
+func offer_free_agent(player_id: String, salary: int, years: int, shape := "even", over_ok := false, promise := "") -> Dictionary:
 	var over := _career_over_refusal()
 	if not over.is_empty():
 		return over
@@ -12001,7 +12048,12 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 		return {"ok": false, "answer": "", "code": "offer_down",
 				"reason": OFFER_DOWN_LINE % Contracts.money(fa_my_offer(player_id))}
 	var name := GameDB.player_display_name(p)
-	var terms := free_agent_terms(player_id)
+	var given := fa_my_promise(player_id)
+	if given != "":
+		promise = given
+	elif promise != "" and not RecruitPromises.open_to(self, p, my_club).has(promise):
+		return {"ok": false, "answer": "", "code": "promise", "reason": "We can't promise him that."}
+	var terms := free_agent_terms(player_id, promise)
 	if bool(terms["refuse"]):
 		return {"ok": false, "answer": "reject", "code": str(terms["code"]),
 				"reason": AiReasons.line(str(terms["code"]), {"player": name})}
@@ -12051,6 +12103,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 	mine["role"] = fa_role(p, my_club)
 	mine["finish_t"] = _finish_t(my_club)
 	mine["amb"] = culture_effect(my_club, "free_agent_score")
+	RecruitPromises.put(self, p, mine, promise)
 	var rivals_left := false
 	for o in p["offers"]:
 		if str(o["club"]) != my_club and not bool(o.get("withdrawn", false)):
@@ -12099,6 +12152,12 @@ const OFFER_DOWN_LINE := "We've already offered him %s a season. Our offer can't
 func fa_my_offer(player_id: String) -> int:
 	var mine := _offer_of(free_agent(player_id), my_club)
 	return 0 if mine.is_empty() else int(mine.get("salary", 0))
+
+
+## What you have promised this free agent with your offer on the table
+## (RecruitPromises.KINDS), "" for nothing.
+func fa_my_promise(player_id: String) -> String:
+	return str(_offer_of(free_agent(player_id), my_club).get("promise", ""))
 
 
 ## Why the last free agent _decide_fa settled went elsewhere rather than to
@@ -12197,8 +12256,10 @@ func _stretch(room: int, role: String, years: int) -> int:
 func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "even") -> void:
 	_record_departure(p, code, salary, years)
 	var lost := code != my_club and not _offer_of(p, my_club).is_empty()
+	var deal := _offer_of(p, code).duplicate()
 	_join(code, p)
 	_resign(p, years, salary, -1, shape)
+	RecruitPromises.signed(self, p, code, deal, code == my_club and not _autopilot)
 	p.erase("offers")
 	if lost:
 		CapRules.drop_chosen(self, my_club)
@@ -13968,7 +14029,9 @@ func _collect_trade_requests() -> void:
 			# Told he can go when his group broke up (Factions), or his ambition
 			# for the season went sour and he has had enough (Ambitions): he asks out.
 			var unsettled := int(p.get("faction_out", 0)) == season_year or Ambitions.asks_out(p, season_year)
-			if not side.has(id) or unsettled:
+			# Signed on a promise his club broke this season (RecruitPromises).
+			var word := RecruitPromises.asks_out(p, season_year)
+			if not side.has(id) or unsettled or word:
 				var keen := []
 				for other in bars:
 					var f := TradeValue.fit(p, bars[other])
@@ -13980,7 +14043,13 @@ func _collect_trade_requests() -> void:
 					return str(a[0]) < str(b[0]))
 				starts = keen.map(func(k): return str(k[0]))
 			var games := int((season_tally.get(id, {}) as Dictionary).get("games", 0))
-			var ask := TradeRequests.asks(p, str(code), season_year, states, starts, side.has(id), games)
+			var ask := {}
+			if word:
+				ask = TradeRequests.unsettled(p, starts, bars.keys().filter(func(c): return str(c) != str(code)), season_year)
+				if not ask.is_empty():
+					ask["word"] = RecruitPromises.what(RecruitPromises.of(p))
+			if ask.is_empty():
+				ask = TradeRequests.asks(p, str(code), season_year, states, starts, side.has(id), games)
 			if ask.is_empty() and unsettled:
 				ask = TradeRequests.unsettled(p, starts, bars.keys().filter(func(c): return str(c) != str(code)), season_year)
 			if ask.is_empty():
@@ -14037,6 +14106,9 @@ func _request_line(p: Dictionary, ask: Dictionary) -> String:
 	var to := str(names[-1]) if names.size() < 2 else ", ".join(names.slice(0, -1)) + " or " + str(names[-1])
 	if str(ask["why"]) == "home":
 		return "%s (%s) has asked to be traded home: %s." % [who, at, to]
+	if str(ask.get("word", "")) != "":
+		return "%s (%s) has asked for a trade. He was promised %s and didn't get it: %s." % [who, at, str(ask["word"]), to] \
+				if not str(ask["word"]).ends_with("games") else "%s (%s) has asked for a trade. He was promised %s and didn't get them: %s." % [who, at, str(ask["word"]), to]
 	if str(ask["why"]) == "unsettled":
 		return "%s (%s) has asked for a trade after falling out with the coach: %s." % [who, at, to]
 	return "%s (%s) has asked for a trade to get a game: %s." % [who, at, to]
@@ -15024,6 +15096,7 @@ func _execute_trade(a: String, b: String, a_gives: Array, b_gives: Array) -> voi
 		for x in side[2]:
 			if not Contracts.is_pick(x):
 				note_left(side[0], x, "traded", side[1], side[3], (side[2] as Array).filter(func(o): return o["id"] != x["id"]))
+				RecruitPromises.left(self, str(side[0]), x)
 	for x in a_gives:
 		_move_asset(x, a, b)
 		_note_pick_got(x, a, b, b_gave)
@@ -17652,6 +17725,21 @@ func _opinion_after_round(results: Array) -> void:
 	# Every club's players' ambitions move (Ambitions.gd); yours make the news.
 	for ev in Ambitions.after_round(self, results):
 		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
+	# What free agents were promised (RecruitPromises.gd), every club by the same rules.
+	_recruit_news(RecruitPromises.after_round(self, results, _round_unavailable))
+
+
+## Recruits' promises settled (RecruitPromises): yours, and a rival's broken one
+## for a man the league knows.
+func _recruit_news(settled: Array) -> void:
+	for ev in settled:
+		var p: Dictionary = ev["p"]
+		var club := str(ev["club"])
+		if club != my_club and int(Rating.ovr(p, 0)) < NEWS_MIN_OVR:
+			continue
+		var line := RecruitPromises.news(self, club, p, str(ev["out"]))
+		if line != "":
+			add_news("contract", line)
 
 
 ## Groups of unhappy players, every club by the same rules (Factions.gd): who
@@ -18666,7 +18754,7 @@ func promised_in_words(p: Dictionary, dropped: String) -> String:
 ## Owed a game this week: a run (Backing), a card's "a game this week", or
 ## the games of a development talk.
 static func _promised_game(q: Dictionary) -> bool:
-	return Backing.is_active(q) or q.has("expects_game") or not _dev_owed(q).is_empty()
+	return Backing.is_active(q) or q.has("expects_game") or not _dev_owed(q).is_empty() or RecruitPromises.must_play(q)
 
 
 ## Never the one to make way for a promised player: another promised player,
@@ -20212,6 +20300,7 @@ func _captaincy_refresh() -> void:
 				and not Captaincy.ids(rec, "vice").is_empty():
 			rec["slots"] = Captaincy.slots(rec).filter(func(s): return str(s["id"]) != str(gone["id"]))
 		if str(code) != my_club:
+			_name_promised_captain(str(code), rec)
 			var made := Captaincy.fill(rec, roster)
 			if made != "" and not fresh_rec:
 				rec["since"] = season_year
@@ -20248,6 +20337,28 @@ func _captaincy_refresh() -> void:
 				add_news("captaincy", note, last_label if mid else "Off-season")
 		rec["seeded"] = true
 		captaincy[code] = rec
+
+
+## A rival keeps the captaincy it promised a recruit: he is named, and the man he
+## takes it from stays in the leadership group and thinks less of his coach for it.
+func _name_promised_captain(code: String, rec: Dictionary) -> void:
+	var due := RecruitPromises.captain_due(self, code)
+	if due.is_empty() or captaincy_mid_season():
+		return
+	var id := str(due["id"])
+	var slots := [{"id": id, "role": "captain"}]
+	for s in Captaincy.slots(rec):
+		var sid := str((s as Dictionary)["id"])
+		if sid == id or slots.size() >= Captaincy.MAX_LEADERS:
+			continue
+		if str((s as Dictionary)["role"]) == "captain":
+			Opinion.add_raw(relations, Opinion.player_key(sid), "handed_captaincy", float(RecruitPromises.HANDED_TRUST) / float(Opinion.PER_POINT),
+					0.0, "captaincy", "He handed over the captaincy to a man the club had promised it to", season_year, "Pre-season", code)
+		slots.append({"id": sid, "role": "vice"})
+	rec["slots"] = slots
+	rec["since"] = season_year
+	add_news("captaincy", "%s have named %s captain, as they promised when they signed him." % [
+			GameDB.club_name(code), GameDB.player_display_name(due)])
 
 
 ## After each round: players who left a club leave its captaincy, a rival may
@@ -20333,6 +20444,27 @@ func captaincy_preview(new_slots: Array) -> Dictionary:
 			(pv["lines"] as Array).append("You promised %s the armband. Breaking your word costs %d Respect, and his opinion of you falls %d." % [
 					_captain_name(str(id), roster), absi(int(Promises.BROKEN["armband"][0])),
 					-Trust.opinion_move(Trust.value(relations, Trust.player_key(str(id))), int(Promises.CARD_BROKEN_TRUST["armband"]))])
+	# The captaincy you signed a recruit on: the man who hands it over for him minds,
+	# before Round 1 too, and so does the recruit if it is taken back in his first season.
+	if bool(pv["ok"]):
+		var due := RecruitPromises.captain_due(self, my_club)
+		for id in Captaincy.ids(rec, "captain"):
+			var who := list_player(str(id))
+			if new_slots.any(func(s): return str((s as Dictionary)["id"]) == str(id) and str((s as Dictionary)["role"]) == "captain"):
+				# Kept on beside the man it was promised to.
+				if not due.is_empty() and new_slots.any(func(s): return str((s as Dictionary)["id"]) == str(due["id"]) and str((s as Dictionary)["role"]) == "captain"):
+					pv["trust"][str(id)] = RecruitPromises.SHARED_TRUST
+					(pv["lines"] as Array).append("%s shares the captaincy with %s, who you promised it to. His opinion of you falls %d." % [_captain_name(str(id), roster),
+							GameDB.player_display_name(due), -Trust.opinion_move(Trust.value(relations, Trust.player_key(str(id))), RecruitPromises.SHARED_TRUST)])
+				continue
+			if RecruitPromises.captain_bound(self, who):
+				(pv["lines"] as Array).append("You signed %s on the captaincy. Take it off him this season and you break your word: %s." % [
+						_captain_name(str(id), roster), RecruitPromises.cost_words(who, "captain", Trust.value(relations, Trust.player_key(str(id))))])
+			elif not due.is_empty() and not captaincy_mid_season() and not who.is_empty():
+				pv["trust"][str(id)] = RecruitPromises.HANDED_TRUST
+				(pv["passed"] as Array).erase(str(id))
+				(pv["lines"] as Array).append("%s hands over the captaincy you promised to %s. His opinion of you falls %d." % [_captain_name(str(id), roster),
+						GameDB.player_display_name(due), -Trust.opinion_move(Trust.value(relations, Trust.player_key(str(id))), RecruitPromises.HANDED_TRUST)])
 	return pv
 
 
@@ -20355,10 +20487,18 @@ func set_captaincy(new_slots: Array) -> Dictionary:
 	for id in pv["trust"]:
 		var passed := (pv["passed"] as Array).has(id)
 		Trust.change(relations, Trust.player_key(str(id)), int(pv["trust"][id]),
-				"You passed him over for the captaincy" if passed else "You took the armband off him",
+				"You passed him over for the captaincy" if passed else ("You had him share the captaincy with a recruit you promised it to"
+						if new_slots.any(func(s): return str((s as Dictionary)["id"]) == str(id) and str((s as Dictionary)["role"]) == "captain")
+						else "You took the armband off him"),
 				season_year, when)
 	for id in pv["word_broken"]:
 		Promises.break_now(self, str(id), "armband")
+	for id in Captaincy.ids(rec, "captain"):
+		var bound := list_player(str(id))
+		if RecruitPromises.captain_bound(self, bound) and not new_slots.any(func(s):
+				return str((s as Dictionary)["id"]) == str(id) and str((s as Dictionary)["role"]) == "captain"):
+			RecruitPromises.settle(self, my_club, bound, "broken")
+			_recruit_news([{"club": my_club, "p": bound, "out": "broken"}])
 	for id in pv["passed"]:
 		(rec["passed"] as Dictionary)[str(id)] = season_year
 	if bool(pv["used_change"]):

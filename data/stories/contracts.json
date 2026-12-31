@@ -371,5 +371,61 @@
 				]
 			}
 		]
+	},
+	{
+		"id": "contracts_promised_captain",
+		"category": "contracts",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"subject": {
+			"kind": "player",
+			"where": {
+				"recruit_owed": "captain"
+			},
+			"pick": "random"
+		},
+		"title": [
+			"{name} was promised the captaincy"
+		],
+		"text": [
+			"You promised it to get him here. {captain_name} is captain now, and he heard about it from his manager. Both of them want to know before Round 1."
+		],
+		"default": 0,
+		"choices": [
+			{
+				"key": "hand",
+				"label": "Give {first} the captaincy",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "captain"
+					}
+				],
+				"result": "{captain_name} shakes {first}'s hand in front of the group. He doesn't stay for lunch."
+			},
+			{
+				"key": "share",
+				"label": "Make them co-captains",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "share"
+					}
+				],
+				"result": "They'll toss the coin week about. {captain_name} says he'll make it work."
+			},
+			{
+				"key": "keep",
+				"label": "Stick with {captain_name}",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "break"
+					}
+				],
+				"result": "{first} hears you out. He says he had other offers."
+			}
+		]
 	}
 ]
