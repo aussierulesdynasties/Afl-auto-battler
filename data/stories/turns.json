@@ -1,0 +1,492 @@
+[
+	{
+		"id": "turn_clubman",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} isn't the same bloke"
+		],
+		"text": [
+			"{turn_why}. He used to be first in and last out. Now he trains, showers and goes home. {turn_change}"
+		],
+		"choices": [
+			{
+				"key": "own",
+				"label": "Tell him you let him down",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You owned up to breaking your word"
+					},
+					{
+						"op": "standing",
+						"a": -2,
+						"why": "You told {first} you'd let him down"
+					}
+				],
+				"result": "{first} hears you out. He says it's a job now, and he'll do it properly."
+			},
+			{
+				"key": "leave",
+				"label": "Leave him to it",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You moved on from a broken promise"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "You never said sorry for breaking your word"
+					}
+				],
+				"result": "You say nothing, and neither does he."
+			}
+		]
+	},
+	{
+		"id": "turn_professional",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} has stopped believing you"
+		],
+		"text": [
+			"{turn_why}. It isn't the first time. He still does every session, but he used to stay back for the kids, and now he doesn't. {turn_change}"
+		],
+		"choices": [
+			{
+				"key": "own",
+				"label": "Admit you've let him down",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You owned up to breaking your word"
+					},
+					{
+						"op": "standing",
+						"a": -2,
+						"why": "You told {first} you'd let him down"
+					}
+				],
+				"result": "{first} nods. He says he'd rather have heard it the first time."
+			},
+			{
+				"key": "footy",
+				"label": "Tell him that's footy",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You told {first} plans change"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "You shrugged off a broken promise"
+					}
+				],
+				"result": "{first} says fair enough, and that he'll look after himself from here."
+			}
+		]
+	},
+	{
+		"id": "turn_quiet_achiever",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} has had enough of keeping quiet"
+		],
+		"text": [
+			"{turn_why}. He never used to say a word about anything. This week he said plenty, in front of the whole group. {turn_change}"
+		],
+		"choices": [
+			{
+				"key": "hear",
+				"label": "Let him have his say",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You let him say his piece"
+					},
+					{
+						"op": "standing",
+						"a": -2,
+						"why": "You let {first} have a go at you in front of the group"
+					}
+				],
+				"result": "It takes ten minutes. {first} looks better for it, and everyone heard it."
+			},
+			{
+				"key": "pull",
+				"label": "Pull him up on the spot",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 2,
+						"why": "You pulled {first} up in front of the group"
+					},
+					{
+						"op": "trust",
+						"d": -6,
+						"why": "You pulled him up in front of the group",
+						"temper": "discipline"
+					}
+				],
+				"result": "{first} stops talking. He doesn't look sorry."
+			}
+		]
+	},
+	{
+		"id": "turn_leader",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} isn't settling anyone down now"
+		],
+		"text": [
+			"{turn_why}. He used to calm the young blokes down when they blew up. Now he's the one blowing up. {turn_change}"
+		],
+		"choices": [
+			{
+				"key": "sit",
+				"label": "Sit down with him",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You sat down with him after the captaincy"
+					},
+					{
+						"op": "standing",
+						"a": -2,
+						"why": "You went back over the captaincy with {first}"
+					}
+				],
+				"result": "{first} says his piece about the captaincy. You let him finish."
+			},
+			{
+				"key": "head",
+				"label": "Tell him to pull his head in",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 2,
+						"why": "You told {first} to pull his head in"
+					},
+					{
+						"op": "trust",
+						"d": -6,
+						"why": "You told him to pull his head in",
+						"temper": "discipline"
+					}
+				],
+				"result": "{first} says he used to be the one telling people that."
+			}
+		]
+	},
+	{
+		"id": "turn_competitor",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"Nobody knows which {name} will turn up"
+		],
+		"text": [
+			"{turn_why}. One day he's the best player on the track. The next he can't be bothered. {turn_change}"
+		],
+		"choices": [
+			{
+				"key": "back",
+				"label": "Tell him you still rate him",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You told him you still rate him",
+						"temper": "backed"
+					},
+					{
+						"op": "morale",
+						"d": -2,
+						"who": "others"
+					}
+				],
+				"result": "{first} trains the house down that afternoon. The rest of the group noticed who got the chat."
+			},
+			{
+				"key": "earn",
+				"label": "Tell him to earn it",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 2,
+						"why": "You told {first} to earn what he wants"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "You told him to earn it",
+						"temper": "praised"
+					}
+				],
+				"result": "{first} shrugs. You'll find out on the weekend what that means."
+			}
+		]
+	},
+	{
+		"id": "turn_mercenary",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} has found a home"
+		],
+		"text": [
+			"{turn_why}. He used to ask about his next deal. This week he asked if he could present a first-gamer with his jumper. {turn_change}"
+		],
+		"choices": [
+			{
+				"key": "let",
+				"label": "Let him do it",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 4,
+						"why": "You let him present a jumper",
+						"temper": "praised"
+					},
+					{
+						"op": "standing",
+						"a": -1,
+						"why": "You gave {first} a job the coach usually does"
+					}
+				],
+				"result": "{first} talks for two minutes, and he means every word."
+			},
+			{
+				"key": "keep",
+				"label": "Keep that job yourself",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You kept the jumper presentation for yourself"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "You knocked him back on presenting a jumper",
+						"temper": "praised"
+					}
+				],
+				"result": "{first} says no worries, and asks to be kept in mind."
+			}
+		]
+	},
+	{
+		"id": "turn_fiery",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} breaks up a blue"
+		],
+		"text": [
+			"{turn_why}. He's still got the temper. But this week two of the young blokes had a blue at training, and he sorted it out before you got there. {turn_change}"
+		],
+		"choices": [
+			{
+				"key": "his",
+				"label": "Leave the group to him",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "together",
+						"d": 1,
+						"why": "{first} sorted out a blue at training"
+					},
+					{
+						"op": "standing",
+						"a": -1,
+						"why": "You let {first} handle the group"
+					}
+				],
+				"result": "{first} has a quiet word with both of them. It stays between the three of them."
+			},
+			{
+				"key": "mine",
+				"label": "Thank him and take it from here",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You dealt with a blue at training yourself"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "You took over when he had it sorted"
+					}
+				],
+				"result": "You speak to both players. {first} goes back to the drill."
+			}
+		]
+	},
+	{
+		"id": "turn_mercurial",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} is first on the track"
+		],
+		"text": [
+			"{turn_why}. He used to play a blinder one week and go missing the next. Now he's first out there every day. {turn_change}"
+		],
+		"choices": [
+			{
+				"key": "show",
+				"label": "Hold him up to the group",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 1,
+						"why": "You held {first} up as the standard at training"
+					},
+					{
+						"op": "morale",
+						"d": -2,
+						"who": "others"
+					}
+				],
+				"result": "{first} goes red. A few of the others have heard enough about him by Thursday."
+			},
+			{
+				"key": "tell",
+				"label": "Tell him in private",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 4,
+						"why": "You told him you'd noticed the work",
+						"temper": "praised"
+					},
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": -1,
+						"why": "You kept {first}'s work to yourself"
+					}
+				],
+				"result": "{first} says thanks, and asks what time you're opening the gym tomorrow."
+			}
+		]
+	}
+]

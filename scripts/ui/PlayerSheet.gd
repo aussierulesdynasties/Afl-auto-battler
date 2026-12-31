@@ -1119,6 +1119,12 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 			dl.name = "Temperament_" + str(t["key"])
 			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			block.add_child(dl)
+	# What he was before a coach changed him, any club's man (TemperTurns).
+	for was in TemperTurns.history(GameState.career_facts, id):
+		var hl := UiKit.lbl(str(was), UiKit.SMALL, UiKit.TEXT)
+		hl.name = "TemperamentWas"
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(hl)
 	if mine:
 		_opinion(block, p, temps)
 	# What he wants from his season (Ambitions), and where it stands.
@@ -1160,6 +1166,13 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 		wl.name = "ProfilePromise"
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		block.add_child(wl)
+	# What breaking it could make of him (TemperTurns).
+	var risk := TemperTurns.risk_line(GameState, p, "word") if not words.is_empty() else ""
+	if risk != "":
+		var rl := UiKit.lbl("If you break your word: " + risk, UiKit.SMALL, UiKit.TEXT)
+		rl.name = "PromiseTurn"
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(rl)
 
 
 ## Your player's opinion of you out of 100, with Why: the rule, what is
@@ -1207,6 +1220,7 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	_lines(list, "OpinionMemory", "He remembers", o["reasons"])
 	if not temps.is_empty():
 		_weighs(list, p)
+	_lines(list, "TemperamentTurns", "What could change him", TemperTurns.warnings(GameState, p))
 	block.add_child(list)
 	why.pressed.connect(func():
 		list.visible = not list.visible

@@ -69,7 +69,7 @@ data/                     32 CSVs (each with a "keep" .import) and JSON tables r
                           and era tables (fixtures, kits, rules, heights)
   state_leagues/          VFL, SANFL and WAFL 2026 data (built by tools/state_leagues/)
   stories/, tales/, arcs/ story card decks and season, career and coach story text
-  relations/              ambitions, bonds, agendas, factions, opinion modifiers, temperaments
+  relations/              ambitions, bonds, agendas, factions, opinion modifiers, temperaments and how they turn
   brain/                  what each position does in each phase of play, a source on every line
                           (sources, body, phases, slots, jobs, on_ball, adjust; checked by
                           tools/validate_data.py check_brain_rules)

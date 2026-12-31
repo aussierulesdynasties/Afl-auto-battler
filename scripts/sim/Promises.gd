@@ -310,6 +310,8 @@ static func settle(gs, p: Dictionary, kind: String, out: String) -> void:
 		"broken":
 			var m: Array = BROKEN.get(kind, [0, 0])
 			move(gs, int(m[0]), int(m[1]), "You broke your word to %s on %s" % [who, what])
+			if not p.is_empty():
+				TemperTurns.word_broken(p)
 			for q in ([] if p.is_empty() else witnesses(gs, p)):
 				_opinion_add(gs, q, "saw_promise_broken", "promise_broken")
 

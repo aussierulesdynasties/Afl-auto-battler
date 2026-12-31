@@ -2719,6 +2719,11 @@ Every open question from chapters 1 to 9 is collected here once. Each carries it
   - The league re-scale goes ("didnt we already decide that?").
   - League Draft (asked whether a building club may take Max Gawn, 35, in round one now that the comeback fix lowered twenty kids' value): "Let Port take him". The draft AI is not changed; the test allows it.
   - Standing order: "if you ever create a system that i didnt explicitly fucking okay again" - no system, formula or mechanic he has not explicitly approved.
+- **How you treat a player changes who he is (2026-12-31, row 214).** Shown a draft with every size marked as the agent's, he said "Build it" (`TemperTurns.gd`, `data/relations/turns.json`). It adds to 5.171: a temperament is given once and can then turn.
+  - Turning sour: Clubman to Mercenary (you break your word to him), Professional to Mercenary (twice), Quiet achiever to Fiery (fit and left out of a final), Leader to Fiery (you take the captaincy off him), Competitor to Mercurial (he misses what he wanted two seasons running).
+  - Coming good: Mercenary to Clubman (five seasons at the club, opinion 75), Fiery to Leader (two seasons as captain or vice-captain, never past five Leaders at a club), Mercurial to Professional (three seasons as a regular, opinion 70).
+  - 1 in 3 each time at 22 or under, 1 in 6 older, seen before the call; once in three seasons at most; no undo. Every club by the same rules. Real players too, only over what happened in the career.
+  - Settled in the build, not in the draft: "left out of a final" counts for a man with 10 or more senior games that season, a regular's season is 15, and what each card's two answers do.
 - **First new dilemmas (2026-12-31, row 214, by interview).** Four built from his answers (`PlayerCalls.gd`, `CultureCrisis.gd`):
   - A dropped player's best mate: "Implores you to reconsider. You can say no and risk a faction being born and damage relationships, or say yes and make everyone happy but get less say over the team you pick".
   - A player and a coach on the bench: "You back the player or the coach or stay out of it".

@@ -1,0 +1,61 @@
+{
+	"_about": "How a player's temperament can change (TemperTurns.gd; director 2026-12-31, \"Build it\" on the draft). Every temperament has one turn: what brings it on (cause) and what he turns into (to). Each time the cause comes up he turns 1 time in young_one_in at young_age or under, 1 in one_in when older, and never twice inside gap_seasons. Causes: 'word' (you break your word to him, the times-th time or later), 'final' (fit, final_games or more senior games that season, and left out of a final), 'captaincy' (taken off him), 'soured' (his ambition soured two seasons running), 'years' (years seasons at his club, judged at season's end), 'leads' (captain or vice-captain of his club two seasons running), 'regular' (regular_games or more senior games for his club, seasons seasons running). opinion: the least he must think of his coach. A club never gets a new Leader past leaders_max. Rivals' players turn by the same rules; news_ovr is the rating from which the league hears of it. warn: what brings it on, before it happens. why/why_theirs: what did, for your player and a rival's. as: how a temperament reads after 'He was'. Sizes are proposals: balance is the director's call.",
+	"young_age": 22,
+	"young_one_in": 3,
+	"one_in": 6,
+	"gap_seasons": 3,
+	"final_games": 10,
+	"regular_games": 15,
+	"leaders_max": 5,
+	"news_ovr": 80,
+	"as": {
+		"leader": "a Leader",
+		"clubman": "a Clubman",
+		"competitor": "a Competitor",
+		"professional": "a Professional",
+		"quiet_achiever": "a Quiet achiever",
+		"fiery": "Fiery",
+		"mercurial": "Mercurial",
+		"mercenary": "a Mercenary"
+	},
+	"turns": {
+		"clubman": {
+			"to": "mercenary", "cause": "word", "times": 1,
+			"warn": "If you break your word to him"
+		},
+		"professional": {
+			"to": "mercenary", "cause": "word", "times": 2,
+			"warn": "If you break your word to him twice", "warn_near": "If you break your word to him again"
+		},
+		"quiet_achiever": {
+			"to": "fiery", "cause": "final",
+			"warn": "If he's fit, playing regularly and left out of a final",
+			"why": "You left him out of a final", "why_theirs": "He was left out of a final"
+		},
+		"leader": {
+			"to": "fiery", "cause": "captaincy",
+			"warn": "If you take the captaincy off him",
+			"why": "You took the captaincy off him", "why_theirs": "He lost the captaincy"
+		},
+		"competitor": {
+			"to": "mercurial", "cause": "soured",
+			"warn": "If he misses what he wants two seasons running", "warn_near": "If he misses what he wants again this season",
+			"why": "He missed what he wanted two seasons running", "why_theirs": "He missed what he wanted two seasons running"
+		},
+		"mercenary": {
+			"to": "clubman", "cause": "years", "years": 5, "opinion": 75, "good": true,
+			"warn": "After five seasons at the club, if his opinion of you is 75 or more",
+			"why": "He's been here five seasons or more, and he rates you", "why_theirs": "He's been there five seasons or more, and he rates his coach"
+		},
+		"fiery": {
+			"to": "leader", "cause": "leads", "seasons": 2, "good": true,
+			"warn": "After two seasons as captain or vice-captain",
+			"why": "You've had him as a club leader for two seasons", "why_theirs": "He's been a club leader for two seasons"
+		},
+		"mercurial": {
+			"to": "professional", "cause": "regular", "seasons": 3, "opinion": 70, "good": true,
+			"warn": "After three seasons as a regular, if his opinion of you is 70 or more",
+			"why": "He's been a regular for three seasons, and he rates you", "why_theirs": "He's been a regular for three seasons, and he rates his coach"
+		}
+	}
+}
