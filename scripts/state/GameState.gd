@@ -426,9 +426,6 @@ var council := {}
 ## Groups of unhappy players at every club, and when each kind last ended
 ## (Factions.gd). Saved; a save without it has none.
 var factions := {}
-## What each club thinks of you and of its rivals' coaches (ClubTies.gd). Saved; a save
-## without it has every club neutral.
-var club_ties := {}
 ## Players of a group that gave up on its coach, and who has gone after them
 ## (Raids.gd). Saved; a save without it has none.
 var raids := {}
@@ -442,6 +439,9 @@ var media_conference := {}       # pending post-match press question
 var backing_talk := {}           # a sit-down when a promised run ends (Backing.talk)
 ## When each press question was last asked, by question key. Saved.
 var media_memory := {}           # question key -> {year, round} last asked (legacy: round int)
+## What each club thinks of you and of its rivals' coaches (ClubTies.gd). Saved; a save
+## without it has every club neutral.
+var club_ties := {}
 ## The match makes the story: one record per match of yours, oldest first
 ## (MatchStory.record). Empty, and not saved, until the first.
 var match_stories: Array = []
@@ -1313,13 +1313,13 @@ func _save_state() -> Dictionary:
 		"bonds": bonds,
 		"council": council,
 		"factions": factions,
-		"club_ties": club_ties,
 		"raids": raids,
 		"story": story,
 		"media_conference": media_conference,
 		"backing_talk": backing_talk,
 		"media_memory": media_memory,
 		"losing_streak": losing_streak,
+		"club_ties": club_ties,
 		"last_side": last_side,
 		"db_draftees": GameDB.draftees,
 		"db_late_draftees": GameDB.late_draftees,
@@ -1666,7 +1666,6 @@ func _restore_career(state: Dictionary) -> bool:
 	bonds = Bonds.ensure(state.get("bonds", {}))
 	council = state.get("council", {}) if state.get("council") is Dictionary else {}
 	factions = state.get("factions", {}) if state.get("factions") is Dictionary else {}
-	club_ties = state.get("club_ties", {}) if state.get("club_ties") is Dictionary else {}
 	raids = state.get("raids", {}) if state.get("raids") is Dictionary else {}
 	var raw_story: Variant = state.get("story", {})
 	var old_calendar := StoryEngine.is_old_calendar(raw_story)
@@ -1685,6 +1684,7 @@ func _restore_career(state: Dictionary) -> bool:
 	backing_talk = state.get("backing_talk", {})
 	media_memory = state.get("media_memory", {})
 	losing_streak = int(state.get("losing_streak", 0))
+	club_ties = state.get("club_ties", {}) if state.get("club_ties") is Dictionary else {}
 	# "my_matchups" in an older save is ignored: key match-ups are cut
 	# (director, 2026-11-07: "Roles replace match-ups").
 	last_side = state.get("last_side", [])
@@ -2607,7 +2607,6 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	bonds = {}
 	council = {}
 	factions = {}
-	club_ties = {}
 	raids = {}
 	story = StoryEngine.new_state()
 	media_conference = {}
@@ -2619,6 +2618,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	backing_talk = {}
 	media_memory = {}
 	losing_streak = 0
+	club_ties = {}
 	last_side = []
 	board_patience = new_career_dial(DifficultyDials.BOARD)
 	rival_recruiting = new_career_dial(DifficultyDials.RIVALS)
