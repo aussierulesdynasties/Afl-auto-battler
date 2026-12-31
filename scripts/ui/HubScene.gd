@@ -1050,14 +1050,16 @@ func _board_at_risk() -> Control:
 	var warned := bool(GameState.board.get("warned", false))
 	# The warning fires under ClubLife.POOR_LINE on every board type.
 	var warning := GameState.board_warning()
-	if not warned and warning == "":
+	# A president who has turned can sack him with the goal met, so that says so too.
+	var turned := Presidents.warning(GameState)
+	if not warned and warning == "" and turned == "":
 		return null
 	var card := UiKit.card(UiKit.BAD, UiKit.Space.PAD)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	card.add_child(v)
 	for says in [["BoardLine", "Board: %s  ·  %s%s" % [GameState.board_state(), GameState.board_goal_text(),
 			"  (final warning)" if warned else ""]], ["BoardWarning", warning],
-			["ReprieveLine", ClubMoves.reprieve_line(GameState)]]:
+			["PresidentWarning", turned], ["ReprieveLine", ClubMoves.reprieve_line(GameState)]]:
 		if str(says[1]) == "":
 			continue
 		var l := UiKit.lbl(str(says[1]), UiKit.BODY, UiKit.BAD if v.get_child_count() == 0 else UiKit.TEXT,
@@ -1387,6 +1389,8 @@ func _close_rule() -> void:
 static func _sack_reason() -> String:
 	if bool(GameState.board.get("crisis_sack", false)):
 		return "You lost the players, and the board acted."
+	if str(GameState.board.get("president_sack", "")) != "" and str(GameState.board.get("verdict", "")) == Presidents.sack_verdict(GameState):
+		return str(GameState.board["president_sack"])
 	var n := int(GameState.board.get("poor_seasons", 0))
 	if ClubStories.RUN_WORDS.has(n):
 		return "%s poor seasons and the board ran out of patience." % str(ClubStories.RUN_WORDS[n])
@@ -1594,6 +1598,11 @@ func _job_facts(v: VBoxContainer, o: Dictionary, goal: String, node_name := "") 
 		v.add_child(UiKit.lbl(said, UiKit.BODY, UiKit.TEXT))
 	v.add_child(UiKit.spacer(UiKit.Space.HAIR))
 	v.add_child(_large_fact(goal, str(o["goal"])))
+	# Who he would work for (Presidents). A state league club has none.
+	if not o.has("league"):
+		var him := UiKit.lbl(Presidents.offer_line(GameState, str(o["code"])), UiKit.BODY, UiKit.TEXT)
+		him.name = "JobPresident"
+		v.add_child(him)
 
 
 ## Your coaching record: the seasons and games as figures, the flags and finals in words, then

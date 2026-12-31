@@ -588,6 +588,12 @@ func _board() -> Control:
 	v.add_child(UiKit.lbl(verdict, UiKit.NAME, UiKit.TEXT, true))
 	if not last.is_empty():
 		v.add_child(UiKit.lbl("Goal %s: %s" % ["met" if met else "missed", str(last.get("goal", ""))], UiKit.BODY))
+	# What the president made of it (Presidents), beside his board's own verdict.
+	var said := Presidents.last_word(GameState)
+	if said != "":
+		var him := UiKit.lbl(said, UiKit.BODY)
+		him.name = "PresidentVerdict"
+		v.add_child(him)
 	var mood := GameState.board_state()
 	var state := UiKit.hbox(UiKit.Space.ROOM)
 	state.add_child(UiKit.line("Board: " + mood, UiKit.BODY, UiKit.TEXT, true))

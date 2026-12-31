@@ -608,6 +608,9 @@ func _job(v: VBoxContainer, o: Dictionary, goal: String) -> void:
 		g.add_child(big)
 		row.add_child(g)
 		v.add_child(row)
+	# Who he would work for, at an AFL club (Presidents).
+	if GameState.season != null and not o.has("league") and (GameState.season.clubs.has(str(o["code"])) or int(o.get("joins", 0)) > 0):
+		v.add_child(_line(Presidents.offer_line(GameState, str(o["code"])), "JobPresident"))
 
 
 ## Sacked: the clubs with a job open, each on a card with its finish, its
