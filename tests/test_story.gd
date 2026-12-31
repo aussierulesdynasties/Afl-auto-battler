@@ -262,6 +262,7 @@ const GAIN_WORDS := {
 	"no_promise": "No promise to keep", "bond": "become (close mates|mentor|allies)", "bond_seed": "new close mates",
 	"council": "loyalty to you up [0-9]+", "standing": "Your (Respect|Authority) up [0-9]+",
 	"old_coach": "opinion of you up [0-9]+, for good",
+	"recruit_play": "plays every week he is fit until .*Your Respect score goes up [0-9]+ points", "recruit_captain": "you have kept your promise to", "recruit_free": "You can leave .* out of the side|stays captain",
 }
 const COST_WORDS := {
 	"morale": "(?i)morale", "board": "(?i)board confidence", "trust": "opinion of you (down (about )?[0-9]++(?!, for good)|falls [0-9]+|slips a little)",
@@ -273,8 +274,9 @@ const COST_WORDS := {
 	"new_club_keep": "against our cap", "new_club_go": "when this season ends", "dev_promise": "expects his next three games",
 	"mates_band": "[0-9]+% chance their mates band together", "council": "loyalty to you down [0-9]+", "standing": "Your (Respect|Authority) down [0-9]+",
 	"old_coach": "opinion of you down [0-9]+, for good",
+	"recruit_in": "must play in our next", "recruit_break": "You break your promise .*Respect score falls [0-9]+.*chance .* asks for a trade.*trust your promises half as much",
 }
-const SAMPLE_FACTS := {"sore_odds": "about 1 in 6", "take_odds": "about 6 in 10", "proj_word": "key forward", "proj_line": "up forward", "run_games": 3, "early_price": "$1m", "more_seasons": "two more seasons",
+const SAMPLE_FACTS := {"captain_name": "Jack", "sore_odds": "about 1 in 6", "take_odds": "about 6 in 10", "proj_word": "key forward", "proj_line": "up forward", "run_games": 3, "early_price": "$1m", "more_seasons": "two more seasons",
 		"new_club": "Tasmania", "keep_seasons": "three more seasons", "keep_price": "$600k", "comp_after": 20,
 		"comp_line": "We receive a draft pick after pick 20, early in the second round."}
 
@@ -365,6 +367,19 @@ func _stakes_in(effects: Array) -> Array:
 				gains.append(op)
 			elif cv < 0 and not costs.has(op):
 				costs.append(op)
+			continue
+		# A promise that won a free agent (RecruitPromises): his games, the captaincy, or your word broken.
+		if op == "recruit":
+			match str(e.get("do", "")):
+				"play":
+					gains.append("recruit_play")
+					costs.append("recruit_in")
+				"captain", "share":
+					gains.append("recruit_captain")
+					costs.append("trust")
+				_:
+					gains.append("recruit_free")
+					costs.append_array(["recruit_break", "trust"])
 			continue
 		if op == "standing":
 			for sv in [int(e.get("r", 0)), int(e.get("a", 0))]:
@@ -3373,7 +3388,7 @@ func _test_silent_defaults_announced() -> void:
 func _test_every_line_has_a_size() -> void:
 	_start()
 	var p: Dictionary = GameState.my_list[4]
-	var sized := RegEx.create_from_string("[0-9]+%|[0-9]+ out of 100|[0-9]+ (pre-season )?development points|[0-9.]+ weeks?|this week's game|takes the armband|cleared to play|next (one|two|three|four|five|six) game|games? away from his usual spot|for (one|two|three|four|five) more seasons?|[$][0-9.]+[km]? a season|pick [0-9]+|when this season ends|^No promise to keep[.]$|opinion of you falls [0-9]+|become (close mates|rivals for the spot|mentor and protege|allies)|new close mates|loyalty to you (up|down) [0-9]+|Your (Respect|Authority) (up|down) [0-9]+")
+	var sized := RegEx.create_from_string("[0-9]+%|[0-9]+ out of 100|[0-9]+ (pre-season )?development points|[0-9.]+ weeks?|this week's game|takes the armband|cleared to play|next (one|two|three|four|five|six|seven|eight|nine|ten) game|half as much for two off-seasons|becomes captain|until he has played [0-9]+ games|leave .* out of the side|stays captain|Respect score falls [0-9]+|games? away from his usual spot|for (one|two|three|four|five) more seasons?|[$][0-9.]+[km]? a season|pick [0-9]+|when this season ends|^No promise to keep[.]$|opinion of you falls [0-9]+|become (close mates|rivals for the spot|mentor and protege|allies)|new close mates|loyalty to you (up|down) [0-9]+|Your (Respect|Authority) (up|down) [0-9]+")
 	var bad := []
 	var parts_seen := 0
 	for t in StoryDeck.all():
