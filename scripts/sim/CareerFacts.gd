@@ -32,7 +32,9 @@ extends RefCounted
 ##            "waiting" or "injured"
 ##   left     he left a club (Departures.gd): d how, out the club he went to,
 ##            and a seventh column with the rest (who coached, what they got)
-const KINDS := ["injury", "project", "talk", "left"]
+##   turn     his temperament changed (TemperTurns.gd): d what he was, out what he
+##            became, and a seventh column with why and who coached him
+const KINDS := ["injury", "project", "talk", "left", "turn"]
 
 ## Column of the year.
 const Y := 0
@@ -46,7 +48,7 @@ const CLUB := 3
 const D := 4
 ## Column of the outcome.
 const OUT := 5
-## Column of a departure's other details, on a "left" row only (Departures.gd).
+## Column of the other details, on a "left" row (Departures.gd) or a "turn" (TemperTurns.gd).
 const MORE := 6
 
 

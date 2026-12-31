@@ -1126,6 +1126,12 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 			dl.name = "Temperament_" + str(t["key"])
 			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			block.add_child(dl)
+	# What he was before a coach changed him, any club's man (TemperTurns).
+	for was in TemperTurns.history(GameState.career_facts, id, GameDB.player_display_name(p)):
+		var hl := UiKit.lbl(str(was), UiKit.SMALL, UiKit.TEXT)
+		hl.name = "TemperamentWas"
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(hl)
 	if mine:
 		_opinion(block, p, temps)
 	elif Comebacks.page_line(GameState, p) != "":
@@ -1180,6 +1186,12 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 		wl.name = "ProfilePromise"
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		block.add_child(wl)
+	# He is the kind of man who would not forgive it (TemperTurns).
+	if not words.is_empty() and TemperTurns.risk_line(GameState, p, "word") != "":
+		var rl := UiKit.lbl("%s will find it hard to forgive you if you break your promise." % GameDB.player_display_name(p), UiKit.SMALL, UiKit.TEXT)
+		rl.name = "PromiseTurn"
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(rl)
 
 
 ## Your player's opinion of you out of 100, with Why: the rule, what is
@@ -1222,7 +1234,9 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	# listed with what he remembers.
 	_lines(list, "OpinionMarks", "Fading", o["marks"].filter(func(m): return int(m["weeks"]) >= 0)
 			.map(func(m): return str(m["text"])))
-	_lines(list, "OpinionScars", "Scars: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0)
+	_lines(list, "OpinionGoodYears", "Good years: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0 and int(m["points"]) > 0)
+			.map(func(m): return str(m["text"])), true)
+	_lines(list, "OpinionScars", "Scars: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0 and int(m["points"]) <= 0)
 			.map(func(m): return str(m["text"])), true)
 	_lines(list, "OpinionMemory", "He remembers", o["reasons"])
 	if not temps.is_empty():
