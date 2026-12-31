@@ -1146,7 +1146,7 @@ func _talk_promise(v: VBoxContainer, p: Dictionary) -> void:
 	var trust := Trust.value(GameState.relations, Trust.player_key(_talk_id))
 	var worth := Contracts.points_money(RecruitPromises.points(GameState, p, GameState.my_club, _offer_promise, GameState.fa_role(p, GameState.my_club)))
 	var gain := "%s in his first season. It's worth %s a season to him" % [RecruitPromises.what_kind(_offer_promise, p).left(1).to_upper() + RecruitPromises.what_kind(_offer_promise, p).substr(1), Contracts.money(worth)]
-	var cost := "%s and we break our word: %s" % [RecruitPromises.break_words(_offer_promise, p), RecruitPromises.cost_words(p, _offer_promise, trust)]
+	var cost := RecruitPromises.stake_words(_offer_promise, p, trust)
 	box.add_child(Deal.stakes([[GateOdds.gain(gain), "PromiseGain"]], [[GateOdds.cost(cost), "PromiseCost"]]))
 	if RecruitPromises.share(GameState, GameState.my_club) < 1.0:
 		var half := _para("We broke our word to a recruit in %d, so he counts this for half." % RecruitPromises.broke_year(GameState, GameState.my_club), UiKit.SECONDARY, UiKit.BAD)

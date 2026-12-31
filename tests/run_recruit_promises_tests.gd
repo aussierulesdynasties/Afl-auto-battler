@@ -460,7 +460,7 @@ func _test_games_card() -> void:
 	_check(_deal("selection_promised_games").is_empty(), "With rounds to spare he says nothing")
 	_gs.season.round_index = rounds - 6
 	var card := _deal("selection_promised_games")
-	_check(str(card.get("text", "")).contains("He's played four, there are 6 rounds left"), "Then he comes: %s" % card.get("text", ""))
+	_check(str(card.get("text", "")).contains("He's played four, there are six rounds left"), "Then he comes: %s" % card.get("text", ""))
 	if card.is_empty():
 		return
 	_choose(card, "play")
@@ -526,7 +526,7 @@ func _test_words() -> void:
 	var lines := []
 	for k in _rp.KINDS:
 		_owe(p, k)
-		lines.append_array([_rp.line(_gs, p), _rp.break_words(k, p), _rp.cost_words(p, k, 0), _rp.part_words(_gs, p)])
+		lines.append_array([_rp.line(_gs, p), _rp.stake_words(k, p, 0), _rp.cost_words(p, k, 0), _rp.part_words(_gs, p)])
 		for how in ["kept", "broken", "lapsed"]:
 			lines.append_array([_rp.news(_gs, CLUB, p, how), _rp.news(_gs, RIVAL, p, how)])
 	p.erase("recruit_promise")

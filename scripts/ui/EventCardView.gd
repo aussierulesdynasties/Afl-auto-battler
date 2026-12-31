@@ -504,6 +504,10 @@ static func stake_words(c: Dictionary) -> String:
 		"promise":
 			if fig.ends_with("game") or fig.ends_with("games"):
 				words = fig + " promised" if cost else "No promise"
+			elif fig == "kept":
+				words = "Your promise is kept"
+			elif fig == "half":
+				words = "Recruits count your promises for half"
 			else:
 				words = "A promise" + ("" if fig == "" else ", %s if broken" % fig)
 		"role":

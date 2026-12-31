@@ -1424,7 +1424,7 @@
 			"{name} is counting the rounds"
 		],
 		"text": [
-			"You promised him 10 senior games to get him here. He's played {recruit_played}, there are {recruit_rounds} rounds left, and he's in the twos again. He wants to know what's changed."
+			"You promised him 10 senior games to get him here. He's played {recruit_played}, {recruit_rounds}, and he's in the twos again. He wants to know what's changed."
 		],
 		"choices": [
 			{

@@ -465,10 +465,17 @@ static func what_kind(k: String, p: Dictionary) -> String:
 static func break_words(k: String, p: Dictionary) -> String:
 	match k:
 		"games":
-			return "Leave him short of %d games in %s while he's fit" % [GAMES, "his first season"]
+			return "he plays fewer than %d while he's fit" % GAMES
 		"position":
-			return "Name him outside %s %s times in his first season" % [str(LINE_WORDS.get(str(p.get("role", "")), "his position")), MatchNotes.count_word(MOVED)]
-	return "Anyone else is captain at Round 1, or you take it off him in his first season"
+			return "he's named outside %s %s times that season" % [str(LINE_WORDS.get(str(p.get("role", "")), "his position")), MatchNotes.count_word(MOVED)]
+	return "he isn't captain at Round 1, or you take it off him that season"
+
+
+## The Consequence side of a promise you're about to make, one cost a sentence.
+static func stake_words(k: String, p: Dictionary, trust: int) -> String:
+	return "We break our word if %s. His opinion of you falls %d for good. Your Respect falls %d. %d%% chance he asks for a trade. Other recruits count your promises for half for %s off-seasons" % [
+			break_words(k, p), -Trust.opinion_move(trust, Promises.broken_trust(p, str(RECORD[k]))), -int(Promises.BROKEN[RECORD[k]][0]),
+			roundi(ASK_OUT * 100.0), MatchNotes.count_word(HALF_SEASONS)]
 
 
 ## What breaking a promise costs, one sentence, with his own sizes. `trust` is
@@ -536,14 +543,14 @@ static func news(gs, club: String, p: Dictionary, how: String) -> String:
 static func facts(gs, p: Dictionary) -> Dictionary:
 	var r := owed(p, str(gs.my_club))
 	var mine: bool = not r.is_empty() and int(r["y"]) == int(gs.season_year)
-	var out := {"recruit_owed": str(r["k"]) if mine else "", "recruit_played": "none", "recruit_rounds": 0, "recruit_tight": false, "recruit_held": false,
+	var out := {"recruit_owed": str(r["k"]) if mine else "", "recruit_played": "none", "recruit_rounds": "", "recruit_tight": false, "recruit_held": false,
 			"recruit_short": 0, "recruit_drop": 0}
 	if not mine or gs.season == null:
 		return out
 	var left := maxi(0, int(gs.season.regular_rounds()) - int(gs.season.round_index))
 	var short := GAMES - int(r["have"])
 	out["recruit_played"] = "none" if int(r["have"]) == 0 else MatchNotes.count_word(int(r["have"]))
-	out["recruit_rounds"] = left
+	out["recruit_rounds"] = "there's one round left" if left == 1 else "there are %s rounds left" % MatchNotes.count_word(left)
 	out["recruit_tight"] = str(r["k"]) == "games" and short <= left and short >= left - TIGHT
 	out["recruit_held"] = must_play(p)
 	out["recruit_short"] = maxi(1, short)

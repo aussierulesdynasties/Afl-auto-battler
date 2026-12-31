@@ -1269,12 +1269,12 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 				"play":
 					return [["respect", _signed(int(Promises.KEPT["recruit_games"][0]), ""), "when he has them"], ["promise", _games(int(facts.get("recruit_short", 1)))]]
 				"captain":
-					return [["captain", ""], ["opinion", _signed(Trust.opinion_move(0, RecruitPromises.HANDED_TRUST), ""), str(facts.get("captain_name", ""))]]
+					return [["promise", "kept"], ["opinion", _signed(Trust.opinion_move(0, RecruitPromises.HANDED_TRUST), ""), str(facts.get("captain_name", ""))]]
 				"share":
-					return [["captain", ""], ["opinion", _signed(Trust.opinion_move(0, RecruitPromises.SHARED_TRUST), ""), str(facts.get("captain_name", ""))]]
+					return [["promise", "kept"], ["opinion", _signed(Trust.opinion_move(0, RecruitPromises.SHARED_TRUST), ""), str(facts.get("captain_name", ""))]]
 			return [["promise", _games(0)], ["opinion", _signed(-int(facts.get("recruit_drop", 8)), "")],
-					["respect", _signed(int(Promises.BROKEN["recruit_games"][0]), "")], ["leaves", _pct(roundi(RecruitPromises.ASK_OUT * 100.0)), "at season's end"],
-					["promise", "half"]]
+					["respect", _signed(int(Promises.BROKEN["recruit_games"][0]), "")], ["leaves", "", "%s chance" % _pct(roundi(RecruitPromises.ASK_OUT * 100.0))],
+					["promise", "half", "for %s off-seasons" % MatchNotes.count_word(RecruitPromises.HALF_SEASONS)]]
 		"crisis_goal":
 			return [["board", "You know the target" if bool(e.get("ask", false)) else "No target given"]]
 		"morale":
@@ -1580,7 +1580,7 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"recruit":
 			match str(e.get("do", "")):
 				"play":
-					return [["gain", "He's picked every week he's fit until he has all %d games. Then your Respect goes up %d." % [RecruitPromises.GAMES, int(Promises.KEPT["recruit_games"][0])]],
+					return [["gain", "He's picked every week he's fit until he has all %d games. Your Respect up %d when he does." % [RecruitPromises.GAMES, int(Promises.KEPT["recruit_games"][0])]],
 							["cost", "He's in for %s%s." % ["the next game" if int(facts.get("recruit_short", 1)) == 1 else "the next %d games" % int(facts.get("recruit_short", 1)), _backing_out_words(facts)]]]
 				"captain":
 					return [["gain", "{name} is captain, and your word is kept."],
