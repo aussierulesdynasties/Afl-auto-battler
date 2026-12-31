@@ -3974,10 +3974,10 @@ func _start_next_season(next_year: int, signed: int) -> void:
 		generated = Prospects.generate_class(next_year, career_seed)
 		class_tiers[str(next_year)] = Prospects.class_tier(career_seed, next_year)
 		_assign_family_ties(generated, next_year)
-	Sons.class_in(self, generated)
 	GameDB.register_draftees(generated)
 	for p in generated:
 		draftee_pool.append(p)
+	Sons.class_in(self, generated)
 
 	Season.beat()
 	# Free agents are on no list until a rival signs them, so heal after
