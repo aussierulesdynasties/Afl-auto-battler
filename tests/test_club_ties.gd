@@ -268,11 +268,23 @@ func _test_grudge() -> void:
 			_check(str(v["code"]) != "trade_grudge", "A deal it never liked is no grudge: %s" % v)
 	_check(lost > 0, "It turns down deals another club would take: %d" % lost)
 	# Its price for a player goes up too.
-	var id := str(_men(THEM)[20]["id"])
-	var dear := GameState.ask_price(THEM, id)
-	GameState.club_ties = {}
-	var usual := GameState.ask_price(THEM, id)
-	_check(bool(usual["ok"]) and dear["mine"] != usual["mine"], "It names a dearer price: %s, usually %s" % [dear["line"], usual["line"]])
+	# The first from the 21st man down that it names a price for either way: one who won't leave
+	# without his brother has none, whatever it thinks of you.
+	var angry: Dictionary = GameState.club_ties
+	var id := ""
+	var dear := {"ok": false, "line": "", "mine": []}
+	var usual := dear
+	for p in _men(THEM).slice(20):
+		id = str(p["id"])
+		GameState.club_ties = angry
+		dear = GameState.ask_price(THEM, id)
+		GameState.club_ties = {}
+		usual = GameState.ask_price(THEM, id)
+		if bool(dear["ok"]) and bool(usual["ok"]):
+			break
+	_check(bool(usual["ok"]) and bool(dear["ok"]) and dear["mine"] != usual["mine"]
+			and float(GameState.evaluate_trade(THEM, dear["mine"], [id])["in"]) > float(GameState.evaluate_trade(THEM, usual["mine"], [id])["in"]),
+			"It names a dearer price: %s, usually %s" % [dear["line"], usual["line"]])
 
 
 ## Bible 54a to 54g and 4.55: nobody, however close, goes under the price list.
