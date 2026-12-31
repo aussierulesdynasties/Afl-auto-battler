@@ -273,12 +273,14 @@ static func _judge(gs, club: String, r: Dictionary, place: int, wins: int, clubs
 	var got := _got(gs, club, r, place, wins, clubs, debuts)
 	var promised := int(r["promise"]) == year
 	var d := MET if got else (MISSED_PROMISE if promised else MISSED)
-	_move_board(gs, club, d)
+	var moved := _move_board(gs, club, d)
 	if promised:
 		r["promise"] = 0
 	var line := ""
 	if got:
-		line = "%s wanted %s, and he got it. The board's confidence in you goes up %d%%." % [str(r["president"]), short(r), MET]
+		line = "%s wanted %s, and he got it." % [str(r["president"]), short(r)]
+		if moved > 0:
+			line += " The board's confidence in you goes up %d%%." % moved
 		if int(r["misses"]) >= TURNS:
 			line += " He's back in your corner."
 		r["misses"] = 0
@@ -286,7 +288,7 @@ static func _judge(gs, club: String, r: Dictionary, place: int, wins: int, clubs
 	else:
 		r["misses"] = int(r["misses"]) + 1
 		(r["got"] as Array).append(debuts)
-		line = _missed_line(gs, club, r, promised, -d)
+		line = _missed_line(r, promised, -moved)
 	r["said"] = line
 	if mine:
 		gs.add_news(KIND, line)
@@ -300,7 +302,7 @@ static func _judge(gs, club: String, r: Dictionary, place: int, wins: int, clubs
 
 
 ## What he says of a season he missed out in.
-static func _missed_line(gs, _club: String, r: Dictionary, promised: bool, cost: int) -> String:
+static func _missed_line(r: Dictionary, promised: bool, cost: int) -> String:
 	var name := str(r["president"])
 	match int(r["misses"]):
 		1:
@@ -391,14 +393,18 @@ static func _flag_until(gs, club: String) -> int:
 
 
 ## `club`'s board thinks `d` more or less of its coach, by the board each club keeps (BoardPitch).
-static func _move_board(gs, club: String, d: int) -> void:
+## What yours moved by, inside 0 to 100.
+static func _move_board(gs, club: String, d: int) -> int:
 	if club == str(gs.my_club):
-		if not gs.board.is_empty():
-			gs.board["confidence"] = clampi(gs.board_confidence() + d, 0, 100)
-		return
+		if gs.board.is_empty():
+			return 0
+		var before: int = gs.board_confidence()
+		gs.board["confidence"] = clampi(before + d, 0, 100)
+		return int(gs.board["confidence"]) - before
 	var b := BoardPitch.rival_board(gs, club).duplicate()
 	b["conf"] = clampi(int(b["conf"]) + d, 0, 100)
 	BoardPitch._keep(gs, club, b)
+	return d
 
 
 ## Whether `club`'s president sacks its coach at this season's close.
