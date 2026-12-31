@@ -153,13 +153,13 @@ static func is_verdict_in(rec: Dictionary) -> bool:
 	return f.has("kept") or f.has("lost")
 
 
-## You ask the chairman what it will take: he tells you, and it is on the record.
+## You ask the president what it will take: he tells you, and it is on the record.
 static func told(gs) -> String:
 	var rec := record(gs)
 	if rec.is_empty():
 		return ""
 	rec["flags"]["told"] = gs.story_week()
-	return "%s says it plainly: %s, or you're gone." % [str((ClubArcs._st(gs)["people"] as Dictionary).get("chairman", "The chairman")),
+	return "%s says it plainly: %s, or you're gone." % [str((ClubArcs._st(gs)["people"] as Dictionary).get("chairman", "The president")),
 			str((rec["mem"] as Dictionary).get("crisis_goal", ""))]
 
 

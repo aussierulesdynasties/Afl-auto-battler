@@ -27,7 +27,7 @@ func run() -> void:
 	_t("_test_taggers_are_his")
 	_t("_test_dna_kept_for_life")
 	_t("_test_profile_shows_dna_boost")
-	_t("_test_dormant_dna_says_what_wakes_it")
+	_t("_test_dormant_dna_is_only_greyed")
 	_t("_test_draftee_dna")
 	_t("_test_listed_dna")
 	_t("_test_dna_old_key")
@@ -378,8 +378,8 @@ func _test_dna_old_key() -> void:
 
 ## The screens' DNA (director 18 Dec 2026: "Build the screens that show each
 ## player's DNA and tier"; "all players have a dna, some dormant, others active"):
-## active first, highest tier first, then the dormant; a dormant one reads
-## "dormant"; the profile block lists each with its tier; the old Football DNA
+## active first, highest tier first, then the dormant; a dormant one is
+## its name alone; the profile block lists each active one with its tier; the old Football DNA
 ## stays off the list the screens show beside the DNA.
 func _test_dna_on_screens() -> void:
 	var p := {"dna": [{"dna": "Engine", "tier": "Bronze", "locked": true},
@@ -392,15 +392,15 @@ func _test_dna_on_screens() -> void:
 	_check(names == ["Contested Bull", "Playmaker", "Engine"],
 			"Active first, highest tier first, dormant last, unknown names dropped (%s)" % str(names))
 	var list := PlayerDNA.of(p)
-	_check(PlayerDNA.label(list[0]) == "Contested Bull, Legend" and PlayerDNA.label(list[2]) == "Engine, dormant",
-			"Labels read \"Contested Bull, Legend\" and \"Engine, dormant\" (%s, %s)" % [
+	_check(PlayerDNA.label(list[0]) == "Contested Bull, Legend" and PlayerDNA.label(list[2]) == "Engine",
+			"Labels read \"Contested Bull, Legend\" and \"Engine\" (%s, %s)" % [
 			PlayerDNA.label(list[0]), PlayerDNA.label(list[2])])
 	_check(PlayerDNA.legend(list[0]) and not PlayerDNA.legend(list[2]), "Only an active Legend is a Legend")
 	var block := UiKit.dna_block(p)
 	_check(block.get_child_count() == 4, "The profile block: a DNA subhead and three rows (%d)" % block.get_child_count())
 	var row: Node = block.get_node_or_null("DNA_Engine")
-	_check(row != null and (row.get_child(1) as Label).text == "Dormant",
-			"The dormant row shows Dormant for its tier")
+	_check(row != null and row.get_child_count() == 1 and (row.get_child(0) as Label).text == "Engine",
+			"The dormant row is its name alone")
 	block.free()
 	var none := UiKit.dna_block({})
 	_check(none.get_child_count() == 0, "No DNA, no block")
@@ -414,8 +414,8 @@ func _test_dna_on_screens() -> void:
 	for n in GameDB.DNA_NAMES:
 		_check(PlayerDNA.WORDS.has(n) and not (PlayerDNA.WORDS[n] as Array).is_empty(), "His words for %s" % n)
 	var lines: Array = PlayerDNA.sheet_lines(PlayerDNA.key(list[2]))
-	_check(lines.size() >= 4 and str(lines[0]) == "Engine" and str(lines[1]) == "Football DNA, dormant"
-			and str(lines[-1]) == PlayerDNA.DORMANT_WORDS, "A dormant DNA's sheet: name, tier, his words, the dormant note (%s)" % str(lines))
+	_check(lines.slice(0, 2) == ["Engine", "Football DNA"] and lines.slice(2) == PlayerDNA.WORDS["Engine"],
+			"A dormant DNA's sheet: its name and his words, no more (%s)" % str(lines))
 	_check(PlayerDNA.sheet_lines("bull").is_empty() and PlayerDNA.sheet_lines("dna:Nope|Gold").is_empty(),
 			"Only a DNA's key opens a DNA sheet")
 	var inks := {}
@@ -716,39 +716,28 @@ func _test_profile_shows_dna_boost() -> void:
 	v.free()
 
 
-## A dormant DNA on his profile says what wakes it (director 17 Dec 2026: "greyed out, with a UI element
-## showing what he needs to achieve to activate it"): Hugh Bond's dormant Lockdown names its stats and his line;
-## his dormant Tagger (picked by hand) and an active DNA name nothing.
-func _test_dormant_dna_says_what_wakes_it() -> void:
+## A dormant DNA on his profile is his DNA's name greyed out and nothing more (director 31 Dec 2026: "Remove the
+## word 'dormant'", "I explicitly just asked for a greyed out dna"): Hugh Bond holds a dormant Lockdown and
+## Tagger. The word is on none of his profile's labels, nor any rule on what would make one active.
+func _test_dormant_dna_is_only_greyed() -> void:
 	GameDB.reload()
 	var bond: Dictionary = {}
-	var ryan: Dictionary = {}
 	for p in GameDB.players:
 		if str(p["first"]) == "Hugh" and str(p["last"]) == "Bond":
 			bond = p
-		if str(p["first"]) == "Luke" and str(p["last"]) == "Ryan":
-			ryan = p
-	_check(not bond.is_empty() and not ryan.is_empty(), "Hugh Bond and Luke Ryan are on lists")
-	if bond.is_empty() or ryan.is_empty():
+	_check(not bond.is_empty(), "Hugh Bond is on a list")
+	if bond.is_empty():
 		return
-	var lock := {"dna": "Lockdown", "tier": "Bronze", "locked": true}
-	_check(PlayerDNA.wake_line(bond, lock) == "Wakes when his ground ball gets in defensive 50 and one-on-ones lost in "
-			+ "defence % (lower is better) rank in the top third of defenders over his last 3 seasons, with 22 games played.",
-			"Bond's dormant Lockdown: %s" % PlayerDNA.wake_line(bond, lock))
-	_check(PlayerDNA.wake_line(bond, {"dna": "Tagger", "tier": "Bronze", "locked": true}) == "",
-			"A dormant Tagger names no stats: he is picked by hand")
-	_check(PlayerDNA.wake_line(ryan, {"dna": "Distributor", "tier": "Legend", "locked": false}) == "",
-			"An active DNA has no wake line")
-	_check(PlayerDNA.wake_line(bond, {"dna": "Mobile Ruck", "tier": "Bronze", "locked": true}).begins_with(
-			"Wakes when his contested ball after the clearance ranks in"), "One stat: \"ranks\"")
-	for p in GameDB.players:
-		for d in p.get("dna", []):
-			if PlayerDNA.dormant(d) and str(d["dna"]) != "Tagger" and PlayerDNA.wake_line(p, d) == "":
-				_check(false, "%s %s's dormant %s has its wake line" % [p["first"], p["last"], d["dna"]])
 	var v := VBoxContainer.new()
 	PlayerSheet.profile_body(v, bond, v)
-	_check(v.find_child("DNAWake_Lockdown", true, false) != null and v.find_child("DNAWake_Tagger", true, false) == null,
-			"His profile shows the Lockdown's wake line under it, none under the Tagger")
+	for n in ["Lockdown", "Tagger"]:
+		var row: Node = v.find_child("DNA_" + n, true, false)
+		_check(row != null and row.get_child_count() == 1 and (row.get_child(0) as Label).text == n
+				and (row.get_child(0) as Label).get_theme_color("font_color") == UiKit.MUTED,
+				"Bond's %s is its name, greyed out, with nothing beside it" % n)
+	for l: Label in v.find_children("*", "Label", true, false):
+		var says := l.text.to_lower()
+		_check(not says.contains("dormant") and not says.contains("wakes"), "No rule or \"dormant\" on his profile: %s" % l.text)
 	v.free()
 
 

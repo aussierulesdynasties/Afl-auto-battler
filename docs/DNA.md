@@ -106,13 +106,13 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
 
 ## Dormant, and learning new DNA (18 Dec 2026)
 
-- A locked DNA is **dormant**: "all players have a dna, some dormant, others active". The screens say "Dormant"
-  where an active one shows its tier, and grey it out. Asked what unlocks one, he answered: "i do not understand, i
+- A locked DNA is **dormant**: "all players have a dna, some dormant, others active". The screens grey
+  its name out and put no word or rule beside it (31 Dec: "Remove the word 'dormant'", "I explicitly just asked for a
+  greyed out dna"). Asked what unlocks one, he answered: "i do not understand, i
   cant help but think youre over complicating it". The rule is the one that set them: a DNA and its tier are earned
   on the stats ("How a DNA and its tier were earned", below; "they can learn new dnas ... if they skill in different
   stats"), so a dormant DNA wakes, or a tier rises, when his stats earn it. Nothing falls: "He keeps his DNA and boost
-  for life" ("What a tier is worth"). Built when the brain plays seasons. His profile already says, under each
-  dormant DNA, what wakes it (`PlayerDNA.wake_line`, 21 Dec; none for a Tagger, picked by hand).
+  for life" ("What a tier is worth"). Built when the brain plays seasons.
 - **Learning new DNA**: "they can learn new dnas (max of 4) if they skill in different stats or learn a new position
   later in their career". Unicorn, Fine Wine, Wet-weather, Hothead and Basketball background are not DNA: "these
   dont count toward the max dna count". Today 8 players hold 4, none more. The bar (21 Dec, box): "Higher bar: Silver level". He
@@ -157,7 +157,7 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
   14%, Bronze to the third.
 - **Locked Bronze** ("even the worst player will have at least 1 bronze dna"): a player who earns nothing gets a
   locked Bronze in his best DNA ("Best job"). So does a player with under 22 games in 2024-26 ("From their own
-  games"). It is attached to his profile but greyed out, with what he needs to unlock it.
+  games"). It is attached to his profile but greyed out (31 Dec: with nothing beside it).
 - He then went through every player by hand: 59 tiers changed, 52 DNA added (all 7 Taggers among them), 2 removed.
 
 ## How each DNA makes him play (his DNA sheet, 17 Dec 2026)

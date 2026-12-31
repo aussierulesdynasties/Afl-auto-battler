@@ -62,7 +62,8 @@ COLOUR_CUES = {
         ["\"WinLine\", \"up\", UiKit.GOOD", "the headings: How we win / How we get beaten", 1],
         ["\"hot\", \"up\", UiKit.GOOD", "the headings: In good form / In poor form", 1],
         ["UiKit.TEXT if room >= 0 else UiKit.BAD", "under the cap / over the cap", 1],
-        ["UiKit.GOOD if at >= 3", "the job security word itself", 1]],
+        ["UiKit.GOOD if at >= 3", "the job security word itself", 1],
+        ["UiKit.BAD if Presidents.at_risk", "the sentence itself: He's turned on you", 1]],
     "InnerCircleScene.gd": [
         ["return UiKit.GOOD if shown", "an opinion: its word stands beside the name (Trusts you, Wary of you)", 1],
         ["return UiKit.GOOD if state", "an ambition: its line says He got it or It has gone sour", 1],
