@@ -29,12 +29,12 @@ Every club runs on the same rules.
 | scripts/ui/RelationsView.gd | Read-only data for profile and drop preview. |
 | data/relations/modifiers.json | Every opinion mark: size, fade, tag, words. |
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
+| scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
-| scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/stories/bonding.json | Pre-season Team bonding deck (eight cards). |
 | data/player_relations.csv | Sourced family rows, one direction per row. |
 
