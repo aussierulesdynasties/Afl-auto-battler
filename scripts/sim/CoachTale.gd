@@ -472,7 +472,7 @@ static func _players(beats: Array, ch: Dictionary, ctx: Dictionary, used: Dictio
 				beats.append(b)
 				break
 			var was := _best(ctx, str(id), str(ch["code"]), int(ch["from"]), int(r["y"]))
-			if way in ["asked", "home", "games", "unsettled", "free_agent"] and not was.is_empty():
+			if way in ["asked", "home", "games", "unsettled", "feud", "free_agent"] and not was.is_empty():
 				f["had"] = was["had"]
 				var b := _beat("asked_out", int(r["y"]), f, "left_" + way)
 				b["weight"] = minf(6.5, float(was["weight"]))

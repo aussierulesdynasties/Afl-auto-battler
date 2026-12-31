@@ -191,6 +191,10 @@
 			"slots": ["name", "to", "year", "won"],
 			"coach": ["{name} had had enough, asked out after {year}, went to {to} and {won}."]
 		},
+		"got_away_feud": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["{name} couldn't stand a teammate, asked out after {year}, went to {to} and {won}."]
+		},
 		"left_home": {
 			"slots": ["name", "to", "year", "had"],
 			"coach": ["{name}, your {had}, wanted to go home after {year} and went to {to}."]
@@ -198,6 +202,10 @@
 		"left_games": {
 			"slots": ["name", "to", "year", "had"],
 			"coach": ["{name}, once your {had}, couldn't get a game and went to {to} after {year}."]
+		},
+		"left_feud": {
+			"slots": ["name", "to", "year", "had"],
+			"coach": ["{name}, your {had}, couldn't stand a teammate, asked out after {year} and went to {to}."]
 		},
 		"left_unsettled": {
 			"slots": ["name", "to", "year", "had"],

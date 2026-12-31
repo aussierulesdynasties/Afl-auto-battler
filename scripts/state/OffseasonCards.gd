@@ -410,11 +410,13 @@ static func refusal(gs, club: String) -> String:
 
 
 ## Our own star has fallen out with us: the rival he is worth most to rings his manager, at the
-## odds we have. Never for a player we marked untouchable, or when a rival has raided us already.
+## odds we have. Never for a player we marked untouchable or who waits on our answer about a teammate
+## (Feuds), or when a rival has raided us already.
 static func _rival_rings(gs) -> void:
 	if not Raids.theirs(gs).is_empty() or not (record(gs)["theirs"] as Dictionary).is_empty():
 		return
-	var stars := unhappy_stars(gs, str(gs.my_club)).filter(func(p): return not gs.untouchable.has(str(p["id"])))
+	var stars := unhappy_stars(gs, str(gs.my_club)).filter(func(p): return not gs.untouchable.has(str(p["id"])) \
+			and not Feuds.held(gs, str(p["id"])))
 	if stars.is_empty():
 		return
 	var p: Dictionary = stars[0]

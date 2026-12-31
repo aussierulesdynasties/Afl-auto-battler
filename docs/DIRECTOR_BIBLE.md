@@ -1105,6 +1105,7 @@ _The director's brief of 2026-11-26 ("Crusader Kings is the main inspiration"; "
 178. **A broken promise builds no Authority.** "Hard selection and discipline calls build Authority; breaking your word should only hurt Respect and coach_word." [2026-11-26, Phase 1 integration]
 179. **Leaders are few.** The leader temperament sits at about four or five players a club (75 to 95 league-wide), every named captain among them. [2026-11-26]
 180. **Morale drift approved.** The opinion drift that moves mean morale from 86 to 82 stands as is: "82 gives healthier headroom across all 18 clubs." [2026-11-26]
+181. **Him or me (director 2026-12-31).** Offered "two of your players hate each other, and one tells you to get rid of the other or he's leaving", he said yes; shown the draft, "Build it" (`Feuds.gd`). A feud starts over football only: one player keeps being picked ahead of the other, one is made captain ahead of the other, or they fight at training. It gets worse each time the coach backs one of them, winning together or a strong captain can end it, and the coach is told once. When the season ends one of them says "trade him or I go", and the coach promises to trade the other, says he is staying, or sits them both down with the chance shown first. No answer: he leaves anyway, can't be talked round, and the team is less united. Rival clubs live by the same rules, and theirs is in the news. Aim: one at a club every five or six seasons. Every number is the agent's, his to change.
 
 ## 5.S Superseded and cut
 

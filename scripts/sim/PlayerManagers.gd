@@ -270,18 +270,23 @@ static func talk(gs, p: Dictionary) -> Dictionary:
 
 
 ## Added to a trade request that names us because of his manager.
-static func put_line(p: Dictionary) -> String:
+## `called`: how the line names him, his full name unless told otherwise.
+static func put_line(p: Dictionary, called := "") -> String:
 	return " %s would join our club, because his manager, %s, has a high opinion of you." % [
-			GameDB.player_display_name(p), ALL[of(p)]["name"]] if of(p) != "" else ""
+			called if called != "" else GameDB.player_display_name(p), ALL[of(p)]["name"]] if of(p) != "" else ""
 
 
 ## The news when his manager keeps us off a list we would have been on.
 static func cut_line(gs, p: Dictionary, club_name: String) -> String:
-	var past := brings_up(gs, p)
 	var who := GameDB.player_display_name(p)
-	var manager := str(ALL[of(p)]["name"])
-	return "%s (%s) has asked for a trade. %s won't join our club, because his manager, %s, has a low opinion of you.%s" % [
-			who, club_name, who, manager, " " + past + "." if past != "" else ""]
+	return "%s (%s) has asked for a trade. %s" % [who, club_name, cut_why(gs, p, who)]
+
+
+## Why he won't come to us, as its own sentence, naming him as `called`.
+static func cut_why(gs, p: Dictionary, called: String) -> String:
+	var past := brings_up(gs, p)
+	return "%s won't join our club, because his manager, %s, has a low opinion of you.%s" % [
+			called, str(ALL[of(p)]["name"]), " " + past + "." if past != "" else ""]
 
 
 # ---------------------------------------------------------------------------
