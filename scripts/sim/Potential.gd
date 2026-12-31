@@ -237,7 +237,7 @@ static func outlook(p: Dictionary, years: int, read_pot := 0.0) -> Array:
 			if rehab:
 				g = maxf(g, (pot - r) * rehab_pull(age))
 		rehab = false
-		var next := clampf(r + g + d, 46.0, float(MAX_POT))
+		var next := clampf(r + g + d, 46.0, maxf(float(MAX_POT), pot))
 		if g + d > 0.0:
 			next = minf(next, maxf(r, pot))
 		r = next

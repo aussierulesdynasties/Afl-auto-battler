@@ -1341,7 +1341,7 @@ func _drop_dna() -> void:
 ## Football DNA (director, 21 Dec 2026: "He picks up to 4, dormant", "He must pick one", Tagger pickable): a
 ## card per DNA his positions can hold. Each says what the DNA makes him do (the director's own words,
 ## PlayerDNA.WORDS) and the rating its tier would boost (PlayerDNA.BOOSTS); the points above them say what every
-## pick costs, how it starts and what it grows to (his ladder +2 Bronze to +10 Legend). Never which is better.
+## pick costs. Never which is better, nor the rules on how a DNA grows (director, 31 Dec 2026: mechanics are not copy).
 ## With two positions the cards show for one of them at a time. Where a row takes two cards, the last of an
 ## odd number has it to itself.
 func _fill_dna(box: VBoxContainer) -> void:
@@ -1354,7 +1354,6 @@ func _fill_dna(box: VBoxContainer) -> void:
 	box.add_child(head)
 	_points(box, ["Pick one to four. Each fills one of his four DNA places, and he tries it more often."] if _wide
 			else ["Pick one to four. He tries each one more often.", "Each pick fills one of his four DNA places."])
-	_points(box, ["Every pick starts dormant: no boost yet. Once active: +2\u00a0Bronze to +10\u00a0Legend."])
 	var tall := float(_spec["height_cm"])
 	var first := PlayerDNA.forge_choices(str(_spec["role"]), "", tall)
 	var second := str(_spec["role2"])
@@ -1484,7 +1483,7 @@ static func _and_list(words: Array) -> String:
 	return "%s and %s" % [", ".join(words.slice(0, words.size() - 1)), words[-1]]
 
 
-## His picked Football DNA as his locker lists it: "Contested Bull, dormant", "Engine, dormant"; empty for none.
+## His picked Football DNA as his locker lists it: "Contested Bull", "Engine"; empty for none.
 static func _dna_lines(names: Variant) -> Array:
 	return PlayerDNA.forge_dna(names).map(func(d): return PlayerDNA.label(d)) if names is Array else []
 
