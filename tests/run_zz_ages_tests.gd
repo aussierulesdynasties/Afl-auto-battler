@@ -9,5 +9,5 @@ func _run() -> void:
 	gs.settings_path = "user://zz.cfg"
 	var s = load("res://tests/zz_body.gd").new()
 	s.run()
-	print("ZZ tests: 1 of 1 functions, 1 checks, 0 failures")
-	quit(0)
+	print("ZZ tests: 1 of 1 functions, 1 checks, 1 failures")
+	quit(1)
