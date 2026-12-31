@@ -477,3 +477,10 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - T3.R9: Merged #2840: Every menu and screen, round two: looks and readability.
 - 202: Merged #2843: Plan: life and sound in the pre-game scene.
 - T3.R9: Merged #2853: Work list: T3.R9, four screens approved.
+- 235: Merged #2857: Rival trades: picks and stars cost their price, and nobody is traded twice in one off-season (row 235).
+- 191: Merged #2860: List managers and heads of high performance join the coach market (row 191).
+- 164: Merged #2868: No list goes past 44 through a paused draft or a must-trade pick (row 164).
+- 214: Merged #2869: Players bring up what you did to them seasons ago: three grudge cards (row 214).
+- 128: Merged #2870: A sacked AFL coach is offered a state league job (row 128).
+- 214: Merged #2872: Four new event cards: the mate, the bench, the veteran and the culture crisis (row 214).
+- 214: Merged #2875: Old event cards on the new systems, and staff lines that fit the card (row 214).
