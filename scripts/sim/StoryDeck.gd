@@ -190,7 +190,10 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# seasons ago (0 for nothing), what it was, when, and its year.
 		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
 		"old_captaincy_ago", "old_captaincy_did", "old_captaincy_when", "old_captaincy_year",
-		"old_final_ago", "old_final_did", "old_final_when", "old_final_year"]
+		"old_final_ago", "old_final_did", "old_final_when", "old_final_year",
+		# The star you passed on to draft him (PassedOn.gd): in the papers since last season,
+		# who, what he did, the draft's year, your pick, his pick and the club that took him.
+		"passed_new", "passed_star", "passed_did", "passed_year", "passed_pick", "passed_at", "passed_club"]
 ## Facts about the club and the week (GameState._story_club_facts).
 const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "winning_run", "ladder",
 		"board", "fit_count", "run_games", "finals_week", "captain_name", "vice_name", "vice_id",
@@ -235,6 +238,8 @@ const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_seas
 const INTERNATIONAL_FILE := "res://data/stories/international.json"
 ## The cards where a player brings up what you did to him seasons ago (Grudges.gd).
 const GRUDGES_FILE := "res://data/stories/grudges.json"
+## The card about the star you passed on (PassedOn.gd).
+const PASSED_ON_FILE := "res://data/stories/passed_on.json"
 
 static var _cache: Array = []
 
@@ -245,6 +250,7 @@ static func all() -> Array:
 		_cache = load_dir(DIR)
 		_cache.append_array(load_file(INTERNATIONAL_FILE))
 		_cache.append_array(load_file(GRUDGES_FILE))
+		_cache.append_array(load_file(PASSED_ON_FILE))
 		_cache.append_array(club_decks())
 	return _cache
 
