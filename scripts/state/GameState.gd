@@ -10505,9 +10505,9 @@ func open_offseason(keep_staff := false) -> void:
 	trade_offers = []
 	trade_table = []
 	_collect_trade_requests()
-	_collect_mate_requests()
 	LegacyRollover.canon_requests(self)
 	Season.beat()
+	_collect_mate_requests()
 	_open_trade_market()
 	Season.beat()
 	# The market opens: rivals put their offers on the table. Last year's
@@ -14873,13 +14873,19 @@ func ask_around(id: String) -> Array:
 	var who := GameDB.player_display_name(asset)
 	var prospects := {}   # each club by its own scouts
 	var margin := float(difficulty_rules()["trade_margin"])
-	var split := MateMoves.wont_split(self, [asset])
 	var out := []
+	var split := MateMoves.wont_split(self, [asset])
+	if split != "":
+		for club in _club_order("ask"):
+			out.append({"club": club, "kind": "no", "line": "%s: not interested. %s" % [GameDB.club_name(club), split],
+					"mine": [id], "theirs": []})
+		out.sort_custom(func(a, b): return GameDB.club_name(str(a["club"])) < GameDB.club_name(str(b["club"])))
+		return out
 	_freeze_league(true)
 	for club in _club_order("ask"):
 		var name := GameDB.club_name(club)
 		var row := {"club": club, "kind": "no", "line": "", "mine": [id], "theirs": []}
-		var wont := split if split != "" else _wont_go([asset], club)
+		var wont := _wont_go([asset], club)
 		var worth := 0.0 if wont != "" else _worth_to(club, asset, prospects, true)
 		if wont != "":
 			row["line"] = "%s: not interested. %s" % [name, wont]
@@ -14995,7 +15001,10 @@ func ask_price(club: String, id: String) -> Dictionary:
 			price = float(v["out"]) * (1.0 + margin)
 			break
 		if str(v.get("code", "")) in ["trade_closed", "trade_night_picks_only", "trade_challenge",
-				"trade_asked_elsewhere", "trade_wont_split"]:
+				"trade_asked_elsewhere"]:
+			hard = str(v["reason"])
+			break
+		if str(v.get("code", "")) == "trade_wont_split":   # MateMoves
 			hard = str(v["reason"])
 			break
 	var packages := []
