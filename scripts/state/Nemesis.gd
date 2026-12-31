@@ -48,15 +48,14 @@ const TOOK_HIS_JOB := -10
 const MEET_EVERY := 3
 ## Games against him before he'll ring you the night he's out of a job: about five seasons as rivals.
 const RINGS_AFTER := 6
-## His words, by moment: one is picked from the career's seed and the year. {year} is the season you got the job.
+## His words, by moment: one is picked from the career's seed and the year. {over} is the club that picked
+## you and {year} the season you got the job.
 const QUOTES := {
-	"day_one": ["They've gone the safe option.", "Good luck to them. They'll need it.", "I know what I'd have done with that list."],
-	"job": ["I've had one coach circled on the fixture since {year}.", "Some blokes get handed a job. I had to wait for mine.",
-			"I've waited since {year} for this. So has someone else."],
-	"back": ["Told you I'd be back.", "I learned more getting the bullet than I ever did in the box."],
-	"sacked": ["I'll get another one. Ask me who I want first up.", "That's footy. There's one coach who'd want to hope I don't get another go."],
-	"again": ["I remember who picked up the phone, and who didn't."],
-	"yours": ["Better late than never.", "I'll fix what I've been left."],
+	"day_one": ["{over} have picked the wrong coach.", "I was the better coach for that job.", "I really wanted that job, and I won't forget missing out."],
+	"job": ["I can't wait to beat the coach that {over} picked ahead of me.", "I want to show {over} that they picked the wrong coach in {year}."],
+	"back": ["I said I would be a senior coach again.", "I learned a lot from losing my last job."],
+	"sacked": ["I will be a senior coach again.", "I still want to beat the coach that {over} picked ahead of me."],
+	"yours": ["I am finally the senior coach of {over}.", "I will do a better job than the last coach did."],
 }
 
 
@@ -137,16 +136,16 @@ static func _choose(gs) -> void:
 			"w": 0, "l": 0, "d": 0, "fw": 0, "fl": 0, "met": 0, "next": {}, "called": false, "state": "on", "log": []}
 	var t := (START_OPINION - 50) * Opinion.PER_POINT
 	gs.relations[OldAssistants.key(str(c["cid"]))] = {"t": t, "log": [{"y": from, "w": "Off-season", "d": t,
-			"o": START_OPINION - 50, "why": "%s picked you over him" % GameDB.club_name(over)}]}
+			"o": START_OPINION - 50, "why": "%s chose you as senior coach ahead of him" % GameDB.club_name(over)}]}
 	_shun(gs)
 	var club := GameDB.club_name(over)
-	var where := "%s at %s" % [_job(str(c["job"])), GameDB.club_name(str(c["club"]))]
+	var where := "the %s at %s" % [_job(str(c["job"])), GameDB.club_name(str(c["club"]))]
 	if fresh:
-		_news(gs, "%s picked you over %s" % [club, name], "\"%s,\" says %s, who stays on as %s." % [
-				_spoken(gs, "day_one").trim_suffix("."), _surname(name), where], str(c["club"]))
+		_news(gs, "%s chose you as coach ahead of %s" % [club, name], "%s is %s, and he wanted to be the senior coach of %s. %s" % [
+				name, where, club, _spoken(gs, "day_one")], str(c["club"]))
 	else:
-		_news(gs, "%s still wants to know why %s picked you" % [name, club],
-				"He went for the job you got in %d. He's %s now, and he hasn't let it go." % [from, where], str(c["club"]))
+		_news(gs, "%s is still angry that %s chose you as coach" % [name, club],
+				"%s wanted the %s job that you got in %d. He is now %s." % [name, club, from, where], str(c["club"]))
 
 
 ## An invented coach in a club job who was coaching by the time you got yours.
@@ -188,8 +187,8 @@ static func sync(gs, year: int) -> Array:
 		n["sc"] = ""
 		n["state"] = "gone"
 		n["next"] = {}
-		_news(gs, "%s is out of football" % name, "He never got over missing the %s job. %s" % [GameDB.club_name(str(n["over"])),
-				_final_count(n)], "")
+		_news(gs, "%s has left football" % name, "%s wanted the %s job that you got in %d. %s" % [name, GameDB.club_name(str(n["over"])),
+				int(n["year"]), _final_count(n)], "")
 		return []
 	var now := str(c["club"]) if str(c.get("status", "")) == "club" and str(c.get("job", "")) == "SC" else ""
 	if now == was:
@@ -204,14 +203,20 @@ static func sync(gs, year: int) -> Array:
 			n["called"] = true
 			n["next"] = {"scene": "call", "year": year + 1, "from": from, "sacked": sacked}
 			return []
-		_news(gs, "%s have %s" % [from, ("sacked %s" if sacked else "let %s go") % name], "\"%s\"" % _spoken(gs, "sacked"), was)
+		_news(gs, "%s have %s" % [from, ("sacked %s" if sacked else "decided not to keep %s") % name],
+				"%s was their senior coach. %s" % [name, _spoken(gs, "sacked")], was)
 		return ["%s have sacked senior coach %s." % [from, name], "%s have not renewed %s's contract." % [from, name]]
 	var first := not bool(n["ever"])
 	n["ever"] = true
 	(n["log"] as Array).append({"y": year + 1, "k": "job", "club": now})
 	var club := GameDB.club_name(now)
-	_news(gs, "%s have given %s %s" % [club, name, "his chance" if first else "another go"],
-			"\"%s\"" % _spoken(gs, "again" if str(n["state"]) == "hates" else ("job" if first else "back")), now)
+	var line := "%s is a senior coach again. %s" % [name, _spoken(gs, "back")]
+	if first:
+		line = "%s missed out on the %s job when you got it in %d. %s" % [name, GameDB.club_name(str(n["over"])), int(n["year"]),
+				_spoken(gs, "yours", 0) if now == str(n["over"]) else _spoken(gs, "job")]
+	elif str(n["state"]) == "hates":
+		line = "%s is still angry that you ignored his phone call when he lost his last job." % name
+	_news(gs, "%s have made %s their senior coach" % [club, name], line, now)
 	# His first senior job is the one the papers ask you about.
 	if first:
 		n["next"] = {"scene": "job", "year": year + 1, "from": "", "sacked": false}
@@ -265,23 +270,25 @@ static func you_moved(gs, from: String, to: String, theirs: Dictionary, year: in
 		n["ever"] = true
 		n["next"] = {}
 		(n["log"] as Array).append({"y": year, "k": "yours", "club": from})
-		var line := "\"%s\"" % _spoken(gs, "yours", 0 if str(n["over"]) == from else 1)
+		var line := _spoken(gs, "yours", 0 if str(n["over"]) == from else 1)
 		if took_his:
-			line = "You've got his job at %s, and he's walked into yours. %s" % [GameDB.club_name(to), line]
+			line = "%s replaced %s with you, and %s then gave him your old job. %s" % [GameDB.club_name(to), name, GameDB.club_name(from), line]
 		elif str(n["over"]) == from:
-			line = "It's the job he missed in %d. %s" % [int(n["year"]), line]
-		_news(gs, "%s has your old job at %s" % [name, GameDB.club_name(from)], line, from)
+			line = "%s missed out on the %s job when you got it in %d. %s" % [name, GameDB.club_name(from), int(n["year"]), line]
+		else:
+			line = "%s is now their senior coach. %s" % [name, line]
+		_news(gs, "%s have given %s your old job" % [GameDB.club_name(from), name], line, from)
 	elif took_his:
 		n["sc"] = ""
 		n["next"] = {}
-		_news(gs, "You've taken %s job at %s" % [CopyRules.possessive(name), GameDB.club_name(to)],
-				"They let him go to get you. He won't forget it.", to)
+		_news(gs, "%s let %s go so they could hire you" % [GameDB.club_name(to), name],
+				"%s was the senior coach of %s until they hired you, and he is angry with you." % [name, GameDB.club_name(to)], to)
 	elif to != "" and str(c.get("status", "")) == "club" and str(c.get("club", "")) == to:
 		var job := str(c["job"])
 		CoachMarket._leave_job(c, year)
 		if not gs._vacancy_open(job):
-			gs.staff_vacancies.append({"job": job, "reason": "%s won't work under you." % name})
-		_news(gs, "%s has walked out on %s" % [name, GameDB.club_name(to)], "He won't work under you.", to)
+			gs.staff_vacancies.append({"job": job, "reason": "%s quit because he doesn't want to work for you." % name})
+		_news(gs, "%s has quit his job at %s" % [name, GameDB.club_name(to)], "%s doesn't want to work for you." % name, to)
 	_shun(gs)
 
 
@@ -327,38 +334,45 @@ static func stand(n: Dictionary) -> String:
 	return "yours" if w > l else "his"
 
 
-## The leader's wins out of every meeting: "five times from eight", "all four times".
+## The leader's wins out of every meeting: "in five of your eight games against each other".
 static func count_words(n: Dictionary) -> String:
 	var most := maxi(int(n["w"]), int(n["l"]))
 	if most == int(n["w"]) + int(n["l"]) + int(n["d"]):
-		return {0: "", 1: "once", 2: "both times"}.get(most, "all %s times" % DraftClasses.count_word(most))
-	var times: String = {1: "once", 2: "twice"}.get(most, "%s times" % DraftClasses.count_word(most))
-	return "%s from %s" % [times, DraftClasses.count_word(int(n["w"]) + int(n["l"]) + int(n["d"]))]
+		return {0: "", 1: "in your only game against each other", 2: "in both of your games against each other"}.get(most, "in all %s of your games against each other" % DraftClasses.count_word(most))
+	return "in %s of your %s games against each other" % [DraftClasses.count_word(most), DraftClasses.count_word(int(n["w"]) + int(n["l"]) + int(n["d"]))]
 
 
 ## The count as his profile says it.
 static func count_line(n: Dictionary) -> String:
 	match stand(n):
 		"first":
-			return "You haven't coached against each other yet." if str(n["state"]) != "gone" else "You never coached against each other."
+			return "You have never coached against him."
 		"level":
-			return "There's nothing in it: %s." % _wins(int(n["w"]))
+			return level_line(n)
 		"one_yours", "yours":
-			return "You've beaten him %s." % count_words(n)
-	return "He's beaten you %s." % count_words(n)
+			return "You have beaten him %s." % count_words(n)
+	return "He has beaten you %s." % count_words(n)
 
 
-static func _wins(n: int) -> String:
-	return "a draw every time" if n == 0 else "%s win%s each" % [DraftClasses.count_word(n), "" if n == 1 else "s"]
+## A level count as a sentence. `over`: his career has finished.
+static func level_line(n: Dictionary, over := false) -> String:
+	if int(n["w"]) == 0:
+		return "Every game you have coached against him was a draw." if not over else "Every game you coached against him was a draw."
+	return ("You won %s against him, and he won %s against you." if over
+			else "You have won %s against him, and he has won %s against you.") % [_games(int(n["w"])), DraftClasses.count_word(int(n["l"]))]
+
+
+static func _games(n: int) -> String:
+	return "%s game%s" % [DraftClasses.count_word(n), "" if n == 1 else "s"]
 
 
 ## The count once it can't change.
 static func _final_count(n: Dictionary) -> String:
 	match stand(n):
 		"first":
-			return "The two of you never coached against each other."
+			return "You never coached against him."
 		"level":
-			return "The two of you finished level."
+			return level_line(n, true)
 		"one_yours", "yours":
 			return "You beat him %s." % count_words(n)
 	return "He beat you %s." % count_words(n)
@@ -413,9 +427,9 @@ static func facts(gs, scene: String) -> Dictionary:
 	var n := rec(gs)
 	return {"old_id": str(n["cid"]), "old_name": str(n["name"]),
 			"old_said": str((him(gs).get("you_met", {}) as Dictionary).get("said", "")),
-			"nem_scene": scene, "nem_last": _surname(str(n["name"])), "nem_club": GameDB.club_name(str(n["sc"])) if str(n["sc"]) != "" else "",
+			"nem_scene": scene, "nem_club": GameDB.club_name(str(n["sc"])) if str(n["sc"]) != "" else "",
 			"nem_over": GameDB.club_name(str(n["over"])), "nem_year": int(n["year"]), "nem_stand": stand(n),
-			"nem_count": count_words(n), "nem_wins": _wins(int(n["w"])), "nem_final_loss": int(n["fl"]) > 0,
+			"nem_count": count_words(n), "nem_level": level_line(n), "nem_final_loss": int(n["fl"]) > 0,
 			"nem_from": "", "nem_sacked": false}
 
 
@@ -461,15 +475,18 @@ static func _news(gs, headline: String, line: String, club: String) -> void:
 	gs.add_news(NEWS_KIND, "%s. %s" % [headline, line], "", {"headline": headline, "standfirst": line, "club": club})
 
 
-## One of his lines for the moment, the same every time for the same career and year. `at`: that line itself.
+## What he said for the moment, as a sentence, the same every time for the same career and year. `at`: that line itself.
 static func _spoken(gs, moment: String, at := -1) -> String:
 	var lines: Array = QUOTES[moment]
 	var i := at if at >= 0 else int(CoachMarket._roll(int(gs.career_seed), "nemesis|%s|%d" % [moment, int(gs.season_year)]) * lines.size())
-	return str(lines[i]).format({"year": int(rec(gs)["year"])})
+	var line := str(lines[i]).format({"year": int(rec(gs)["year"]), "over": GameDB.club_name(str(rec(gs)["over"]))})
+	return "\"%s,\" he said." % line.trim_suffix(".")
 
 
-static func _surname(name: String) -> String:
-	return name.get_slice(" ", name.get_slice_count(" ") - 1)
+## What he thinks of you, in words.
+static func feeling(gs) -> String:
+	var v := OldAssistants.opinion(gs, him(gs))
+	return "He likes you." if v >= OldAssistants.RATES_YOU else ("He doesn't like you." if v <= OldAssistants.HOLDS_IT else "He doesn't mind you.")
 
 
 static func _job(job: String) -> String:

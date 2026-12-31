@@ -3556,9 +3556,9 @@
     "when": {
      "nem_scene": "call"
     },
-    "text": "{old_name} is out of a job at {nem_from}, and your phone's going."
+    "text": "{old_name} has lost his job at {nem_from}, and he is trying to ring you."
    },
-   "{old_name} has a senior job at last, and your name came up at his first press conference."
+   "{old_name} was asked about you in his first press conference as the {nem_club} coach."
   ],
   "beats": [
    {
@@ -3576,7 +3576,7 @@
       },
       "text": "{old_name} is ringing you"
      },
-     "{old_name} gets his chance"
+     "{old_name} is now a senior coach"
     ],
     "text": [
      {
@@ -3584,20 +3584,20 @@
        "nem_scene": "call",
        "nem_sacked": true
       },
-      "text": "{nem_from} have sacked {old_name}. It's the night before pre-season, your phone's going, and it's him. He's never rung you before."
+      "text": "{nem_from} have sacked {old_name} as senior coach. It is the night before pre-season, and {old_name} is ringing you. He has never rung you before."
      },
      {
       "when": {
        "nem_scene": "call"
       },
-      "text": "{nem_from} haven't kept {old_name} on. It's the night before pre-season, your phone's going, and it's him. He's never rung you before."
+      "text": "{nem_from} decided not to keep {old_name} as senior coach. It is the night before pre-season, and {old_name} is ringing you. He has never rung you before."
      },
-     "{old_name} has the senior job at {nem_club}. He went for yours at {nem_over} in {nem_year}, and the first thing they asked him about was you. {journalist} wants to know what you've got to say back."
+     "{nem_club} have made {old_name} their senior coach. In {nem_year}, {nem_over} chose you as senior coach ahead of him, and he told the papers he still thinks {nem_over} picked the wrong coach. {journalist} asks what you think of {old_name}."
     ],
     "choices": [
      {
       "key": "bite",
-      "label": "Bite back",
+      "label": "Criticise {old_name}",
       "when": {
        "nem_scene": "job"
       },
@@ -3605,23 +3605,23 @@
        {
         "op": "standing",
         "a": 1,
-        "why": "You bit back at {old_name}"
+        "why": "You criticised {old_name} in the papers"
        },
        {
         "op": "old_coach",
         "d": -8,
         "said": "bit",
-        "why": "You bit back when he got the {nem_club} job"
+        "why": "You criticised him in the papers when {nem_club} hired him"
        }
       ],
-      "result": "You tell {journalist} he can talk when he's won something. It's on the back page by morning.",
+      "result": "You tell {journalist} that {old_name} hasn't won a single game as a senior coach. The papers print what you said the next day.",
       "arc": {
        "end": "bit"
       }
      },
      {
       "key": "wish",
-      "label": "Wish him well",
+      "label": "Wish {old_name} well",
       "when": {
        "nem_scene": "job"
       },
@@ -3630,21 +3630,21 @@
         "op": "old_coach",
         "d": 8,
         "said": "wished",
-        "why": "You wished him well at {nem_club}"
+        "why": "You wished him well when {nem_club} hired him"
        },
        {
         "op": "board",
         "d": -2
        }
       ],
-      "result": "You tell {journalist} he's earned it, and you mean it. The board would rather you'd stuck up for {club}.",
+      "result": "You tell {journalist} that {old_name} earned the job. The board didn't like you praising another club's coach.",
       "arc": {
        "end": "wished"
       }
      },
      {
       "key": "pick_up",
-      "label": "Pick up",
+      "label": "Answer the phone",
       "when": {
        "nem_scene": "call"
       },
@@ -3653,23 +3653,23 @@
         "op": "old_coach",
         "d": 10,
         "said": "picked_up",
-        "why": "You picked up when he rang"
+        "why": "You answered the phone when he lost his job"
        },
        {
         "op": "standing",
         "r": 1,
         "a": -1,
-        "why": "You picked up when {old_name} rang"
+        "why": "You answered the phone when {old_name} lost his job"
        }
       ],
-      "result": "You're on the phone for an hour. He says you're the only one who'd know what it's like. You leave it there, the pair of you.",
+      "result": "You talk to {old_name} for an hour about losing a job. By the end of the call, the two of you have made peace.",
       "arc": {
        "end": "settled"
       }
      },
      {
       "key": "let_ring",
-      "label": "Let it ring",
+      "label": "Let the phone ring",
       "when": {
        "nem_scene": "call"
       },
@@ -3678,16 +3678,16 @@
         "op": "standing",
         "r": -1,
         "a": 1,
-        "why": "You let {old_name} ring out"
+        "why": "You ignored {old_name} when he lost his job"
        },
        {
         "op": "old_coach",
         "d": -10,
         "said": "let_ring",
-        "why": "You let it ring the night he lost his job"
+        "why": "You ignored his phone call when he lost his job"
        }
       ],
-      "result": "It rings out. He doesn't leave a message.",
+      "result": "You don't answer the phone. {old_name} is angry that you ignored him.",
       "arc": {
        "end": "rang"
       }
@@ -3709,22 +3709,22 @@
   ],
   "endings": {
    "bit": {
-    "line": "You had a crack back at {old_name}, and he'll have read it."
+    "line": "You criticised {old_name} in the papers when he became a senior coach."
    },
    "wished": {
-    "line": "You wished {old_name} well, which he won't have seen coming."
+    "line": "You wished {old_name} well when he became a senior coach."
    },
    "settled": {
-    "line": "You and {old_name} have made your peace."
+    "line": "You and {old_name} have made peace."
    },
    "rang": {
-    "line": "{old_name} rang you, and you let it ring."
+    "line": "{old_name} rang you after he lost his job, and you didn't answer."
    },
    "quiet": {
-    "line": "{old_name} never heard back from you."
+    "line": "You didn't answer {old_name}."
    },
    "passed": {
-    "line": "{old_name} kept quiet about you, for once."
+    "line": "You and {old_name} didn't talk about each other this season."
    }
   }
  },
@@ -3744,9 +3744,9 @@
     "when": {
      "nem_scene": "final"
     },
-    "text": "{club} against {nem_club} in a final, and {old_name} is in the other box."
+    "text": "{club} play {nem_club} in a final this week, and {old_name} is the {nem_club} coach."
    },
-   "{club} against {nem_club}, and {old_name} is in the other box."
+   "{club} play {nem_club} this week, and {old_name} is the {nem_club} coach."
   ],
   "beats": [
    {
@@ -3765,15 +3765,15 @@
       "when": {
        "nem_scene": "final"
       },
-      "text": "{old_name} in a final"
+      "text": "You play {old_name} in a final"
      },
      {
       "when": {
        "nem_stand": "first"
       },
-      "text": "{old_name} at last"
+      "text": "Your first game against {old_name}"
      },
-     "{old_name} again"
+     "You play {old_name} again"
     ],
     "text": [
      {
@@ -3781,98 +3781,98 @@
        "nem_scene": "final",
        "nem_stand": "first"
       },
-      "text": "It's a final, it's {nem_club}, and it's the first time you've ever coached against {old_name}. Nobody's asking about the players."
+      "text": "You play {nem_club} in a final this week, and {old_name} is their coach. You have never coached against him before."
      },
      {
       "when": {
        "nem_scene": "final",
        "nem_stand": "his"
       },
-      "text": "It's a final against {nem_club}, and {old_name} has beaten you {nem_count}. If he gets you in this one he'll never shut up about it."
+      "text": "You play {nem_club} in a final this week, and {old_name} is their coach. He has beaten you {nem_count}, and now he wants to beat you in a final."
      },
      {
       "when": {
        "nem_scene": "final",
        "nem_stand": "yours"
       },
-      "text": "It's a final against {nem_club}. You've beaten {old_name} {nem_count}, and he'd give the lot back to win this one."
+      "text": "You play {nem_club} in a final this week, and {old_name} is their coach. You have beaten him {nem_count}, and he badly wants to win this one."
      },
      {
       "when": {
        "nem_scene": "final",
        "nem_final_loss": true
       },
-      "text": "It's a final against {nem_club}. {old_name} has already knocked you off in one of these."
+      "text": "You play {nem_club} in a final this week, and {old_name} is their coach. He has already beaten you in a final."
      },
      {
       "when": {
        "nem_scene": "final"
       },
-      "text": "It's a final against {nem_club}. {old_name} has waited since {nem_year} to get you in one of these."
+      "text": "You play {nem_club} in a final this week, and {old_name} is their coach. He has wanted to beat you since {nem_over} chose you as coach ahead of him in {nem_year}."
      },
      {
       "when": {
        "old_said": "let_ring",
        "nem_stand": "his"
       },
-      "text": "{old_name} has {nem_club} this week, and he's beaten you {nem_count}. {journalist} asked him if he'd spoken to you lately. He said he'd tried that once."
+      "text": "You play {nem_club} this week, and {old_name} is their coach. He has beaten you {nem_count}. He told the papers that you ignored his phone call when he lost his last job."
      },
      {
       "when": {
        "old_said": "let_ring"
       },
-      "text": "{old_name} has {nem_club} this week. {journalist} asked him if he'd spoken to you lately. He said he'd tried that once."
+      "text": "You play {nem_club} this week, and {old_name} is their coach. He told the papers that you ignored his phone call when he lost his last job."
      },
      {
       "when": {
        "nem_stand": "first",
        "old_said": "bit"
       },
-      "text": "You play {nem_club} this week, your first against {old_name}. He's still got what you said about him up on the whiteboard."
+      "text": "You play {nem_club} this week. It is your first game against their coach, {old_name}. You criticised him in the papers when he became a senior coach, and he says he hasn't forgotten it."
      },
      {
       "when": {
        "nem_stand": "first",
        "old_said": "wished"
       },
-      "text": "You play {nem_club} this week, your first against {old_name}. You wished him well when he got the job. He says he never asked you to."
+      "text": "You play {nem_club} this week. It is your first game against their coach, {old_name}. You wished him well when he became a senior coach, but he says he still wants to beat you."
      },
      {
       "when": {
        "nem_stand": "first"
       },
-      "text": "You play {nem_club} this week, your first against {old_name}. He's told {journalist} it's just another game. Nobody believes him."
+      "text": "You play {nem_club} this week. It is your first game against their coach, {old_name}. He told the papers he has wanted to beat you since {nem_over} chose you as coach ahead of him in {nem_year}."
      },
      {
       "when": {
        "nem_stand": "one_his"
       },
-      "text": "{old_name} has {nem_club} this week. He beat you the only time you've met, and he's brought it up twice since Monday."
+      "text": "You play {nem_club} this week, and {old_name} is their coach. He won the only other game you have coached against each other. He told the papers he will beat you again."
      },
      {
       "when": {
        "nem_stand": "one_yours"
       },
-      "text": "{old_name} has {nem_club} this week. You beat him the only time you've met, and he's told {journalist} it won't happen again."
+      "text": "You play {nem_club} this week, and {old_name} is their coach. You won the only other game you have coached against each other. He told the papers he won't lose to you again."
      },
      {
       "when": {
        "nem_stand": "his"
       },
-      "text": "{old_name} has {nem_club} this week, and he's beaten you {nem_count}. He's given {journalist} the number himself."
+      "text": "You play {nem_club} this week, and {old_name} is their coach. He has beaten you {nem_count}. He told the papers he is a better coach than you."
      },
      {
       "when": {
        "nem_stand": "yours"
       },
-      "text": "{old_name} has {nem_club} this week. You've beaten him {nem_count}, and he's told {journalist} he's sick of hearing about it."
+      "text": "You play {nem_club} this week, and {old_name} is their coach. You have beaten him {nem_count}. He told the papers he is sick of losing to you."
      },
-     "{old_name} has {nem_club} this week. There's nothing in it between you, {nem_wins}, and he's told {journalist} that ends on the weekend."
+     "You play {nem_club} this week, and {old_name} is their coach. {nem_level} He told the papers he will win this one."
     ],
     "choices": [
      {
       "key": "crack",
-      "label": "Have a crack at him",
+      "label": "Criticise {old_name}",
       "effects": [
        {
         "op": "morale",
@@ -3883,41 +3883,41 @@
         "op": "old_coach",
         "d": -6,
         "said": "crack",
-        "why": "You had a crack at him before the game"
+        "why": "You criticised him in the papers before a game"
        },
        {
         "op": "board",
         "d": -2
        }
       ],
-      "result": "You give {journalist} the lot. The boys love it, and the board wishes you hadn't.",
+      "result": "You tell {journalist} that {old_name} isn't as good a coach as he thinks he is. Your players love it, but the board doesn't.",
       "arc": {
        "end": "crack"
       }
      },
      {
       "key": "footy",
-      "label": "Let the footy talk",
+      "label": "Refuse to talk about {old_name}",
       "effects": [
        {
         "op": "culture",
         "strand": "standards",
         "d": 1,
-        "why": "You kept {old_name} out of it"
+        "why": "You kept the players' minds on the game"
        },
        {
         "op": "old_coach",
         "d": 2,
         "said": "footy",
-        "why": "You left him out of it before the game"
+        "why": "You didn't criticise him in the papers before a game"
        },
        {
         "op": "standing",
         "a": -1,
-        "why": "You let {old_name} have the last word"
+        "why": "You refused to talk about {old_name} before a game"
        }
       ],
-      "result": "You tell {journalist} you're playing {nem_club}, not him. He gets the last word, for now.",
+      "result": "You tell {journalist} that you only want to talk about the game. Some people think you are scared of {old_name}.",
       "arc": {
        "end": "footy"
       }
@@ -3939,16 +3939,16 @@
   ],
   "endings": {
    "crack": {
-    "line": "You had a crack at {old_name} before the game."
+    "line": "You criticised {old_name} in the papers before the game."
    },
    "footy": {
-    "line": "You wouldn't bite on {old_name} before the game."
+    "line": "You refused to talk about {old_name} before the game."
    },
    "quiet": {
-    "line": "{old_name} had his say before the game, and you never answered."
+    "line": "{old_name} talked about you in the papers before the game, and you didn't answer."
    },
    "passed": {
-    "line": "{old_name} kept quiet about you, for once."
+    "line": "You and {old_name} didn't talk about each other this season."
    }
   }
  }

@@ -187,7 +187,7 @@ func _test_day_one() -> void:
 	_check(Coaches.grade(Coaches.role_fit(c, "SC")) == "Strong", "He starts as a Strong one (%s)" % Coaches.role_fit(c, "SC"))
 	_check(str(_n()["over"]) == CLUB and int(_n()["year"]) == _year() and _opinion() == Nemesis.START_OPINION, "He missed out on your job, and he's crook on you for it (%d)" % _opinion())
 	var said := _said()
-	_check(said.size() == 1 and str(said[0]).begins_with("%s picked you over %s." % [GameDB.club_name(CLUB), GameDB.player_display_name(c)]), "The news says so, once (%s)" % [said])
+	_check(said.size() == 1 and str(said[0]).begins_with("%s chose you as coach ahead of %s." % [GameDB.club_name(CLUB), GameDB.player_display_name(c)]), "The news says so, once (%s)" % [said])
 	print("  ", said)
 	_check(CopyRules.check(str(said[0])).is_empty(), "No banned words")
 	_check(_card().is_empty(), "There's no card about him yet")
@@ -234,7 +234,7 @@ func _test_older_save() -> void:
 	ClubArcs.season_start(GameState)
 	_check(not _n().is_empty() and str(_n()["cid"]) != str(late["cid"]) and int(_n()["year"]) == _year() - 4, "An older save gets one who was around when you got the job (%s)" % [_n()])
 	_check(Coaches.grade(Coaches.role_fit(_him(), "SC")) == "Strong", "He gets the same start as on day one, or he'd never have a senior job (%s)" % Coaches.role_fit(_him(), "SC"))
-	_check(_said().size() == 1 and str(_said()[0]).contains("He went for the job you got in %d" % (_year() - 4)), "The news brings him in (%s)" % [_said()])
+	_check(_said().size() == 1 and str(_said()[0]).contains("job that you got in %d" % (_year() - 4)), "The news brings him in (%s)" % [_said()])
 	print("  ", _said())
 
 
@@ -261,7 +261,7 @@ func _test_gets_a_job() -> void:
 		_check(GameState.preseason_advance() == "meetings" and GameState.week_events.is_empty() and GameState.preseason_week() == 0, "Then the player meetings, with no week lost (%s, week %d)" % [GameState.preseason_stop(), GameState.preseason_week()])
 		_check(_card().is_empty(), "It comes once")
 		var met := _play("GWS")
-		_check(str(met.get("text", "")).contains("what you said about him" if i == 0 else "He says he never asked you to"),
+		_check(str(met.get("text", "")).contains("You criticised him in the papers" if i == 0 else "You wished him well"),
 				"The first time you play him looks back at what you said (%s)" % met.get("text", ""))
 	# The real off-season market: he gets it on his own score, and the plain line isn't said as well.
 	_fresh()
@@ -294,7 +294,7 @@ func _test_week_every_count() -> void:
 				var card := _play("GWS") if phase == "regular" else _final("GWS")
 				_fit("%s %s %d-%d-%d" % [state, phase, c[0], c[1], c[2]], card)
 				if c[1] == 5:
-					_check(str(card.get("text", "")).contains("five times from eight"), "The count is on it (%s)" % card.get("text", ""))
+					_check(str(card.get("text", "")).contains("He has beaten you in five of your eight games against each other"), "The count is on it (%s)" % card.get("text", ""))
 	_fresh()
 	_senior("GWS")
 	_n()["next"] = {}
@@ -381,7 +381,7 @@ func _test_he_rings() -> void:
 		if i == 0:
 			_check(_said().is_empty() and _play("ESS").is_empty() and not _him().has("shuns"), "Peace is peace: no more news, no more cards, and he'd work for you")
 		else:
-			_check(_said().size() == 1 and str(_said()[0]).contains("another go") and str(_said()[0]).contains("who didn't"), "He gets another go and remembers (%s)" % [_said()])
+			_check(_said().size() == 1 and str(_said()[0]).contains("their senior coach") and str(_said()[0]).contains("ignored his phone call"), "He gets another go and remembers (%s)" % [_said()])
 			print("  ", _said())
 			_check(_preseason().is_empty(), "The papers don't ask about a second job")
 			_sack()
@@ -394,7 +394,7 @@ func _test_he_rings() -> void:
 	_sack()
 	_check(_said().size() == 1 and str(_said()[0]).begins_with("Greater Western Sydney have sacked %s" % _n()["name"]) and _preseason().is_empty(), "Sacked before you've much history: news and no call (%s)" % [_said()])
 	_senior("ESS")
-	_check(_said().size() == 2 and str(_said()[0]).contains("another go") and _preseason().is_empty() and str(_n()["state"]) == "on", "Then he's back (%s)" % [_said()])
+	_check(_said().size() == 2 and str(_said()[0]).contains("is a senior coach again") and _preseason().is_empty() and str(_n()["state"]) == "on", "Then he's back (%s)" % [_said()])
 	print("  ", _said())
 	# Left unanswered, it rang out.
 	_fresh()
@@ -427,7 +427,7 @@ func _test_your_old_job() -> void:
 		_check((str(_him()["club"]) == CLUB and str(_him()["job"]) == "SC") == good, "%s: he %s your old job" % [good, "gets" if good else "doesn't get"])
 		var said := _said()
 		if good:
-			_check(said.size() == 1 and str(said[0]).contains("has your old job at %s" % GameDB.club_name(CLUB)) and str(said[0]).contains("It's the job he missed in %d" % _year()), "The news says what it is to him (%s)" % [said])
+			_check(said.size() == 1 and str(said[0]).begins_with("%s have given %s your old job" % [GameDB.club_name(CLUB), _n()["name"]]) and str(said[0]).contains("missed out on the %s job when you got it in %d" % [GameDB.club_name(CLUB), _year()]), "The news says what it is to him (%s)" % [said])
 			print("  ", said)
 			_check(Coaches.staff(GameState.coaches, home).has("SA") and Coaches.staff(GameState.coaches, "GWS").get("SC", {}).is_empty(), "His old club fills his job, and the one he beat is out")
 			_check(str(_him().get("shuns", "")) == "GWS", "It's your new club he won't work for")
@@ -456,7 +456,7 @@ func _test_his_job() -> void:
 		var said := _said()
 		print("  ", said)
 		_check(_opinion() == 20 and said.size() == 1, "Taking his job costs you 10 with him (%d, %s)" % [_opinion(), said])
-		_check(str(_n()["sc"]) == ("" if heir else CLUB) and str(said[0]).contains("You've taken" if heir else "You've got his job"), "He's %s (%s)" % ["out" if heir else "in your old one", _n()["sc"]])
+		_check(str(_n()["sc"]) == ("" if heir else CLUB) and str(said[0]).contains("so they could hire you" if heir else "then gave him your old job"), "He's %s (%s)" % ["out" if heir else "in your old one", _n()["sc"]])
 		_check(CopyRules.check(str(said[0])).is_empty(), "No banned words")
 		_check(_preseason().is_empty(), "He doesn't ring the bloke who took his job")
 
@@ -466,7 +466,7 @@ func _test_wont_work_for_you() -> void:
 	var c := _him()
 	c["contract_to"] = _year()
 	c["since"] = _year() - 4
-	_check(CoachBoard.jobs_he_would_take(c, CLUB, _year()).is_empty() and CoachBoard.come_line(c, CLUB, _year()) == "Won't work for you", "He won't come to you (%s)" % CoachBoard.come_line(c, CLUB, _year()))
+	_check(CoachBoard.jobs_he_would_take(c, CLUB, _year()).is_empty() and CoachBoard.come_line(c, CLUB, _year()) == "He doesn't want to work for you", "He won't come to you (%s)" % CoachBoard.come_line(c, CLUB, _year()))
 	CoachMarket._leave_job(c, _year())
 	for job in Coaches.JOBS:
 		_check(not CoachMarket.shortlist(GameState.coaches, CLUB, str(job), _year(), SEED, 500).has(str(c["cid"])), "He's never on your shortlist (%s)" % job)
@@ -480,7 +480,7 @@ func _test_wont_work_for_you() -> void:
 	GameState.news = []
 	ClubArcs._st(GameState)["move"] = {"to": home, "why": "letter"}
 	ClubMoves.apply_move(GameState)
-	_check(str(c["status"]) == "free" and GameState._vacancy_open("SA") and _said().size() == 1 and str(_said()[0]).contains("walked out"), "He walks out rather than work under you (%s)" % [_said()])
+	_check(str(c["status"]) == "free" and GameState._vacancy_open("SA") and _said().size() == 1 and str(_said()[0]).contains("has quit his job"), "He walks out rather than work under you (%s)" % [_said()])
 
 
 func _test_state_league() -> void:
@@ -512,7 +512,7 @@ func _test_the_count() -> void:
 	Nemesis.after_round(GameState, [r.call("GWS", CLUB, 80, 80)])
 	Nemesis.after_round(GameState, [r.call("GWS", CLUB, 90, 80, "GF")])
 	_check([int(_n()["w"]), int(_n()["l"]), int(_n()["d"]), int(_n()["fl"])] == [1, 2, 1, 1], "Home, away, a draw and a final (%s)" % [_n()])
-	_check(Nemesis.count_line(_n()) == "He's beaten you twice from four.", Nemesis.count_line(_n()))
+	_check(Nemesis.count_line(_n()) == "He has beaten you in two of your four games against each other.", Nemesis.count_line(_n()))
 	_check((_n()["log"] as Array).any(func(e): return str(e["k"]) == "gf_l"), "A Grand Final is kept")
 
 
@@ -524,7 +524,7 @@ func _test_the_end() -> void:
 	GameState.news = []
 	GameState.coaches.erase(str(_n()["cid"]))
 	Nemesis.sync(GameState, _year())
-	_check(str(_n()["state"]) == "gone" and _said().size() == 1 and str(_said()[0]).contains("You beat him four times from six."), "When he leaves football it says how it finished (%s)" % [_said()])
+	_check(str(_n()["state"]) == "gone" and _said().size() == 1 and str(_said()[0]).contains("You beat him in four of your six games against each other."), "When he leaves football it says how it finished (%s)" % [_said()])
 	print("  ", _said())
 	Nemesis.sync(GameState, _year() + 1)
 	ClubArcs.season_start(GameState)
@@ -555,8 +555,8 @@ func _test_profile() -> void:
 	var sheet: Control = load("res://scripts/ui/CoachSheet.gd").open(host, _him())
 	await _tree.process_frame
 	var words: Array = sheet.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
-	for w in ["Your nemesis", "%s picked you over him in %d." % [GameDB.club_name(CLUB), _year()], "He's beaten you five times from eight.",
-			"His opinion of you: 30 out of 100. He holds it against you."]:
+	for w in ["Your nemesis", "%s chose you as senior coach ahead of him in %d." % [GameDB.club_name(CLUB), _year()], "He has beaten you in five of your eight games against each other.",
+			"His opinion of you is 30 out of 100. He doesn't like you."]:
 		_check(words.any(func(x): return str(x).to_lower() == w.to_lower()), "His profile says \"%s\" (%s)" % [w, words])
 	sheet.queue_free()
 	var other: Control = load("res://scripts/ui/CoachSheet.gd").open(host, GameState.club_staff("GEE")["FWD"])
@@ -582,8 +582,8 @@ func _test_story() -> void:
 	var told := " ".join(PackedStringArray(CoachTale.tell(ctx).map(func(ch): return str(ch["text"]))))
 	print("  ", told)
 	var name := str(n["name"])
-	for line in ["%s missed out on the %s job" % [name, GameDB.club_name(CLUB)], "They gave your job to %s, the coach they'd turned down in %d." % [name, y],
-			"rang you that night", "%s beat you five times from nine." % name]:
+	for line in ["%s wanted the %s job too" % [name, GameDB.club_name(CLUB)], "then gave your old job to %s, who had missed out on it in %d." % [name, y],
+			"the two of you made peace", "%s beat you in five of your nine games against each other." % name]:
 		_check(told.contains(line), "Your story says \"%s\" (%s)" % [line, told])
 
 

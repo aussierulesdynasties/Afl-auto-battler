@@ -284,7 +284,7 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to",
 			"crisis_spark", "crisis_goal",
 			"old_name", "old_job", "old_from", "old_how", "old_side", "old_until", "old_said",
-			"nem_scene", "nem_last", "nem_club", "nem_over", "nem_stand", "nem_count", "nem_wins", "nem_from"]:
+			"nem_scene", "nem_club", "nem_over", "nem_stand", "nem_count", "nem_level", "nem_from"]:
 		if not f.has(k):
 			f[k] = ""
 	f.merge(Nemesis.live(gs, club), true)

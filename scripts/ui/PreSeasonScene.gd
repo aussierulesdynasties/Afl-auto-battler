@@ -335,7 +335,7 @@ func _hero(stop: String) -> String:
 		"papers":
 			return "The papers"
 		"story":
-			return "Team bonding, week %d" % GameState.preseason_week() if GameState.preseason_week() > 0 else "Before the first week"
+			return "Team bonding, week %d" % GameState.preseason_week() if GameState.preseason_week() > 0 else "Before pre-season starts"
 	return "Week %d of %d" % [mini(PreSeason.weeks(), GameState.preseason_week() + 1), PreSeason.weeks()]
 
 
@@ -359,7 +359,7 @@ func _hero_sub(stop: String) -> String:
 			return PAPERS_WEEK + " The papers have printed their ladder. This is what they want to know."
 		"story":
 			if GameState.preseason_week() == 0:
-				return "One thing before the player meetings."
+				return "You have something to deal with before the player meetings."
 			return "This week's card. Pick how it goes." if _story_open() else "This week's card, and how it went."
 	var w := GameState.preseason_week() + 1
 	if w <= 3:
@@ -2608,7 +2608,7 @@ func _actions(stop: String) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "PreSeasonActions"
 	var setup := stop == "practice" and not GameState.practice_played()
-	var label := "Back to training" if GameState.preseason_week() > 0 else "On to the player meetings"
+	var label := "Back to training" if GameState.preseason_week() > 0 else "Go to the player meetings"
 	var on_press: Callable = _on_go
 	match stop:
 		"meetings":

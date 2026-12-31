@@ -139,14 +139,13 @@ static func _nemesis(c: Dictionary) -> Control:
 	var n := Nemesis.rec(GameState)
 	var v := _part("Your nemesis")
 	v.name = "CoachNemesis"
-	v.add_child(_wrapped("%s picked you over him in %d." % [GameDB.club_name(str(n["over"])), int(n["year"])]))
+	v.add_child(_wrapped("%s chose you as senior coach ahead of him in %d." % [GameDB.club_name(str(n["over"])), int(n["year"])]))
 	var count := _wrapped(Nemesis.count_line(n))
 	count.name = "NemesisCount"
 	v.add_child(count)
 	if str(n["state"]) == "settled":
-		v.add_child(_wrapped("You've made your peace."))
-	var think := OldAssistants.opinion(GameState, c)
-	v.add_child(_wrapped("His opinion of you: %d out of 100. %s" % [think, OldAssistants.feeling(think)]))
+		v.add_child(_wrapped("You and %s have made peace." % str(n["name"])))
+	v.add_child(_wrapped("His opinion of you is %d out of 100. %s" % [OldAssistants.opinion(GameState, c), Nemesis.feeling(GameState)]))
 	_why(v, c)
 	return v
 

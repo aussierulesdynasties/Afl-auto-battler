@@ -277,19 +277,19 @@
 		},
 		"nem_over": {
 			"slots": ["club", "name"],
-			"coach": ["{name} missed out on the {club} job, and never let you forget it."]
+			"coach": ["{name} wanted the {club} job too, and he became your rival when {club} chose you."]
 		},
 		"nem_yours_first": {
 			"slots": ["club", "name", "year"],
-			"coach": ["They gave your job to {name}, the coach they'd turned down in {year}."]
+			"coach": ["{club} then gave your old job to {name}, who had missed out on it in {year}."]
 		},
 		"nem_yours": {
 			"slots": ["club", "name", "year"],
-			"coach": ["{club} gave your job to {name}."]
+			"coach": ["{club} then gave your old job to {name}."]
 		},
 		"nem_settled": {
 			"slots": ["name"],
-			"coach": ["{name} lost his job and rang you that night, and you picked up."]
+			"coach": ["{name} rang you after he lost his job, and the two of you made peace."]
 		},
 		"nem_count_yours": {
 			"slots": ["name", "count"],
@@ -301,7 +301,7 @@
 		},
 		"nem_count_level": {
 			"slots": ["name", "count"],
-			"coach": ["You and {name} finished level."]
+			"coach": ["You and {name} beat each other the same number of times."]
 		}
 	}
 }

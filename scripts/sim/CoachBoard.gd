@@ -109,7 +109,7 @@ static func come_line(c: Dictionary, my_club: String, year: int) -> String:
 	var sacked: Dictionary = c.get("sacked_by", {})
 	var let_go: Dictionary = c.get("not_renewed_by", {})
 	if my_club != "" and str(c.get("shuns", "")) == my_club:
-		return "Won't work for you"
+		return "He doesn't want to work for you"
 	for d in [sacked, let_go]:
 		if (d as Dictionary).has(my_club) \
 				and year + 1 - int((d as Dictionary)[my_club]) < CoachMarket.SACKED_CLUB_COOLDOWN:
