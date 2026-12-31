@@ -12,6 +12,7 @@
 		"mate_traded": {"v": -6, "fade": 0.5, "tag": "bond", "why": "His mate was traded away"},
 		"mate_backed": {"v": 2, "fade": 1, "tag": "bond", "why": "You backed his mate"},
 		"rival_picked": {"v": -3, "fade": 1, "tag": "bond", "why": "His rival for the spot was picked ahead of him"},
+		"number_passed": {"v": -3, "fade": 0.5, "tag": "bond", "why": "You gave a great's number to another kid"},
 		"rival_traded": {"v": 3, "fade": 1, "tag": "bond", "why": "His rival for the spot was traded away"},
 		"faction_heard": {"v": 6, "fade": 0.5, "tag": "faction", "why": "You heard out the group he stands with"},
 		"faction_rebuffed": {"v": -5, "fade": 0.5, "tag": "faction", "why": "You knocked back the group he stands with"},

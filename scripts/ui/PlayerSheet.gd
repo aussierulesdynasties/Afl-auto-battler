@@ -1341,6 +1341,13 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 		var cl := UiKit.lbl("Created by you at the start of this career.", UiKit.SMALL, UiKit.TEXT, true)
 		cl.name = "ProfileCreatedByYou"
 		v.add_child(cl)
+	# The club great whose number he was given (GreatNumbers).
+	var worn := GreatNumbers.profile_line(GameState, p)
+	if worn != "":
+		var wl := UiKit.lbl(worn, UiKit.SMALL, UiKit.TEXT)
+		wl.name = "ProfileGreatNumber"
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(wl)
 	# The club he followed as a kid (FL-005): a sourced fact for a real player,
 	# else "Not recorded" - never a guess.
 	var fav := FictionalIdentity.favourite_club(p)

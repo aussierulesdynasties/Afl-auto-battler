@@ -171,6 +171,15 @@
 				"He came back in {back}, and won a flag with us in {flag}."
 			]
 		},
+		"number": {
+			"slots": [
+				"num",
+				"great"
+			],
+			"coach": [
+				"He wore the {num} after {great}, and made it his own."
+			]
+		},
 		"flags_here": {
 			"slots": [
 				"here",
