@@ -76,7 +76,7 @@ func _test_passed_over() -> void:
 	var cls := Prospects.generate_class(2030, 4)
 	var pool: Array = Prospects.age_pool(cls, 2030, {})
 	_check(pool.size() == cls.size(), "nobody is too old for his own draft (%d of %d)" % [pool.size(), cls.size()])
-	for year in [2031, 2032, 2033, 2034]:
+	for year in [2031, 2032, 2033, 2034, 2035]:
 		pool = Prospects.age_pool(pool, year, {})
 		var ok := true
 		for p in pool:
