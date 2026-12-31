@@ -410,6 +410,8 @@ var relations := {}
 var coach_word := {}
 ## Your senior coach's Respect and Authority (Promises). Saved.
 var coach_standing := {}
+## Club greats' old numbers, on the peg or on a kid (GreatNumbers).
+var great_numbers: Array = []
 ## Every other club's senior coach's Respect and Authority, by club code.
 var club_standing := {}
 ## Player-to-player bonds: mates, rivals, mentors, leaders, family (Bonds.gd).
@@ -555,6 +557,8 @@ var shortlist: Array = []
 var sim_orders := {}
 ## Each generated draft class's quality tier, by draft year. Saved.
 var class_tiers := {}             # draft year (string) -> tier key, as generated
+## The once-in-a-lifetime kid the papers are on to, and those before him (LifetimeKid). Saved.
+var lifetime_kid := {}
 ## Every prospect not yet drafted. Saved.
 var draftee_pool: Array = []     # all prospects that have not been drafted yet
 ## Where each drafted prospect went: prospect id -> club. Saved.
@@ -1295,6 +1299,7 @@ func _save_state() -> Dictionary:
 		"coach_word": coach_word,
 		"coach_standing": coach_standing,
 		"club_standing": club_standing,
+		"great_numbers": great_numbers,
 		"bonds": bonds,
 		"council": council,
 		"factions": factions,
@@ -1327,6 +1332,7 @@ func _save_state() -> Dictionary:
 		"captaincy": captaincy,
 		"scouting_list": scouting_list,
 		"class_tiers": class_tiers,
+		"lifetime_kid": lifetime_kid,
 		"custom_prospect_id": custom_prospect_id,
 		"start_mode": start_mode,
 		"dataset": dataset,
@@ -1637,6 +1643,7 @@ func _restore_career(state: Dictionary) -> bool:
 	coach_word = state.get("coach_word", {}) if state.get("coach_word") is Dictionary else {}
 	coach_standing = state.get("coach_standing", {}) if state.get("coach_standing") is Dictionary else {}
 	club_standing = state.get("club_standing", {}) if state.get("club_standing") is Dictionary else {}
+	great_numbers = state.get("great_numbers", []) if state.get("great_numbers") is Array else []
 	bonds = Bonds.ensure(state.get("bonds", {}))
 	council = state.get("council", {}) if state.get("council") is Dictionary else {}
 	factions = state.get("factions", {}) if state.get("factions") is Dictionary else {}
@@ -1712,6 +1719,7 @@ func _restore_career(state: Dictionary) -> bool:
 	var scouted = state.get("scouting_list", [])
 	scouting_list = scouted if scouted is Array else []
 	class_tiers = state.get("class_tiers", {})
+	lifetime_kid = state.get("lifetime_kid", {}) if state.get("lifetime_kid") is Dictionary else {}
 	custom_prospect_id = str(state.get("custom_prospect_id", ""))
 	var own_story = state.get("custom_prospect_story", {})
 	custom_prospect_story = own_story if own_story is Dictionary else {}
@@ -2546,6 +2554,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	coach_word = {}
 	coach_standing = {}
 	club_standing = {}
+	great_numbers = []
 	bonds = {}
 	council = {}
 	factions = {}
@@ -2586,6 +2595,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	captaincy = {}
 	scouting_list = []
 	class_tiers = {}
+	lifetime_kid = {}
 	last_training_report = {}
 	_xp_grant_key = ""
 	new_career_setup_requested = false
@@ -2896,7 +2906,7 @@ func _place_real_draft(pool: Array) -> Array:
 			p.erase("released_by")
 			p.erase("comp_eligible")
 			p["club"] = code
-			p["num"] = _next_jumper_number(league_lists[code])
+			p["num"] = _next_jumper_number(league_lists[code], code, p)
 			p.erase("list_type")
 			(league_lists[code] as Array).append(p)
 			_real_pick(p, row, code)
@@ -2960,7 +2970,7 @@ func _place_real_signings() -> void:
 						row["first"], row["last"], code])
 				continue
 		p["club"] = code
-		p["num"] = _next_jumper_number(league_lists[code])
+		p["num"] = _next_jumper_number(league_lists[code], code, p)
 		p.erase("list_type")
 		if str(row["list"]) in ["rookie", "cat_b"]:
 			p["list_type"] = str(row["list"])
@@ -3732,7 +3742,7 @@ func finish_intake_draft() -> bool:
 				p["xp_games"] = 0
 			p["club"] = code
 			TeamFamiliarity.arrive_draftee(p)
-			p["num"] = _next_jumper_number(arr)
+			p["num"] = _next_jumper_number(arr, code, p)
 			p["draft_pick"] = int(entry.get("pick", 0))
 			p["draft_round"] = int(entry.get("round", 0))
 			_mark_drafted(p, "national", int(entry.get("pick", 0)))
@@ -3753,6 +3763,7 @@ func finish_intake_draft() -> bool:
 	if not (opening_draft and real_after_draft):
 		OwnProspect.check(self, season_year)
 	DraftClasses.draft_night(self, season_year)
+	LifetimeKid.draft_night(self, draft.pick_history)
 	# Your picks that passed for a full list go in the draft-night news.
 	var passed_line: String = draft.user_passed_line()
 	if passed_line != "":
@@ -3968,6 +3979,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 		generated = Prospects.generate_class(next_year, career_seed)
 		class_tiers[str(next_year)] = Prospects.class_tier(career_seed, next_year)
 		_assign_family_ties(generated, next_year)
+		LifetimeKid.place(self, generated, next_year)
 	GameDB.register_draftees(generated)
 	for p in generated:
 		draftee_pool.append(p)
@@ -4244,7 +4256,7 @@ func _sign_passed_over(code: String, p: Dictionary) -> void:
 		p["xp_games"] = 0
 	p["club"] = code
 	TeamFamiliarity.arrive_draftee(p)
-	p["num"] = _next_jumper_number(list)
+	p["num"] = _next_jumper_number(list, code, p)
 	p["draft_pick"] = 0
 	_mark_drafted(p, "preseason", 0)
 	Contracts.draftee_deal(p, season_year)
@@ -4529,7 +4541,7 @@ func _assign_draftee(code: String, p: Dictionary, kind: String) -> void:
 		p["xp_games"] = 0
 	p["club"] = code
 	TeamFamiliarity.arrive_draftee(p)
-	p["num"] = _next_jumper_number(arr)
+	p["num"] = _next_jumper_number(arr, code, p)
 	p["draft_pick"] = 0
 	_mark_drafted(p, kind, 0)
 	Contracts.draftee_deal(p, season_year + 1)
@@ -4595,11 +4607,19 @@ static func unique_jumpers(list: Array) -> int:
 	return changed
 
 
-## The first jumper number free on list: 41 to 89 first, then 1 to 40, else 99.
-func _next_jumper_number(list: Array) -> int:
-	var used := {}
-	for p in list:
-		used[int(p.get("num", 0))] = true
+## The jumper number p takes on club code's list: the one he asked for (Club Forge) if it's free, else the
+## first free from 41 to 89, then 1 to 40, else 99. A club great's number is not free (GreatNumbers).
+func _next_jumper_number(list: Array, code: String, p: Dictionary) -> int:
+	var given := GreatNumbers.his(self, code, str(p.get("id", "")))
+	if given > 0:
+		return given
+	var used := GreatNumbers.held(self, code)
+	var wants := int(p.get("number_pref", 0))
+	for q in list:
+		if not is_same(q, p):
+			used[int(q.get("num", 0))] = true
+	if wants > 0 and not used.has(wants):
+		return wants
 	for n in range(41, 90):
 		if not used.has(n):
 			return n
@@ -5366,6 +5386,7 @@ func open_preseason(save := true) -> void:
 		_slip_plan_known()
 	_ensure_plan_known()
 	_draft_class_news()
+	GreatNumbers.open(self)
 	_preseason_opener()
 	mark_dirty()
 	if save:
@@ -5429,7 +5450,8 @@ func preseason_week() -> int:
 	return int(preseason.get("week", 0))
 
 
-## Where it is waiting for you: "meetings" then "plan" before week 1, "week"
+## Where it is waiting for you: "number" while a club great's old number is on the peg (GreatNumbers),
+## "meetings" then "plan" before week 1, "week"
 ## for the next week's action, "trial" / "practice" / "papers" / "story" after
 ## those, "" when it is not waiting (none running, or the quiet last week).
 func preseason_stop() -> String:
@@ -5452,6 +5474,8 @@ func preseason_stop() -> String:
 	if bool(preseason.get("story_pending", false)):
 		return "story"
 	if w == 0 and not bool(preseason.get("met", false)):
+		if not GreatNumbers.waiting(self).is_empty():
+			return "number"
 		return "meetings"
 	if w == 0 and not bool(preseason.get("planned", false)):
 		return "plan"
@@ -6277,7 +6301,7 @@ func preseason_advance() -> String:
 	if not preseason_active():
 		return "done"
 	match preseason_stop():
-		"meetings", "plan":
+		"number", "meetings", "plan":
 			return preseason_stop()
 		"week":
 			if not _preseason_next_ok():
@@ -6348,6 +6372,7 @@ func preseason_sim_to_round1_async() -> void:
 ## A hands-off pre-season keeps the meetings as they are and the fitness plan
 ## you run (booking its running), and presses on past the trial and any card...
 func _hands_off_cards() -> void:
+	GreatNumbers.hands_off(self)
 	if preseason_stop() == "meetings":
 		preseason["met"] = true
 	if preseason_stop() == "plan":
@@ -6505,8 +6530,8 @@ func prospect_reads(prospects: Array) -> Dictionary:
 
 
 ## The seed of this season's reads of the draft class (prospect_reads).
-func prospect_read_seed() -> int:
-	return _clock_seed(2) if replay_seed != 0 else posmod(career_seed * 7919 + season_year * 131 + 34, 1000000)
+func prospect_read_seed(year := 0) -> int:
+	return posmod((replay_seed if replay_seed != 0 else career_seed) * 7919 + (year if year > 0 else season_year) * 131 + 34, 1000000)
 
 
 ## Best first; ties go to the id, so the same list gives the same order.
@@ -9087,6 +9112,7 @@ func _after_round(results: Array) -> void:
 	OwnProspect.check(self)
 	_draft_class_news()
 	DraftPreview.after_round(self)
+	LifetimeKid.check(self)
 	_board_after_round(results)
 	BoardPitch.after_round(self, results)
 	_card_promises_after_round(results)
@@ -9376,6 +9402,7 @@ func _close_season_awards() -> void:
 	honour_roll[-1]["my_drafted"] = CoachLedger.snapshot(honour_roll[-1], _any_player, honour_roll,
 			my_club, season_year, my_first_season, start_mode)
 	DraftClasses.season_end(self)
+	LifetimeKid.season_end(self)
 	# Your club annual starts with your first season: the years played
 	# without you (sim_ahead) are on the honour roll, not in your annual.
 	if my_club != "":
@@ -12269,8 +12296,10 @@ func _join(code: String, p: Dictionary) -> void:
 	if project_job(p) != "" and str(p.get("club", "")) != code:
 		CareerFacts.add(career_facts, str(p.get("id", "")), CareerFacts.row(season_year, "",
 				"project", str(p.get("club", "")), project_job(p), "ended by a move"))
+	if str(p.get("club", "")) != code:
+		GreatNumbers.moved(self, p, code)
 	p["club"] = code
-	p["num"] = _next_jumper_number(list)
+	p["num"] = _next_jumper_number(list, code, p)
 	p.erase("train_plan")
 	for key in ["train_focus", "train_focus_year"]:
 		p.erase(key)
@@ -12486,6 +12515,7 @@ func _pick_asset_at(id: String, year: int, rnd: int, origin: String) -> Dictiona
 		positions = future_spots(rnd, origin)
 	return {"pick": true, "id": id, "year": year, "round": rnd, "origin": origin,
 			"owner": owner, "positions": positions, "spot": spot, "super": super_draft_known(year),
+			"kid": rnd == 1 and LifetimeKid.hyped(self, year),
 			"name": _pick_name(year, rnd, origin, spot)}
 
 
@@ -12672,7 +12702,8 @@ func _class_reads_for(club: String) -> Dictionary:
 func _class_key() -> int:
 	if _frozen_fingerprint != "" and _frozen_class != 0:
 		return _frozen_class
-	var h := hash([season_year, draft_night_open(), super_draft_known(season_year + 1), super_draft_known(season_year + 2)])
+	var h := hash([season_year, draft_night_open(), super_draft_known(season_year + 1), super_draft_known(season_year + 2),
+			lifetime_kid.get("told", []), lifetime_kid.get("year", 0)])
 	for p in draftee_pool:
 		h = hash([h, str(p["id"]), int(Rating.ovr(p, 0)), int(p.get("potential", 0)), str(p.get("tied_club", "")),
 				p.get("seen", null), p.get("watch", null), drafted_draftees.has(str(p["id"]))])
@@ -13436,7 +13467,7 @@ func _night_rel(club: String, pick: Dictionary, read: Dictionary) -> float:
 ## What a pick is worth to `club` by a given read of the class.
 func _worth_to_read(club: String, pick: Dictionary, read: Dictionary) -> float:
 	return TradeValue.pick_value(pick["positions"], read.get(str(pick["year"]), []), club_phase(club),
-			int(pick["year"]) - season_year)
+			int(pick["year"]) - season_year) * TradePrice.talk(pick)
 
 
 ## A night deal between rivals: done, on the board, in the news.
@@ -13668,7 +13699,7 @@ func _bids(buyer: String, most: float, prospects: Dictionary, to := "") -> Array
 	var pool := []
 	for pk in club_picks(buyer):
 		pool.append([pk, TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - season_year)])
+				int(pk["year"]) - season_year) * TradePrice.talk(pk)])
 	var night := draft_night_open()
 	var list: Array = (season.lists[buyer] as Array).duplicate() if not night else []
 	list.sort_custom(func(a, b):
@@ -14453,7 +14484,7 @@ func _worth_to(club: String, asset: Dictionary, prospects: Dictionary, seen := f
 		if prospects.is_empty():
 			prospects = trade_prospects(club)
 		return TradeValue.pick_value(asset["positions"], prospects.get(str(asset["year"]), []), phase,
-				int(asset["year"]) - season_year)
+				int(asset["year"]) - season_year) * TradePrice.talk(asset)
 	var scouts := scouts_of(club)
 	var own := (season.lists[club] as Array).has(asset)
 	var bars := TradeValue.selection_bars((season.lists[club] as Array).filter(func(q): return q != asset))
@@ -14916,7 +14947,7 @@ func ask_price(club: String, id: String) -> Dictionary:
 	var pool := []
 	for pk in club_picks(my_club):
 		pool.append([str(pk["id"]), TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - season_year)])
+				int(pk["year"]) - season_year) * TradePrice.talk(pk)])
 	if not draft_night_open():   # players never move on draft night
 		for q in my_list:
 			var qid := str(q["id"])
@@ -17676,7 +17707,8 @@ func _opinion_after_round(results: Array) -> void:
 								Temperament.scale(p, "backed"), "", fade)
 				elif int(p.get("injury_weeks", 0)) <= 0 and not _round_unavailable.has(id):
 					var k := Opinion.drop_mark(int(Rating.ovr(p, 0)), final, OPINION_STAR_OVR)
-					Opinion.add(relations, key, k, season_year, when, code, Temperament.scale(p, "dropped"), "", fade)
+					Opinion.add(relations, key, k, season_year, when, code, Temperament.scale(p, "dropped") * GreatNumbers.heavy(p, season_year),
+							"", fade)
 					if code == my_club:
 						PlayerCalls.left_out(self, p)
 					# The men tied to him take it too (Bonds.fallout).
@@ -19388,6 +19420,7 @@ func _retirees_to_coaching(retired: Array, listed: Dictionary) -> void:
 func _career_over(p: Dictionary, how := "retired") -> void:
 	var gone_id := str(p.get("id", ""))
 	HonourBoard.leave(self, p, how)
+	GreatNumbers.leave(self, p, how)
 	Departures.ended(career_facts, gone_id, season_year, _left_when(), str(p.get("club", "")), how,
 			coach_of_record(str(p.get("club", ""))), numbers_now(p))
 	if gone_id != "" and not departed_names.has(gone_id):

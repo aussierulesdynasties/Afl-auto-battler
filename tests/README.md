@@ -176,6 +176,7 @@ More suites, A to Z (one line each from the suite's header comment):
 |---|---|
 | `access_matrix` | The access matrix in docs/security/authorization.md, one row per cell (local player, sacked, career-over), plus object, field, transition and blocking-state rows, a ratchet over autoloads, main scenes, screen keys and boundary hooks, and current plus expected-fail rows for F-060 and F-061 |
 | `draft_classes` | Draft classes by name: named from what the room could see and never from the class's hidden strength, careers kept after retirement, the lasting name, the look back, save and old save |
+| `lifetime_kid` | The once-in-a-lifetime kid (LifetimeKid.gd): when he comes, a nameless piece a season from 15, every clue true of him and two more, nothing on him to see before draft night, named and 99 after it, his draft's picks, his price and ask, the question at 25, save and old save |
 | `almanac` | The club almanac: a season's page written from the real results, kept across save and load, older saves |
 | `archetypes` | The coach's two archetypes (Archetypes.gd): the interview's totals and tie rule, drift, match levers, saves |
 | `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
@@ -203,6 +204,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `coach_tale` | Your coaching career in chapters (CoachTale.gd): a pinned career, nothing for a coach with nothing to tell, every number traced, old clubs and state league jobs, and where it is shown |
 | `departures` | How every player left a club, kept for good (Departures.gd): who let him go, for whom and where he went, the words his story and the one who got away say, one real off-season with everyone who left on record, an older save |
 | `trade_verdicts` | Who won your old trades (TradeVerdicts.gd): a trade read back from how its players left, what each did for the club that got him, who won, what isn't judged, the journalists' words, and one real trade judged once, three seasons on, with the board's move |
+| `great_numbers` | A club great's old number (GreatNumbers.gd): one real off-season in which one finishes, the kids it could go to, giving it and leaving it a year, being left out in it, the kid who goes and the one who becomes a great, every other club, the pre-season's page, an older save, and the number a Club Forge player asks for |
 | `farewell` | A club great's goodbye (Farewell.gd) and what a real player won before the career (PastHonours.gd): each kind of goodbye, what is said of you and him, nothing claimed that is off the record, one real off-season in which a great finishes, on the wrap and the almanac's page, after a save, and on an older page |
 | `career_ui_2` | Career UI part 2 (LATER_PARTS row 2 of run_career_ui_tests.gd): season awards, Back, finals cards, event cards, then new careers to the interview |
 | `career_ui_3` | Career UI part 3 (LATER_PARTS row 3 of run_career_ui_tests.gd): the year step, PC and phone layouts, contracts, restoring a save, topping up the list |
@@ -219,10 +221,10 @@ More suites, A to Z (one line each from the suite's header comment):
 | `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |
 | `presidents` | The club presidents (Presidents.gd): one at every club by the same rules, each of the six wants judged on what happened, two misses and he turns, a third sacks you with the goal met, a flag protects you, promises, the vote and the first meeting do what their cards say, a rival coach sacked the same way, an older save, and the coach page and hub. Seasons are staged: no match engine |
 | `old_assistants` | Coaches who worked under you and moved on (OldAssistants.gd): how each exit is kept and what it does to his opinion of you, the news when one becomes a rival's senior coach, the card the week you play him (every way it ended, both answers, a second meeting, no third), his profile, an older save, a save and load |
-| `nemesis` | Your nemesis (Nemesis.gd): always invented and never yours, day one, an older save, his senior job and its card, the week you play him (every count, how often, a final), the night he rings, your old job and his, his end, his profile, your coaching story, a save and a load |
 | `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
 | `inner_circle` | The Inner Circle (InnerCircleScene, row 215): its button on the hub by a real tap, the Council, players, groups and ties it lists against the live systems, tabs on a phone and columns on a PC, Back, nothing changed by opening it, and every line inside the screen at the largest text |
 | `crowd` | The crowd knows the score: one seeded match watched to full time on the real match screen |
+| `nemesis` | Your nemesis (Nemesis.gd): always invented and never yours, day one, an older save, his senior job and its card, the week you play him (every count, how often, a final), the night he rings, your old job and his, his end, his profile, your coaching story, a save and a load |
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
 | `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |

@@ -711,7 +711,7 @@ table, shot conversion, every best and quiet player with his numbers and
   cannot be picked (taken, not your turn, cap, ruck rule, list full).
   Back closes the details before leaving the draft.
 * **Rollover** — `finish_intake_draft()` merges each club's intakes into its
-  list (rookie jumper numbers assigned from 41 up), ages every player by a
+  list (rookie jumper numbers assigned from 41 up; a club great's old number goes to a kid, `GreatNumbers.gd`), ages every player by a
   year, runs the summer (`Growth.summer`: a rehab year's bounce, and once
   his rolled career length is up he loses the season's gains and falls 1.44, 2.16,
   1.44, 2.16 a season) and the breakouts (`Growth.breakouts`: about half a player a

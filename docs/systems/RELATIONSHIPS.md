@@ -31,17 +31,17 @@ Every club runs on the same rules.
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
-| scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
+| scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/stories/bonding.json | Pre-season Team bonding deck (eight cards). |
 | data/player_relations.csv | Sourced family rows, one direction per row. |
 
 ## How it works
 
 **Opinion.** `GameState.relations` holds entries keyed `"p:<id>"` (players), `"s:<id>"`
-(Council loyalty), `"x:<cid>"` (a coach who used to work for you, or your nemesis) and `"k:<club>:<strand>"` (Culture). An entry is `{"t", "log", "mods"}`.
+(Council loyalty), `"x:<cid>"` (a coach who used to work for you) and `"k:<club>:<strand>"` (Culture). An entry is `{"t", "log", "mods"}`.
 `Opinion.change` moves the permanent `t` (clamped by `STEP_MAX`, range `LOWEST`..`HIGHEST`)
 and keeps a reason. `Opinion.add` adds a mark from modifiers.json by key, scaled by the
 caller; the same mark from the same source renews rather than stacks; at most `MODS_KEEP`
@@ -113,7 +113,7 @@ season's start when there is none. He moves by the coach market's own rules; `Ne
 where he is after the market and after your own moves, and tells the news. Two arcs carry his cards:
 `nemesis` (his first senior job, the night he rings) and `nemesis_week` (the week you play him). He can
 win the job you leave on the market's hiring score (`for_your_job`), he won't work for you (`shuns`),
-and the count is kept by `after_round`. Never a real coach. It reaches no match or trade.
+and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` entry like theirs. Never a real coach. It reaches no match or trade.
 
 **Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
 `{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.
