@@ -1,5 +1,5 @@
 {
-	"_note": "Why a rival club said no, passed or outbid you (P-18). One sentence per reason code; the code is chosen where the club's decision is made (Contracts.evaluate_trade, GameState._wont_go and _trade_assets, Contracts.prefers_why, Draft._best_ai_pick), never worked out afterwards. Placeholders: {club} the rival, {player} the player, {other} the player it took instead, {pos} a position in words, {age} his age, {to} the clubs he asked for, {n} a list size, {year} a year, {gap} how far ahead of your pick (\"two picks before yours\"). No percentages, values or hidden ratings.",
+	"_note": "Why a rival club said no, passed or outbid you (P-18). One sentence per reason code; the code is chosen where the club's decision is made (Contracts.evaluate_trade, GameState._wont_go and _trade_assets, Contracts.prefers_why, Draft._best_ai_pick), never worked out afterwards. Placeholders: {club} the rival, {player} the player, {other} the player it took instead, {pos} a position in words, {age} his age, {to} the clubs he asked for, {n} a list size, {gap} how far ahead of your pick (\"two picks before yours\"). No percentages, values or hidden ratings.",
 	"reasons": {
 		"trade_empty": "Put a player or a pick on each side.",
 		"trade_own_club": "You can't trade with your own club.",
