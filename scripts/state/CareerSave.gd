@@ -886,7 +886,7 @@ const STATE_TYPES := {
 	"almanac": TYPE_ARRAY, "award_counts": TYPE_DICTIONARY, "awards_nights": TYPE_DICTIONARY, "backing_talk": TYPE_DICTIONARY,
 	"best23": TYPE_DICTIONARY, "bid_owed": TYPE_DICTIONARY, "board": TYPE_DICTIONARY, "canberra_on": NUMBER,
 	"captaincy": TYPE_DICTIONARY, "career_facts": TYPE_DICTIONARY, "career_seed": NUMBER,
-	"career_version": NUMBER, "class_ages": NUMBER, "class_tiers": TYPE_DICTIONARY, "club_expect": TYPE_DICTIONARY,
+	"career_version": NUMBER, "class_ages": NUMBER, "class_tiers": TYPE_DICTIONARY, "club_eras": TYPE_DICTIONARY, "club_expect": TYPE_DICTIONARY,
 	"club_goals": TYPE_DICTIONARY, "coach_approach_year": NUMBER, "coach_approaches": TYPE_ARRAY,
 	"coach_archive": TYPE_DICTIONARY, "coaches": TYPE_DICTIONARY, "compensation": TYPE_ARRAY,
 	"conditioning": TYPE_DICTIONARY, "controversies": NUMBER, "custom_club": TYPE_DICTIONARY,

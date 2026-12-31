@@ -136,6 +136,8 @@ static func _type(host: Control, code: String, lines: Array, games: Array, cross
 		left += small + UiKit.Space.PAD
 		for words in told:
 			left += StatsSide.wrapped_tall(words, w, big[0])
+	if code == GameState.my_club and not ClubEras.of(GameState, code).is_empty():
+		left += 56.0 + UiKit.Space.PAD
 	if code != GameState.my_club:
 		for words in _view_words(code):
 			left += StatsSide.wrapped_tall(words, w, big[0])
@@ -309,8 +311,8 @@ static func _leaders(code: String) -> Array:
 	return out if not out.is_empty() else [["Captain", "No captain named", "Captain"]]
 
 
-## The rows that open the club's trophies and, at your club, its honour board: side by side on
-## a wide screen.
+## The rows that open the club's trophies, at your club its honour board, and its named eras once it
+## has any: side by side on a wide screen.
 static func _rooms(host: Control, code: String, mine: bool, wide: bool, type: Array) -> Control:
 	var rooms: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if wide else UiKit.vbox(UiKit.GAP)
 	rooms.name = "ClubRooms"
@@ -330,7 +332,20 @@ static func _rooms(host: Control, code: String, mine: bool, wide: bool, type: Ar
 			# Each has half the column, less its edge and air, its picture and its arrow.
 			var words := (_column(host) - UiKit.Space.PAD) * 0.5 - StatsSide.EDGE - 4.0 * UiKit.Space.ROOM - 40.0 - StatsSide.wide("\u203a", UiKit.NUMBER)
 			StatsSide.company(trophies.find_child("Detail", true, false), words, type[1])
-	return rooms
+	var named := ClubEras.of(GameState, code)
+	if named.is_empty():
+		return rooms
+	var eras := _room("Eras", EraCards.holds(named), ErasMark.new(code), ink, type)
+	eras.name = "ErasLink"
+	eras.pressed.connect(func(): open_eras(host, code))
+	if not (wide and mine):
+		rooms.add_child(eras)
+		return rooms
+	# Three do not fit side by side: the eras go under the other two.
+	var both := UiKit.vbox(UiKit.Space.PAD)
+	both.add_child(rooms)
+	both.add_child(eras)
+	return both
 
 
 ## A row that opens a room of the club: its picture, what it is and what is in it.
@@ -342,6 +357,21 @@ static func _room(what: String, holds: String, picture: Control, ink: Color, typ
 	b.row.move_child(picture, 0)
 	b.least = 56.0
 	return b
+
+
+## A club's great and terrible years: a line that climbs and falls in the club's colour.
+class ErasMark extends Control:
+	var _ink := UiKit.TEXT
+
+	func _init(code: String) -> void:
+		_ink = UiKit.club_ink(code)
+		custom_minimum_size = Vector2(34, 40)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_line(Vector2(1, size.y - 7), Vector2(size.x - 1, size.y - 7), UiKit.MUTED, 1.5, true)
+		draw_polyline(PackedVector2Array([Vector2(2, 26), Vector2(9, 12), Vector2(16, 9), Vector2(23, 27), Vector2(size.x - 2, 18)]), _ink, 3.0, true)
 
 
 ## A small honour board: gold lines on dark boards in a timber frame.
@@ -415,6 +445,20 @@ static func open_trophies(host: Control, code: String) -> Control:
 		holder.add_child(ClubTrophies.build(host, code, func(): (fill[0] as Callable).call_deferred()))
 	(fill[0] as Callable).call()
 	_close(host, box, "CloseTrophies")
+	return overlay
+
+
+# ---------------------------------------------------------------------------
+# Eras
+# ---------------------------------------------------------------------------
+## The club's named eras over its page (ClubEras).
+static func open_eras(host: Control, code: String) -> Control:
+	var box := UiKit.modal_box(host, EraCards.READ_W, 0.0, _wash(code))
+	var overlay := _over(host, box, EraCards.SHEET_NAME)
+	var body: VBoxContainer = box["body"]
+	body.add_child(_head(code, GameDB.club_name(code), "ErasTitle", SHEET_CREST, UiKit.lbl("Eras", UiKit.BODY, UiKit.TEXT, true)))
+	body.add_child(EraCards.build(code, false))
+	_close(host, box, "CloseEras")
 	return overlay
 
 
