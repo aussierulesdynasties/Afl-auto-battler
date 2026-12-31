@@ -997,6 +997,7 @@ func _test_best_offer_wins() -> void:
 			_check(won == best, "%s goes to the best offer, %s (%s; %s)" % [str(p.get("real_name", id)), best, won, str(alone)])
 			GameState.start_season("COL", GameDB.club_list("COL"))
 			GameState.pick_owner = {}   # a winner that paid with a pick has it again
+			GameState.club_ties = {}   # and no club remembers the trade
 			GameState.offseason_year = GameState.season_year
 			GameState.season.round_index = GameState.season.regular_rounds()
 	_check(contested > 0, "Some players have two clubs bidding (%d)" % contested)

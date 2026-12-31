@@ -341,9 +341,11 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 		lines.name = "Event%s_%d_%d" % [Kind, index, i]
 		item.add_child(lines)
 		for c in mine:
-			var one := stake_line(c)
-			one.name = "EventStake_%d_%d_%d" % [index, i, said.size()]
-			lines.add_child(one)
+			# One that would crowd the card is told by the tap alone (StoryEngine._chip_specs).
+			if not bool(c.get("more", false)):
+				var one := stake_line(c)
+				one.name = "EventStake_%d_%d_%d" % [index, i, said.size()]
+				lines.add_child(one)
 			var sl := NameInk.label(str(c["text"]), names, UiKit.SECONDARY, UiKit.TEXT)
 			sl.name = "EventStakeText_%d_%d_%d" % [index, i, said.size()]
 			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -369,7 +371,7 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 			var empty := Control.new()
 			empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cols.add_child(empty)
-		block.add_child(_tap_to_read(index, i, cols, said, card))
+		block.add_child(tap_to_read(index, i, cols, said, card))
 	# The exact rule behind a line is one deliberate tap away.
 	if rule_text != "":
 		var more := UiKit.text_action("See the rule", UiKit.SMALL)
@@ -384,7 +386,7 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 ## A choice's lines as one target: a tap opens all their sentences in a bubble over the
 ## card, so opening it never makes the card taller (no scroll, ruling 41); a second tap,
 ## or a tap on the bubble, closes it.
-static func _tap_to_read(index: int, i: int, cols: Control, said: Array, card: Control) -> Control:
+static func tap_to_read(index: int, i: int, cols: Control, said: Array, card: Control) -> Control:
 	var holder := MarginContainer.new()
 	holder.name = "EventStakes_%d_%d" % [index, i]
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -498,6 +500,8 @@ static func stake_words(c: Dictionary) -> String:
 	if c.has("words"):
 		return str(c["words"])
 	var what := str(c.get("what", "other"))
+	if str(c.get("say", "")) != "":
+		return str(c["say"])   # a stake that says itself in full (StoryEngine._chip_specs)
 	var fig := str(c.get("fig", ""))
 	var cost := str(c.get("kind", "gain")) == "cost"
 	var text := str(c.get("text", ""))

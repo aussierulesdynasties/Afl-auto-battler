@@ -125,9 +125,15 @@ static func stay_chance(why: String, opinion: int) -> int:
 ## trade this year? `states`: {club: state} for the league's clubs;
 ## `starts_at`: the clubs whose side he'd walk into, keenest first;
 ## `in_side`: he is in his club's best 22; `games`: his games last season.
-## {"why": "home" or "games", "to": [clubs]} or {}.
+## {"why": "home" or "games", "to": [clubs]} or {}. A promise his club broke this season
+## comes first: "why" is then "unsettled", with "word", what he was promised (RecruitPromises).
 static func asks(p: Dictionary, club: String, year: int, states: Dictionary,
 		starts_at: Array, in_side: bool, games: int, stands := {}) -> Dictionary:
+	if RecruitPromises.asks_out(p, year):
+		var out := unsettled(p, starts_at, states.keys().filter(func(c): return str(c) != club), year, stands)
+		if not out.is_empty():
+			out["word"] = RecruitPromises.what(RecruitPromises.of(p))
+			return out
 	var age := float(p.get("age", 25.0))
 	if age < MIN_AGE or age > MAX_AGE or int(p.get("contract_years", 1)) <= 1:
 		return {}

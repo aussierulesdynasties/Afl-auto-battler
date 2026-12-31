@@ -83,6 +83,9 @@ static func open(host: Control, code: String) -> Control:
 	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_child(about)
 	about.add_child(_facts(code, mine, type))
+	var view := null if mine else _view(code, type)
+	if view != null:
+		about.add_child(view)
 	about.add_child(_rooms(host, code, mine, wide, type))
 	var eras := _premiership_side(code, type[0])
 	if eras != null:
@@ -127,6 +130,9 @@ static func _type(host: Control, code: String, lines: Array, games: Array, cross
 	left += maxf(56.0, one + StatsSide.wrapped_tall("No premierships on record", w * 0.3, big[1]) + 2.0 * UiKit.GAP) + 2.0 * UiKit.Space.PAD
 	if code == GameState.my_club and not ClubEras.of(GameState, code).is_empty():
 		left += 56.0 + UiKit.Space.PAD
+	if code != GameState.my_club:
+		for words in _view_words(code):
+			left += StatsSide.wrapped_tall(words, w, big[0])
 	if not PremiershipSide.remains(GameState.honour_roll, code, _list(code), int(GameState.season_year)).is_empty():
 		left += 2.0 * one + UiKit.Space.PAD
 	left += maxf(one, games.size() * (RESULT_ROW[1] * UiKit.text_scale + UiKit.Space.TIGHT))
@@ -221,6 +227,22 @@ static func _facts(code: String, mine: bool, type: Array) -> Control:
 	for f in _leaders(code):
 		grid.add_child(_fact(str(f[0]), str(f[1]), str(f[2]), type))
 	return grid
+
+
+## What the club thinks of you and why (ClubTies): null when it has no view of you.
+static func _view(code: String, type: Array) -> Control:
+	var words := _view_words(code)
+	if words.is_empty():
+		return null
+	var r := _fact("What %s think of you" % GameDB.club_name(code), _esc(words[0]), "ClubView", type) as RichTextLabel
+	r.text += "\n" + _esc("\n".join(words.slice(1)))
+	return r
+
+
+## The club's view of you in a sentence, then its reasons, a sentence each; [] for no view.
+static func _view_words(code: String) -> PackedStringArray:
+	var said := ClubTies.view_line(GameState, code)
+	return PackedStringArray([said] + ClubTies.reasons(GameState, code) if said != "" else [])
 
 
 ## What it is, muted and small, over the fact in bold.
