@@ -419,6 +419,9 @@ var council := {}
 ## Groups of unhappy players at every club, and when each kind last ended
 ## (Factions.gd). Saved; a save without it has none.
 var factions := {}
+## What each club thinks of you and of its rivals' coaches (ClubTies.gd). Saved; a save
+## without it has every club neutral.
+var club_ties := {}
 ## What the stories remember (StoryEngine.new_state): cooldowns, flags, arcs.
 var story := {}
 ## Off only in tests and audits that measure the game without the cards.
@@ -1296,6 +1299,7 @@ func _save_state() -> Dictionary:
 		"bonds": bonds,
 		"council": council,
 		"factions": factions,
+		"club_ties": club_ties,
 		"story": story,
 		"media_conference": media_conference,
 		"backing_talk": backing_talk,
@@ -1637,6 +1641,7 @@ func _restore_career(state: Dictionary) -> bool:
 	bonds = Bonds.ensure(state.get("bonds", {}))
 	council = state.get("council", {}) if state.get("council") is Dictionary else {}
 	factions = state.get("factions", {}) if state.get("factions") is Dictionary else {}
+	club_ties = state.get("club_ties", {}) if state.get("club_ties") is Dictionary else {}
 	var raw_story: Variant = state.get("story", {})
 	var old_calendar := StoryEngine.is_old_calendar(raw_story)
 	if old_calendar:
@@ -2543,6 +2548,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	bonds = {}
 	council = {}
 	factions = {}
+	club_ties = {}
 	story = StoryEngine.new_state()
 	media_conference = {}
 	match_stories = []
@@ -10485,6 +10491,7 @@ func open_offseason(keep_staff := false) -> void:
 	# lists they'll actually have.
 	trade_offers = []
 	trade_table = []
+	ClubTies.new_offseason(self)
 	_collect_trade_requests()
 	LegacyRollover.canon_requests(self)
 	Season.beat()
@@ -12851,8 +12858,9 @@ func evaluate_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 	# cap_room counts it: a release leaves part of the contract on the cap.
 	# Each also keeps the room to fill its list (held_room).
 	ctx["hold_take"] = held_take()
-	return Contracts.evaluate_trade(season.lists.get(club, []), give, take,
-			_trade_cap(club), my_list, _trade_cap(my_club), float(difficulty_rules()["trade_margin"]), ctx)
+	return ClubTies.answer(self, club, my_club, give, float(difficulty_rules()["trade_margin"]), func(margin, ask):
+		return Contracts.evaluate_trade(season.lists.get(club, []), give, take,
+				_trade_cap(club), my_list, _trade_cap(my_club), margin, ctx.merged({"ask": ask})))
 
 
 ## The most a club's list may be paid after a trade: its cap less its dead cap,
@@ -13142,7 +13150,7 @@ func make_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 	offseason_log.append(row)
 	add_news("trade", ("Draft night trade: " if night else "Trade: ") + said)
 	mark_dirty()
-	return {"ok": true, "reason": "Trade done."}
+	return {"ok": true, "reason": "Trade done." + ClubTies.after_trade(self, club)}
 
 
 ## What went the other way in a trade, kept with the pick: [{"id", "name"}].
@@ -13220,7 +13228,8 @@ const UNASKED_BID := 0.8
 
 
 ## Would `club` accept `gets` (assets from `other`) for `gives` (its own)?
-## The same rules and valuation as a trade with you. `prospects`: the class it
+## The same rules and valuation as a trade with you, with what it thinks of
+## `other`'s coach on top of its usual `margin` (ClubTies). `prospects`: the class it
 ## prices picks on, here and in _worth_to, _bids and all that call them; {}:
 ## its own scouts' read (trade_prospects), as every trade but a night one is.
 func _club_verdict(club: String, other: String, gives: Array, gets: Array, margin: float,
@@ -13228,8 +13237,9 @@ func _club_verdict(club: String, other: String, gives: Array, gets: Array, margi
 	var ctx := trade_context(club)
 	ctx["prospects"] = prospects if not prospects.is_empty() else trade_prospects(club)
 	ctx["hold_take"] = held_take()
-	return Contracts.evaluate_trade(season.lists[club], gives, gets, _trade_cap(club),
-			season.lists[other], _trade_cap(other), margin, ctx)
+	return ClubTies.answer(self, club, other, gives, margin, func(least, ask):
+		return Contracts.evaluate_trade(season.lists[club], gives, gets, _trade_cap(club),
+				season.lists[other], _trade_cap(other), least, ctx.merged({"ask": ask})))
 
 
 # ---------------------------------------------------------------------------
@@ -13473,7 +13483,7 @@ func make_night_offers() -> int:
 		if float(k[1]) < usual:
 			continue
 		var pkg := []
-		for o in _pick_packages(club, least, price / (1.0 + margin)):
+		for o in _pick_packages(club, least, ClubTies.most(self, club, my_club, price, margin)):
 			if TradePrice.pick_equal(pick, o[0]) and bool(_club_verdict(club, my_club, o[0], [pick], margin, {})["ok"]):
 				pkg = o[0]   # cheapest first: the last one is the dearest it stands by
 		if pkg.is_empty():
@@ -13717,7 +13727,7 @@ func _bid(club: String, asset: Dictionary, worth: float, shade: float, prospects
 		other = my_club
 	if margin < 0.0:
 		margin = float(difficulty_rules()["trade_margin"])
-	var most := worth / (1.0 + margin)
+	var most := ClubTies.most(self, club, other, worth, margin)
 	var options := _bids(club, most, prospects, other)
 	# The list floor, for both clubs, as Contracts.evaluate_trade reads it:
 	# no side ends under the minimum unless the trade leaves it no smaller.
@@ -13744,7 +13754,8 @@ func _bid(club: String, asset: Dictionary, worth: float, shade: float, prospects
 	# Never one that pays with a pick worth more than it gets (TradePrice).
 	var held := franchise_players(club)
 	var known := {} if Contracts.is_pick(asset) else TradePrice.seen_by([asset], scouts_of(club))
-	options = options.filter(func(o): return TradePrice.refuses(o[0], [asset], held, {}, known).is_empty())
+	var ask := float(ClubTies.stance(self, club, other)["ask"])
+	options = options.filter(func(o): return TradePrice.refuses(o[0], [asset], held, {}, known, ask).is_empty())
 	# Six packages weighed, nearest the price first. One the list limits
 	# refuse (a list over its spots) is no bid, so it uses none of the six.
 	var tried := 0
@@ -13860,7 +13871,7 @@ func _buyer_turn(buyer: String, sellers: Array, prospects: Dictionary) -> Dictio
 			break
 		tried[str(target["id"])] = true
 		var seller := str(club_of[str(target["id"])])
-		var most := _worth_to(buyer, target, prospects) / (1.0 + Contracts.TRADE_MARGIN)
+		var most := ClubTies.most(self, buyer, seller, _worth_to(buyer, target, prospects), Contracts.TRADE_MARGIN)
 		var bids := _bids(buyer, most, prospects)
 		if buyer == my_club:
 			# A man you marked untouchable is never part of what your club pays.
@@ -14147,7 +14158,7 @@ func _requested_trades(prospects: Dictionary) -> void:
 		for buyer in ask["to"]:
 			if str(buyer) == my_club or not season.lists.has(str(buyer)) or _deals(str(buyer)) >= DEALS_PER_CLUB:
 				continue
-			var most := _worth_to(str(buyer), target, prospects) / (1.0 + Contracts.TRADE_MARGIN)
+			var most := ClubTies.most(self, str(buyer), seller, _worth_to(str(buyer), target, prospects), Contracts.TRADE_MARGIN)
 			var pkg := _negotiate(str(buyer), seller, target, _bids(str(buyer), most, prospects), prospects, true)
 			if pkg.is_empty() or _trade_ban_breaks(str(buyer), seller, pkg, [target]):
 				continue
@@ -14327,8 +14338,10 @@ func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, 
 	var known := TradePrice.seen_by(season.lists[buyer], scouts_of(seller))
 	var seen := {} if Contracts.is_pick(target) else TradePrice.seen_by([target], scouts_of(buyer))
 	var ours := franchise_players(buyer)
-	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known).is_empty() \
-			and TradePrice.refuses(b[0], [target], ours, {}, seen).is_empty())
+	var ask := float(ClubTies.stance(self, seller, buyer)["ask"])
+	var our_ask := float(ClubTies.stance(self, buyer, seller)["ask"])
+	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known, ask).is_empty() \
+			and TradePrice.refuses(b[0], [target], ours, {}, seen, our_ask).is_empty())
 	# Nobody is traded twice in one off-season (_bids leaves them out of what is paid).
 	if _traded_this_year().has(str(target["id"])):
 		return []
@@ -14474,7 +14487,8 @@ func put_on_trade_table(id: String) -> Dictionary:
 	# Suitors: the keenest clubs that have something to offer.
 	var suitors := []
 	for row in keen.slice(0, 6):
-		if not _bids(str(row[0]), float(row[1]) / (1.0 + float(difficulty_rules()["trade_margin"])), prospects, my_club).is_empty():
+		var most := ClubTies.most(self, str(row[0]), my_club, float(row[1]), float(difficulty_rules()["trade_margin"]))
+		if not _bids(str(row[0]), most, prospects, my_club).is_empty():
 			suitors.append(row)
 	var shade := UNASKED_BID + 0.1 * float(mini(suitors.size(), 3) - 1)
 	var made := 0
@@ -14875,7 +14889,8 @@ func ask_price(club: String, id: String) -> Dictionary:
 	var prospects := trade_prospects(club)
 	var scouts := scouts_of(club)
 	var phase := club_phase(club)
-	var margin := float(difficulty_rules()["trade_margin"])
+	var how := ClubTies.stance(self, club, my_club)
+	var margin := ClubTies.margin(float(difficulty_rules()["trade_margin"]), how) - ClubTies.favour_share(how, found["assets"])
 	_freeze_league(true)
 	# Each of yours as they'd value receiving him alone, against their side
 	# without the player they'd give up (Contracts.evaluate_trade's own sums).
@@ -15011,6 +15026,7 @@ func decline_trade_offer(i: int) -> void:
 ## Assets change hands between two clubs (dicts from _trade_assets or
 ## pick_asset); your selection loses anyone who leaves.
 func _execute_trade(a: String, b: String, a_gives: Array, b_gives: Array) -> void:
+	ClubTies.traded(self, a, b, a_gives, b_gives)
 	# What each side gave, as the other side will remember it (pick_story).
 	var a_gave := _trail_assets(a_gives)
 	var b_gave := _trail_assets(b_gives)

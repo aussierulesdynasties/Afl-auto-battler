@@ -261,6 +261,7 @@ func _partner() -> PanelContainer:
 	change.pressed.connect(func():
 		_choosing = true
 		_build())
+	var ties := Deal.club_view(_club)
 	if _wide() and not _slim():
 		# One row: the name over what they want, the button at the end of both.
 		var words := UiKit.vbox(0)
@@ -270,12 +271,16 @@ func _partner() -> PanelContainer:
 		words.add_child(cycle)
 		top.add_child(words)
 		top.add_child(change)
+		if ties != null:
+			v.add_child(ties)
 		return card
 	top.add_child(name)
 	var low := UiKit.hbox(UiKit.Space.ROOM)
 	v.add_child(low)
 	low.add_child(cycle)
 	low.add_child(change)
+	if ties != null:
+		v.add_child(ties)
 	return card
 
 

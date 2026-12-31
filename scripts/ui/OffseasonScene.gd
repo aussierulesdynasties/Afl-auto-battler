@@ -1933,6 +1933,9 @@ func _partner_says() -> VBoxContainer:
 	var cycle := UiKit.lbl(str(stance.get(phase, "")), UiKit.SECONDARY, UiKit.TEXT)
 	cycle.name = "TradeClubPhase"
 	v.add_child(cycle)
+	var ties := Deal.club_view(_trade_club)
+	if ties != null:
+		v.add_child(ties)
 	return v
 
 

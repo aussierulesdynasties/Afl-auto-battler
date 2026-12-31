@@ -398,6 +398,17 @@ static func answer_words(verdict: Dictionary, one_change: bool) -> String:
 	return said.replace(" said no: ", " want a change: ") if one_change and not bool(verdict["ok"]) else said
 
 
+## What a club we are dealing with thinks of the coach, and what that means for a trade with it
+## (ClubTies): null when it has no view of him.
+static func club_view(club: String) -> Label:
+	var view := ClubTies.view_line(GameState, club)
+	if view == "":
+		return null
+	var l := UiKit.lbl("%s %s" % [view, ClubTies.trade_line(GameState, club)], UiKit.SECONDARY, UiKit.TEXT)
+	l.name = "TradeClubView"
+	return l
+
+
 ## Another club's answer to a trade they weighed (GameState.evaluate_trade's `verdict`), drawn
 ## in the offer gauge's own terms: no, yes with one change (`one_change`, when there is one
 ## that would do it), or yes. Within "Says no" the pointer stands near the line when their
