@@ -1327,6 +1327,7 @@ func _save_state() -> Dictionary:
 		"custom_prospect_id": custom_prospect_id,
 		"start_mode": start_mode,
 		"dataset": dataset,
+		"class_ages": 1,   # made-up draft prospects carry their real ages (DraftAges)
 		"names_real": 1,   # no generated name of a real player is written (RealNamesSwap)
 		"challenge": challenge,
 		"opening_draft": opening_draft,
@@ -1446,6 +1447,11 @@ func _restore_career(state: Dictionary) -> bool:
 	if int(state.get("names_real", 0)) < 1:
 		Season.beat()
 		load("res://scripts/state/RealNamesSwap.gd").apply(state, GameDB.players)
+	# A save from before 31 Dec 2026 has its made-up draft prospects older than
+	# their birth dates make them (DraftAges): put right once.
+	if int(state.get("class_ages", 0)) < 1:
+		Season.beat()
+		_mend_class_ages(state)
 	# A pre-made history stops where Choose your club opens.
 	Season.beat()
 	sim_ahead = bool(state.get("sim_ahead", false))
@@ -1956,6 +1962,33 @@ static func _migrate_ovr_scale(state: Dictionary) -> void:
 		for k in ["_ai_avail", "_ai_share", "_horizon_cache"]:
 			if dr.has(k):
 				dr[k] = {}
+
+
+## Each made-up draft prospect in an older save at the age his birth date
+## gives him (DraftAges.mend). A man is listed when any club has him, a club
+## still building its list included, or when he is a free agent.
+static func _mend_class_ages(state: Dictionary) -> void:
+	var listed := {}
+	var arrs: Array = [state.get("my_list"), state.get("free_agents")]
+	var sv = state.get("season")
+	for lists in [state.get("league_lists"), sv.get("lists") if sv is Dictionary else null]:
+		if lists is Dictionary:
+			arrs.append_array((lists as Dictionary).values())
+	var building = state.get("expansion")
+	if building is Dictionary:
+		for code in building:
+			if building[code] is Dictionary:
+				arrs.append((building[code] as Dictionary).get("list"))
+	for arr in arrs:
+		if arr is Array:
+			for p in arr:
+				if p is Dictionary:
+					listed[str((p as Dictionary).get("id", ""))] = true
+	var players: Array = []
+	_collect_save_players(state, players)
+	for p in players:
+		(p as Dictionary).erase("__ovr12")
+	DraftAges.mend(players, listed, int(state.get("season_year", 2026)))
 
 
 ## Every player dict under `v` (a saved state), each once however often it is
@@ -3948,9 +3981,8 @@ func _start_next_season(next_year: int, signed: int) -> void:
 				and my_club == LegacyRollover.MERGED_INTO:
 			merger_cut_due = true
 	Season.beat()
-	# Next year's generated class joins the pool before ageing, so the fresh
-	# 17-year-olds are also a year older in the season they arrive. A Legacy
-	# career's is that year's real class.
+	# Next year's generated class joins the pool, at the age it will be on
+	# draft night (DraftAges). A Legacy career's is that year's real class.
 	var generated := []
 	if LegacyRollover.has_class(next_year):
 		# A man already in the career (a new club's state-league signing who
@@ -4045,7 +4077,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	# A free agent still in the pool (_fa_staying) is a year older too; out of
 	# the game, he does not develop.
 	for p in free_agents:
-		p["age"] = float(p.get("age", 25.0)) + 1.0
+		DraftAges.turn_year(p, next_year)
 	_retirees_to_coaching(intake_summary.get("retired", []), listed)
 	_add_retired_legends(listed)
 	for r in intake_summary.get("retired", []):
@@ -4233,6 +4265,7 @@ func _passed_over_prospects() -> Array:
 ## rookie deal, as a pre-season draft pick (_fill_short_lists).
 func _sign_passed_over(code: String, p: Dictionary) -> void:
 	var list: Array = season.lists[code]
+	DraftAges.set_listed(p, season_year)
 	if not p.has("xp"):
 		p["xp"] = 0
 		p["xp_games"] = 0
@@ -12227,6 +12260,7 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "ev
 ## him a jumper number and, for a new club, the joining year and familiarity.
 func _join(code: String, p: Dictionary) -> void:
 	var list: Array = season.lists[code]
+	DraftAges.set_listed(p, season_year)   # out of the draft pool: his age this season, like his new teammates'
 	clear_market_marks(p)
 	Departures.joined(career_facts, str(p.get("id", "")), code, season_year)
 	if str(p.get("club", "")) != code:

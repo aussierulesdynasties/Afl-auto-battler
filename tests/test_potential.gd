@@ -438,16 +438,16 @@ func _test_draftee_bands() -> void:
 		_check(top > mid and mid > late, "%s: talent runs in rank order (picks 1-5 %.1f, 6-20 %.1f, 21-40 %.1f)" % [arm[0], top, mid, late])
 		_check(BalanceGate.held(top >= 70.8 and top <= 72.6, "picks 1-5 draftee band"), "%s: picks 1-5 start about 71-73 (%.1f)" % [arm[0], top])
 		_check(BalanceGate.held(mid >= 67.2 and mid <= 69.36, "picks 6-20 draftee band"), "%s: picks 6-20 start about 67-69 (%.1f)" % [arm[0], mid])
-	# The pool year (row 65): a generated class is drafted at the rating it was made with, a year
-	# older. Passed over, he plays no AFL games, so he earns no XP and stays
+	# The pool year (row 65): a generated class is drafted at the rating and the age it was made
+	# with (DraftAges). Passed over, he plays no AFL games, so he earns no XP and stays
 	# where he is (director 2026-11-17: a player grows only from the XP he earns).
 	var fresh := Prospects.generate_class(2030, 4)
 	var made: Dictionary = (fresh[0] as Dictionary).duplicate(true)
 	var pooled: Array = Prospects.age_pool(fresh, 2030, {})
 	var kid: Dictionary = pooled[0]
 	_check(int(Ovr.of(kid)) == int(Ovr.of(made)) and int(kid["potential"]) == int(made["potential"])
-			and is_equal_approx(float(kid["age"]), float(made["age"]) + 1.0),
-			"His class's pool year ages him a year and leaves his rating (%d v %d)" % [int(Ovr.of(kid)), int(Ovr.of(made))])
+			and is_equal_approx(float(kid["age"]), float(made["age"])),
+			"His class's pool year leaves his age and his rating (%d v %d)" % [int(Ovr.of(kid)), int(Ovr.of(made))])
 	var grew := 0
 	for q in Prospects.age_pool(pooled.duplicate(true), 2031, {}):
 		var was: Dictionary = {}
