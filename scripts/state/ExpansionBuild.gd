@@ -348,7 +348,7 @@ static func card(gs) -> Dictionary:
 ## What the card needs to say: who is asking, what keeping him costs, and
 ## what losing him would bring.
 static func card_facts(gs, p: Dictionary, code: String) -> Dictionary:
-	var want := Contracts.wants(p, gs.resign_off(str(gs.my_club)))
+	var want := Contracts.wants(p, gs.resign_off(str(gs.my_club), p))
 	var price := int(want["salary"])
 	var years := int(want["years"])
 	var room: bool = int(gs.my_payroll()) - int(p.get("salary", 0)) + price <= int(gs.cap_for(str(gs.my_club)))
@@ -381,7 +381,7 @@ static func compensation(gs, p: Dictionary) -> Dictionary:
 static func keep(gs, p: Dictionary) -> String:
 	var t := pending_target(gs)
 	var name := GameDB.player_display_name(p)
-	var want := Contracts.wants(p, gs.resign_off(str(gs.my_club)))
+	var want := Contracts.wants(p, gs.resign_off(str(gs.my_club), p))
 	var price := int(want["salary"])
 	if int(gs.my_payroll()) - int(p.get("salary", 0)) + price > int(gs.cap_for(str(gs.my_club))):
 		if not t.is_empty():
@@ -393,7 +393,7 @@ static func keep(gs, p: Dictionary) -> String:
 			t["status"] = "joining"
 		return gs.refuse_resign(p, "He joins %s when the season ends." % GameDB.club_name(asked_by(gs, t))
 				if not t.is_empty() else Contracts.refused_season_end())
-	gs._resign(p, int(want["years"]), price, -1, "even", gs.resign_off(str(gs.my_club)))
+	gs._resign(p, int(want["years"]), price, -1, "even", gs.resign_off(str(gs.my_club), p))
 	if not t.is_empty():
 		t["status"] = "kept"
 	return "%s re-signs for %s more season%s at %s a season." % [name, MatchNotes.count_word(int(want["years"])),
