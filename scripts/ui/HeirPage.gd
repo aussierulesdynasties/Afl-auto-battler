@@ -19,7 +19,7 @@ static func build(narrow: bool, job_card: Callable, changed: Callable, back: Cal
 
 static func _people(v: Control, narrow: bool, changed: Callable, back: Callable, take: Callable) -> void:
 	v.add_child(UiKit.sheet_title("Who will you carry on as?"))
-	v.add_child(_words("%s has coached for the last time. The league goes on, and you can coach in it as one of these people." % Heirs._cap(Heirs.your_name(GameState)), "HeirIntro"))
+	v.add_child(_words("%s has coached his last game. You can carry on in the same league as one of these coaches." % Heirs._cap(Heirs.your_name(GameState)), "HeirIntro"))
 	var cards := []
 	for c in Heirs.choices(GameState):
 		cards.append(_person(c, changed, take))
@@ -43,7 +43,7 @@ static func _person(c: Dictionary, changed: Callable, take: Callable) -> Control
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
-	var words := "Carry on as %s" % str(c["name"])
+	var words := "Carry on as %s" % Heirs.called(GameState, c)
 	if code != "":
 		words += " and coach %s" % GameDB.club_name(code)
 	var b := UiKit.btn(words, UiKit.NAME)
@@ -60,7 +60,7 @@ static func _person(c: Dictionary, changed: Callable, take: Callable) -> Control
 
 
 static func _clubs(v: Control, narrow: bool, who: Dictionary, job_card: Callable, changed: Callable, take: Callable) -> void:
-	v.add_child(UiKit.sheet_title("Which club will %s coach?" % str(who["name"])))
+	v.add_child(UiKit.sheet_title("Which club will %s coach?" % Heirs.called(GameState, who)))
 	var cards := []
 	for o in Heirs.offers(GameState):
 		cards.append(job_card.call(o, func(): take.call(str(who["id"]), str(o["code"]))))

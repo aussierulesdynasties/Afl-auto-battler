@@ -95,7 +95,7 @@ func _test_age_and_son() -> void:
 	_check(Heirs.age(GameState) == Heirs.START_AGE and Heirs.last_season(GameState) == _year() + 24, "He starts at 45 and has 25 seasons")
 	var s := Heirs.son(GameState)
 	_check(str(s["name"]).ends_with(" Doyle") and Heirs.son_age(GameState) == 20, "His son has his surname and is 20 (%s)" % [s])
-	_check(_news("Your son, %s, is 20" % s["name"]) == 1, "The news says there is a son")
+	_check(_news("Your son, %s, is 20" % Heirs.first_of(str(s["name"]))) == 1, "The news says there is a son")
 	_check(Heirs.choices(GameState).all(func(c): return str(c["rel"]) == "assistant"), "At 20 he can't take over")
 	_check(Heirs.future_line(GameState).contains("too young"), "And the Coaching page says so: " + Heirs.future_line(GameState))
 	var was := str(s["name"])
@@ -115,7 +115,7 @@ func _test_age_and_son() -> void:
 	picks.resize(Archetypes.QUESTIONS.size())
 	picks.fill(0)
 	GameState.finish_interview(picks)
-	_check(_news("Doyle, is 20") == 1, "Said once he has one")
+	_check(_news("Your son, %s, is 20" % Heirs.first_of(str(Heirs.son(GameState)["name"]))) == 1, "Said once he has one")
 
 
 func _test_son_asks() -> void:
@@ -204,7 +204,7 @@ func _test_carries_on() -> void:
 	_check(GameState.honour_roll.size() == flags, "Every record carries on")
 	_check(Opinion.value(GameState.relations, Opinion.player_key(a)) == -20 and Opinion.value(GameState.relations, Opinion.player_key(b)) == 20, "Half of what they thought of his dad")
 	var why := str(Opinion.reasons(GameState.relations, Opinion.player_key(a))[0]["why"])
-	_check(why == "He didn't get on with your dad, Sam Doyle", why)
+	_check(why == "He didn't get on with your dad", why)
 	_check(ClubMoves.reprieves(GameState) == 1 and GameState.board_confidence() == ClubLife.START_CONFIDENCE and GameState.interview_due, "A fresh board, a second chance and the press to meet")
 	_check(int(ClubMoves.record(GameState)["seasons"]) == 0, "His own record is empty")
 	var past := Heirs.past(GameState)

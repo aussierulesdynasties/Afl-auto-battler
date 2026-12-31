@@ -140,6 +140,12 @@ static func last_of(name: String) -> String:
 	return parts[-1] if parts.size() > 0 else ""
 
 
+## The name to use once the whole of it has been said: "Hewett", or "Mitch" beside someone he shares it with.
+static func short(name: String, beside := "") -> String:
+	var rest := name.substr(name.find(" ") + 1) if name.contains(" ") else name
+	return first_of(name) if beside != "" and last_of(beside) == last_of(name) else rest
+
+
 ## Your coach's name, for a line about him: a save from before he gave one has none.
 static func your_name(gs) -> String:
 	var n := str(gs.coach_name).strip_edges()
@@ -194,21 +200,22 @@ static func season_start(gs) -> void:
 	var year := int(gs.season_year)
 	var last := last_season(gs)
 	if year >= last:
-		_say(gs, l, "last", "This is your last season as a coach, because you turn %d next year." % RETIRE_BY)
+		_say(gs, l, "last", "This is your last season as a coach. You turn %d next year, and every coach has to retire by then." % RETIRE_BY)
 	elif year >= last - WARNS:
-		_say(gs, l, "soon", "You are %d, and every coach has to finish before he turns %d. Your last season will be %d." % [
+		_say(gs, l, "soon", "You are %d, and every coach has to retire by %d. Your last season will be %d." % [
 				age(gs), RETIRE_BY, last])
 	var s: Dictionary = l["son"]
 	if s.is_empty() or son_age(gs) < START_AGE - SON_YEARS:
 		return
 	if str(s["cid"]) == "":
+		var boy := first_of(str(s["name"]))
 		if son_age(gs) >= ASKS_AT and str(gs.my_club) == "":
 			# A state league coach has no AFL job to give him: he finds his own.
 			_make_coach(gs, LEARNS)
-			_say(gs, l, "son", "Your son, %s, is %d and looking for his first job at an AFL club." % [str(s["name"]), son_age(gs)])
+			_say(gs, l, "son", "Your son, %s, is %d and looking for his first job at an AFL club." % [boy, son_age(gs)])
 		elif son_age(gs) < ASKS_AT:
-			_say(gs, l, "son", "Your son, %s, is %d and has started coaching. He is in charge of %s under-18s." % [
-					str(s["name"]), son_age(gs), CopyRules.possessive(str(l["team"]))])
+			_say(gs, l, "son", "Your son, %s, is %d and has just started coaching. He is in charge of %s under-18s." % [
+					boy, son_age(gs), CopyRules.possessive(str(l["team"]))])
 		return
 	# He never drops out of the game for want of a job (CoachMarket._prune).
 	var c := son_coach(gs)
@@ -277,28 +284,27 @@ static func son_card(gs) -> Dictionary:
 	if spot.is_empty():
 		return {}
 	l["told"]["asked"] = int(gs.season_year)
-	var name := str(s["name"])
-	var jack := first_of(name)
+	var jack := first_of(str(s["name"]))
 	var club := GameDB.club_name(gs.my_club)
 	var job := CoachBoard.job_words(str(spot["job"]))
-	var hires := [_told("gain", "other", "", "", "%s becomes %s %s." % [name, CopyRules.possessive(club), job]),
-			_told("gain", "opinion", "+%d" % HIRED, name, "%s opinion of you rises by %d out of 100." % [CopyRules.possessive(name), HIRED])]
+	var hires := [_told("gain", "other", "", "", "%s becomes %s %s." % [jack, CopyRules.possessive(club), job]),
+			_told("gain", "opinion", "+%d" % HIRED, jack, "%s opinion of you rises by %d out of 100." % [CopyRules.possessive(jack), HIRED])]
 	if str(spot["cid"]) != "":
 		var out := GameDB.player_display_name(gs.coaches[str(spot["cid"])])
 		var hurt := absi(int(OldAssistants.ENDED["let_go"][0]))
 		hires.append(_told("cost", "other", "", "", "You sack %s to make room." % out))
-		hires.append(_told("cost", "opinion", "−%d" % hurt, out, "%s opinion of you falls by %d out of 100." % [CopyRules.possessive(out), hurt]))
-	return {"tid": TID_JOB, "player_id": "", "title": "%s wants to work for you" % name,
-		"text": "Your son, %s, is %d and coaches %s under-18s. %s wants to be an assistant coach at %s, and he wants you to hire him." % [
-				name, son_age(gs), CopyRules.possessive(str(l["team"])), jack, club],
+		hires.append(_told("cost", "opinion", "−%d" % hurt, short(out, str(s["name"])), "%s opinion of you falls by %d out of 100." % [CopyRules.possessive(short(out, str(s["name"]))), hurt]))
+	return {"tid": TID_JOB, "player_id": "", "title": "Your son wants to work for you",
+		"text": "Your son, %s, is %d and coaches %s under-18s. He wants a job as one of your assistant coaches at %s." % [
+				jack, son_age(gs), CopyRules.possessive(str(l["team"])), club],
 		"options": [
 			{"label": "Give %s a job" % jack, "effects": hires, "result": ""},
 			{"label": "Tell %s to find a job at another club" % jack, "effects": [
-				_told("gain", "other", "", "", "%s learns from other coaches and becomes a better coach himself." % name),
-				_told("cost", "opinion", "−%d" % -TURNED_DOWN, name, "%s opinion of you falls by %d out of 100." % [CopyRules.possessive(name), -TURNED_DOWN])],
+				_told("gain", "other", "", "", "%s learns more working for other coaches." % jack),
+				_told("cost", "opinion", "−%d" % -TURNED_DOWN, jack, "%s opinion of you falls by %d out of 100." % [CopyRules.possessive(jack), -TURNED_DOWN])],
 				"result": ""}],
 		"unanswered": {"hint": "Say nothing and %s looks for a job at another club." % jack,
-			"text": "%s got no answer from you, so he is looking for a job at another club." % name},
+			"text": "%s never heard back from you, so he is looking for a job at another club." % jack},
 		"spot": spot, "coach_only": true, "facts": {}}
 
 
@@ -347,16 +353,17 @@ static func _hire(gs, spot: Dictionary) -> String:
 	CoachMarket._appoint(c, club, job, year - 1, int(gs.career_seed))
 	gs.staff_vacancies = (gs.staff_vacancies as Array).filter(func(v): return str(v.get("job", "")) != job)
 	Opinion.change(gs.relations, _son_key(gs), HIRED * Opinion.PER_POINT, "You gave him his first job at an AFL club", year, "In season")
-	var name := str(son(gs)["name"])
-	gs.add_news(ClubArcs.NEWS_KIND, "%s have hired your son, %s, as their %s." % [GameDB.club_name(club), name, CoachBoard.job_words(job)])
+	var name := first_of(str(son(gs)["name"]))
+	gs.add_news(ClubArcs.NEWS_KIND, "Your son, %s, is %s new %s." % [name, CopyRules.possessive(GameDB.club_name(club)), CoachBoard.job_words(job)])
 	return "%s is %s new %s.%s" % [name, CopyRules.possessive(GameDB.club_name(club)), CoachBoard.job_words(job),
-			" You sacked %s to make room for him." % out if out != "" else ""]
+			" You sacked %s to make room." % out if out != "" else ""]
 
 
 static func _turn_down(gs) -> String:
 	_make_coach(gs, LEARNS)
 	Opinion.change(gs.relations, _son_key(gs), TURNED_DOWN * Opinion.PER_POINT, "You wouldn't give him a job", int(gs.season_year), "In season")
-	return "%s is looking for a job at another club. He wanted to work for his dad." % str(son(gs)["name"])
+	line(gs)["told"]["no"] = int(gs.season_year)
+	return "%s will look for a job at another club. He wanted to work for his dad." % first_of(str(son(gs)["name"]))
 
 
 # ---------------------------------------------------------------------------
@@ -410,37 +417,38 @@ static func first_day_card(gs) -> Dictionary:
 		return {}
 	l["told"]["first_day"] = int(gs.season_year)
 	var is_son := str(h["rel"]) == "son"
-	var you := str(gs.coach_name)
-	var old := str(h["of"])
-	var called := "Your dad" if is_son else old
+	var old := "your dad" if is_son else str(h["of"])
+	var start := _cap(old)
+	# A second mention: "your dad" again, or the old coach's surname.
+	var again := old if is_son else short(old)
 	var club := GameDB.club_name(gs.my_club)
 	var fond := _fondest(gs)
 	if not fond.is_empty():
 		var who := GameDB.player_display_name(fond)
-		gs.add_news(ClubArcs.NEWS_KIND, "%s was waiting for %s on %s first day as %s coach. \"%s was the best coach I ever had,\" %s said." % [
-				who, you, CopyRules.possessive(first_of(you)), CopyRules.possessive(club), called, who])
+		gs.add_news(ClubArcs.NEWS_KIND, "%s was waiting for you on your first day as %s coach. \"%s was the best coach I ever had,\" he said." % [
+				who, CopyRules.possessive(club), start])
 	var p := _sorest(gs)
 	if p.is_empty():
 		return {}
 	var name := GameDB.player_display_name(p)
+	var hewett := short(name)
 	var f: Dictionary = l["felt"][str(p["id"])]
 	var did := grievance(str(f["why"]), int(f["y"]))
-	var says := "\"%s %s,\" %s said. \"I hope you're not like him.\"" % [called, did, name] if did != "" \
-			else "\"%s and I never got on,\" %s said. \"I hope you're not like him.\"" % [called, name]
-	return {"tid": TID_FIRST, "player_id": str(p["id"]), "title": "%s remembers %s" % [name, "your dad" if is_son else old],
-		"text": "%s stopped %s in the car park on %s first day as %s coach. %s" % [name, you,
-				CopyRules.possessive(first_of(you)), CopyRules.possessive(club), says],
+	var says := "\"%s %s,\" he says. \"I hope you're not like him.\"" % [start, did] if did != "" \
+			else "\"%s and I never got on,\" he says. \"I hope you're not like him.\"" % start
+	return {"tid": TID_FIRST, "player_id": str(p["id"]), "title": "%s remembers %s" % [name, old],
+		"text": "%s stops you in the car park on your first day as %s coach. %s" % [name, CopyRules.possessive(club), says],
 		"options": [
-			{"label": "Say sorry for what %s did" % ("your dad" if is_son else old), "effects": [
-				_told("gain", "opinion", "+%d" % SORRY, name, "%s opinion of you rises by %d out of 100." % [CopyRules.possessive(name), SORRY]),
-				_told("cost", "opinion", "−%d" % -SORRY_OTHERS, "Players who liked %s" % old, "Every player at %s who liked %s thinks a little less of you: their opinion of you falls by %d out of 100." % [
-						club, old, -SORRY_OTHERS])], "result": ""},
-			{"label": "Tell %s to judge you on what you do" % name, "effects": [
-				_told("gain", "opinion", "+%d" % JUDGE_YES, "%d%% chance" % JUDGE_CHANCE, "There is a %d%% chance that %s respects that. His opinion of you would rise by %d out of 100." % [
-						JUDGE_CHANCE, name, JUDGE_YES]),
-				_told("cost", "opinion", "−%d" % -JUDGE_NO, "%d%% chance" % (100 - JUDGE_CHANCE), "There is a %d%% chance that %s walks off. His opinion of you would fall by %d out of 100." % [
-						100 - JUDGE_CHANCE, name, -JUDGE_NO])], "result": ""}],
-		"unanswered": {"hint": "Say nothing and %s keeps his doubts about you." % name, "text": "You said nothing to %s." % name},
+			{"label": "Say sorry for what %s did" % again, "effects": [
+				_told("gain", "opinion", "+%d" % SORRY, hewett, "%s opinion of you rises by %d out of 100." % [CopyRules.possessive(hewett), SORRY]),
+				_told("cost", "opinion", "−%d" % -SORRY_OTHERS, "Players who liked %s" % again, "The players who liked %s think a little less of you. Their opinion of you falls by %d out of 100." % [
+						again, -SORRY_OTHERS])], "result": ""},
+			{"label": "Tell %s to judge you on what you do" % hewett, "effects": [
+				_told("gain", "opinion", "+%d" % JUDGE_YES, "%d%% chance" % JUDGE_CHANCE, "There is a %d%% chance that %s respects that and his opinion of you rises by %d out of 100." % [
+						JUDGE_CHANCE, hewett, JUDGE_YES]),
+				_told("cost", "opinion", "−%d" % -JUDGE_NO, "%d%% chance" % (100 - JUDGE_CHANCE), "There is a %d%% chance that %s walks off and his opinion of you falls by %d out of 100." % [
+						100 - JUDGE_CHANCE, hewett, -JUDGE_NO])], "result": ""}],
+		"unanswered": {"hint": "Say nothing and %s keeps his doubts about you." % hewett, "text": "You had nothing to say to %s." % name},
 		"coach_only": true, "facts": {}}
 
 
@@ -463,19 +471,20 @@ static func _first_day_answer(gs, p: Dictionary, choice: int) -> String:
 	var name := GameDB.player_display_name(p)
 	var key := Opinion.player_key(str(p["id"]))
 	var year := int(gs.season_year)
-	var old := str(line(gs)["heir"]["of"])
+	var h: Dictionary = line(gs)["heir"]
+	var old := "your dad" if str(h["rel"]) == "son" else str(h["of"])
 	if choice == 0:
 		Opinion.change(gs.relations, key, SORRY * Opinion.PER_POINT, "You said sorry for how %s treated him" % old, year, "Pre-season")
 		for q in gs.my_list:
 			var f: Dictionary = line(gs)["felt"].get(str(q["id"]), {})
 			if not f.is_empty() and int(f["t"]) > 0:
 				Opinion.change(gs.relations, Opinion.player_key(str(q["id"])), SORRY_OTHERS * Opinion.PER_POINT,
-						"You said sorry for how %s treated %s" % [old, name], year, "Pre-season")
-		return "%s shook your hand. The players who liked %s have heard about it." % [name, old]
+						"You said sorry to %s for how %s treated him" % [name, old], year, "Pre-season")
+		return "%s shook your hand. The players who liked %s have heard about it." % [name, old if str(h["rel"]) == "son" else short(old)]
 	if _rng(gs, "judge|%d|%s" % [year, str(p["id"])]).randi_range(0, 99) < JUDGE_CHANCE:
 		Opinion.change(gs.relations, key, JUDGE_YES * Opinion.PER_POINT, "You asked him to judge you on what you do", year, "Pre-season")
 		return "%s liked that answer. He will give you a fair go." % name
-	Opinion.change(gs.relations, key, JUDGE_NO * Opinion.PER_POINT, "You brushed off what he said about %s" % old, year, "Pre-season")
+	Opinion.change(gs.relations, key, JUDGE_NO * Opinion.PER_POINT, "You brushed off his complaint about %s" % old, year, "Pre-season")
 	return "%s walked off without a word." % name
 
 
@@ -500,16 +509,17 @@ static func set_plan(gs, on: bool) -> void:
 
 ## Your age and who could carry on, for the page where you retire.
 static func future_line(gs) -> String:
-	var out := "You are %d years old." % age(gs)
+	var out := "You are %d." % age(gs)
 	if retire_year(gs) >= last_season(gs):
-		out = "You are %d years old, and the %d season is your last, because you turn %d the year after." % [age(gs), last_season(gs), RETIRE_BY]
-	out += " When you finish, you can carry on as one of the coaches who worked for you"
+		out = "You are %d and every coach has to retire by %d, so %d is your last season." % [age(gs), RETIRE_BY, last_season(gs)]
 	var s := son(gs)
+	var boy := first_of(str(s.get("name", "")))
+	if not s.is_empty() and son_age(gs) >= READY_AT:
+		return out + " After you retire, you can carry on as your son, %s, who is %d, or as a coach who worked for you." % [boy, son_age(gs)]
+	out += " After you retire, you can carry on as a coach who worked for you."
 	if s.is_empty() or son_age(gs) < 20:
-		return out + "."
-	if son_age(gs) < READY_AT:
-		return out + ". Your son, %s, is %d, which is too young to take over from you yet." % [str(s["name"]), son_age(gs)]
-	return out + ", or as your son, %s, who is %d." % [str(s["name"]), son_age(gs)]
+		return out
+	return out + " Your son, %s, is %d, which is too young to take over from you yet." % [boy, son_age(gs)]
 
 
 ## This season is his last, by his own word or his age.
@@ -603,54 +613,61 @@ static func _choice(gs, c: Dictionary, rel: String) -> Dictionary:
 			"club": str(c["club"]) if senior else ""}
 
 
-## What he does now: "Geelong's senior coach", "Not working at an AFL club".
+## What he does now: "Geelong's senior coach", "Not at an AFL club".
 static func _job_line(_gs, c: Dictionary) -> String:
 	if str(c.get("status", "")) == "club":
 		return "%s %s" % [CopyRules.possessive(GameDB.club_name(str(c["club"]))), CoachBoard.job_words(str(c["job"]))]
-	return "Not working at an AFL club"
+	return "Not at an AFL club"
 
 
 static func _son_line(gs) -> String:
-	var name := str(son(gs)["name"])
-	var dad := your_name(gs)
+	var open := "%s is %s son" % [first_of(str(son(gs)["name"])), CopyRules.possessive(your_name(gs))]
 	var v := son_opinion(gs)
 	if v >= OldAssistants.RATES_YOU:
-		return "%s is the son of %s, and he still looks up to his dad." % [name, dad]
-	if v <= OldAssistants.HOLDS_IT:
-		return "%s is the son of %s, and he has never forgiven his dad for turning him down for a job." % [name, dad]
-	return "%s is the son of %s, and he wants to show he can coach too." % [name, dad]
+		return open + ", and he still looks up to his dad."
+	if v > OldAssistants.HOLDS_IT:
+		return open + ", and he wants to prove that he can coach too."
+	if str(OldAssistants.spell(gs, son_coach(gs)).get("how", "")) == "let_go":
+		return open + ", and he has never forgiven his dad for sacking him."
+	if (line(gs)["told"] as Dictionary).has("no"):
+		return open + ", and he has never forgiven his dad for not giving him a job."
+	return open + ", but he and his dad don't get on."
 
 
-## How his time with you went, in whole names.
+## How his time with you went. The card's heading has his whole name.
 static func _old_line(gs, c: Dictionary) -> String:
-	var name := GameDB.player_display_name(c)
 	var you := your_name(gs)
+	var full := GameDB.player_display_name(c)
+	var name := short(full, you)
+	var doyle := short(you, full) if you != "the old coach" else you
 	var v := _feels(gs, c)
 	var tail := ""
 	if v <= OldAssistants.HOLDS_IT:
-		tail = " %s has never forgiven him." % name
+		tail = " The two of them don't get on."
 	elif v >= OldAssistants.RATES_YOU:
-		tail = " %s still speaks well of him." % name
+		tail = " He still speaks well of %s." % doyle
 	if _with_you_now(gs, c):
-		return _cap("%s worked for %s at %s right to the end.%s" % [name, you, GameDB.club_name(gs.my_club), tail])
+		return "%s was %s assistant at %s right to the end.%s" % [name, CopyRules.possessive(you), GameDB.club_name(gs.my_club), tail]
 	var sp := OldAssistants.spell(gs, c)
 	var club := GameDB.club_name(str(sp["club"]))
 	var y := int(sp["year"])
-	var how := "%s worked for %s at %s until %d." % [name, you, club, y]
+	var under := "%s was %s assistant at %s until %d" % [name, CopyRules.possessive(you), club, y]
 	match str(sp["how"]):
 		"let_go":
-			how = "%s sacked %s from %s in %d." % [you, name, club, y]
+			if v <= OldAssistants.HOLDS_IT:
+				return "%s was sacked by %s at %s in %d and has never forgiven him." % [name, you, club, y]
+			return "%s was sacked by %s at %s in %d.%s" % [name, you, club, y, tail]
 		"unpaid":
-			how = "%s worked for %s at %s until the club couldn't pay him in %d." % [name, you, club, y]
+			return "%s, when the club ran out of money to pay %s.%s" % [under, name, tail]
 		"walked":
-			how = "%s walked out on %s at %s in %d." % [name, you, club, y]
+			return "%s walked out on %s at %s in %d.%s" % [name, you, club, y, tail]
 		"backed":
-			how = "%s worked for %s at %s until %d, when %s helped him get a bigger job." % [name, you, club, y, you]
+			return "%s, when %s helped him get a bigger job.%s" % [under, doyle, tail]
 		"took_job":
-			how = "%s took over from %s at %s in %d." % [name, you, club, y]
+			return "%s replaced %s as %s coach in %d.%s" % [name, you, CopyRules.possessive(club), y, tail]
 		"you_sacked":
-			how = "%s worked for %s at %s until the club sacked %s in %d." % [name, you, club, you, y]
-	return _cap(how + tail)
+			return "%s, when %s was sacked.%s" % [under, doyle, tail]
+	return under + "." + tail
 
 
 static func _cap(s: String) -> String:
@@ -671,8 +688,13 @@ static func pick(gs, id: String) -> bool:
 			return take(gs, id, str(c["club"]))
 		var l := line(gs)
 		l["pick"] = id
-		l["offers"] = _offers(gs, str(c["name"]))
+		l["offers"] = _offers(gs, c)
 	return false
+
+
+## What he is called under a heading that has his whole name: the son's first name, anyone else's surname.
+static func called(gs, who: Dictionary) -> String:
+	return first_of(str(who["name"])) if str(who["rel"]) == "son" else short(str(who["name"]), your_name(gs))
 
 
 static func unpick(gs) -> void:
@@ -695,7 +717,7 @@ static func offers(gs) -> Array:
 
 ## The clubs that want him: the old coach's own when he left it by choice or age, then the ones any coach
 ## out of a job is offered (ClubMoves._jobs_after_sack). In a state league, clubs of that league.
-static func _offers(gs, name: String) -> Array:
+static func _offers(gs, who: Dictionary) -> Array:
 	if str(gs.my_club) == "":
 		return StateJob._low_jobs(gs, str(gs.state_job.get("league", "")), ClubMoves.OFFERS, "heirjob|%d" % int(gs.season_year))
 	var st := _st(gs)
@@ -711,8 +733,8 @@ static func _offers(gs, name: String) -> Array:
 		out.append({"code": code, "name": GameDB.club_name(code), "finish": place, "clubs": table.size(),
 				"list": ClubMoves._list_line(gs.team_outlook(code)),
 				"goal": str(ClubLife.board_goal(rank, place, table.size()).get("text", "")),
-				"why_open": _cap("%s has retired as %s coach, and the board wants %s to take over." % [
-						your_name(gs), CopyRules.possessive(GameDB.club_name(code)), name])})
+				"why_open": _cap("%s has retired, and %s board wants %s to replace him." % [
+						your_name(gs), CopyRules.possessive(GameDB.club_name(code)), called(gs, who)])})
 	# A club yet to play is a career of its own to start: an heir takes one with a list.
 	for o in ClubMoves._jobs_after_sack(gs, st):
 		if int(o.get("joins", 0)) == 0 and out.size() < ClubMoves.OFFERS:
@@ -749,7 +771,7 @@ static func take(gs, id: String, to: String) -> bool:
 		_start_afl(gs, who, from, to, senior)
 	var old := str(line(gs)["heir"]["of"])
 	gs.add_news(ClubArcs.NEWS_KIND, "%s is the new senior coach of %s. %s" % [str(who["name"]), GameDB.club_name(to),
-			"He is the son of %s." % old if str(who["rel"]) == "son" else "He used to be an assistant coach under %s." % old])
+			"He is the son of %s." % old if str(who["rel"]) == "son" else "He used to be %s assistant." % CopyRules.possessive(old)])
 	line(gs)["real"] = str(c.get("real_name", "")) != ""
 	_new_son(gs, line(gs))
 	if state:
@@ -836,7 +858,7 @@ static func _pass_on(gs, rel: String, old: String) -> Dictionary:
 	var felt := {}
 	var year := int(gs.season_year)
 	var share := float(SHARE[rel])
-	var who := "your dad, %s" % old if rel == "son" else "%s, the coach you worked for" % old
+	var who := "your dad" if rel == "son" else "%s, your old boss" % old
 	for key in (gs.relations as Dictionary).keys():
 		var k := str(key)
 		if k.begins_with(Council.KEY_PREFIX) or k.begins_with(OldAssistants.KEY_PREFIX):
@@ -921,7 +943,7 @@ static func _start_afl(gs, who: Dictionary, from: String, to: String, senior: bo
 	gs.staff_vacancies = []
 	for job in CoachMarket._open_jobs(gs.coaches, to):
 		if str(job) != "SC":
-			gs.staff_vacancies.append({"job": str(job), "reason": "The %s's job is open." % CoachBoard.job_words(str(job)).to_lower()})
+			gs.staff_vacancies.append({"job": str(job), "reason": "We need a new %s." % CoachBoard.job_words(str(job)).to_lower()})
 	gs.coach_approaches = []
 	gs.trade_requests = {}
 	gs.week_events = []

@@ -1470,7 +1470,7 @@ func _career_end() -> Control:
 	if retired:
 		why = "Sacked by %s, you chose to retire from coaching." % club
 		if str((ClubArcs._st(GameState)["sack"] as Dictionary).get("why", "")) == "retired":
-			why = "You retired as %s coach at the end of the %d season, aged %d." % [CopyRules.possessive(club), GameState.season_year, Heirs.age(GameState)]
+			why = "You retired as %s coach after the %d season, aged %d." % [CopyRules.possessive(club), GameState.season_year, Heirs.age(GameState)]
 	head.add_child(UiKit.lbl(why, UiKit.NAME if wide else UiKit.BODY, UiKit.TEXT))
 	_record(v, true)
 	CoachStory.whole(v)
