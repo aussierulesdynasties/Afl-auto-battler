@@ -1,7 +1,7 @@
 extends SceneTree
 ## The four trade and draft cards (OffseasonCards.gd) over the pages they open on. The players
 ## are staged: no season is played without a match engine. Needs a real renderer:
-##   godot --path . --rendering-method gl_compatibility --script tools/visual/capture_offseason_cards.gd -- --out <folder> [--pc] [--club GEE]
+##   godot --path . --rendering-method gl_compatibility --script tools/visual/capture_offseason_cards.gd -- --out <folder> [--pc | --side] [--club GEE]
 ## Writes star, star_after, star_row, shopped, shopped_after, first_pick, first_pick_row, replacement and
 ## replacement_after, and prints every card's words.
 
@@ -103,15 +103,18 @@ func _run() -> void:
 			_me = str(a[i + 1])
 		elif str(a[i]) == "--pc":
 			size = Vector2i(1280, 720)
+		elif str(a[i]) == "--side":
+			size = Vector2i(844, 390)
 	await process_frame
 	_gs = root.get_node("GameState")
 	_cards = load("res://scripts/state/OffseasonCards.gd")
 	_gs.autosave_enabled = false
 	_gs.save_path = "user://capture_offseason_cards.save"
 	_gs.settings_path = "user://capture_offseason_cards.cfg"
-	DisplayServer.window_set_size(size * 2)
-	root.content_scale_factor = 2.0
-	root.size = size * 2
+	var sharp := 1.0 if size.x > 1000 else 2.0
+	DisplayServer.window_set_size(Vector2i(size * sharp))
+	root.content_scale_factor = sharp
+	root.size = Vector2i(size * sharp)
 	_career()
 	_unhappy()
 	_gs.open_offseason()

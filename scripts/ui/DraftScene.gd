@@ -2480,13 +2480,18 @@ func _footer() -> Control:
 		_next_picks.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		col.add_child(line)
 	line.add_child(_next_picks)
-	_staff_btn = _act_button("Your staff disagree on this pick", "StaffDisagree", _ask_staff)
+	# Over them, or beside them on a phone on its side, which has no height to spare.
+	var beside := _wide and not _pc
+	_staff_btn = _act_button("Your staff disagree" if beside else "Your staff disagree on this pick", "StaffDisagree", _ask_staff)
 	_staff_btn.visible = false
-	col.add_child(_staff_btn)
+	if not beside:
+		col.add_child(_staff_btn)
 	# Plain buttons for your own pick; none is the recommended one.
 	_acts = UiKit.hbox(UiKit.GAP)
 	_acts.name = "PickActions"
 	(col if _draft.intake_mode else line).add_child(_acts)
+	if beside:
+		_acts.add_child(_staff_btn)
 	_pick_me_btn = _act_button("Pick for me", "PickForMe", _on_pick_for_me)
 	_acts.add_child(_pick_me_btn)
 	if _draft.intake_mode:

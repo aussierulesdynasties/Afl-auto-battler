@@ -141,7 +141,7 @@ static func _broken(gs, p: Dictionary) -> Array:
 
 static func _promise_does(gs, p: Dictionary) -> Dictionary:
 	var b := _broken(gs, p)
-	return _does("cost", "promise", "Your promise: he's here next season",
+	return _does("cost", "promise", "Your promise: %s is here next season" % _name(p),
 			"If you trade or delist %s before next season ends, you've broken your promise. His opinion of you falls by %d out of 100, and your Respect falls by %d." % [
 			_name(p), absi(int(b[0])), absi(int(b[1]))])
 
@@ -215,7 +215,7 @@ static func shopped_card(gs, p: Dictionary) -> Dictionary:
 	var stay := _opinion_step(gs, p, STAYING_OPINION)
 	var opts := [{"key": "own_up", "label": "Tell %s it was your idea" % who, "effects": [
 			_does("gain", "respect", "%s Respect" % _signed(OWN_UP_RESPECT), "Your Respect rises by %d, because you told %s the truth." % [OWN_UP_RESPECT, who]),
-			_does("cost", "opinion", "%s opinion" % _signed(own), _opinion_line(p, own))]}]
+			_does("cost", "opinion", "%s opinion" % _signed(own), _opinion_line(p, own), who)]}]
 	if not lm.is_empty():
 		var boss := str(lm["name"])
 		var lost := int(round(float(Opinion.def("took_the_blame").get("v", 0))))
@@ -224,13 +224,11 @@ static func shopped_card(gs, p: Dictionary) -> Dictionary:
 				_does("gain", "opinion", "%s believes you" % who, "%s believes you, and doesn't blame you." % who, "%d%% chance" % (100 - FOUND_OUT)),
 				_does("cost", "loyalty", "%s loyalty" % _signed(lost), "%s loyalty to you falls by %d out of 100." % [CopyRules.possessive(boss), absi(lost)], boss),
 				_does("cost", "opinion", "%s opinion, for good" % _signed(caught),
-						"%s finds out that you lied. %s" % [who, _opinion_line(p, caught, true)], "%d%% chance" % FOUND_OUT)]})
+						"%s finds out that you lied. %s" % [who, _opinion_line(p, caught, true)], "%s, %d%% chance" % [who, FOUND_OUT])]})
 	opts.append({"key": "stay", "label": "Promise %s he's staying" % who, "effects": [
-			_does("gain", "opinion", "%s opinion" % _signed(stay), _opinion_line(p, stay)), _promise_does(gs, p)]})
-	var said := "You tried to trade %s, but no club made a deal for him before trades closed. He's still one of our players, and he's found out." % who
-	if not lm.is_empty():
-		said += " %s, our list manager, was the one who offered him to the other clubs." % str(lm["name"])
-	return _card(gs, "shopped", "%s knows you tried to trade him" % who, said + " %s wants to know why." % who, opts,
+			_does("gain", "opinion", "%s opinion" % _signed(stay), _opinion_line(p, stay), who), _promise_does(gs, p)]})
+	var said := "You offered %s to the other clubs, but he didn't get traded. Now trades have closed, and %s has found out that you tried to get rid of him. He wants to know why." % [who, who]
+	return _card(gs, "shopped", "%s knows you tried to trade him" % who, said, opts,
 			{"player_id": str(p["id"])})
 
 
@@ -517,7 +515,7 @@ static func first_pick_card(gs) -> Dictionary:
 			boss, _name(a), _kid_words(a), coach_name, str(best["coach"]["role"]), _name(b), _kid_words(b), Draft.role_noun(str(best["job"]), 2)],
 			[side.call(a, boss, coach_name), side.call(b, coach_name, boss), {"key": "own", "label": "Pick someone else", "effects": [
 				_does("gain", "authority", "%s Authority" % _signed(int(Council.OWN_WAY[1])), "Your Authority rises by %d." % int(Council.OWN_WAY[1])),
-				_does("cost", "loyalty", "%s loyalty each" % _signed(both), "%s and %s are each %d out of 100 less loyal to you." % [boss, coach_name, absi(both)], "both of them")]}],
+				_does("cost", "loyalty", "%s loyalty each" % _signed(both), "%s and %s are each %d out of 100 less loyal to you." % [boss, coach_name, absi(both)], "%s and %s" % [boss, coach_name])]}],
 			{"lm": str(a["id"]), "coach": str(b["id"]), "coach_job": str(best["job"]), "at": int(draft.pick_history.size())})
 
 
@@ -614,7 +612,7 @@ static func replacement_card(gs, p: Dictionary, kid: Dictionary, pick: int) -> D
 	var young := _name(kid)
 	var hurt := _opinion_step(gs, p, FIGHT_OPINION)
 	return _card(gs, "replacement", "\"Is that kid my replacement?\"",
-			"%s rang you tonight. You drafted %s with pick %d, and they both play as a %s. %s is %d, and he wants to know if %s is here to take his spot." % [
+			"%s rang you tonight. You drafted %s with pick %d, and both of them are %ss. %s is %d, and he wants to know if %s is here to take his spot." % [
 			who, young, pick, DraftNight.position_words(p), who, int(float(p["age"])), young],
 			[{"key": "teach", "label": "Ask %s to teach %s" % [who, young], "effects": [
 				_does("gain", "development", "+%d development" % TAUGHT_XP, "%s gets %d development points. A senior game gives %d." % [young, TAUGHT_XP, StoryEngine.SENIOR_GAME_XP], young),
@@ -622,8 +620,8 @@ static func replacement_card(gs, p: Dictionary, kid: Dictionary, pick: int) -> D
 				_promise_does(gs, p)]},
 			{"key": "fight", "label": "Tell %s to fight for his spot" % who, "effects": [
 				_does("gain", "authority", "%s Authority" % _signed(FIGHT_AUTHORITY), "Your Authority rises by %d." % FIGHT_AUTHORITY),
-				_does("cost", "opinion", "%s opinion" % _signed(hurt), _opinion_line(p, hurt)),
-				_does("cost", "bond", "They become rivals", "%s and %s become rivals for the same spot." % [who, young])]}],
+				_does("cost", "opinion", "%s opinion" % _signed(hurt), _opinion_line(p, hurt), who),
+				_does("cost", "bond", "They become rivals", "%s and %s become rivals for the same spot." % [who, young], "%s and %s" % [who, young])]}],
 			{"player_id": str(p["id"]), "kid_id": str(kid["id"])})
 
 

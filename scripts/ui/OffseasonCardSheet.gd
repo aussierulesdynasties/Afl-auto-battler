@@ -18,6 +18,9 @@ static func open(host: Control, tid: String, narrow: bool, done: Callable, later
 	v.add_child(UiKit.club_heading(GameState.my_club, null, UiKit.SECONDARY, 18.0))
 	var footer: VBoxContainer = box["footer"]
 	var names := NameInk.from_lists(GameState.season.lists)
+	# A coach or list manager who shares a surname with a player is nobody's player.
+	for m in Council.members(GameState, str(GameState.my_club)):
+		names[str(m["name"])] = ""
 	var rule := func(_t: String) -> void: pass
 	var answered := func(i: int) -> void:
 		var out := OffseasonCards.answer(GameState, tid, i)
