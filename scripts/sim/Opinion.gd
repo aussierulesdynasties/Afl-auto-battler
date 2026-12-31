@@ -301,8 +301,10 @@ static func add_raw(rel: Dictionary, key: String, k: String, v: float, fade: flo
 
 ## Another season for a mark that grows: the file's size times `scale` on top of what
 ## it is worth now, to MOD_MAX at most, once a year. `src` is the coach it was
-## earned under (GoodYears), `n` how many seasons or flags it stands for. Returns `n`.
-static func grow(rel: Dictionary, key: String, k: String, year: int, when: String, club: String, scale: float, src: String) -> int:
+## earned under (GoodYears), `n` how many seasons or flags it stands for, and `words`
+## says that number as the profile's reason. Returns `n`.
+static func grow(rel: Dictionary, key: String, k: String, year: int, when: String, club: String, scale: float,
+		src: String, words: Callable) -> int:
 	var old := {}
 	for m in mods(rel, key):
 		if str((m as Dictionary).get("k", "")) == k and str((m as Dictionary).get("src", "")) == src:
@@ -310,8 +312,8 @@ static func grow(rel: Dictionary, key: String, k: String, year: int, when: Strin
 	var n := int(old.get("n", 0))
 	if old.is_empty() or int(old.get("y", 0)) != year:
 		var v := minf(MOD_MAX, float(old.get("v", 0.0)) + float(def(k).get("v", 0.0)) * scale)
-		add_raw(rel, key, k, v, 0.0, str(def(k).get("tag", "")), str(def(k).get("why", "")), year, when, club, src)
 		n += 1
+		add_raw(rel, key, k, v, 0.0, str(def(k).get("tag", "")), str(words.call(k, n)), year, when, club, src)
 		for m in mods(rel, key):
 			if str((m as Dictionary).get("k", "")) == k and str((m as Dictionary).get("src", "")) == src:
 				m["n"] = n
@@ -386,8 +388,7 @@ static func weeks_left(m: Dictionary) -> int:
 static func breakdown(rel: Dictionary, key: String) -> Array:
 	var out := []
 	for m in mods(rel, key):
-		var years := GoodYears.why(m)
-		out.append({"why": years if years != "" else str(m.get("why", "")), "points": roundi(float(m["v"])), "weeks": weeks_left(m),
+		out.append({"why": str(m.get("why", "")), "points": roundi(float(m["v"])), "weeks": weeks_left(m),
 				"tag": str(m.get("tag", "")), "k": str(m.get("k", "")), "src": str(m.get("src", ""))})
 	out.sort_custom(func(a, b): return absi(int(a["points"])) > absi(int(b["points"])))
 	return out

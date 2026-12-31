@@ -47,9 +47,9 @@ static func season_end(gs) -> void:
 			var key := Opinion.player_key(id)
 			var size := Temperament.scale(p, "backed")
 			if TemperTurns.regular(p, club, year, int(gs.season_games(id)), 1):
-				Opinion.grow(gs.relations, key, SEASONS, year, "Off-season", club, size, coach)
+				Opinion.grow(gs.relations, key, SEASONS, year, "Off-season", club, size, coach, why)
 			if winners.has(id) and club == str(gs.premier()):
-				Opinion.grow(gs.relations, key, FLAGS, year, "Off-season", club, size, coach)
+				Opinion.grow(gs.relations, key, FLAGS, year, "Off-season", club, size, coach, why)
 
 
 ## A new coach starts with none of the old one's good years.
@@ -68,12 +68,8 @@ static func drop_old_coaches(gs) -> void:
 			e["mods"] = kept
 
 
-## The mark in words, by how many seasons or flags it stands for ("" for any other mark).
-static func why(m: Dictionary) -> String:
-	var n := int(m.get("n", 1))
-	match str(m.get("k", "")):
-		SEASONS:
-			return "You picked him regularly for %s" % ("a season" if n == 1 else "%s seasons" % MatchNotes.count_word(n))
-		FLAGS:
-			return "You won %s together" % ("a flag" if n == 1 else "%s flags" % MatchNotes.count_word(n))
-	return ""
+## Mark `k` in words, for `n` seasons or flags.
+static func why(k: String, n: int) -> String:
+	if k == SEASONS:
+		return "You picked him regularly for %s" % ("a season" if n == 1 else "%s seasons" % MatchNotes.count_word(n))
+	return "You won %s together" % ("a flag" if n == 1 else "%s flags" % MatchNotes.count_word(n))
