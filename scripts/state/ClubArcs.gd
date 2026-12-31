@@ -8,6 +8,8 @@ extends RefCounted
 
 ## The news kind every arc line is filed under.
 const NEWS_KIND := "coach_arc"
+## The arcs about the coach you play this week: next week is too late, so another arc's beat waits for them.
+const THIS_WEEK := [OldAssistants.ARC, Nemesis.WEEK_ARC]
 
 
 ## True when the career has a club (arcs need one).
@@ -37,6 +39,7 @@ static func season_start(gs) -> void:
 	_count_last_season(gs, st)
 	_people(gs, st)
 	st["counts"] = {"year": year, "refusals": 0, "statements": 0}
+	Nemesis.season_start(gs)
 	var defs := CoachArcs.all()
 	for id in (st["active"] as Dictionary).keys():
 		var def := CoachArcs.by_id(defs, str(id))
@@ -150,6 +153,24 @@ static func week(gs) -> void:
 	gs.week_events.append(card)
 
 
+## Arc `id` started now if it may and its trigger holds, with its first beat as a card. {} when not.
+static func start_card(gs, id: String) -> Dictionary:
+	if not on(gs) or gs.season == null:
+		return {}
+	var st := _st(gs)
+	var def := CoachArcs.by_id(CoachArcs.all(), id)
+	if def.is_empty() or not CoachArcs.can_start(def, st, int(gs.season_year)):
+		return {}
+	_people(gs, st)
+	var ctx := ClubStories.context(gs)
+	_try_starts(gs, st, [def], ctx, false)
+	if not (st["active"] as Dictionary).has(id):
+		return {}
+	var rec: Dictionary = st["active"][id]
+	var b := CoachArcs.due_beat(def, rec, gs.story_week(), int(gs.season_year), str(ctx["phase"]), _facts(gs, st, rec, ctx["club"]))
+	return {} if b.is_empty() or b.has("_skipped") else _build(gs, st, def, rec, b, ctx, gs.story_week())
+
+
 ## The first due arc beat as a card, active arcs taken from the longest since
 ## their last beat. A skipped beat is logged. {} when none is due.
 static func _due_card(gs, st: Dictionary, defs: Array, ctx: Dictionary) -> Dictionary:
@@ -160,6 +181,8 @@ static func _due_card(gs, st: Dictionary, defs: Array, ctx: Dictionary) -> Dicti
 	order.sort_custom(func(a, b):
 		if (str(a) == CultureCrisis.ID) != (str(b) == CultureCrisis.ID):
 			return str(a) == CultureCrisis.ID
+		if THIS_WEEK.has(str(a)) != THIS_WEEK.has(str(b)):
+			return THIS_WEEK.has(str(a))
 		return int(st["active"][a]["last_w"]) < int(st["active"][b]["last_w"]))
 	for id in order:
 		var def := CoachArcs.by_id(defs, str(id))
@@ -263,9 +286,11 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	f["turned_against"] = int(hf["turned_against"])
 	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to",
 			"crisis_spark", "crisis_goal",
-			"old_name", "old_job", "old_from", "old_how", "old_side", "old_until", "old_said"]:
+			"old_name", "old_job", "old_from", "old_how", "old_side", "old_until", "old_said",
+			"nem_scene", "nem_club", "nem_over", "nem_stand", "nem_count", "nem_level", "nem_from"]:
 		if not f.has(k):
 			f[k] = ""
+	f.merge(Nemesis.live(gs, club), true)
 	for k in ["flag_year", "flag_years_on"]:
 		if not f.has(k):
 			f[k] = 0
@@ -308,7 +333,9 @@ static func _rollover_pick(gs, st: Dictionary) -> bool:
 ## at the season's start every one that holds starts.
 static func _try_starts(gs, st: Dictionary, defs: Array, ctx: Dictionary, season_start: bool) -> void:
 	var year := int(gs.season_year)
-	for def in defs:
+	# This week's own arcs first: one new arc a week, and next week is too late for them.
+	var order := defs.filter(func(d): return THIS_WEEK.has(str(d["id"]))) + defs.filter(func(d): return not THIS_WEEK.has(str(d["id"])))
+	for def in order:
 		if str(def["id"]) == CultureCrisis.ID and not (st["active"] as Dictionary).has(CultureCrisis.ID) \
 				and not trigger(gs, st, def, ctx, season_start).is_empty() and CoachArcs.cooled(def, st, year):
 			CultureCrisis.clear_way(gs, st)
@@ -428,6 +455,10 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 			return ClubMoves.assistant_trigger(gs, st, tr, ctx, season_start)
 		"old_assistant":
 			return OldAssistants.trigger(gs, club, ctx, season_start)
+		"nemesis":
+			return Nemesis.trigger(gs, season_start)
+		"nemesis_week":
+			return Nemesis.week_trigger(gs, club, ctx, season_start)
 		"legacy":
 			if season_start and (int(c["seasons"]) + 1 >= int(tr.get("seasons_min", 10)) or int(c["games"]) >= int(tr.get("games_min", 250)) \
 					or int(c["flags"]) >= int(tr.get("flags_min", 2))):
@@ -570,6 +601,7 @@ static func _end(gs, st: Dictionary, def: Dictionary, rec: Dictionary, ending: S
 			gs.board["confidence"] = clampi(gs.board_confidence() + int(e["board"]), 0, 100)
 	CoachArcs.log_line(st, int(gs.season_year), label, str(def["id"]), "ENDS (%s): %s" % [ending, line])
 	gs.add_news(NEWS_KIND, line)
+	Nemesis.ended(gs, str(def["id"]), ending, rec.get("mem", {}))
 	# The challenger you backed won the club: he is the president now.
 	if str(def["id"]) == "board_feud" and ending == "won_over":
 		Presidents.take_over(gs, str(gs.my_club), true)
