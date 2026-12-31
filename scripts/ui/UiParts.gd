@@ -1158,6 +1158,11 @@ static func goodbye(legend: Dictionary) -> VBoxContainer:
 	head.add_child(UiKit.lbl(str(told.get("title", "")), UiKit.NAME, UiKit.TEXT, true))
 	for para in told.get("paras", []):
 		v.add_child(UiKit.lbl(str(para), UiKit.BODY))
+	# Who got his number (GreatNumbers), once you have given it.
+	if str(legend.get("number", "")) != "":
+		var number := UiKit.lbl(str(legend["number"]), UiKit.BODY)
+		number.name = "GoodbyeNumber"
+		v.add_child(number)
 	return v
 
 

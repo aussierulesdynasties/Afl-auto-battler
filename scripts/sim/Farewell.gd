@@ -20,6 +20,7 @@ extends RefCounted
 ##   relations   GameState.relations
 ##   last_year   the season he finished in
 ##   medical     the medical panel ended his career
+##   number_from the great whose number he was given (GreatNumbers), "" for none
 
 ## The phrases.
 const FILE := "res://data/tales/farewell.json"
@@ -52,7 +53,8 @@ static var _bank: Dictionary = {}
 static func context(p: Dictionary, medical := false) -> Dictionary:
 	var ctx := CareerTale.context()
 	ctx.merge({"name": GameDB.player_display_name(p), "relations": GameState.relations,
-			"last_year": int(GameState.season_year), "medical": medical}, true)
+			"last_year": int(GameState.season_year), "medical": medical,
+			"number_from": GameState.season_player_name(str(GreatNumbers.wears(p).get("id", "")))}, true)
 	return ctx
 
 
@@ -101,6 +103,11 @@ static func tell(p: Dictionary, club: String, ctx: Dictionary) -> Dictionary:
 	var first := [_line("open_one" if one else "open", id, {"name": name, "tally": tally})]
 	first.append(_arrival(id, p, club, stints, ctx))
 	first.append_array(away)
+	# A great's number he was given as a kid (GreatNumbers), and is a great in himself.
+	var worn := GreatNumbers.wears(p)
+	if not worn.is_empty() and str(worn["club"]) == club and str(ctx.get("number_from", "")) != "":
+		first.append(_line("number", id, {"num": int(worn["num"]), "great": str(ctx["number_from"]),
+				"name": name, "year": int(worn["year"])}))
 	var second := _flag_lines(id, flags, marks, back_flag, ctx)
 	if won != "":
 		second.append(_line("won", id, {"won": won}))
@@ -289,7 +296,8 @@ static func _marks(id: String, ctx: Dictionary) -> Array:
 		var m: Dictionary = (log[i] as Dictionary).duplicate()
 		var why := str(m.get("why", "")).strip_edges().trim_suffix(".")
 		m["d"] = signi(int(m.get("d", 0))) * maxi(absi(int(m.get("d", 0))), int(STORY.get(why, 0)))
-		if absi(int(m["d"])) < MARK or not why.begins_with("You "):
+		if absi(int(m["d"])) < MARK or not why.begins_with("You ") \
+				or (why.begins_with(GreatNumbers.GAVE) and why.contains(" old number ")):
 			continue
 		m["why"] = str(SAID.get(why, why))
 		m["at"] = -i   # the log is newest first
