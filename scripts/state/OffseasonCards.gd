@@ -645,4 +645,4 @@ static func _answer_replacement(gs, card: Dictionary, key: String) -> String:
 	Bonds.form(gs.bonds, str(p["id"]), str(kid["id"]), "rival", 2, int(gs.season_year))
 	_move_opinion(gs, p, FIGHT_OPINION, "You told him to fight a draftee for his spot")
 	Promises.move(gs, 0, FIGHT_AUTHORITY, "You told %s nobody's spot was safe" % who)
-	return "%s says %s will have to earn it, and hangs up." % [who, young]
+	return "%s says %s will have to earn a spot in the team, then hangs up." % [who, young]
