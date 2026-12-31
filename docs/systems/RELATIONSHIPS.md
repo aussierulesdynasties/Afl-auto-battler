@@ -34,6 +34,7 @@ Every club runs on the same rules.
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
+| scripts/state/Sons.gd | Sons of men you coached: where their opinion of you starts, who won't nominate, their cards. |
 | data/stories/bonding.json | Pre-season Team bonding deck (eight cards). |
 | data/player_relations.csv | Sourced family rows, one direction per row. |
 
@@ -127,6 +128,14 @@ and broken-promise scale. `GameState::resolve_card` -> `ClubStories.apply_choice
 including `trust` (via `Opinion.card_move`), `council`, `standing`, `faction`, `promise`,
 `bond`, `bond_seed`; then `StoryEngine.record_choice`. `StoryDeck.validate` checks every card
 and `StoryDeck.CAPS` bounds each effect.
+
+**Sons** (director, 2026-12-31). `Sons.parting` keeps what a man thought of his coach the day he left
+(`Departures` row, `view`). When a class is made, and again on draft night, `Sons.class_in` starts
+each son of a man you coached at 50 plus half his dad's gap from 50 (15 at most) and 5 for how he
+left, as the lasting part of his opinion (`p["son"]`). At 40 or under he won't nominate a club you
+coach (`p["no_nomination"]`): he is in the open draft with no tie. A rival's coach is judged the same
+way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks a dad from this
+career ahead of the past greats until he has had one son.
 
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
 `club_standing`, `bonds`, `council`, `factions`, `story`. `GameState::_restore_career` reads
