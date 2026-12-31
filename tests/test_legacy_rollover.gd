@@ -173,8 +173,8 @@ func _test_fitzroy_draft() -> void:
 	_check(GameState.news.any(func(n): return "go into the 1996 National Draft" in str(n.get("text", ""))), "The news says where the rest go")
 	# Nobody drafted them: the old end their careers, the young stay in the
 	# pool, and one who really played on waits for the Rookie Draft first.
-	var ahead := left.filter(func(q): return float(q.get("age", 30.0)) + 1.0 >= 22.0 			and LegacyRollover.career_ahead(q, 1996))
-	var old := left.filter(func(q): return float(q.get("age", 30.0)) + 1.0 >= 22.0 and not ahead.has(q))
+	var ahead := left.filter(func(q): return DraftAges.next_draft(q, 1996) >= 22.0 			and LegacyRollover.career_ahead(q, 1996))
+	var old := left.filter(func(q): return DraftAges.next_draft(q, 1996) >= 22.0 and not ahead.has(q))
 	LegacyRollover._sweep_leftovers(GameState)
 	_check(old.all(func(q): return not GameState.draftee_pool.has(q) and GameState.departed_names.has(str(q["id"]))),
 			"An undrafted leftover who would age out ends his career on the record (%d)" % old.size())

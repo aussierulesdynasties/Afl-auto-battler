@@ -32,7 +32,9 @@ extends RefCounted
 ##            "waiting" or "injured"
 ##   left     he left a club (Departures.gd): d how, out the club he went to,
 ##            and a seventh column with the rest (who coached, what they got)
-const KINDS := ["injury", "project", "talk", "left"]
+##   turn     his temperament changed (TemperTurns.gd): d what he was, out what he
+##            became, and a seventh column with why and who coached him
+const KINDS := ["injury", "project", "talk", "left", "turn"]
 
 ## Column of the year.
 const Y := 0
@@ -46,7 +48,7 @@ const CLUB := 3
 const D := 4
 ## Column of the outcome.
 const OUT := 5
-## Column of a departure's other details, on a "left" row only (Departures.gd).
+## Column of the other details, on a "left" row (Departures.gd) or a "turn" (TemperTurns.gd).
 const MORE := 6
 
 
@@ -107,6 +109,10 @@ static func migrate_injury_log(store: Dictionary, p: Dictionary) -> int:
 ## an honour-roll or record line can still name him. Not his identity: the id
 ## is the key; these only feed GameDB.player_display_name.
 static func name_card(p: Dictionary) -> Dictionary:
-	return {"real_name": str(p.get("real_name", "")),
+	var card := {"real_name": str(p.get("real_name", "")),
 			"generic_name": str(p.get("generic_name", p.get("name", ""))),
 			"first": str(p.get("first", "")), "last": str(p.get("last", ""))}
+	# A made-up son or brother of a real man goes by that man's surname (GameDB.player_display_name).
+	if str(p.get("family_real_last", "")) != "":
+		card["family_real_last"] = str(p["family_real_last"])
+	return card

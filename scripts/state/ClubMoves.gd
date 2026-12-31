@@ -226,7 +226,10 @@ static func take_state_job(gs, code: String) -> bool:
 	# The job he leaves: the assistant who was after it, else the best coach
 	# out of work who would take it.
 	var heir := _heir(gs, st, str(sk.get("heir", "")), from, year)
-	if heir.is_empty():
+	var nemesis := Nemesis.for_your_job(gs, from, {}, year)
+	if heir.is_empty() and not nemesis.is_empty():
+		Nemesis.take_your_job(gs, nemesis, from, year)
+	elif heir.is_empty():
 		CoachMarket.fill_club_job(gs.coaches, from, "SC", year, int(gs.career_seed),
 				ClubMoney.wage_limit(gs, from, gs.money_year()))
 	else:
@@ -238,6 +241,7 @@ static func take_state_job(gs, code: String) -> bool:
 	_leave_club(st, from, year, "sacked")
 	st["coach"]["club"] = ""
 	st["coach"]["moved"] = {"year": year, "why": "sacked", "from": from, "to": code}
+	Nemesis.you_moved(gs, from, "", {}, year)
 	HonourBoard.change_club(gs, from, "")
 	StateJob.after_sack(gs, code, from, year)
 	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s, you are the new senior coach of %s, in the %s. %s" % [
@@ -396,6 +400,10 @@ static func _jobs_after_sack(gs, st: Dictionary) -> Array:
 	var asst: Dictionary = st["active"].get("assistant", {})
 	if (asst.get("flags", {}) as Dictionary).has("backed"):
 		sacked_him[str(asst.get("mem", {}).get("assistant_code", ""))] = true
+	# Nor one that can't stand him (ClubTies; director 2026-11-11, "or even employ you").
+	for row in table:
+		if ClubTies.band(gs, str(row["code"]), ClubTies.YOU) == "hates":
+			sacked_him[str(row["code"])] = true
 	var finish := {}
 	for i in range(table.size()):
 		finish[str(table[i]["code"])] = i + 1
@@ -700,12 +708,20 @@ static func apply_move(gs) -> void:
 	OldAssistants.you_leave(gs, from)
 	var theirs := _senior_coach(gs, to)
 	var heir := _heir(gs, st, str(mv.get("heir", "")), from, year)
+	# Your nemesis goes for it too, on the same hiring score as the man making way.
+	var nemesis := Nemesis.for_your_job(gs, from, theirs, year)
 	if not heir.is_empty():
 		CoachMarket._appoint(heir, from, "SC", year, seed)
 		if not theirs.is_empty():
 			CoachMarket._leave_job(theirs, year)
+	elif not nemesis.is_empty():
+		if not theirs.is_empty():
+			CoachMarket._leave_job(theirs, year)
+		Nemesis.take_your_job(gs, nemesis, from, year)
 	elif not theirs.is_empty():
 		CoachMarket._appoint(theirs, from, "SC", year, seed)
+	if str(mv.get("why", "")) != "sacked":
+		ClubTies.walked_out(gs, from, to)
 	# His record: the club he leaves, the club he joins.
 	var c: Dictionary = st["coach"]
 	_leave_club(st, from, year, str(mv.get("why", "")))
@@ -730,9 +746,12 @@ static func apply_move(gs) -> void:
 	gs.trade_requests = {}
 	gs.week_events = []
 	gs.add_news(ClubArcs.NEWS_KIND, "You are the new senior coach of %s. %s" % [GameDB.club_name(to), successor_line(gs, from, to, year)])
+	Nemesis.you_moved(gs, from, to, theirs, year)
 	# The reprieve, said plainly at the new club (rule 60).
 	if str(mv.get("why", "")) == "sacked":
 		gs.add_news(ClubArcs.NEWS_KIND, reprieve_line(gs))
+	# His new players' good years were with the coach before him.
+	GoodYears.drop_old_coaches(gs)
 
 
 ## The senior coach on staff at club `code`, or {}.
@@ -943,7 +962,7 @@ static func _rival_letter(gs, st: Dictionary) -> void:
 	var half := maxi(1, table.size() / 2)
 	for i in range(table.size()):
 		var code := str(table[i]["code"])
-		if not_him.has(code) or _senior_coach(gs, code).is_empty():
+		if not_him.has(code) or _senior_coach(gs, code).is_empty() or ClubTies.band(gs, code, ClubTies.YOU) == "hates":
 			continue
 		if why_open.has(code):
 			open.append(code)

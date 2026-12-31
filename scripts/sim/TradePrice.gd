@@ -233,7 +233,7 @@ static func pick_equal(pick: Dictionary, back: Array, known := {}) -> bool:
 ## Why a club says no to `back` for `gives`: {} when the price is met, else
 ## {"code", "player", "price"}. `franchise`: {player id: true} at the club
 ## selling (its values say why); `asked`: {player id: true} for those who have
-## asked out, who go for TradeRequests.KEEP of their price. A franchise player
+## asked out, who go for TradeRequests.kept of their price. A franchise player
 ## who asks costs his full price, not double and not less: "ARE gettable,
 ## especially if they dont get along with their coach, but youll have to move
 ## heaven and earth" (54b). A captain gets "no special treatment" (54b). Only the side giving up the best piece
@@ -243,8 +243,10 @@ static func pick_equal(pick: Dictionary, back: Array, known := {}) -> bool:
 ## Who is best is read at full price: a 90 who has asked out (2,392 points at
 ## KEEP) is still a better player than an 83 (2,448), and still needs a piece
 ## of his level back. `known`: ratings to share between the bids of one
-## negotiation (rated): thousands are put up, from the same few players.
-static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dictionary, known := {}) -> Dictionary:
+## negotiation (rated): thousands are put up, from the same few players. `ask`: what
+## a club with a grudge wants on top of the price, as a share of it (ClubTies).
+static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dictionary, known := {},
+		ask := 0.0) -> Dictionary:
 	var best := {}
 	var best_points := 0.0
 	var total := 0.0
@@ -252,12 +254,13 @@ static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dic
 		var id := str(a["id"])
 		var pick := Contracts.is_pick(a)
 		var v := asset_points(a, known) if pick else points(a, franchise.has(id) and not asked.has(id), known)
-		total += v * (TradeRequests.KEEP if asked.has(id) and not pick and not _prized(id, franchise) else 1.0)
+		total += v * (TradeRequests.kept(asked, id) if not pick and not _prized(id, franchise) else 1.0)
 		if best.is_empty() or v > best_points:
 			best = a
 			best_points = v
 	if best.is_empty():
 		return {}
+	total *= 1.0 + ask
 	if Contracts.is_pick(best):
 		return _pick_refuses(best, best_points, total, back, known)
 	var got := 0.0

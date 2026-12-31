@@ -23,7 +23,9 @@ BANNED = [
 # Files a rule leaves out, each with its ruling. Bonds.gd reads family ties to make family bonds,
 # whose fallout reaches opinion: the owner's relationship brief (2026-11-26) asks for family
 # bonds by name and supersedes the bio-only ruling (2026-10-13). MatchSim still never reads them.
-EXEMPT = {"no-family-in-sim": ["scripts/sim/Bonds.gd"]}
+# FamilyTies.gd asks whether a real player's own family is known, so that it makes up no brother for him
+# (owner, 2026-12-31).
+EXEMPT = {"no-family-in-sim": ["scripts/sim/Bonds.gd", "scripts/sim/FamilyTies.gd"]}
 
 PRESETS = "export_presets.cfg"
 # [rule, must contain, must not contain, why]

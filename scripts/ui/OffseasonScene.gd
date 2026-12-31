@@ -67,6 +67,8 @@ var _info_overlay: Control
 var _waiting := {}
 ## A full PC: which of the two stands under the deal, "offers" or "requests".
 var _waiting_side := "offers"
+## The player of a group we're thinking of going after (Raids).
+var _raid_id := ""
 ## The player in contract talks.
 var _talk_id := ""
 ## True when the talks are with a free agent.
@@ -77,6 +79,8 @@ var _offer_salary := 0
 var _offer_years := 0
 ## How the deal is paid: CapRules.SHAPES.
 var _offer_shape := "even"
+## What we would promise him with it (RecruitPromises.KINDS), "" for nothing.
+var _offer_promise := ""
 ## The player's last reply in the talks.
 var _talk_reply := ""
 ## The free agent list's sort key.
@@ -166,6 +170,10 @@ func _build() -> void:
 				UiKit.SECONDARY, UiKit.TEXT), UiKit.MUTED))
 	if _asked_id != "" and not is_instance_valid(_info_overlay):
 		_show_asked.call_deferred()
+	_feud_row()
+	_feud_news.call_deferred()
+	if _tab == "trade" and not _choosing_club:
+		_star_news.call_deferred()
 	if wide and _tab == "trade" and not _choosing_club:
 		_trade_pc()
 		_fill_waiting()
@@ -208,6 +216,37 @@ func _build() -> void:
 			_scroll_to_expiring.call_deferred(_scroll_box, body)
 
 
+## Two of ours can't stand each other and one has said "him or me" (Feuds): a row over every tab
+## that opens his card, until it is answered.
+func _feud_row() -> void:
+	var card := Feuds.waiting(GameState)
+	if card.is_empty():
+		return
+	var b := UiParts.link_row(str(card["title"]), "You have until trades close to answer", "", UiKit.label_ink())
+	b.name = "FeudRow"
+	b.pressed.connect(_open_feud)
+	_root.add_child(b)
+
+
+## His card, over the page. It can be left until trades close.
+func _open_feud() -> void:
+	if not FeudSheet.is_open(self):
+		FeudSheet.open(self, not _wide(), func() -> void:
+			_prune_trade()
+			_build())
+
+
+## The first time the off-season opens, his card is on the page, behind nothing else.
+func _feud_news() -> void:
+	if not is_inside_tree() or not GameState.event_sheets or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self) \
+			or OffseasonCardSheet.is_open(self):
+		return
+	var card := Feuds.waiting(GameState)
+	if not card.is_empty() and not bool(card.get("seen", false)):
+		card["seen"] = true
+		_open_feud()
+
+
 ## The tabs: across a phone, sized to their words on a PC, which has our whole list as one
 ## of them.
 func _tabs(wide: bool) -> HBoxContainer:
@@ -229,7 +268,9 @@ func _tabs(wide: bool) -> HBoxContainer:
 			_choosing_club = false
 			_build()
 			if _tab == "trade":
-				FirstVisitIntro.show_if_due(self, "trade"))
+				var tip := FirstVisitIntro.show_if_due(self, "trade")
+				if tip != null:
+					tip.tree_exited.connect(func() -> void: _star_news.call_deferred(), CONNECT_ONE_SHOT))
 		tabs.add_child(b)
 	return tabs
 
@@ -731,7 +772,8 @@ func _confirm_release(p: Dictionary) -> void:
 	v.add_child(_para("He leaves our list and becomes a free agent. We get no draft pick if he signs elsewhere."
 			if EraRules.on("free_agency") else "He leaves our list, and any club may sign him.", UiKit.BODY, UiKit.TEXT))
 	var gc := ListCosts.release_lines(p)
-	v.add_child(Deal.stakes([[gc[0], "ReleaseGain"]], [[gc[1], "ReleaseCost"]]))
+	var broken := RecruitPromises.part_words(GameState, p)
+	v.add_child(Deal.stakes([[gc[0], "ReleaseGain"]], [[gc[1], "ReleaseCost"]] + ([] if broken == "" else [[broken, "ReleasePromise"]])))
 	var release := UiKit.danger_btn("Release player", UiKit.BODY)
 	release.name = "ConfirmRelease"
 	release.pressed.connect(func():
@@ -756,6 +798,8 @@ func _close_release() -> void:
 ## release confirm in turn.
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):
+		return true
+	if FeudSheet.back(self) or OffseasonCardSheet.back(self):
 		return true
 	if is_instance_valid(_info_overlay):
 		_close_info()
@@ -788,6 +832,7 @@ func _open_talks(player_id: String, free_agent := false) -> void:
 	# Never carry the last player's term into these talks.
 	_offer_years = 0
 	_offer_shape = "even"
+	_offer_promise = GameState.fa_my_promise(player_id) if free_agent else ""
 	if free_agent:
 		# Start from your standing offer, if you have one on the table.
 		for row in GameState.fa_offers(player_id):
@@ -823,7 +868,7 @@ func _show_talks() -> void:
 	var p := _talk_player()
 	var want := Contracts.wants(p, _talk_off())
 	var talks: Dictionary = p.get("talks", {})
-	var terms := GameState.free_agent_terms(_talk_id) if _talk_fa else {}
+	var terms := GameState.free_agent_terms(_talk_id, _offer_promise) if _talk_fa else {}
 	var wide := _wide()
 	if is_instance_valid(_talk_overlay) and not _talk_overlay.is_queued_for_deletion():
 		UiKit.clear(_talk_box["body"])
@@ -859,6 +904,8 @@ func _show_talks() -> void:
 	var left := Contracts.MAX_OFFERS - int(talks.get("failed", 0))
 	_talk_reply_card(ours, talks, left)
 	_talk_terms(ours)
+	if _talk_fa:
+		_talk_promise(ours, p)
 	# Your own player's current salary is already on the books; a free
 	# agent's is not.
 	var on_books := 0 if _talk_fa else int(p.get("salary", 0))
@@ -894,7 +941,7 @@ func _show_talks() -> void:
 	offer.name = "MakeOffer"
 	var no_room := over > 0 if CapRules.most_over(GameState) > 0 else room_after < 0
 	offer.disabled = (no_room and not can_breach) or blocked or later != ""
-	offer.pressed.connect(_make_offer.bind(_offer_salary, _offer_years, _offer_shape, can_breach))
+	offer.pressed.connect(_make_offer.bind(_offer_salary, _offer_years, _offer_shape, can_breach, _offer_promise))
 	var meet := UiKit.btn("Meet his terms:%s%s for %s" % [gap, Contracts.money(meet_salary), _seasons(int(want["years"]))], UiKit.BODY)
 	meet.name = "MeetTerms"
 	# The room held to fill the list counts here too, as the offer itself counts it.
@@ -904,7 +951,7 @@ func _show_talks() -> void:
 	# Our offer is his terms already: one button says it, not two.
 	meet.visible = _offer_salary < meet_salary or Contracts.money(_offer_salary) != Contracts.money(meet_salary) or _offer_years != int(want["years"]) or _offer_shape != "even" or offer.disabled
 	meet.disabled = meet_short > 0 or blocked or meet_salary < _floor_salary()
-	meet.pressed.connect(_make_offer.bind(meet_salary, int(want["years"])))
+	meet.pressed.connect(_make_offer.bind(meet_salary, int(want["years"]), "even", false, _offer_promise))
 	var stops := _no_deal(terms) if blocked else _too_dear(over, room_after, later, meet_short)
 	_talk_foot(stops, meet, offer, wide)
 
@@ -1150,6 +1197,55 @@ func _talk_terms(v: VBoxContainer) -> void:
 		v.add_child(_season_wages(CapRules.schedule(_offer_salary, _offer_years, _offer_shape)))
 
 
+## What we could promise him on top of the money (RecruitPromises): one thing, each with what
+## it is worth to him, then what keeping it takes and what breaking it costs. One on the table
+## stays there.
+func _talk_promise(v: VBoxContainer, p: Dictionary) -> void:
+	var given := GameState.fa_my_promise(_talk_id)
+	var open := RecruitPromises.open_to(GameState, p, GameState.my_club)
+	if given == "" and open.is_empty():
+		return
+	var box := UiKit.vbox(UiKit.Space.CLOSE)
+	box.name = "TalkPromise"
+	v.add_child(box)
+	box.add_child(UiKit.lbl("What do you promise %s?" % GameDB.player_display_name(p), UiKit.BODY, UiKit.TEXT, true))
+	if given != "":
+		var stands := _para("You have promised %s %s. You can't take that promise back." % [GameDB.player_display_name(p), RecruitPromises.what_kind(given, p)], UiKit.BODY, UiKit.TEXT)
+		stands.name = "PromiseStands"
+		box.add_child(stands)
+	else:
+		var opts := [["", "Nothing"]]
+		for k in open:
+			opts.append([k, RecruitPromises.what_kind(k, p).left(1).to_upper() + RecruitPromises.what_kind(k, p).substr(1)])
+		box.add_child(UiKit.choice_grid("Promise", opts, _offer_promise, 2 if UiParts.one_column() or not _wide() else opts.size(), func(k: String):
+			_offer_promise = k
+			_show_talks()))
+	if _offer_promise == "":
+		return
+	var trust := Trust.value(GameState.relations, Trust.player_key(_talk_id))
+	var worth := Contracts.points_money(RecruitPromises.points(GameState, p, GameState.my_club, _offer_promise, GameState.fa_role(p, GameState.my_club)))
+	var year := RecruitPromises.first_season(GameState)
+	# What it gains and what breaking it costs, a line each; a tap tells the rest.
+	var who := GameDB.player_display_name(p)
+	var short := UiKit.vbox(UiKit.Space.HAIR)
+	for l in [[UiKit.GOOD, "Gain", "%s values this promise at %s a season" % [who, Contracts.money(worth)], "PromiseGain"],
+			[UiKit.BAD, "Consequence", RecruitPromises.short_cost(_offer_promise, p, trust), "PromiseCost"]]:
+		short.add_child(UiKit.line(str(l[1]), UiKit.SECONDARY, l[0], true))
+		var says := _para(str(l[2]), UiKit.SECONDARY, UiKit.TEXT)
+		says.name = str(l[3])
+		short.add_child(says)
+	var said := []
+	for s in ("%s. %s" % [RecruitPromises.pledge_words(_offer_promise, p, year), RecruitPromises.stake_words(_offer_promise, p, trust, year)]).split(". ", false):
+		said.append(UiParts.point(_para("%s." % s, UiKit.SECONDARY, UiKit.TEXT), UiKit.TEXT))
+	var tap := EventCardView.tap_to_read(0, 0, short, said, v)
+	tap.name = "PromiseWhy"
+	box.add_child(tap)
+	if RecruitPromises.share(GameState, GameState.my_club) < 1.0:
+		var half := _para("You broke a promise to another player in %d, so %s only half believes this one." % [RecruitPromises.broke_year(GameState, GameState.my_club), GameDB.player_display_name(p)], UiKit.SECONDARY, UiKit.BAD)
+		half.name = "PromiseHalf"
+		box.add_child(half)
+
+
 ## What an uneven deal pays each season, a column a season as tall as its wage.
 func _season_wages(wages: Array) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
@@ -1219,7 +1315,7 @@ func _offer_stakes(p: Dictionary, ask: int, left: int, over: int) -> Array:
 			if not bool(row["mine"]):
 				best_other = maxi(best_other, int(row["worth"]))
 		var fl := Contracts.fa_lines(_offer_salary, _offer_years,
-				GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years), best_other)
+				GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years, _offer_promise), best_other)
 		var said := str(fl[0])
 		if best_other > 0:
 			# What each offer is worth to him is drawn in the table of them.
@@ -1316,7 +1412,8 @@ func _talk_offers(v: VBoxContainer, terms: Dictionary) -> void:
 	var club_w := 0.0
 	# Ours as it stands now goes under theirs, his view of it moving as we change it.
 	rows.append({"club": GameState.my_club, "mine": true, "draft": true, "salary": _offer_salary, "years": _offer_years,
-			"view": "", "leading": false, "worth": GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years)})
+			"view": "", "leading": false, "promise": _offer_promise,
+			"worth": GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years, _offer_promise)})
 	for row in rows:
 		most = maxi(most, int(row["worth"]))
 		club_w = maxf(club_w, UiKit.BOLD.get_string_size(_bidder(row), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x)
@@ -1393,6 +1490,10 @@ func _offer_row(row: Dictionary, most: int, club_w: float) -> PanelContainer:
 	else:
 		top.add_child(bar)
 		top.add_child(worth)
+	if str(row.get("promise", "")) != "":
+		var word := UiKit.lbl("%s %s %s." % ["You promise" if bool(row["mine"]) else "%s have promised" % str(row["name"]), GameDB.player_display_name(_talk_player()), RecruitPromises.what_kind(str(row["promise"]), _talk_player())], UiKit.SECONDARY, UiKit.TEXT, true)
+		word.name = "OfferPromise"
+		v.add_child(word)
 	var more := str(row["view"])
 	if more != "Behind." and more != "":
 		v.add_child(UiKit.lbl(more, UiKit.SECONDARY, UiKit.TEXT))
@@ -1414,12 +1515,14 @@ func _weigh_facts() -> VBoxContainer:
 	v.add_child(UiParts.fact_line([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
 			["Each season up to %d" % int(Contracts.wants(p)["years"]), Contracts.money(sums[2])],
 			["Last year's finish, up to" if UiParts.one_column() else "Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]], UiKit.SECONDARY, UiKit.TEXT))
+	for f in MateMoves.pull_facts(GameState, p):
+		v.add_child(_para(str(f[0]), UiKit.SECONDARY, UiKit.TEXT))
 	return v
 
 
 ## Makes the offer and shows the answer: the talks stay open on a tabled or countered offer.
-func _make_offer(salary: int, years: int, shape := "even", over_ok := false) -> void:
-	var r := GameState.offer_free_agent(_talk_id, salary, years, shape, over_ok) if _talk_fa \
+func _make_offer(salary: int, years: int, shape := "even", over_ok := false, promise := "") -> void:
+	var r := GameState.offer_free_agent(_talk_id, salary, years, shape, over_ok, promise) if _talk_fa \
 			else GameState.offer_contract(_talk_id, salary, years, shape, over_ok)
 	if str(r.get("answer", "")) == "table":
 		_talk_reply = str(r["reason"])
@@ -1700,6 +1803,11 @@ func _trade_pc() -> void:
 ## are about], ...].
 func _waiting_kinds() -> Array:
 	var out := []
+	var raids := Raids.open(GameState)
+	if not raids.is_empty():
+		var them := GameDB.club_name(str(raids[0]))
+		out.append(["raids", "%s's players are unhappy" % them if raids.size() == 1 else "Players at %d clubs are unhappy" % raids.size(),
+				"We can try to trade for one of them"])
 	var offers := GameState.open_trade_offers()
 	if not offers.is_empty():
 		var men := {}
@@ -1727,17 +1835,18 @@ func _waiting_kinds() -> Array:
 ## What waits on us as tiles side by side: a tap opens it over the page (_show_waiting), so
 ## the deal being built keeps the screen.
 func _waiting_tiles(body: VBoxContainer) -> void:
+	_star_row(body)
 	var kinds := _waiting_kinds()
 	if kinds.is_empty():
 		return
 	var row := BoxContainer.new()
 	row.name = "TradeWaiting"
-	row.vertical = UiKit.text_scale > 1.15 and not _wide()
+	row.vertical = (UiKit.text_scale > 1.15 or kinds.size() > 2) and not _wide()
 	row.add_theme_constant_override("separation", UiKit.Space.CLOSE)
 	body.add_child(row)
 	for k in kinds:
 		var b := UiParts.link_row(str(k[1]), str(k[2]), "", UiKit.label_ink())
-		b.name = "TradeOffers" if str(k[0]) == "offers" else "TradeRequests"
+		b.name = str({"offers": "TradeOffers", "raids": "TradeRaids"}.get(str(k[0]), "TradeRequests"))
 		# Where the tile is narrow it says so without "trade", which the tab over it does.
 		var title := b.find_child("Title", true, false)
 		var said := UiKit.fit_line(PackedStringArray([str(k[1]), str(k[1]).replace("trade ", "")]), UiKit.BODY, UiKit.TEXT, true)
@@ -1749,9 +1858,41 @@ func _waiting_tiles(body: VBoxContainer) -> void:
 		row.add_child(b)
 
 
+## A rival's star who has fallen out with his coach (OffseasonCards): a row that opens his card.
+func _star_row(body: VBoxContainer) -> void:
+	var card := OffseasonCards.waiting(GameState, "star")
+	if card.is_empty():
+		return
+	var b := UiParts.link_row(str(card["title"]), "You could ring his manager on the quiet", "", UiKit.club_ink(str(card["club"]), UiKit.PANEL_ALT))
+	b.name = "TradeStar"
+	b.pressed.connect(_open_star)
+	body.add_child(b)
+
+
+## His card, over the page. It can be left for later: nothing happens until it is answered.
+func _open_star() -> void:
+	if OffseasonCardSheet.is_open(self):
+		return
+	OffseasonCardSheet.open(self, "star", not _wide(), func(_key: String) -> void:
+		_prune_trade()
+		_build(), "Decide later")
+
+
+## The first time the Trade tab opens this off-season: a rival's star's card.
+func _star_news() -> void:
+	if not is_inside_tree() or not GameState.event_sheets or _tab != "trade" or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self) \
+			or FeudSheet.is_open(self):
+		return
+	var card := OffseasonCards.waiting(GameState, "star")
+	if not card.is_empty() and not bool(card.get("seen", false)):
+		card["seen"] = true
+		_open_star()
+
+
 ## What waits on us under the deal on a full PC: the offers or the requests, the other a tab
 ## away when there are both.
 func _waiting_under(body: VBoxContainer) -> void:
+	_star_row(body)
 	var kinds := _waiting_kinds()
 	if kinds.is_empty():
 		return
@@ -1759,7 +1900,8 @@ func _waiting_under(body: VBoxContainer) -> void:
 	if kinds.size() == 1:
 		body.add_child(UiKit.section_row(_waiting_title(shown), str(kinds[0][1])))
 	else:
-		shown = _waiting_side
+		if kinds.any(func(k): return str(k[0]) == _waiting_side):
+			shown = _waiting_side
 		var tabs := UiKit.hbox(UiKit.Space.TIGHT)
 		body.add_child(tabs)
 		for k in kinds:
@@ -1775,7 +1917,7 @@ func _waiting_under(body: VBoxContainer) -> void:
 
 ## What the offers or the requests are called over them.
 static func _waiting_title(what: String) -> String:
-	return "Offers for our players" if what == "offers" else "Asked to be traded"
+	return str({"offers": "Offers for our players", "raids": "Players unhappy with their coach"}.get(what, "Asked to be traded"))
 
 
 ## The cards of what waits on us: the offers rival clubs have put to us, or the players who
@@ -1784,7 +1926,12 @@ static func _waiting_title(what: String) -> String:
 func _waiting_cards(what: String, on_sheet: bool) -> Array:
 	if what == "offers":
 		return GameState.open_trade_offers().map(func(i): return _offer_card(int(i), on_sheet))
-	return GameState.my_trade_requests().map(func(id): return _request_card(str(id)))
+	if what == "raids":
+		return Raids.open(GameState).map(func(c): return _raid_card(str(c)))
+	# The man we went after, and the one a rival rang, stand first.
+	var first := [str(Raids.yours(GameState).get("id", "")), str(Raids.theirs(GameState).get("id", ""))]
+	var ids := GameState.my_trade_requests()
+	return (ids.filter(func(id): return first.has(str(id))) + ids.filter(func(id): return not first.has(str(id)))).map(func(id): return _request_card(str(id)))
 
 
 ## The offers or the requests on a sheet over the page, two across on a PC. An answer draws it
@@ -1821,7 +1968,7 @@ func _fill_waiting() -> void:
 	var outer := box["outer"] as Control
 	if outer.has_node("WaitingTitle"):
 		UiKit.drop(outer.get_node("WaitingTitle"))
-	var title := _titled(_waiting_title(what), _players(cards.size()) if what == "requests" else ("1 offer" if cards.size() == 1 else "%d offers" % cards.size()))
+	var title := _titled(_waiting_title(what), _players(cards.size()) if what == "requests" else "We can try to trade for one of them" if what == "raids" else ("1 offer" if cards.size() == 1 else "%d offers" % cards.size()))
 	title.name = "WaitingTitle"
 	outer.add_child(title)
 	outer.move_child(title, 0)
@@ -1971,6 +2118,12 @@ func _partner_says() -> VBoxContainer:
 	var cycle := UiKit.lbl(str(stance.get(phase, "")), UiKit.SECONDARY, UiKit.TEXT)
 	cycle.name = "TradeClubPhase"
 	v.add_child(cycle)
+	# A club that isn't dealing with us at all says that, not how it would take a trade.
+	var ties := Deal.club_view(_trade_club)
+	if Raids.shut(GameState, _trade_club):
+		v.add_child(UiKit.lbl(Raids.refusal(GameState, _trade_club, []), UiKit.SECONDARY, UiKit.TEXT, true))
+	elif ties != null:
+		v.add_child(ties)
 	return v
 
 
@@ -2160,6 +2313,11 @@ func _trade_foot() -> PanelContainer:
 		_say_under_deal(said, v)
 	var prompt := "Add what we want back. Or put him on the trade table." if shopping else \
 			("Add what we'd give. Or ask their price." if buying else "Put something on each side.")
+	# Someone who won't go without his brother or best mate says so before anything is offered.
+	var stays := MateMoves.wont_split(GameState, (GameState._trade_assets(_mine, GameState.my_club)["assets"] as Array)
+			+ (GameState._trade_assets(_theirs, _trade_club)["assets"] as Array)) if empty and _mine.size() + _theirs.size() > 0 else ""
+	if stays != "":
+		prompt = stays
 	# Their answer in one line, with the reason their decision took (P-18); the club's name
 	# wears its ink, and a refusal reads as text, not grey, its mark in red.
 	var counter := {} if empty or yes else _counter_for(_trade_club, _mine, _theirs)
@@ -2189,6 +2347,12 @@ func _trade_foot() -> PanelContainer:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", UiKit.GAP)
 	row.add_theme_constant_override("v_separation", UiKit.GAP)
+	for id in _mine:
+		var broken := RecruitPromises.part_words(GameState, GameState.list_player(str(id)))
+		if broken != "":
+			var word := _para(broken, UiKit.SECONDARY, UiKit.BAD)
+			word.name = "TradePromise"
+			v.add_child(word)
 	if not counter.is_empty():
 		var ask := _para(str(counter["say"]), UiKit.SECONDARY if close else UiKit.BODY, UiKit.TEXT)
 		ask.name = "TradeCounter"
@@ -2473,9 +2637,22 @@ func _request_card(id: String) -> PanelContainer:
 	# His row names him and his club: the line goes on from there.
 	var line := GameState.trade_request_line(id)
 	var named := "%s (%s) has " % [GameDB.player_display_name(p), GameDB.club_name(club)]
-	if line.begins_with(named):
+	if MateMoves.full_price(str(ask["why"])):
+		# Two men in the line: it keeps his name.
+		line = line.replace(named, GameDB.player_display_name(p) + " has ")
+	elif line.begins_with(named):
 		line = "Has " + line.substr(named.length())
-	v.add_child(_para(line, UiKit.BODY, UiKit.TEXT))
+	# A raid (Raids): what stands between him and us, or who rang ours.
+	var raid := Raids.yours(GameState)
+	var lines := [line]
+	if str(raid.get("id", "")) == id:
+		lines = [Raids.wants_line(GameState, p), Raids.bid_line(GameState) if str(raid["how"]) == "front" else Raids.only_him_line(GameState)]
+	elif str(Raids.theirs(GameState).get("id", "")) == id:
+		lines = [Raids.on_you_line(GameState, p)]
+	elif OffseasonCards.rung(GameState, id):
+		lines = [OffseasonCards.wants_line(GameState, p)]
+	for one in lines:
+		v.add_child(_para(str(one), UiKit.BODY, UiKit.TEXT))
 	if club != GameState.my_club:
 		v.add_child(_foot_button("Trade for him", "RequestTrade", func():
 			_close_info()
@@ -2507,10 +2684,79 @@ func _request_card(id: String) -> PanelContainer:
 			said.append("Wanting to go home halves his chance.")
 		"games":
 			said.append("Wanting a game halves his chance.")
+		"brother":
+			said.append("%s is harder to talk round because he wants to play with his brother." % GameDB.player_display_name(p))
+		"mate":
+			said.append("%s is harder to talk round because he wants to play with his best mate." % GameDB.player_display_name(p))
 	said.append("If he says no, the offers still stand.")
 	for one in said:
 		odds.add_child(UiParts.point(UiKit.lbl(str(one), UiKit.SECONDARY, UiKit.TEXT)))
 	return card
+
+
+## A rival's group that has given up on its coach (Raids): what our list manager says, each
+## of them we could go after with the odds his club keeps him, and, once one is picked, the
+## two ways to do it with what each gives and costs.
+func _raid_card(club: String) -> PanelContainer:
+	var card := UiKit.card(UiKit.club_ink(club, UiKit.PANEL_ALT), UiKit.Space.ROOM)
+	card.name = "Raid_" + club
+	var v := UiKit.vbox(UiKit.GAP)
+	card.add_child(v)
+	var boss: Dictionary = Council.advisor_seats(GameState).get("list_manager", {})
+	v.add_child(UiKit.lbl(str(boss.get("name", "List manager")) + (", list manager" if not boss.is_empty() else ""), UiKit.SECONDARY, UiKit.TEXT, true))
+	v.add_child(_para(Raids.pitch(GameState, club), UiKit.BODY, UiKit.TEXT))
+	for p in Raids.gettable(GameState, club):
+		var id := str(p["id"])
+		var b := UiParts.RowButton.new()
+		b.name = "RaidMan_" + id
+		b.dress(UiKit.club_ink(club, UiKit.PANEL_ALT), UiKit.PANEL_ALT, UiKit.Space.CLOSE)
+		if _raid_id == id:
+			UiKit.paint_choice(b, true)
+		var row := UiKit.vbox(UiKit.Space.THIN)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(Deal.who(p, club, _identity(p), str(GameState.pot_view(p)["text"])))
+		b.row.add_child(row)
+		_let_taps_through(row)
+		b.pressed.connect(func():
+			_raid_id = "" if _raid_id == id else id
+			_build())
+		v.add_child(b)
+		if _raid_id == id:
+			v.add_child(_raid_ways(club, p))
+	return card
+
+
+## The two ways to go after `p`, each with what it gives and what it costs.
+func _raid_ways(club: String, p: Dictionary) -> VBoxContainer:
+	var id := str(p["id"])
+	var them := GameDB.club_name(club)
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "RaidWays_" + id
+	var chance := Raids.stay_chance(GameState, p)
+	var who := GameDB.player_display_name(p)
+	v.add_child(_para("If we go after %s, %s will try to talk him into staying. There's a %d%% chance that he stays at %s." % [who, them, chance, them], UiKit.BODY, UiKit.TEXT))
+	for way in [["quiet", "Ring %s on the quiet" % who, ["If %s wants to leave, he'll ask to come to us and to no other club." % who,
+			"%s will be angry with us, and won't trade us any other player this off-season, even if %s stays." % [them, who],
+			"If our own players ever turn on you, %s will be first in line to go after one of them." % them]],
+			["front", "Ask %s first" % them, ["%s won't be angry with us, and will still trade us other players." % them,
+			"If %s wants to leave, he'll ask for a trade to us or two other clubs. We'll have to make a better offer than those clubs do." % who]]]:
+		var how := str(way[0])
+		v.add_child(_foot_button(str(way[1]), "Raid_%s_%s" % [how, id], func():
+			var said := str(Raids.go(GameState, club, id, how)["reason"])
+			_raid_id = ""
+			_prune_trade()
+			_answered(said)))
+		for one in way[2]:
+			v.add_child(UiParts.point(UiKit.lbl(str(one), UiKit.SECONDARY, UiKit.TEXT)))
+	return v
+
+
+## A row's own parts don't take its taps.
+static func _let_taps_through(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in c.get_children():
+		if k is Control:
+			_let_taps_through(k)
 
 
 ## The counter for this offer, worked out once per offer (it tries every
@@ -2597,6 +2843,14 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 		var status := tag if tag != "" else ("Untouchable" if GameState.is_untouchable(id) else "")
 		var b := UiParts.player_row(p, code, _kind_age(p), status)
 		b.name = prefix + id
+		var stays := MateMoves.holds_tag(GameState, p) if status == "" else ""
+		if stays != "":
+			# A sentence, so it wraps under his name and leaves his ratings their room.
+			var sl := UiKit.lbl(stays, UiKit.SECONDARY, UiKit.TEXT)
+			sl.name = "RowStays"
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.find_child("Who", true, false).add_child(sl)
 		var pot := str(GameState.pot_view(p)["text"])
 		if UiKit.text_scale > 1.0:
 			# Larger words leave the plates no room beside his name: his figures go under it.

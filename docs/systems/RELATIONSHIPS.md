@@ -28,12 +28,15 @@ Every club runs on the same rules.
 | scripts/core/Rivalries.gd | Clubs, not players: the fixed rivalries and those a career makes, what each pair has done to the other, and the sentences that tell it. |
 | scripts/state/ClubRivals.gd | What a rivalry does: the news, your board, the trade page's warning, the Hub and the club page. |
 | scripts/core/PlayerRelations.gd | Sourced family ties of real players. Not saved. |
+| scripts/core/FamilyTree.gd | Footy families, real and made up, worked out when shown (almanac and profile: scripts/ui/FamilyPage.gd). |
 | scripts/ui/RelationsView.gd | Read-only data for profile and drop preview. |
 | data/relations/modifiers.json | Every opinion mark: size, fade, tag, words. |
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
+| scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
 | scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
+| scripts/state/OffseasonCards.gd | The four cards of the trade period and draft night. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
@@ -88,6 +91,16 @@ the tied men; `GameState::bond_fallout_moves` applies them through `Opinion.add`
 `_opinion_after_round` (drop), `_execute_trade`, `_release`, `_start_backing`. Cards can also
 form ties (ClubStories ops `bond`, `bond_seed`).
 
+**Feuds.** `scripts/state/Feuds.gd`: two teammates who are rivals carry a heat on their tie (`"h"`,
+with `"g"`, `"why"`, `"told"`); `Feuds.after_round` (from `_opinion_after_round`) warms or cools it,
+as do `Feuds.backed`, `Feuds.captain_named` and `Feuds.card_rivals` (card op `bond`, kind `rival`).
+At `FEUD_AT` the tie's kind becomes `feud`. `Feuds.season_end` (from `open_offseason`, before any
+club settles its contracts) brings each club's worst to a head: yours waits as a card in
+`GameState.feuds["card"]` (`FeudSheet.gd` on the off-season page), a rival's coach answers his own.
+A man who goes carries `p["feud_out"]`, read by `_collect_trade_requests` and `_settle_expiring`;
+one of yours who asks after trades open goes through `GameState::ask_out_now`. `Feuds.close` (from
+`_close_free_agency`) settles a promise or an unanswered card.
+
 **Promises.** Promise state stays where it was (`p["backed"]`, `p["expects_game"]`,
 `p["dev_talk"]`, `gs.board["promise"]`); `Promises.made` and `Promises.settle` are the one door.
 `GameState.coach_word` = `{"made", "kept", "broken", "lapsed", "log", "open"}`; `"open"` holds
@@ -128,12 +141,45 @@ stints and your own clubs when nothing was kept. It feeds the news when he becom
 senior coach (`top_jobs`), the arc `old_assistant` the week you play him (once a season, twice a
 coach) and his profile. It reaches no match, trade or coach market.
 
+**Your nemesis** (director, 2026-12-31: "Build him, invented"). One invented coach who missed out on
+your job, kept in `coach_arcs["nemesis"]` (`Nemesis.gd` header has the fields) and picked at the
+season's start when there is none. He moves by the coach market's own rules; `Nemesis.sync` reads
+where he is after the market and after your own moves, and tells the news. Two arcs carry his cards:
+`nemesis` (his first senior job, the night he rings) and `nemesis_week` (the week you play him). He can
+win the job you leave on the market's hiring score (`for_your_job`), he won't work for you (`shuns`),
+and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` entry like theirs. Never a real coach. It reaches no match or trade.
+
 **Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
 `{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.
 `Factions.round_tick` builds pressure; for your club a demand or ultimatum becomes a story event
 (`StoryEngine.note_event`: `faction_demand`, `faction_ultimatum`); a rival answers by
 `Factions.ai_answer`. `GameState::faction_answer` applies `Factions.answer`.
 `GameState::_factions_season_end` breaks any group still on an ultimatum, then clears all.
+
+**What clubs think of a coach** (director, 2026-12-31). `GameState.club_ties`, `ClubTies.gd`: each
+club's marks on you and on each rival senior coach. `GameState::_execute_trade` files a trade
+(`ClubTies.traded`), `ClubMoves.apply_move` a walk-out (`ClubTies.walked_out`), and
+`ClubTies.new_offseason` fades them from `open_offseason`. `GameState::evaluate_trade` and
+`_club_verdict` weigh every deal through `ClubTies.answer`; no club goes under `TradePrice`.
+
+**Raids** (director, 2026-12-31). When a group of the kinds in `Factions.TURNED` gives up on its
+coach or is broken up, `GameState::faction_answer` keeps it (`Raids.note`, `GameState.raids`).
+In the off-season you can go after one of a rival's group (`Raids.go`: quiet or through his club),
+and one rival rings one of yours (`Raids.on_you`, from `GameState::open_offseason`). Rivals ring
+each other's the same way (`Raids.rivals`; `Raids.not_talking`, read by `_trade_ban_breaks`, keeps
+the two clubs from any other deal). All end as an
+ordinary trade request; `Raids.refusal` and `Raids.outbid` are read by `GameState::evaluate_trade`,
+`Raids.close` when trades close.
+
+**Off-season cards** (director, 2026-12-31). `OffseasonCards.gd` deals four cards outside the weekly
+deck, kept in `GameState.offseason_cards` for the season: a player you tried to trade
+(`trades_closed`, from `GameState::_close_free_agency`), a rival's star who has fallen out with his
+coach (`trades_open`, from `open_offseason`; a rival rings yours by the same rule), your staff over
+your first pick (`first_pick_due`, settled by the kid you take in `settle_first_pick`), and the
+veteran who rings about the kid you drafted (`draft_done`). They move opinion, loyalty, bonds and
+the "stays" promise through the same calls the weekly cards use. `EventCardView` draws them in
+`OffseasonCardSheet`, over the Trade tab and the draft. A club that finds out you rang its star's
+manager is shut to you through `Raids.shut`.
 
 **Ambitions.** On the player as `p["ambition"] = {"k", "y", "state", "have", "need", "target",
 "c0"}`. `Ambitions.ensure` picks them (`Ambitions.pick`), `Ambitions.after_round` moves them,
@@ -158,8 +204,14 @@ coach (`p["no_nomination"]`): he is in the open draft with no tie. A rival's coa
 way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks a dad from this
 career ahead of the past greats until he has had one son.
 
+**Families** (director, 2026-12-31). `FamilyTree.all` joins the sourced ties (`PlayerRelations`,
+`PastFathers`) and `FamilyTies`' made-up ones into trees. A man's card in `departed_names` keeps his
+ties (`family`) and his games and goals by club (`played`; `unsure` when part is unknown), so a family
+outlives him; a card from an older save has neither and is never guessed at. A real player whose real
+father, brother or cousin the game knows is given no made-up brother (`PlayerRelations.has_real_family`).
+
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
-`club_standing`, `bonds`, `council`, `factions`, `story`. `GameState::_restore_career` reads
+`club_standing`, `bonds`, `council`, `factions`, `feuds`, `story`. `GameState::_restore_career` reads
 each with an empty default, runs `Bonds.ensure`, migrates an old story calendar
 (`StoryEngine.is_old_calendar`, `migrate_calendar`), then `StoryEngine.ensure`, `Council.ensure`
 and `Ambitions.ensure`. Temperament and ambition save with the player dictionary.
@@ -187,6 +239,7 @@ and `Ambitions.ensure`. Temperament and ambition save with the player dictionary
 | run_opinion_tests | Permanent part, fading marks, old saves, round marks, morale drift (tests/opinion_body.gd). |
 | run_temperament_tests | test_temperament.gd: data, one or two with no clash, same each start, levers, save. |
 | run_bonds_tests | Seeding, both sides, cap, fallout, season turn, save, match dice untouched. |
+| run_feuds_tests | test_feuds.gd: how a feud starts, grows and ends, the card and each answer, rivals, trades closing on a promise, save. |
 | run_promises_tests | test_promises.gd: one door, coach_word, Respect and Authority at every club. |
 | run_council_tests | Seats, loyalty, pitches, side reading, walk-outs, sway, save, a real tap, dice untouched. |
 | run_factions_tests | test_factions.gd: pressure, demands, ultimatums, answers, cards, morale, trade ask, save. |

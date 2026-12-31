@@ -109,6 +109,9 @@ const OPS := {
 	# asks for a trade at the season's end (`next`: another one follows him); you ask
 	# what will save your job, or you don't.
 	"mates_band": true, "mates": true, "his_coach": true, "twos_talk": true, "asks_out": true, "crisis_goal": false,
+	# What you promised a free agent to land him (RecruitPromises): he plays until he has
+	# his games, he takes the captaincy or shares it, or you break your word ("do").
+	"recruit": true,
 	# Your president (Presidents.act): you promise him what he wants, or the members vote
 	# with your backing for the challenger or without it ("do": promise, back or out).
 	"president": false,
@@ -171,6 +174,9 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		"new_here", "trial_place", "injury_kind", "injury_word",
 		# Injured in the pre-season: the Round 1 weeks the physio's plan costs him.
 		"pre_miss_rounds",
+		# The star you passed on to draft him (PassedOn.gd): in the papers since last season,
+		# his name and surname, what he did and the draft's year.
+		"passed_new", "passed_star", "passed_star_last", "passed_did", "passed_year",
 		# International prospects (international.json): who he is, and where he is in his career.
 		"intl", "intl_region", "from", "demonym", "home_club", "seasons_listed", "goals",
 		# The extension card: what waiting for the off-season can cost (ClubLife.wait_words).
@@ -183,17 +189,23 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# The group he stands with (Factions.gd): its kind ("" for none), where it
 		# is (forming, demanding, ultimatum), whether he leads it, how many stand
 		# with it, what it is called and what it wants.
-		"faction", "faction_state", "faction_leader", "faction_size", "faction_group", "faction_demand",
+		"faction", "faction_state", "faction_leader", "faction_size", "faction_turned", "faction_group", "faction_demand",
 		# The bench and the veteran (PlayerCalls.facts): he played your last game, the
 		# coach of his line, what your state-league side plays in, whether he has asked to
 		# go this season, is on his first deal, or has been told he will play in the twos.
 		"played_last", "has_line_coach", "his_coach", "his_coach_role", "twos",
 		"asked_out", "on_first_deal", "twos_told",
+		# What you promised him to sign (RecruitPromises.facts): the promise still open, the
+		# games he has had, the rounds left, whether he needs nearly all of them, whether you
+		# have said he plays until he has them, and what breaking it costs.
+		"recruit_owed", "recruit_played", "recruit_rounds", "recruit_tight", "recruit_held",
 		# What you did to him in an earlier season that he still carries (Grudges.gd):
 		# seasons ago (0 for nothing), what it was, when, and its year.
 		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
 		"old_captaincy_ago", "old_captaincy_did", "old_captaincy_when", "old_captaincy_year",
 		"old_final_ago", "old_final_did", "old_final_when", "old_final_year",
+		# What changed him (TemperTurns.take_card).
+		"turn_why",
 		# A son of a man you coached (Sons.facts): "grateful", "bitter" or "", what you did for his
 		# dad or to him, and whether you've just drafted him.
 		"son_side", "son_did", "son_came"]
@@ -237,10 +249,14 @@ const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "w
 const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_season": 0, "subject_per_season": 0,
 		"phase": ["regular"], "default": -1, "bye": false, "priority": false, "always": false, "topical": false}
 
+## The card about the star you passed on (PassedOn.gd).
+const PASSED_ON_FILE := "res://data/stories/passed_on.json"
 ## The international prospects' cards (data/stories/international.json).
 const INTERNATIONAL_FILE := "res://data/stories/international.json"
 ## The cards where a player brings up what you did to him seasons ago (Grudges.gd).
 const GRUDGES_FILE := "res://data/stories/grudges.json"
+## The cards that tell you one of your players has changed (TemperTurns.gd).
+const TURNS_FILE := "res://data/stories/turns.json"
 ## The cards for a son whose dad you coached (Sons.gd).
 const SONS_FILE := "res://data/stories/sons.json"
 
@@ -251,8 +267,10 @@ static var _cache: Array = []
 static func all() -> Array:
 	if _cache.is_empty():
 		_cache = load_dir(DIR)
+		_cache.append_array(load_file(PASSED_ON_FILE))
 		_cache.append_array(load_file(INTERNATIONAL_FILE))
 		_cache.append_array(load_file(GRUDGES_FILE))
+		_cache.append_array(load_file(TURNS_FILE))
 		_cache.append_array(load_file(SONS_FILE))
 		_cache.append_array(club_decks())
 	return _cache
@@ -640,6 +658,8 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 		errs.append("%s: his mates see you back him, nothing else" % where)
 	if op == "twos_talk" and not ["valued", "straight"].has(str(e.get("do", ""))):
 		errs.append("%s: he is told he is valued, or told straight" % where)
+	if op == "recruit" and not ["play", "captain", "share", "break"].has(str(e.get("do", ""))):
+		errs.append("%s: a promised recruit plays, is captain, shares it, or the promise is broken" % where)
 	if op == "president" and not ["promise", "back", "out"].has(str(e.get("do", ""))):
 		errs.append("%s: you promise the president, back his challenger or stay out of it" % where)
 	if op == "faction" and not Factions.ANSWERS.has(str(e.get("do", ""))):

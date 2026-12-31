@@ -36,6 +36,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_finals_in_a_career")
 	_t("_test_stars_who_move")
 	_t("_test_your_board")
+	_t("_test_club_you_walk_out_on")
 	_t("_test_arc_and_card")
 	_t("_test_saves")
 	_t("_test_older_saves")
@@ -217,6 +218,22 @@ func _test_your_board() -> void:
 		GameState._board_after_round([{"home": CLUB, "away": opp, "score": [90, 80], "round": 1, "label": "Round 1", "roster": [[], []]}])
 		at.append(GameState.board_confidence())
 	_check(at[0] - at[1] == ClubRivals.MATCH, "The same win is worth more against a rival: %s" % [at])
+
+
+## A club you walk out on to coach its rival takes it harder (ClubTies), whether the rivalry is an old
+## one or one your career made; and its page tells the rivalry and what it thinks of you, both.
+func _test_club_you_walk_out_on() -> void:
+	_fresh()
+	ClubTies.walked_out(GameState, "GEE", "FRE")
+	_check(int(ClubTies.score(GameState, "GEE", ClubTies.YOU)) == int(ClubTies.LEFT), "A club you leave for one that isn't its rival is mad")
+	_check(not ClubRivals.rivals(GameState, "SYD", "FRE"), "Sydney and Fremantle start as no rivals")
+	Rivalries.add(GameState.rivalry_history, "SYD", "FRE", {"y": GameState.season_year - 1, "k": "traded", "id": "a", "name": "A", "role": "", "ovr": 90})
+	Rivalries.add(GameState.rivalry_history, "SYD", "FRE", {"y": GameState.season_year, "k": "traded", "id": "b", "name": "B", "role": "", "ovr": 90})
+	_check(ClubRivals.rivals(GameState, "SYD", "FRE"), "A star gone in each of two seasons made them rivals")
+	ClubTies.walked_out(GameState, "SYD", "FRE")
+	_check(int(ClubTies.score(GameState, "SYD", ClubTies.YOU)) == int(ClubTies.LEFT_RIVAL), "One you leave for a rival your career made is madder")
+	ClubTies.walked_out(GameState, "COL", "CAR")
+	_check(int(ClubTies.score(GameState, "COL", ClubTies.YOU)) == int(ClubTies.LEFT_RIVAL), "And so is one you leave for an old rival")
 
 
 func _test_arc_and_card() -> void:

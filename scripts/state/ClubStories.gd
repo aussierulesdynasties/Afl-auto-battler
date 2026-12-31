@@ -35,6 +35,13 @@ static func phase(gs) -> String:
 	return "finals" if gs.season != null and gs.season.is_regular_done() else "regular"
 
 
+## When a card was answered, as a reason kept from it says: "Pre-season", "Round 5", "Finals".
+static func _when(gs, facts: Dictionary) -> String:
+	if gs.preseason_active():
+		return "Pre-season"
+	return "Finals" if int(facts.get("finals_week", 0)) > 0 else gs.season.round_name(int(facts.get("round", 1)) - 1)
+
+
 ## This week's cards. In the finals, only while you are still in it: playing,
 ## or on the week off a qualifying final or a top-six finish earns.
 static func pick(gs) -> Array:
@@ -53,6 +60,12 @@ static func pick(gs) -> Array:
 			if not c.is_empty():
 				cards.push_front(c)
 		gs.trial_result = {}
+	# One of your players has changed (TemperTurns): you hear of it that week.
+	var turn := TemperTurns.take_card(gs)
+	if not turn.is_empty():
+		var changed := card_for(gs, str(turn[1]), turn[0], turn[2])
+		if not changed.is_empty():
+			cards.push_front(changed)
 	# A new club has asked about one of your players: that comes first.
 	var asked := ExpansionBuild.card(gs)
 	if not asked.is_empty():
@@ -842,12 +855,15 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"injury_word": Injuries.wording(str(p.get("injury_kind", ""))) if int(p.get("injury_weeks", 0)) > 0 else "",
 			# Injured in the pre-season: the Round 1 games the physio's plan costs him (preseason_miss).
 			"pre_miss_rounds": int(miss["rounds"])}
+	# The star you passed on to draft him (PassedOn.gd), for the card where he asks about it.
+	out.merge(PassedOn.facts(p, int(gs.season_year), str(gs.my_club)))
 	# The group he stands with (Factions.gd), for its demand and ultimatum cards.
 	var grp := Factions.of_player(gs, gs.my_club, id)
 	out["faction"] = str(grp.get("k", ""))
 	out["faction_state"] = str(grp.get("state", ""))
 	out["faction_leader"] = not grp.is_empty() and str(grp["leader"]) == id
 	out["faction_size"] = (grp.get("members", []) as Array).size()
+	out["faction_turned"] = bool(out["faction_leader"]) and Raids.turned(gs, str(gs.my_club), grp)
 	out["faction_group"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("label", "")).to_lower()
 	out["faction_demand"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("demand", ""))
 	# What you did to him in an earlier season (Grudges.gd), for the cards that bring it up.
@@ -894,6 +910,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	out["actors"] = actors(gs, id)
 	# The mate, the bench and the veteran (PlayerCalls).
 	out.merge(PlayerCalls.facts(gs, p), true)
+	out.merge(RecruitPromises.facts(gs, p), true)
 	# How he takes things (Temperament): the keys, for a card's conditions, and
 	# each lever's size, so a card's own move on him is sized as he feels it.
 	var temper := Temperament.of(p)
@@ -1387,7 +1404,7 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			Promises.move(gs, int(e.get("r", 0)), int(e.get("a", 0)), StoryEngine.fill(str(e.get("why", "")), facts))
 		"old_coach":
 			OldAssistants.said(gs, str(facts.get("old_id", "")), d, str(e.get("said", "")),
-					StoryEngine.fill(str(e.get("why", "")), facts), gs.season.round_name(int(facts.get("round", 1)) - 1))
+					StoryEngine.fill(str(e.get("why", "")), facts), _when(gs, facts))
 		"faction":
 			# The coach answers the group the card's player leads (Factions).
 			var grp := Factions.of_player(gs, gs.my_club, str(p["id"]))
@@ -1433,6 +1450,8 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			return told + " " + gs.promised_in_words(p, "" if was_in else dropped)
 		"extend_early":
 			return _extend(gs, p, name)
+		"recruit":
+			return _recruit(gs, p, str(e.get("do", "")))
 		"new_club_keep":
 			return ExpansionBuild.keep(gs, p)
 		"new_club_go":
@@ -1445,7 +1464,10 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			var bid := str(facts.get("kid_id" if str(e.get("with", "b")) == "kid" else "b_id", ""))
 			if bid != "" and not p.is_empty() and gs.has_method("bond_actor"):
 				gs.bonds = Bonds.ensure(gs.bonds)
-				Bonds.form(gs.bonds, str(p["id"]), bid, str(e.get("kind", "mate")), int(e.get("s", 1)), int(gs.season_year))
+				if str(e.get("kind", "mate")) == "rival":
+					Feuds.card_rivals(gs, str(p["id"]), bid, int(e.get("s", 1)), str(facts.get("_tid", "")))
+				else:
+					Bonds.form(gs.bonds, str(p["id"]), bid, str(e.get("kind", "mate")), int(e.get("s", 1)), int(gs.season_year))
 		"bond_seed":
 			# A club card where new mates are made (the away camp): `n` pairs of
 			# fit teammates close in age who have no tie yet become mates.
@@ -1517,6 +1539,33 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			if not bool(pv.get("ok", false)):
 				return str(pv.get("why_not", "The captaincy can't change this week."))
 			return "%s takes the armband. %s hands it over and stays in the leadership group." % [str(facts.get("vice_name", "")), name]
+	return ""
+
+
+## What you do about the promise `p` signed on (RecruitPromises): he plays until he
+## has his games, he takes the captaincy or shares it, or you break your word.
+static func _recruit(gs, p: Dictionary, how: String) -> String:
+	if p.is_empty() or RecruitPromises.owed(p, str(gs.my_club)).is_empty():
+		return "This has already been decided."
+	match how:
+		"play":
+			var was_in: bool = gs.in_current_side(p)
+			RecruitPromises.of(p)["hold"] = true
+			var made_way: String = gs.name_promised(p)
+			return "" if was_in or gs.my_selection().is_empty() else gs.promised_in_words(p, made_way)
+		"break":
+			RecruitPromises.settle(gs, str(gs.my_club), p, "broken")
+		"captain", "share":
+			var slots := [{"id": str(p["id"]), "role": "captain"}]
+			for s in Captaincy.slots(gs.captaincy_record(gs.my_club)):
+				var sid := str((s as Dictionary)["id"])
+				if sid == str(p["id"]) or slots.size() >= Captaincy.MAX_LEADERS:
+					continue
+				var led := str((s as Dictionary)["role"]) == "captain"
+				slots.append({"id": sid, "role": "captain" if led and how == "share" else "vice"})
+			var pv: Dictionary = gs.set_captaincy(slots)
+			if not bool(pv.get("ok", false)):
+				return str(pv.get("why_not", "The captaincy can't change this week."))
 	return ""
 
 

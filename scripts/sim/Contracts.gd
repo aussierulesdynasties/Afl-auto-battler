@@ -555,13 +555,14 @@ static func respond(p: Dictionary, salary: int, years: int, failed := 0, premium
 ## Would this free agent turn you down flat? A player who would not make
 ## your best 23 won't come while a club that would play him has an offer on
 ## the table. `facts` = {"in_best22": bool, "rivals": offers from clubs that
-## would play him}. Returns {"refuse": bool, "reasons": [words]}. His price
+## would play him, "promised": you promise him games, which gets you a hearing
+## (RecruitPromises)}. Returns {"refuse": bool, "reasons": [words]}. His price
 ## is settled by the offers themselves (see the market below).
 static func free_agent_terms(_p: Dictionary, facts: Dictionary) -> Dictionary:
 	var reasons := []
 	var refuse := false
 	var code := ""
-	if not bool(facts.get("in_best22", true)):
+	if not bool(facts.get("in_best22", true)) and not bool(facts.get("promised", false)):
 		if int(facts.get("rivals", 0)) > 0:
 			refuse = true
 			reasons.append("He wants senior football. He wouldn't make our best 23. A club that would play him has made an offer.")
@@ -588,15 +589,17 @@ const ROLE_RANK := {"ground": 2, "bench": 1, "depth": 0}
 ## How he rates an offer: salary normalised back to the old market scale,
 ## plus security (0.4 a year, up to the term he wants), role and club context.
 ## This keeps the pre-conversion bargaining balance intact. It adds the offer's
-## `amb` (the club culture's pull on free agents), its `mgr` (how its coach stands with his
-## manager, PlayerManagers.points) and up to 0.8 for a club
+## `amb` (the club culture's pull on free agents), its `word` (what the club has
+## promised him is worth to him, RecruitPromises.points), its `mgr` (how its coach stands
+## with his manager, PlayerManagers.points) and up to 0.8 for a club
 ## that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon).
 ## Never shown as a number; `offer_view` puts it in words.
 static func offer_score(p: Dictionary, o: Dictionary) -> float:
 	var wanted := int(wants(p)["years"])
-	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) + float(o.get("mgr", 0.0)) \
+	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) + float(o.get("mgr", 0.0)) + float(o.get("word", 0.0)) \
 			+ float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) \
-			+ 0.8 * (1.0 - clampf(float(o.get("finish_t", 0.5)), 0.0, 1.0))
+			+ 0.8 * (1.0 - clampf(float(o.get("finish_t", 0.5)), 0.0, 1.0)) \
+			+ float(o.get("tie", 0.0))  # his brother or best mate plays there (MateMoves.PULL)
 
 
 ## Does he prefer offer `a` to `b`? Ties go to more money, then the longer
@@ -634,7 +637,7 @@ static func prefers_why(p: Dictionary, a: Dictionary, b: Dictionary, why := true
 
 
 ## The part of his score (offer_score: money, security, role, last season,
-## a club pushing to win) by which `win` beats `lose` most, as a reason code.
+## a club pushing to win, a promise) by which `win` beats `lose` most, as a reason code.
 static func score_edge(p: Dictionary, win: Dictionary, lose: Dictionary) -> String:
 	var wanted := int(wants(p)["years"])
 	var gaps := {
@@ -643,13 +646,15 @@ static func score_edge(p: Dictionary, win: Dictionary, lose: Dictionary) -> Stri
 		"fa_role": float(ROLE_WEIGHT.get(str(win.get("role", "depth")), 0.0)) - float(ROLE_WEIGHT.get(str(lose.get("role", "depth")), 0.0)),
 		"fa_club": 0.8 * (clampf(float(lose.get("finish_t", 0.5)), 0.0, 1.0) - clampf(float(win.get("finish_t", 0.5)), 0.0, 1.0)),
 		"fa_push": float(win.get("amb", 0.0)) - float(lose.get("amb", 0.0)),
+		"fa_promise": float(win.get("word", 0.0)) - float(lose.get("word", 0.0)),
 		"fa_manager": float(win.get("mgr", 0.0)) - float(lose.get("mgr", 0.0)),
 	}
 	var top := "fa_money"
-	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_manager"]:
+	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_manager", "fa_promise"]:
 		if float(gaps[k]) > float(gaps[top]):
 			top = k
-	return top
+	# Playing with his brother or best mate (MateMoves) settles it only when it counts for more than all of these.
+	return "fa_tie" if float(win.get("tie", 0.0)) - float(lose.get("tie", 0.0)) > float(gaps[top]) else top
 
 
 ## The offer he prefers among `offers` (standing ones only), or {}.
@@ -730,12 +735,16 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 		"role": float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) - float(ROLE_WEIGHT.get(str(other.get("role", "depth")), 0.0)),
 		"club": 0.8 * (float(other.get("finish_t", 0.5)) - float(o.get("finish_t", 0.5))),
 		"push": float(o.get("amb", 0.0)) - float(other.get("amb", 0.0)),
+		"promise": float(o.get("word", 0.0)) - float(other.get("word", 0.0)),
 		"manager": float(o.get("mgr", 0.0)) - float(other.get("mgr", 0.0)),
 	}
 	var top := ""
-	for k in ["money", "role", "security", "club", "push", "manager"]:
+	for k in ["money", "role", "security", "club", "push", "manager", "promise"]:
 		if float(gaps[k]) > 0.0 and (top == "" or float(gaps[k]) > float(gaps[top])):
 			top = k
+	var tie := float(o.get("tie", 0.0)) - float(other.get("tie", 0.0))
+	if tie > (0.0 if top == "" else float(gaps[top])):
+		top = "tie"
 	match top:
 		"money":
 			return "The most money."
@@ -743,8 +752,12 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 			return "Clearer path into the best 23."
 		"security":
 			return "More contract security."
+		"tie":
+			return "His %s, plays for %s." % [str(o.get("tie_with", "best mate")), club_name]
 		"push":
 			return "Prefers %s offer. They are pushing to win now." % CopyRules.possessive(club_name)
+		"promise":
+			return "He likes what %s promised him." % club_name
 		"manager":
 			return "%s manager gets on better with %s coach." % [CopyRules.possessive(who), CopyRules.possessive(club_name)]
 		"club":
@@ -1076,7 +1089,8 @@ static func is_pick(a: Dictionary) -> bool:
 ## class}) and join the package like players. It weighs both sides by TradeValue from its own position: `ctx` =
 ## {"phase": its cycle, "games": {player id: last season's games}, "name":
 ## its club name, "names": {player id: display name}, "scouts": what it knows of
-## your players' POT (DraftScouting.eye; unset: the truth)}. What it receives is
+## your players' POT (DraftScouting.eye; unset: the truth), "ask": what it wants on top of the
+## price list, as a share (ClubTies; unset: nothing)}. What it receives is
 ## judged against its side without the players it gives up, and counted as
 ## a package (its lesser pieces for less); what it gives up is counted in
 ## full. Returns {"ok": bool,
@@ -1173,7 +1187,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 		# A player who has asked out can't be kept happy: he goes for less.
 		# A draftee on his first contract never goes for less than his draft
 		# spot is worth in this year's draft (draft_spot_floor).
-		out_value += maxf(float(v["total"]) * (TradeRequests.KEEP if asked.has(str(p["id"])) else 1.0),
+		out_value += maxf(float(v["total"]) * TradeRequests.kept(asked, str(p["id"])),
 				draft_spot_floor(p, int(ctx.get("year", 0)), prospects, phase))
 		if float(v["future"]) > best_future and TradeValue.future_rating(p) > TradeValue.now_rating(p) + 2.16:
 			best_future = float(v["future"])
@@ -1193,7 +1207,8 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	# is worth to it (TradePrice; director 2026-12-13, 2026-12-30).
 	var price := {}
 	if ctx.has("franchise"):
-		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked, TradePrice.seen_by(take, scouts))
+		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked, TradePrice.seen_by(take, scouts),
+				float(ctx.get("ask", 0.0)))
 	if not price.is_empty():
 		var who := str(price["player"])
 		out = _verdict(false, str(price["code"]), ctx, {"price": str(price["price"]),
