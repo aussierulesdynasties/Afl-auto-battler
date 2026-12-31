@@ -28,6 +28,7 @@ func run(tree: SceneTree) -> Array:
 	_t("_test_starts_cold")
 	_t("_test_grows_and_cools")
 	_t("_test_calls_warm_it")
+	_t("_test_training_fight")
 	_t("_test_cards_never_undo_it")
 	_t("_test_told_once")
 	_t("_test_who_speaks")
@@ -151,7 +152,7 @@ func _test_starts_cold() -> void:
 func _pair() -> Array:
 	var men := _mine()
 	var a: Dictionary = men[2]
-	var b: Dictionary = men[3]
+	var b: Dictionary = men.filter(func(p): return p != a and str(p["role"]) == str(a["role"]))[0]   # rivals for the same spot
 	_gs.bonds["by"] = {}
 	_bonds.form(_gs.bonds, _id(a), _id(b), "rival", 1, _gs.season_year)
 	return [a, b]
@@ -206,6 +207,17 @@ func _test_calls_warm_it() -> void:
 	var h: float = _f.heat(_gs, _id(two[0]), _id(two[1]))
 	_f.backed(_gs, _id(two[0]))
 	_check(_f.heat(_gs, _id(two[0]), _id(two[1])) == h + _f.BACKED, "backing one of them makes it worse")
+
+
+func _test_training_fight() -> void:
+	var men := _mine()
+	_gs.bonds["by"] = {}
+	_gs.news = []
+	_f._fight(_gs, CLUB, _id(men[0]), _id(men[1]))
+	_check(_f.heat(_gs, _id(men[0]), _id(men[1])) == _f.FIGHT and _gs.news.size() == 1, "two of yours fight at training, and you hear of it: %s" % [_gs.news])
+	_bonds.form(_gs.bonds, _id(men[2]), _id(men[3]), "mate", 2, _gs.season_year)
+	_f._fight(_gs, CLUB, _id(men[2]), _id(men[3]))
+	_check(_bonds.kind(_gs.bonds, _id(men[2]), _id(men[3])) == "mate" and _gs.news.size() == 1, "close mates don't")
 
 
 func _test_cards_never_undo_it() -> void:
@@ -370,6 +382,10 @@ func _test_next_year() -> void:
 	men = _mine()
 	_f._wants_out(_gs, men[4], (_gs.season.lists[RIVAL] as Array)[0], "asked", _gs.season_year, true)
 	_check(_f.out_of(_gs, CLUB, men[4]).is_empty(), "unless the other man has gone")
+	_f._wants_out(_gs, men[4], men[5], "asked", _gs.season_year, true)
+	men[4]["contract_years"] = 1
+	_f.season_end(_gs)
+	_check(bool((men[4].get("talks", {}) as Dictionary).get("walked", false)), "and with his contract up he just won't sign")
 
 
 func _test_rivals() -> void:

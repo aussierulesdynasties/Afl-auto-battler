@@ -35,7 +35,7 @@ const FEUD_AT := 60.0
 ## The heat at which bitter rivals have got over it.
 const COOL_AT := 25.0
 ## The heat at which it comes to a head when the season ends.
-const ULTIMATUM_AT := 70.0
+const ULTIMATUM_AT := 65.0
 ## A week one played and the other, who plays in the same line, was fit and left out,
 ## before temperament.
 const SPLIT := 9.0
@@ -54,7 +54,7 @@ const BACKED := 8.0
 const PASSED := 35.0
 ## They fight at training.
 const FIGHT := 30.0
-## Percent of the weeks a club's players fight at training. Yours fight on a card.
+## Percent of the weeks two of a club's players fight at training. Yours can on a card too.
 const FIGHT_CHANCE := 4.0
 ## Percent of those fights that are between two who are rivals already.
 const FIGHT_RIVALS := 60.0
@@ -270,8 +270,7 @@ static func club_round(gs, code: String, played: Dictionary, won: bool, final :=
 			continue
 		_warm(gs, a, b, d, "spot" if out != "" and not _tie(gs, a, b).has("why") else "", out)
 		_settle_kind(gs, code, a, b)
-	if code != str(gs.my_club):
-		_training_fight(gs, code, by_id)
+	_training_fight(gs, code, by_id)
 
 
 ## The rivalries inside one club, each pair once.
@@ -292,7 +291,7 @@ static func _fit(gs, p: Dictionary) -> bool:
 			and not gs._round_no_room.has(str(p["id"]))
 
 
-## A rival's players fight at training, as yours can on a card. Its own seeded roll.
+## Two of a club's players may fight at training. Yours is in the news. Its own seeded roll.
 static func _training_fight(gs, code: String, by_id: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(["feud_fight", int(gs.career_seed), int(gs.season_year), int(gs.story_week()), code])
@@ -310,11 +309,20 @@ static func _training_fight(gs, code: String, by_id: Dictionary) -> void:
 	var two := pairs(gs, by_id).filter(func(x): return ids.has(x[0]) and ids.has(x[1]))
 	if not two.is_empty() and rng.randf() * 100.0 < FIGHT_RIVALS:
 		var pair: Array = two[rng.randi() % two.size()]
-		clash(gs, pair[0], pair[1], FIGHT, "" if _tie(gs, pair[0], pair[1]).has("why") else "fight")
+		_fight(gs, code, pair[0], pair[1])
 		return
 	var a := str(ids[rng.randi() % ids.size()])
 	ids.erase(a)
-	clash(gs, a, str(ids[rng.randi() % ids.size()]), FIGHT, "fight")
+	_fight(gs, code, a, str(ids[rng.randi() % ids.size()]))
+
+
+static func _fight(gs, code: String, a: String, b: String) -> void:
+	var before := _tie(gs, a, b)
+	if str(before.get("k", "")) in ["family", "mate", "mentor", "protege"]:
+		return
+	if code == str(gs.my_club):
+		gs.add_news("club", "%s and %s had to be pulled apart at training." % [_name(gs._player_now(a)), _name(gs._player_now(b))])
+	clash(gs, a, b, FIGHT, "" if before.has("why") else "fight")
 
 
 ## A new season (GameState._bonds_refresh): a summer apart takes some heat out.
@@ -402,6 +410,11 @@ static func season_end(gs) -> void:
 		return
 	gs.bonds = Bonds.ensure(gs.bonds)
 	gs.feuds.erase("card")
+	# One of yours made his mind up last year, and now his contract is up as well: he walks.
+	for p in gs.my_list:
+		var f := out_of(gs, str(gs.my_club), p)
+		if not f.is_empty() and _unsigned(p) and not gs.retiring_now(p):
+			_walks(gs, p, gs.list_player(str(f["with"])))
 	for code in gs.season.lists:
 		var club := str(code)
 		var two := coming_to_a_head(gs, club)
@@ -676,7 +689,7 @@ static func close(gs) -> void:
 		Promises.settle(gs, man, "him_out", "kept")
 		return
 	Promises.settle(gs, man, "him_out", "broken")
-	_move(gs, man, BROKE, "You promised him that %s would go, and he's still here" % _name(out), true)
+	_move(gs, man, BROKE, "You promised him that %s would go, and %s is still here" % [_name(out), _name(out)], true)
 	gs.add_news("club", "You promised %s that %s would go, and %s is still here." % [_name(man), _name(out), _name(out)])
 	_goes_later(gs, man, out)
 
