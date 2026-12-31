@@ -31,6 +31,7 @@ Every club runs on the same rules.
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
+| scripts/state/Sons.gd | Sons of men you coached: where their opinion of you starts, who won't nominate, their cards. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
@@ -105,6 +106,14 @@ loyalty is wiped. `OldAssistants.spell` reads where he worked for you and how it
 stints and your own clubs when nothing was kept. It feeds the news when he becomes a rival's
 senior coach (`top_jobs`), the arc `old_assistant` the week you play him (once a season, twice a
 coach) and his profile. It reaches no match, trade or coach market.
+
+**Sons** (director, 2026-12-31). `Sons.parting` keeps what a man thought of his coach the day he left
+(`Departures` row, `view`). When a class is made, and again on draft night, `Sons.class_in` starts
+each son of a man you coached at 50 plus half his dad's gap from 50 (15 at most) and 5 for how he
+left, as the lasting part of his opinion (`p["son"]`). At 40 or under he won't nominate a club you
+coach (`p["no_nomination"]`): he is in the open draft with no tie. A rival's coach is judged the same
+way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks a dad from this
+career ahead of the past greats until he has had one son.
 
 **Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
 `{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.
