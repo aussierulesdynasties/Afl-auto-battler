@@ -10117,6 +10117,7 @@ func ensure_contracts() -> void:
 		# the draft fills them after these first contracts.
 		var open_spots := maxi(0, Contracts.max_list() - list.size()) * Contracts.senior_min()
 		Contracts.fit_to_cap(list, Contracts.assign_initial(list), cap_for(str(code)) - dead_for(str(code)) - open_spots)
+	PlayerManagers.ensure(self)
 
 
 ## Your payroll plus your dead cap.
@@ -10440,6 +10441,7 @@ func open_offseason(keep_staff := false) -> void:
 	_dev_promises_lapse()
 	Promises.card_season_end(self)
 	Promises.season_end(self)
+	PlayerManagers.season_end(self)
 	# Ambitions still open are judged where they stand (Ambitions.season_end).
 	for ev in Ambitions.season_end(self):
 		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
@@ -10624,7 +10626,7 @@ func _settle_expiring(code: String, testing: Array, testers: Dictionary) -> void
 				testers[code] = int(testers.get(code, 0)) + 1
 				continue
 			var years := Contracts.ai_term(p, list)
-			var off := resign_off(str(code))
+			var off := resign_off(str(code), p)
 			var least := Contracts.lowest(p, years, off) - culture_resign_discount(code, p, years)
 			_resign(p, years, least, least, shape if shape != "" else _cap_shape(code, p, list), off)
 		else:
@@ -11016,7 +11018,7 @@ func career_end_delist(p: Dictionary) -> void:
 ## Your player whose real career ends, re-signed from his card (CareerEnd): one
 ## season at his asking price, and from then on his career is the sim's.
 func career_end_resign(p: Dictionary) -> void:
-	_resign(p, 1, -1, -1, "even", resign_off(my_club))
+	_resign(p, 1, -1, -1, "even", resign_off(my_club, p))
 	p["real_end"] = 0
 
 
@@ -11194,7 +11196,7 @@ func _release(code: String, p: Dictionary, wanted := false, announce := true) ->
 ## still an offer: a shorter term than he wants gets a counter.
 func resign_player(player_id: String, years: int) -> Dictionary:
 	var p := list_player(player_id)
-	return offer_contract(player_id, Contracts.asking_salary(p, resign_off(my_club)) if not p.is_empty() else 0, years)
+	return offer_contract(player_id, Contracts.asking_salary(p, resign_off(my_club, p)) if not p.is_empty() else 0, years)
 
 
 ## Where talks with your expiring player stand: {} before any offer, else
@@ -11280,12 +11282,14 @@ func offer_contract(player_id: String, salary: int, years: int, shape := "even",
 	var name := GameDB.player_display_name(p)
 	var snap := RecruitUndo.snapshot(self, player_id)
 	var reply := Contracts.respond(p, salary, years, int(talks.get("failed", 0)),
-			-culture_resign_discount(my_club, p, years), resign_off(my_club))
+			-culture_resign_discount(my_club, p, years), resign_off(my_club, p))
 	var out := {"ok": false, "answer": str(reply["answer"]), "salary": int(reply["salary"])}
 	match str(reply["answer"]):
 		"accept":
-			_resign(p, years, salary, Contracts.lowest(p, years, resign_off(my_club)) - culture_resign_discount(my_club, p, years),
-					shape, resign_off(my_club))
+			PlayerManagers.signed(self, my_club, p, salary, Contracts.asking_salary(p, resign_off(my_club, p)),
+					Contracts.lowest(p, years, resign_off(my_club, p)), int(talks.get("failed", 0)))
+			_resign(p, years, salary, Contracts.lowest(p, years, resign_off(my_club, p)) - culture_resign_discount(my_club, p, years),
+					shape, resign_off(my_club, p))
 			if past_cap > 0:
 				CapRules.choose_over(self, my_club, past_cap)
 			out["ok"] = true
@@ -11300,10 +11304,12 @@ func offer_contract(player_id: String, salary: int, years: int, shape := "even",
 		"walk":
 			talks["walked"] = true
 			p["talks"] = talks
+			PlayerManagers.note(self, my_club, p, "broke")
 			out["reason"] = ("Talks have broken down: %s will test free agency." if EraRules.on("free_agency")
 					else "Talks have broken down: %s will be delisted.") % name
 	if bool(reply["insult"]):
 		ClubLife.add_morale(p, -Contracts.INSULT_MORALE)
+		PlayerManagers.note(self, my_club, p, "low")
 	if bool(out["ok"]):
 		RecruitUndo.push(self, snap, "resign", p)
 	mark_dirty()
@@ -11355,7 +11361,7 @@ func release_player(player_id: String) -> Dictionary:
 ## weighs it like any other (offer_free_agent).
 func sign_free_agent(player_id: String, years: int) -> Dictionary:
 	var p := free_agent(player_id)
-	return offer_free_agent(player_id, Contracts.asking_salary(p) if not p.is_empty() else 0, years)
+	return offer_free_agent(player_id, Contracts.asking_salary(p, PlayerManagers.off(self, my_club, p)) if not p.is_empty() else 0, years)
 
 
 ## The free agent with this id, or {}.
@@ -11694,7 +11700,7 @@ func _open_market(players: Array) -> void:
 			if home_role == "depth":
 				continue
 			var term := int(Contracts.wants(p)["years"])
-			_add_offer(p, home, {"salary": Contracts.lowest(p, term, resign_off(home)) - culture_resign_discount(home, p, term), "years": term},
+			_add_offer(p, home, {"salary": Contracts.lowest(p, term, resign_off(home, p)) - culture_resign_discount(home, p, term), "years": term},
 					home_role, _finish_t(home))
 	# Every club picks its targets, those that finished lowest first, and no
 	# more than TARGET_CAP clubs chase one player: the rest move to their next
@@ -11874,6 +11880,9 @@ func _add_offer(p: Dictionary, code: String, open: Dictionary, role: String, ft:
 	var amb := culture_effect(code, "free_agent_score")
 	if amb != 0.0:
 		o["amb"] = amb
+	var mgr := PlayerManagers.points(self, code, p)
+	if mgr != 0.0:
+		o["mgr"] = mgr
 	if filler:
 		o["filler"] = true
 	(p["offers"] as Array).append(o)
@@ -11963,9 +11972,9 @@ func fa_offers(player_id: String) -> Array:
 		var o: Dictionary = standing[i]
 		var other: Dictionary = standing[1] if i == 0 and standing.size() > 1 else (standing[0] if i > 0 else {})
 		var club_name := GameDB.club_name(str(o["club"]))
-		var view := Contracts.offer_view(p, o, other, club_name)
+		var view := Contracts.offer_view(p, o, other, club_name, GameDB.player_display_name(p))
 		if i > 0 and view != "":
-			view = "Behind, but " + view.left(1).to_lower() + view.substr(1)
+			view = "Behind, but " + (view if view.begins_with(GameDB.player_display_name(p)) else view.left(1).to_lower() + view.substr(1))
 		elif i > 0:
 			view = "Behind."
 		out.append({"club": str(o["club"]), "name": club_name, "salary": int(o["salary"]), "years": int(o["years"]), "shape": str(o.get("shape", "even")),
@@ -11982,7 +11991,7 @@ func fa_offer_worth(player_id: String, salary: int, years: int) -> int:
 	var p := free_agent(player_id)
 	return Contracts.worth_to_him(p, {"club": my_club, "salary": salary, "years": years,
 			"role": fa_role(p, my_club), "finish_t": _finish_t(my_club),
-			"amb": culture_effect(my_club, "free_agent_score")})
+			"amb": culture_effect(my_club, "free_agent_score"), "mgr": PlayerManagers.points(self, my_club, p)})
 
 
 ## Where his market stands for you: "open" (you can make an offer), "final"
@@ -12054,7 +12063,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 	var later := CapRules.later_line(self, my_club, p, salary, years, shape)
 	if later != "":
 		return {"ok": false, "answer": "", "code": "later_cap", "reason": later}
-	var reply := Contracts.respond(p, salary, years, int(talks.get("failed", 0)))
+	var reply := Contracts.respond(p, salary, years, int(talks.get("failed", 0)), 0, PlayerManagers.off(self, my_club, p))
 	if str(reply["answer"]) != "accept":
 		var out := {"ok": false, "answer": str(reply["answer"]), "salary": int(reply["salary"])}
 		if str(reply["answer"]) == "counter":
@@ -12067,7 +12076,10 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 		else:
 			talks["walked"] = true
 			p["talks"] = talks
+			PlayerManagers.note(self, my_club, p, "broke")
 			out["reason"] = "Talks have broken down: %s will look elsewhere." % name
+		if bool(reply["insult"]):
+			PlayerManagers.note(self, my_club, p, "low")
 		note_coach_move("fa_bid", str(p["id"]))
 		mark_dirty()
 		return out
@@ -12091,6 +12103,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 	mine["role"] = fa_role(p, my_club)
 	mine["finish_t"] = _finish_t(my_club)
 	mine["amb"] = culture_effect(my_club, "free_agent_score")
+	mine["mgr"] = PlayerManagers.points(self, my_club, p)
 	var rivals_left := false
 	for o in p["offers"]:
 		if str(o["club"]) != my_club and not bool(o.get("withdrawn", false)):
@@ -12236,6 +12249,8 @@ func _stretch(room: int, role: String, years: int) -> int:
 ## any) comes from this contract.
 func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "even") -> void:
 	_record_departure(p, code, salary, years)
+	PlayerManagers.signed(self, code, p, salary, Contracts.asking_salary(p, PlayerManagers.off(self, code, p)),
+			Contracts.lowest(p, years, PlayerManagers.off(self, code, p)), int((p.get("talks", {}) as Dictionary).get("failed", 0)))
 	var lost := code != my_club and not _offer_of(p, my_club).is_empty()
 	_join(code, p)
 	_resign(p, years, salary, -1, shape)
@@ -14025,9 +14040,10 @@ func _collect_trade_requests() -> void:
 					return str(a[0]) < str(b[0]))
 				starts = keen.map(func(k): return str(k[0]))
 			var games := int((season_tally.get(id, {}) as Dictionary).get("games", 0))
-			var ask := TradeRequests.asks(p, str(code), season_year, states, starts, side.has(id), games)
+			var stands := PlayerManagers.terms_all(self, p, bars.keys())
+			var ask := TradeRequests.asks(p, str(code), season_year, states, starts, side.has(id), games, stands)
 			if ask.is_empty() and unsettled:
-				ask = TradeRequests.unsettled(p, starts, bars.keys().filter(func(c): return str(c) != str(code)), season_year)
+				ask = TradeRequests.unsettled(p, starts, bars.keys().filter(func(c): return str(c) != str(code)), season_year, stands)
 			if ask.is_empty():
 				continue
 			ask["club"] = str(code)
@@ -14035,6 +14051,8 @@ func _collect_trade_requests() -> void:
 			_captain_asked(str(code), id)
 			if str(code) == my_club or (ask["to"] as Array).has(my_club):
 				add_news("trade", _request_line(p, ask))
+			elif (ask.get("cut", []) as Array).has(my_club):
+				add_news("trade", PlayerManagers.cut_line(self, p, GameDB.club_name(str(code))))
 
 
 ## A captain who asks out (director 2026-12-13): "he can go, if you can find a
@@ -14080,11 +14098,12 @@ func _request_line(p: Dictionary, ask: Dictionary) -> String:
 	var at := GameDB.club_name(str(ask["club"]))
 	var names: Array = (ask["to"] as Array).map(func(c): return GameDB.club_name(str(c)))
 	var to := str(names[-1]) if names.size() < 2 else ", ".join(names.slice(0, -1)) + " or " + str(names[-1])
+	var put := PlayerManagers.put_line(p) if (ask.get("put", []) as Array).has(my_club) else ""
 	if str(ask["why"]) == "home":
-		return "%s (%s) has asked to be traded home: %s." % [who, at, to]
+		return "%s (%s) has asked to be traded home: %s." % [who, at, to] + put
 	if str(ask["why"]) == "unsettled":
-		return "%s (%s) has asked for a trade after falling out with the coach: %s." % [who, at, to]
-	return "%s (%s) has asked for a trade to get a game: %s." % [who, at, to]
+		return "%s (%s) has asked for a trade after falling out with the coach: %s." % [who, at, to] + put
+	return "%s (%s) has asked for a trade to get a game: %s." % [who, at, to] + put
 
 
 ## A player who has asked out goes only to a club he named: the reason one
@@ -15068,6 +15087,8 @@ func _execute_trade(a: String, b: String, a_gives: Array, b_gives: Array) -> voi
 	for side in [[a, b, a_gives, b_gives], [b, a, b_gives, a_gives]]:
 		for x in side[2]:
 			if not Contracts.is_pick(x):
+				if trade_requests.has(str(x["id"])):   # he goes only to a club he named (_wont_go)
+					PlayerManagers.note(self, side[0], x, "sent")
 				note_left(side[0], x, "traded", side[1], side[3], (side[2] as Array).filter(func(o): return o["id"] != x["id"]))
 	for x in a_gives:
 		_move_asset(x, a, b)
@@ -15332,9 +15353,9 @@ func _close_your_list() -> void:
 			told = true
 		match str(step[1]):
 			"resign1":
-				_resign(p, 1, -1, -1, "even", resign_off(my_club))
+				_resign(p, 1, -1, -1, "even", resign_off(my_club, p))
 			"resign2":
-				_resign(p, 2, -1, -1, "even", resign_off(my_club))
+				_resign(p, 2, -1, -1, "even", resign_off(my_club, p))
 			"test":
 				_release(my_club, p, true, false)
 				testing.append(p)
@@ -15420,14 +15441,13 @@ func _fa_close_plan() -> Array:
 	# aside, so whoever takes yours can always be paid.
 	var room := cap_for(my_club) - my_payroll()
 	var size := my_list.size()
-	var off := resign_off(my_club)
 	# Next season's list counts no retiree (Contracts.next_size).
 	var gone := size - Contracts.next_size(my_list)
 	for p in Contracts.expiring(my_list):
 		if bool(p.get("resigned", false)) or retiring_now(p):
 			continue
 		var walked := bool(p.get("talks", {}).get("walked", false)) or resign_refused(p) 				or int(p.get("real_end", 0)) == season_year + 1
-		var rise := Contracts.asking_salary(p, off) - int(p.get("salary", 0))
+		var rise := Contracts.asking_salary(p, resign_off(my_club, p)) - int(p.get("salary", 0))
 		var fits := rise <= room - held_room(size - gone)
 		if walked and size <= Contracts.min_list() and fits:
 			plan.append([p, "resign1"])
@@ -15461,7 +15481,7 @@ func _market_test(players: Array) -> void:
 		return
 	_open_market(players)
 	for p in players:
-		var want := Contracts.wants(p, resign_off(my_club))
+		var want := Contracts.wants(p, resign_off(my_club, p))
 		_add_offer(p, my_club, {"salary": int(want["salary"]), "years": int(want["years"])},
 				fa_role(p, my_club), _finish_t(my_club))
 		var mine := _offer_of(p, my_club)
@@ -20448,13 +20468,15 @@ func culture_effect(code: String, kind: String) -> float:
 ## How much less than his lowest a player re-signs for at `code` (Ambition:
 ## pushing to win now), in dollars; the same for your club and every rival.
 func culture_resign_discount(code: String, p: Dictionary, years: int) -> int:
-	return int(round(float(Contracts.lowest(p, years, resign_off(code))) * culture_effect(code, "resign_floor")))
+	return int(round(float(Contracts.lowest(p, years, resign_off(code, p))) * culture_effect(code, "resign_floor")))
 
 
 ## The share `code`'s list manager takes off what its own players ask to re-sign, below 0
-## where he is a poor one (CoachEffects.list_off); 0 with no staff in the game yet.
-func resign_off(code: String) -> float:
-	return 0.0 if coaches.is_empty() or code == "" else CoachEffects.list_off(club_staff(code))
+## where he is a poor one (CoachEffects.list_off); 0 with no staff in the game yet. `p`: the player,
+## whose manager takes his own share off or puts it on (PlayerManagers.off).
+func resign_off(code: String, p := {}) -> float:
+	var list_man := 0.0 if coaches.is_empty() or code == "" else CoachEffects.list_off(club_staff(code))
+	return list_man + PlayerManagers.off(self, code, p)
 
 
 # ---------------------------------------------------------------------------
