@@ -3388,7 +3388,7 @@ func _test_silent_defaults_announced() -> void:
 func _test_every_line_has_a_size() -> void:
 	_start()
 	var p: Dictionary = GameState.my_list[4]
-	var sized := RegEx.create_from_string("[0-9]+%|[0-9]+ out of 100|[0-9]+ (pre-season )?development points|[0-9.]+ weeks?|this week's game|takes the armband|cleared to play|next (one|two|three|four|five|six|seven|eight|nine|ten) game|half as much for two off-seasons|becomes captain|leave .* out of the side|stays captain|Respect score falls [0-9]+|games? away from his usual spot|for (one|two|three|four|five) more seasons?|[$][0-9.]+[km]? a season|pick [0-9]+|when this season ends|^No promise to keep[.]$|opinion of you falls [0-9]+|become (close mates|rivals for the spot|mentor and protege|allies)|new close mates|loyalty to you (up|down) [0-9]+|Your (Respect|Authority) (up|down) [0-9]+")
+	var sized := RegEx.create_from_string("[0-9]+%|[0-9]+ out of 100|[0-9]+ (pre-season )?development points|[0-9.]+ weeks?|this week's game|takes the armband|cleared to play|next (one|two|three|four|five|six|seven|eight|nine|ten) game|half as much for two off-seasons|becomes captain|until he has played [0-9]+ games|leave .* out of the side|stays captain|Respect score falls [0-9]+|games? away from his usual spot|for (one|two|three|four|five) more seasons?|[$][0-9.]+[km]? a season|pick [0-9]+|when this season ends|^No promise to keep[.]$|opinion of you falls [0-9]+|become (close mates|rivals for the spot|mentor and protege|allies)|new close mates|loyalty to you (up|down) [0-9]+|Your (Respect|Authority) (up|down) [0-9]+")
 	var bad := []
 	var parts_seen := 0
 	for t in StoryDeck.all():

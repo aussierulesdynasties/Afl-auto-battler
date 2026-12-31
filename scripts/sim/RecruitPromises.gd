@@ -532,7 +532,7 @@ static func line(gs, p: Dictionary) -> String:
 		"position":
 			var n := int(r["moved"])
 			return "You promised %s %s in %d.%s" % [who, what(r), year, "" if n == 0 else
-					" You have named him somewhere else %s. The third time breaks your promise." % ("once" if n == 1 else "twice")]
+					" You have named him somewhere else %s, and a third time would break your promise." % ("once" if n == 1 else "twice")]
 	return "You promised to make %s captain before Round 1 of %d." % [who, year]
 
 
@@ -546,7 +546,7 @@ static func news(gs, club: String, p: Dictionary, how: String) -> String:
 			"kept":
 				return "You have kept your promise to give %s %s." % [who, what(r)]
 			"broken":
-				return "You have broken your promise to give %s %s. %s opinion of you has dropped for good." % [who, what(r), CopyRules.possessive(who)]
+				return "You have broken your promise to give %s %s, and he is angry with you." % [who, what(r)]
 			"lapsed":
 				return "%s missed too many games through injury to play the %d senior games you promised him. He doesn't blame you." % [who, GAMES] if k == "games" else ""
 		return ""

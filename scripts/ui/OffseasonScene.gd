@@ -1150,7 +1150,7 @@ func _talk_promise(v: VBoxContainer, p: Dictionary) -> void:
 	var cost := RecruitPromises.stake_words(_offer_promise, p, trust, year)
 	box.add_child(Deal.stakes([[GateOdds.gain(gain), "PromiseGain"]], [[GateOdds.cost(cost), "PromiseCost"]]))
 	if RecruitPromises.share(GameState, GameState.my_club) < 1.0:
-		var half := _para("You broke a promise to another player in %d, so %s only values this promise at half of what he normally would." % [RecruitPromises.broke_year(GameState, GameState.my_club), GameDB.player_display_name(p)], UiKit.SECONDARY, UiKit.BAD)
+		var half := _para("You broke a promise to another player in %d, so %s only half believes this one." % [RecruitPromises.broke_year(GameState, GameState.my_club), GameDB.player_display_name(p)], UiKit.SECONDARY, UiKit.BAD)
 		half.name = "PromiseHalf"
 		box.add_child(half)
 
