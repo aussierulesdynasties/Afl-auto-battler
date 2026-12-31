@@ -477,3 +477,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - T3.R9: Merged #2840: Every menu and screen, round two: looks and readability.
 - 202: Merged #2843: Plan: life and sound in the pre-game scene.
 - T3.R9: Merged #2853: Work list: T3.R9, four screens approved.
+- 235: Merged #2857: Rival trades: picks and stars cost their price, and nobody is traded twice in one off-season (row 235).
