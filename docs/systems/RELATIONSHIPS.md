@@ -29,12 +29,14 @@ Every club runs on the same rules.
 | scripts/ui/RelationsView.gd | Read-only data for profile and drop preview. |
 | data/relations/modifiers.json | Every opinion mark: size, fade, tag, words. |
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
+| scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
 | scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
+| scripts/state/Sons.gd | Sons of men you coached: where their opinion of you starts, who won't nominate, their cards. |
 | data/stories/bonding.json | Pre-season Team bonding deck (eight cards). |
 | data/player_relations.csv | Sourced family rows, one direction per row. |
 
@@ -51,6 +53,14 @@ rival club's player 50 plus his live marks only. `Opinion.fade_round` fades ever
 round; a mark with fade 0 stays. `Opinion.drop_other_clubs` clears marks left at a former
 club. A story card's trust op goes through `Opinion.card_move`: a fading mark at
 `CARD_FADE`, or a permanent change if the card marks it a scar.
+
+**A player you let go** (`Comebacks.gd`, director 2026-12-31: "a very mild relationship hit, more hurt feelings
+than actually angry"). A player his coach traded or delisted, who had not asked to go, takes the `let_go` mark when he
+next joins a club that coach is in charge of: `GameState::_join`, and the rollover for a drafted one. Every club by the
+same rule, read from `Departures`. The size is the same for every temperament and he is over it within weeks. It is
+felt once for each time he is let go (`back` on the departure), it goes when the coach does, a coach who takes over
+his club starts level with him (`Comebacks.new_coaches`), and an undone signing takes
+it back. Yours is in the news, and his page says so before you bring him back.
 
 **After every round** (`GameState::_after_round` -> `GameState::_opinion_after_round`), at
 every club: marks fade; a fit man left out takes `Opinion.drop_mark` (`dropped`,
@@ -117,6 +127,14 @@ stints and your own clubs when nothing was kept. It feeds the news when he becom
 senior coach (`top_jobs`), the arc `old_assistant` the week you play him (once a season, twice a
 coach) and his profile. It reaches no match, trade or coach market.
 
+**Your nemesis** (director, 2026-12-31: "Build him, invented"). One invented coach who missed out on
+your job, kept in `coach_arcs["nemesis"]` (`Nemesis.gd` header has the fields) and picked at the
+season's start when there is none. He moves by the coach market's own rules; `Nemesis.sync` reads
+where he is after the market and after your own moves, and tells the news. Two arcs carry his cards:
+`nemesis` (his first senior job, the night he rings) and `nemesis_week` (the week you play him). He can
+win the job you leave on the market's hiring score (`for_your_job`), he won't work for you (`shuns`),
+and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` entry like theirs. Never a real coach. It reaches no match or trade.
+
 **Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
 `{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.
 `Factions.round_tick` builds pressure; for your club a demand or ultimatum becomes a story event
@@ -138,6 +156,14 @@ and broken-promise scale. `GameState::resolve_card` -> `ClubStories.apply_choice
 including `trust` (via `Opinion.card_move`), `council`, `standing`, `faction`, `promise`,
 `bond`, `bond_seed`; then `StoryEngine.record_choice`. `StoryDeck.validate` checks every card
 and `StoryDeck.CAPS` bounds each effect.
+
+**Sons** (director, 2026-12-31). `Sons.parting` keeps what a man thought of his coach the day he left
+(`Departures` row, `view`). When a class is made, and again on draft night, `Sons.class_in` starts
+each son of a man you coached at 50 plus half his dad's gap from 50 (15 at most) and 5 for how he
+left, as the lasting part of his opinion (`p["son"]`). At 40 or under he won't nominate a club you
+coach (`p["no_nomination"]`): he is in the open draft with no tie. A rival's coach is judged the same
+way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks a dad from this
+career ahead of the past greats until he has had one son.
 
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
 `club_standing`, `bonds`, `council`, `factions`, `story`. `GameState::_restore_career` reads

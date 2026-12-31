@@ -257,7 +257,7 @@ Every other key, grouped by the script that writes it. Found with `grep -rnoE '\
 | Development | `Growth.gd`, `GameState.gd`, `YearEvents.gd`, `Potential.gd` | `xp_match`, `xp_split`, `train_plan`, `train_focus`, `train_focus_year`, `project`, `project_year`, `learned`, `season_gains`, `season_start_ov`, `breakouts`, `decline_n`, `career_last`, `age_carry`, `top_up`, `rehab`, `tested`, `dev_talk` | 18 |
 | Availability | `Injuries.gd`, `Workload.gd`, `ClubStories.gd`, `GameState.gd` | `games_missed_injured`, `cond_injury`, `workload`, `workload_week`, `sore`, `rested`, `last_game` | 7 |
 | Retirement | `Retirement.gd`, `CareerEnd.gd`, `LegacyRollover.gd` | `retire_talk`, `end_talk`, `play_on`, `talked_round`, `old_legs` | 5 |
-| People and stories | `Ambitions.gd`, `Backing.gd`, `MediaConference.gd`, `FamilyTies.gd`, `TeamFamiliarity.gd`, `ClubStories.gd`, `GameState.gd` | `ambition`, `backed`, `back_asked`, `press_lift`, `press_wait`, `family`, `family_real_last`, `team_fam`, `team_fam_first`, `team_fam_kind`, `expects_game`, `chasers`, `seen` | 13 |
+| People and stories | `Ambitions.gd`, `Backing.gd`, `MediaConference.gd`, `FamilyTies.gd`, `Sons.gd`, `TeamFamiliarity.gd`, `ClubStories.gd`, `GameState.gd` | `ambition`, `backed`, `back_asked`, `press_lift`, `press_wait`, `family`, `family_real_last`, `team_fam`, `team_fam_first`, `team_fam_kind`, `expects_game`, `chasers`, `seen`, `son`, `no_nomination` | 15 |
 | Records and DNA | `CareerHighs.gd`, `Firsts.gd`, `Almanac.gd`, `PlayerDNA.gd`, `Traits.gd`, `Roles.gd`, `GameState.gd`; DNA in [DNA.md](../DNA.md) (the old Football DNA keys `dna_curated`, `dna_finals_seen`, `dna_marks`, `dna_stats` retired 21 Dec 2026; an old save's are ignored) | `highs`, `firsts`, `honours`, `dna`, `basketball`, `line`, `brownlow_ineligible`, `brownlow_ineligible_cases` | 8 |
 | Scouting | `ScoutingList.gd` | `watch` | 1 |
 
@@ -341,6 +341,7 @@ One record per coach in `GameState.coaches`, keyed by `cid` (`Coaches.gd` header
 | `stints` | Array `[[club, job, from, to], ...]` | `to` 0 means still there | | |
 | `left_you` | Array `[{club, year, how}, ...]` | Absent until he leaves your staff (`OldAssistants.gone`) | | How his time as your coach ended |
 | `you_met` | Dictionary `{n, said, year}` | Absent until you're asked about him (`OldAssistants.said`) | | What you last said about him |
+| `shuns` | String | Only on your nemesis while the feud runs (`Nemesis.gd`) | | The club he won't work for: yours |
 
 `coach_archive` keeps slim records of notable coaches who have left (`CoachMarket`).
 

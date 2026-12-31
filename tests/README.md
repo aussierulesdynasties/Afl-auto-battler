@@ -204,6 +204,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `career_tale` | A player's career story (CareerTale.gd): pinned stories, nothing for a thin career, every number traced |
 | `coach_tale` | Your coaching career in chapters (CoachTale.gd): a pinned career, nothing for a coach with nothing to tell, every number traced, old clubs and state league jobs, and where it is shown |
 | `departures` | How every player left a club, kept for good (Departures.gd): who let him go, for whom and where he went, the words his story and the one who got away say, one real off-season with everyone who left on record, an older save |
+| `comebacks` | A player traded or delisted without asking to leave comes back a little hurt (Comebacks.gd): who takes the mark and who does not, its size and fade, the words on his page and in the news, a rival club by the same rule, a signing undone, a new coach, a save and an older save |
 | `trade_verdicts` | Who won your old trades (TradeVerdicts.gd): a trade read back from how its players left, what each did for the club that got him, who won, what isn't judged, the journalists' words, and one real trade judged once, three seasons on, with the board's move |
 | `great_numbers` | A club great's old number (GreatNumbers.gd): one real off-season in which one finishes, the kids it could go to, giving it and leaving it a year, being left out in it, the kid who goes and the one who becomes a great, every other club, the pre-season's page, an older save, and the number a Club Forge player asks for |
 | `farewell` | A club great's goodbye (Farewell.gd) and what a real player won before the career (PastHonours.gd): each kind of goodbye, what is said of you and him, nothing claimed that is off the record, one real off-season in which a great finishes, on the wrap and the almanac's page, after a save, and on an older page |
@@ -226,6 +227,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
 | `inner_circle` | The Inner Circle (InnerCircleScene, row 215): its button on the hub by a real tap, the Council, players, groups and ties it lists against the live systems, tabs on a phone and columns on a PC, Back, nothing changed by opening it, and every line inside the screen at the largest text |
 | `crowd` | The crowd knows the score: one seeded match watched to full time on the real match screen |
+| `nemesis` | Your nemesis (Nemesis.gd): always invented and never yours, day one, an older save, his senior job and its card, the week you play him (every count, how often, a final), the night he rings, your old job and his, his end, his profile, your coaching story, a save and a load |
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
 | `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |
@@ -279,6 +281,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `remembered` | People remembered: the selection drop says what the club remembers about the player left out |
 | `old_grudges` | A player brings up what you did to him in an earlier season (Grudges.gd, data/stories/grudges.json): the three cards read only real marks, name the right year, come once and never for a player with nothing on the record |
 | `new_dilemmas` | The first new dilemmas (PlayerCalls.gd, CultureCrisis.gd): a dropped man's mate, a blue on the bench, a veteran told about the twos and what he decides, the culture crisis from spark to verdict; no match is played |
+| `sons` | Sons who remember how you treated their dads (Sons.gd): what is kept when a dad leaves, where his son starts, who won't nominate, the two cards, dads of this career first, a real draft, an older save |
 | `rival_read` | The rival coach read (RivalRead.gd): the Assistant's report and break sheet match what his calls do |
 | `rowgap` | A number sits next to the name it belongs to |
 | `save_release` | Release engineering for saves: a frozen fixture for every save version written |

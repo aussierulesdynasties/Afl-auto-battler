@@ -35,6 +35,13 @@ static func phase(gs) -> String:
 	return "finals" if gs.season != null and gs.season.is_regular_done() else "regular"
 
 
+## When a card was answered, as a reason kept from it says: "Pre-season", "Round 5", "Finals".
+static func _when(gs, facts: Dictionary) -> String:
+	if gs.preseason_active():
+		return "Pre-season"
+	return "Finals" if int(facts.get("finals_week", 0)) > 0 else gs.season.round_name(int(facts.get("round", 1)) - 1)
+
+
 ## This week's cards. In the finals, only while you are still in it: playing,
 ## or on the week off a qualifying final or a top-six finish earns.
 static func pick(gs) -> Array:
@@ -852,6 +859,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	out["faction_demand"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("demand", ""))
 	# What you did to him in an earlier season (Grudges.gd), for the cards that bring it up.
 	out.merge(Grudges.facts(gs.relations, id, int(gs.season_year)))
+	# How you treated his dad (Sons.gd).
+	out.merge(Sons.facts(gs, p))
 	# International prospects' cards: where he comes from and how far into his career he is.
 	var country: Dictionary = InternationalProspects.country(str(p.get("intl", "")))
 	var career := Career.of(p)
@@ -1386,7 +1395,7 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			Promises.move(gs, int(e.get("r", 0)), int(e.get("a", 0)), StoryEngine.fill(str(e.get("why", "")), facts))
 		"old_coach":
 			OldAssistants.said(gs, str(facts.get("old_id", "")), d, str(e.get("said", "")),
-					StoryEngine.fill(str(e.get("why", "")), facts), gs.season.round_name(int(facts.get("round", 1)) - 1))
+					StoryEngine.fill(str(e.get("why", "")), facts), _when(gs, facts))
 		"faction":
 			# The coach answers the group the card's player leads (Factions).
 			var grp := Factions.of_player(gs, gs.my_club, str(p["id"]))
