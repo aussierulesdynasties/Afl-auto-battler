@@ -10,7 +10,7 @@ extends RefCounted
 ## leads, a long one-club career makes a clubman, poor discipline a fiery
 ## one, three clubs a mercenary), with his id breaking the ties, so it is
 ## the same every time the career is started. Nothing off the field is ever
-## invented for him.
+## invented for him. What a coach does to him can change it (TemperTurns.gd).
 ##
 ## It is kept on the player dictionary as p["temperament"] (an Array of keys)
 ## and saved with him. GameState.ensure_temperaments() fills every list when

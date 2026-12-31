@@ -60,6 +60,12 @@ static func pick(gs) -> Array:
 			if not c.is_empty():
 				cards.push_front(c)
 		gs.trial_result = {}
+	# One of your players has changed (TemperTurns): you hear of it that week.
+	var turn := TemperTurns.take_card(gs)
+	if not turn.is_empty():
+		var changed := card_for(gs, str(turn[1]), turn[0], turn[2])
+		if not changed.is_empty():
+			cards.push_front(changed)
 	# A new club has asked about one of your players: that comes first.
 	var asked := ExpansionBuild.card(gs)
 	if not asked.is_empty():
@@ -849,6 +855,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"injury_word": Injuries.wording(str(p.get("injury_kind", ""))) if int(p.get("injury_weeks", 0)) > 0 else "",
 			# Injured in the pre-season: the Round 1 games the physio's plan costs him (preseason_miss).
 			"pre_miss_rounds": int(miss["rounds"])}
+	# The star you passed on to draft him (PassedOn.gd), for the card where he asks about it.
+	out.merge(PassedOn.facts(p, int(gs.season_year), str(gs.my_club)))
 	# The group he stands with (Factions.gd), for its demand and ultimatum cards.
 	var grp := Factions.of_player(gs, gs.my_club, id)
 	out["faction"] = str(grp.get("k", ""))

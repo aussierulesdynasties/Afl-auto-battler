@@ -171,6 +171,9 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		"new_here", "trial_place", "injury_kind", "injury_word",
 		# Injured in the pre-season: the Round 1 weeks the physio's plan costs him.
 		"pre_miss_rounds",
+		# The star you passed on to draft him (PassedOn.gd): in the papers since last season,
+		# his name and surname, what he did and the draft's year.
+		"passed_new", "passed_star", "passed_star_last", "passed_did", "passed_year",
 		# International prospects (international.json): who he is, and where he is in his career.
 		"intl", "intl_region", "from", "demonym", "home_club", "seasons_listed", "goals",
 		# The extension card: what waiting for the off-season can cost (ClubLife.wait_words).
@@ -194,6 +197,8 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
 		"old_captaincy_ago", "old_captaincy_did", "old_captaincy_when", "old_captaincy_year",
 		"old_final_ago", "old_final_did", "old_final_when", "old_final_year",
+		# What changed him (TemperTurns.take_card).
+		"turn_why",
 		# A son of a man you coached (Sons.facts): "grateful", "bitter" or "", what you did for his
 		# dad or to him, and whether you've just drafted him.
 		"son_side", "son_did", "son_came"]
@@ -237,10 +242,14 @@ const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "w
 const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_season": 0, "subject_per_season": 0,
 		"phase": ["regular"], "default": -1, "bye": false, "priority": false, "always": false, "topical": false}
 
+## The card about the star you passed on (PassedOn.gd).
+const PASSED_ON_FILE := "res://data/stories/passed_on.json"
 ## The international prospects' cards (data/stories/international.json).
 const INTERNATIONAL_FILE := "res://data/stories/international.json"
 ## The cards where a player brings up what you did to him seasons ago (Grudges.gd).
 const GRUDGES_FILE := "res://data/stories/grudges.json"
+## The cards that tell you one of your players has changed (TemperTurns.gd).
+const TURNS_FILE := "res://data/stories/turns.json"
 ## The cards for a son whose dad you coached (Sons.gd).
 const SONS_FILE := "res://data/stories/sons.json"
 
@@ -251,8 +260,10 @@ static var _cache: Array = []
 static func all() -> Array:
 	if _cache.is_empty():
 		_cache = load_dir(DIR)
+		_cache.append_array(load_file(PASSED_ON_FILE))
 		_cache.append_array(load_file(INTERNATIONAL_FILE))
 		_cache.append_array(load_file(GRUDGES_FILE))
+		_cache.append_array(load_file(TURNS_FILE))
 		_cache.append_array(load_file(SONS_FILE))
 		_cache.append_array(club_decks())
 	return _cache

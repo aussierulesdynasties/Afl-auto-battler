@@ -175,6 +175,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | Suite | Covers |
 |---|---|
 | `access_matrix` | The access matrix in docs/security/authorization.md, one row per cell (local player, sacked, career-over), plus object, field, transition and blocking-state rows, a ratchet over autoloads, main scenes, screen keys and boundary hooks, and current plus expected-fail rows for F-060 and F-061 |
+| `draft_ages` | Made-up draft prospects at their real age: draft night, first season and after, passed over, signed mid-season, an older save put right, real players unmoved |
 | `draft_classes` | Draft classes by name: named from what the room could see and never from the class's hidden strength, careers kept after retirement, the lasting name, the look back, save and old save |
 | `lifetime_kid` | The once-in-a-lifetime kid (LifetimeKid.gd): when he comes, a nameless piece a season from 15, every clue true of him and two more, nothing on him to see before draft night, named and 99 after it, his draft's picks, his price and ask, the question at 25, save and old save |
 | `almanac` | The club almanac: a season's page written from the real results, kept across save and load, older saves |
@@ -203,6 +204,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `career_tale` | A player's career story (CareerTale.gd): pinned stories, nothing for a thin career, every number traced |
 | `coach_tale` | Your coaching career in chapters (CoachTale.gd): a pinned career, nothing for a coach with nothing to tell, every number traced, old clubs and state league jobs, and where it is shown |
 | `departures` | How every player left a club, kept for good (Departures.gd): who let him go, for whom and where he went, the words his story and the one who got away say, one real off-season with everyone who left on record, an older save |
+| `passed_on` | The kid you passed on (PassedOn.gd, data/stories/passed_on.json): who counts as a star you could have drafted, who you took instead, the papers' words both ways, each star told once, and the card from the player you took: dealt once the next season, each choice a gain and a cost; on two real drafts with made-up honours, and an older save |
 | `comebacks` | A player traded or delisted without asking to leave comes back a little hurt (Comebacks.gd): who takes the mark and who does not, its size and fade, the words on his page and in the news, a rival club by the same rule, a signing undone, a new coach, a save and an older save |
 | `trade_verdicts` | Who won your old trades (TradeVerdicts.gd): a trade read back from how its players left, what each did for the club that got him, who won, what isn't judged, the journalists' words, and one real trade judged once, three seasons on, with the board's move |
 | `club_ties` | What each club thinks of the coaches it trades with (ClubTies.gd): a fair trade and a generous one, a favour returned once and never under the price list, a club you walked out on, how a grudge fades, the job it won't offer, the words, and the save |
@@ -231,6 +233,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
 | `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |
+| `family_trees` | Footy families (FamilyTree.gd, FamilyPage.gd): the real families and their words, made-up fathers, sons and grandsons, what a card keeps when a man goes, an older save, no made-up brother where the real family is known, the almanac's Families tab and the sheet by real taps |
 | `fend_off_clips` | The don't argues read off footage (assets/oval3d/fend_off_pairs.json): both men's clips on every player as filmed and on one clock, no tackle plays one, the palm is on the chest when the entry says, the ball stays in his hand |
 | `first_visit_intro` | First-visit intros on the main screens: each opens once, "Got it" closes it, tips off opens none |
 | `foot_plant` | The 3D match's foot plant (Oval3DAnim) on men walking, running, backing off and side-stepping: no knee jumps or bends backwards, a held foot stays put, both feet take their turn; a man sent back the way he came does not jump, or hang on one leg as he pulls up |
@@ -280,6 +283,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `relations_ui` | The relationship overhaul's Phase 1 screens (RelationsView): temperament, opinion, bonds |
 | `remembered` | People remembered: the selection drop says what the club remembers about the player left out |
 | `old_grudges` | A player brings up what you did to him in an earlier season (Grudges.gd, data/stories/grudges.json): the three cards read only real marks, name the right year, come once and never for a player with nothing on the record |
+| `temper_turns` | Good years with a coach lasting (GoodYears.gd), and how a coach changes who a player is (TemperTurns.gd, data/relations/turns.json, data/stories/turns.json): each of the eight turns at your club and a rival's, the odds, once in three seasons, room for a Leader, the previews, the eight cards, a real season's close, a save and a load; no match is played |
 | `new_dilemmas` | The first new dilemmas (PlayerCalls.gd, CultureCrisis.gd): a dropped man's mate, a blue on the bench, a veteran told about the twos and what he decides, the culture crisis from spark to verdict; no match is played |
 | `sons` | Sons who remember how you treated their dads (Sons.gd): what is kept when a dad leaves, where his son starts, who won't nominate, the two cards, dads of this career first, a real draft, an older save |
 | `rival_read` | The rival coach read (RivalRead.gd): the Assistant's report and break sheet match what his calls do |

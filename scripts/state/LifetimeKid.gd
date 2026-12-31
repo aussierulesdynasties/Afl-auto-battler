@@ -187,10 +187,10 @@ static func place(gs, cls: Array, year: int) -> void:
 		q["draft_state"] = str(team[2])
 		q["state"] = str(team[2])
 		# Born in the first half of the year, so each was as old as the papers said, and
-		# shown at DRAFT_AGE on the night (Prospects.age_pool adds its year to the class).
+		# shown at DRAFT_AGE on the night (DraftAges).
 		var dob := str(q["dob"])
 		q["dob"] = "%s-%02d-%s" % [dob.left(4), (int(dob.substr(5, 2)) - 1) % 6 + 1, dob.right(2)]
-		q["age"] = float(Prospects.days_between(str(q["dob"]), "%d-11-20" % year)) / 365.25 - Prospects.POOL_YEAR
+		q["age"] = DraftAges.at_draft(q, year)
 
 
 ## Does he turn DRAFT_AGE in `year`, as the papers have it?

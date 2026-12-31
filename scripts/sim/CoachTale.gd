@@ -460,7 +460,7 @@ static func _players(beats: Array, ch: Dictionary, ctx: Dictionary, used: Dictio
 				continue
 			var way := str(r["how"])
 			if way == "traded" and str(r["asked"]) != "":
-				way = "asked" if str(r["asked"]) == "story" else str(r["asked"])
+				way = "asked" if str(r["asked"]) in ["story", "brother", "mate"] else str(r["asked"])
 			var f := {"name": name, "to": str(named.call(r["to"])), "year": int(r["y"])}
 			var later := _best(ctx, str(id), str(r["to"]), int(r["y"]) + 1, int(ctx["year"]))
 			if not later.is_empty() and float(later["weight"]) >= 4.0:

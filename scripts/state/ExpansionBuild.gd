@@ -143,6 +143,11 @@ static func ensure_foundation(gs, code: String) -> void:
 	var first := GameDB.enter_year(code)
 	if LegacyRollover.has_foundation(code, first):
 		var got := LegacyRollover.foundation(gs, code, first)
+		# Rated at the age he enters at; until the club enters he is his age today.
+		for p in got["list"]:
+			DraftAges.set_listed(p, int(gs.season_year))
+		for p in got["pool"]:
+			DraftAges.set_waiting(p, int(gs.season_year))
 		st["list"] = got["list"]
 		gs.draftee_pool.append_array(got["pool"])
 	else:
@@ -645,7 +650,7 @@ static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep
 		# passed over. One the pool would age out (Prospects.age_pool) before
 		# anyone saw him, or one cut with no draft still to come, is a free
 		# agent instead, so his career goes on or ends on the record.
-		if draft_ahead and float(p.get("age", 30.0)) + 1.0 < 22.0:
+		if draft_ahead and DraftAges.next_draft(p, int(gs.season_year)) < 22.0:
 			p["club"] = ""
 			p["draft_year"] = int(gs.season_year)
 			gs.draftee_pool.append(p)
@@ -752,11 +757,13 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 		var in_side := {}
 		for s in (side["ground"] as Array) + (side["bench"] as Array):
 			in_side[str(s["id"])] = true
+		var stay: Dictionary = gs.mates_held(str(club))   # he won't go alone (MateMoves)
 		for q in list:
 			if not in_side.has(str(q["id"])):
 				continue
 			if float(q.get("age", 0.0)) < Expansion.SENIOR_AGE or float(q.get("age", 0.0)) >= Expansion.TARGET_MAX_AGE \
-					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])) or moved.has(str(q["id"])):
+					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])) or moved.has(str(q["id"])) \
+					or stay.has(str(q["id"])):
 				continue
 			if TradePrice.points(q, held.has(str(q["id"]))) > price:
 				continue
