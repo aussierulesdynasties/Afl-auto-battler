@@ -233,6 +233,7 @@ Core keys in full (types as the writers set them):
 | `potential` | int | clamped to his OVR .. `Potential.MAX_POT` (97) where Potential writes it | | Removed and re-derived on re-projection (`Prospects.gd`) |
 | `contract_years` | int | 1 to 4 for a first contract (`scripts/sim/Contracts.gd::assign_initial`), `ROOKIE_YEARS` (2) for a draftee (`draftee_deal`); 0 when his club releases him | state, money | Seasons left, counting the current one (`Contracts.gd` header). Written by Contracts, GameState (re-signing, trades), RookieList, MidseasonDraft, ExpansionBuild, LegacyRollover, Challenge, ClubStories, YearEvents |
 | `salary` | int (dollars a year) | When a list is over its cap, `scripts/sim/Contracts.gd::fit_to_cap` cuts every new first contract by the same share, never under the senior minimum | money | Same writers as `contract_years` |
+| `manager` | String | Absent until he is one of his club's five best (`scripts/sim/PlayerManagers.gd::ensure`), then his for good | | Which player manager looks after him |
 | `list_type` | String | "rookie", "cat_b" or `""` (senior) from the data files | state | How the real club listed him at the start (`scripts/core/GameDB.gd::_apply_list_types`) |
 | `rookie_list` | String "A" or "B", key absent for a senior player | not checked | state | Category A or B rookie (`RookieList.gd` header). `scripts/state/LegacyRollover.gd::_new_player` writes `true` instead (F-044) |
 | `injury_weeks`, `injury_kind` | int, String | none | state | Set by `Injuries.gd`; counted down by his club's matches |
