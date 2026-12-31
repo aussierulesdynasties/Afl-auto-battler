@@ -106,7 +106,8 @@ COLOUR_CUES = {
         ["margin_colour(worth > 0.0)", "the signed +/- points", 1],
         ["bool(f[2])", "the legs word", 1],
         ["margin_colour(false)", "Won by / Lost by", 1]],
-    "OffseasonScene.gd": [["var ink: Color = UiKit.GOOD if side > 0 else (UiKit.BAD if side < 0 else UiKit.label_ink())", "the words beside the bar say his opinion and whether his players cost more or less", 1],
+    "OffseasonScene.gd": [["UiKit.GOOD if points > 0 else UiKit.BAD)", "the points beside the words say up or down", 1],
+        ["var ink: Color = UiKit.GOOD if side > 0 else (UiKit.BAD if side < 0 else UiKit.label_ink())", "the words beside the bar say his opinion and whether his players cost more or less", 1],
         
         ["room >= 0 else UiKit.BAD", "cap room / over the cap by", 1],
         ["UiKit.BAD if over", "cap room / over the cap", 2],

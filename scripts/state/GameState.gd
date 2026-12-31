@@ -11932,9 +11932,9 @@ func fa_offers(player_id: String) -> Array:
 		var o: Dictionary = standing[i]
 		var other: Dictionary = standing[1] if i == 0 and standing.size() > 1 else (standing[0] if i > 0 else {})
 		var club_name := GameDB.club_name(str(o["club"]))
-		var view := Contracts.offer_view(p, o, other, club_name)
+		var view := Contracts.offer_view(p, o, other, club_name, GameDB.player_display_name(p))
 		if i > 0 and view != "":
-			view = "Behind, but " + view.left(1).to_lower() + view.substr(1)
+			view = "Behind, but " + (view if view.begins_with(GameDB.player_display_name(p)) else view.left(1).to_lower() + view.substr(1))
 		elif i > 0:
 			view = "Behind."
 		out.append({"club": str(o["club"]), "name": club_name, "salary": int(o["salary"]), "years": int(o["years"]), "shape": str(o.get("shape", "even")),

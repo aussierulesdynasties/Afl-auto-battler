@@ -1045,7 +1045,6 @@ func _talk_manager(v: VBoxContainer, p: Dictionary) -> void:
 	var box := UiKit.vbox(UiKit.Space.THIN)
 	card.add_child(box)
 	box.add_child(UiKit.lbl(str(m["who"]), UiKit.BODY, UiKit.TEXT, true))
-	box.add_child(UiKit.lbl(str(m["style"]), UiKit.SECONDARY, UiKit.TEXT))
 	# Larger words leave the bar no room beside them: it stands under the line.
 	var row := BoxContainer.new()
 	row.vertical = UiKit.text_scale > 1.2
@@ -1053,8 +1052,17 @@ func _talk_manager(v: VBoxContainer, p: Dictionary) -> void:
 	box.add_child(row)
 	row.add_child(UiKit.line("%s: %d out of 100" % [m["opinion_line"], int(m["opinion"])], UiKit.SECONDARY, UiKit.TEXT, true))
 	row.add_child(UiKit.meter(float(int(m["opinion"])) / 100.0, ink, 8.0))
-	box.add_child(UiKit.lbl(str(m["past"]), UiKit.BODY, UiKit.TEXT))
-	box.add_child(UiKit.lbl(str(m["moves"]), UiKit.SECONDARY, UiKit.TEXT))
+	box.add_child(UiKit.lbl(str(m["past"]), UiKit.SECONDARY, UiKit.TEXT))
+	box.add_child(UiKit.lbl(str(m["style"]), UiKit.SECONDARY, UiKit.TEXT))
+	box.add_child(UiKit.lbl(str(m["moves_title"]), UiKit.SECONDARY, UiKit.TEXT, true))
+	for move in m["moves"]:
+		var points := int(move[1])
+		var line := UiKit.hbox(UiKit.GAP)
+		var what := UiParts.point(UiKit.lbl(str(move[0]), UiKit.SECONDARY, UiKit.TEXT), UiKit.GOOD if points > 0 else UiKit.BAD)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(what)
+		line.add_child(UiKit.line("%+d points" % points, UiKit.SECONDARY, UiKit.TEXT, true))
+		box.add_child(line)
 
 
 ## His last word: what he answered to our offer, or the deal he would sign, and a warning

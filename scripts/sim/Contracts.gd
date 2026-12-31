@@ -718,7 +718,7 @@ static func rival_response(p: Dictionary, own: Dictionary, leader: Dictionary, m
 
 ## Why he likes `o` more than `other`, in a few words: the factor that
 ## favours it most. "" when nothing does.
-static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_name: String) -> String:
+static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_name: String, who := "This player") -> String:
 	if other.is_empty():
 		return "The only offer."
 	var wanted := int(wants(p)["years"])
@@ -744,7 +744,7 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 		"push":
 			return "Prefers %s offer. They are pushing to win now." % CopyRules.possessive(club_name)
 		"manager":
-			return "The player's manager gets on better with %s coach." % CopyRules.possessive(club_name)
+			return "%s manager gets on better with %s coach." % [CopyRules.possessive(who), CopyRules.possessive(club_name)]
 		"club":
 			return "Prefers %s offer after their stronger season." % CopyRules.possessive(club_name)
 	return ""
