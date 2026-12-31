@@ -419,6 +419,9 @@ var council := {}
 ## Groups of unhappy players at every club, and when each kind last ended
 ## (Factions.gd). Saved; a save without it has none.
 var factions := {}
+## Players of a group that gave up on its coach, and who has gone after them
+## (Raids.gd). Saved; a save without it has none.
+var raids := {}
 ## What the stories remember (StoryEngine.new_state): cooldowns, flags, arcs.
 var story := {}
 ## Off only in tests and audits that measure the game without the cards.
@@ -1296,6 +1299,7 @@ func _save_state() -> Dictionary:
 		"bonds": bonds,
 		"council": council,
 		"factions": factions,
+		"raids": raids,
 		"story": story,
 		"media_conference": media_conference,
 		"backing_talk": backing_talk,
@@ -1637,6 +1641,7 @@ func _restore_career(state: Dictionary) -> bool:
 	bonds = Bonds.ensure(state.get("bonds", {}))
 	council = state.get("council", {}) if state.get("council") is Dictionary else {}
 	factions = state.get("factions", {}) if state.get("factions") is Dictionary else {}
+	raids = state.get("raids", {}) if state.get("raids") is Dictionary else {}
 	var raw_story: Variant = state.get("story", {})
 	var old_calendar := StoryEngine.is_old_calendar(raw_story)
 	if old_calendar:
@@ -2543,6 +2548,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	bonds = {}
 	council = {}
 	factions = {}
+	raids = {}
 	story = StoryEngine.new_state()
 	media_conference = {}
 	match_stories = []
@@ -10488,6 +10494,7 @@ func open_offseason(keep_staff := false) -> void:
 	trade_offers = []
 	trade_table = []
 	_collect_trade_requests()
+	Raids.on_you(self)
 	LegacyRollover.canon_requests(self)
 	Season.beat()
 	_open_trade_market()
@@ -12849,6 +12856,9 @@ func evaluate_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 		wont = _wont_go(take, club)
 	if wont != "":
 		return {"ok": false, "code": "trade_asked_elsewhere", "reason": wont}
+	var shut := Raids.refusal(self, club, theirs)
+	if shut != "":
+		return {"ok": false, "code": "trade_shut", "reason": shut}
 	# Your challenge (Youth only, Rebuild) binds what comes in, never what goes.
 	for p in give:
 		var barred := Challenge.block_reason(self, p)
@@ -12866,8 +12876,12 @@ func evaluate_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 	# cap_room counts it: a release leaves part of the contract on the cap.
 	# Each also keeps the room to fill its list (held_room).
 	ctx["hold_take"] = held_take()
-	return Contracts.evaluate_trade(season.lists.get(club, []), give, take,
+	var verdict := Contracts.evaluate_trade(season.lists.get(club, []), give, take,
 			_trade_cap(club), my_list, _trade_cap(my_club), float(difficulty_rules()["trade_margin"]), ctx)
+	var beaten := Raids.outbid(self, club, theirs, verdict) if bool(verdict["ok"]) else ""
+	if beaten != "":
+		verdict.merge({"ok": false, "code": "trade_outbid", "reason": beaten}, true)
+	return verdict
 
 
 ## The most a club's list may be paid after a trade: its cap less its dead cap,
@@ -13155,6 +13169,7 @@ func make_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 		draft.night_trades.append({"at": at, "buyer": my_club, "seller": club, "in": theirs.duplicate(),
 				"out": mine.duplicate(), "text": said})
 	offseason_log.append(row)
+	Raids.got(self, theirs)
 	add_news("trade", ("Draft night trade: " if night else "Trade: ") + said)
 	mark_dirty()
 	return {"ok": true, "reason": "Trade done."}
@@ -13468,7 +13483,8 @@ func make_night_offers() -> int:
 		if keen.size() >= NIGHT_OFFER_TRIES:
 			break
 		var later := draft.upcoming_picks(club, 1)
-		if later.is_empty() or int(later[0]) - 1 <= index or int(draft.pick_rounds[int(later[0]) - 1]) != rnd:
+		if later.is_empty() or int(later[0]) - 1 <= index or int(draft.pick_rounds[int(later[0]) - 1]) != rnd \
+				or Raids.shut(self, club):
 			continue
 		keen.append([club, _night_rel(club, pick, _night_prospects(club))])
 	var usual := 0.0
@@ -14156,25 +14172,38 @@ func _requested_trades(prospects: Dictionary) -> void:
 		var seller := str(ask["club"])
 		if seller == my_club or _deals(seller) >= DEALS_PER_CLUB:
 			continue
-		var target := {}
-		for q in season.lists.get(seller, []):
-			if str(q["id"]) == str(id):
-				target = q
-		if target.is_empty():
-			continue
-		var best := {}
-		for buyer in ask["to"]:
-			if str(buyer) == my_club or not season.lists.has(str(buyer)) or _deals(str(buyer)) >= DEALS_PER_CLUB:
-				continue
-			var most := _worth_to(str(buyer), target, prospects) / (1.0 + Contracts.TRADE_MARGIN)
-			var pkg := _negotiate(str(buyer), seller, target, _bids(str(buyer), most, prospects), prospects, true)
-			if pkg.is_empty() or _trade_ban_breaks(str(buyer), seller, pkg, [target]):
-				continue
-			var rated := float(_club_verdict(seller, str(buyer), [target], pkg, Contracts.TRADE_MARGIN, prospects)["in"])
-			if best.is_empty() or rated > float(best["rated"]):
-				best = {"buyer": str(buyer), "pkg": pkg, "rated": rated}
+		var best := _best_request_bid(str(id), prospects)
 		if not best.is_empty():
-			_log_ai_trade(str(best["buyer"]), seller, target, best["pkg"], str(ask["why"]))
+			_log_ai_trade(str(best["buyer"]), seller, best["target"], best["pkg"], str(ask["why"]))
+
+
+## The offer a player who asked out goes for if you stay out of it: each rival he
+## named bids the most he is worth to it, and his club rates one highest.
+## {"buyer", "target", "pkg", "rated", "gain" (what it is better off by)}, or {}.
+## `busy`: a club that has done its deals bids too (Raids: he comes up after the
+## rivals have traded, when nearly every club has).
+func _best_request_bid(id: String, prospects := {}, busy := false) -> Dictionary:
+	var ask: Dictionary = trade_requests[id]
+	var seller := str(ask["club"])
+	var target := {}
+	for q in season.lists.get(seller, []):
+		if str(q["id"]) == id:
+			target = q
+	if target.is_empty():
+		return {}
+	var best := {}
+	for buyer in ask["to"]:
+		if str(buyer) == my_club or not season.lists.has(str(buyer)) or (not busy and _deals(str(buyer)) >= DEALS_PER_CLUB):
+			continue
+		var most := _worth_to(str(buyer), target, prospects) / (1.0 + Contracts.TRADE_MARGIN)
+		var pkg := _negotiate(str(buyer), seller, target, _bids(str(buyer), most, prospects), prospects, true)
+		if pkg.is_empty() or _trade_ban_breaks(str(buyer), seller, pkg, [target]):
+			continue
+		var v := _club_verdict(seller, str(buyer), [target], pkg, Contracts.TRADE_MARGIN, prospects)
+		if best.is_empty() or float(v["in"]) > float(best["rated"]):
+			best = {"buyer": str(buyer), "target": target, "pkg": pkg, "rated": float(v["in"]),
+					"gain": float(v["in"]) - float(v["out"])}
+	return best
 
 
 ## A story request's bids (LegacyRollover, director 2026-11-25): each club he
@@ -14481,7 +14510,7 @@ func put_on_trade_table(id: String) -> Dictionary:
 	_freeze_league(true)
 	var keen := []
 	for club in _club_order("table"):
-		if _wont_go([asset], club) != "":
+		if Raids.shut(self, club) or _wont_go([asset], club) != "":
 			continue
 		var v := _worth_to(club, asset, prospects, true)
 		if v > 0.0:
@@ -14812,6 +14841,8 @@ func ask_around(id: String) -> Array:
 		var name := GameDB.club_name(club)
 		var row := {"club": club, "kind": "no", "line": "", "mine": [id], "theirs": []}
 		var wont := _wont_go([asset], club)
+		if wont == "":
+			wont = Raids.refusal(self, club, [])
 		var worth := 0.0 if wont != "" else _worth_to(club, asset, prospects, true)
 		if wont != "":
 			row["line"] = "%s: not interested. %s" % [name, wont]
@@ -14926,7 +14957,7 @@ func ask_price(club: String, id: String) -> Dictionary:
 			price = float(v["out"]) * (1.0 + margin)
 			break
 		if str(v.get("code", "")) in ["trade_closed", "trade_night_picks_only", "trade_challenge",
-				"trade_asked_elsewhere"]:
+				"trade_asked_elsewhere", "trade_shut"]:
 			hard = str(v["reason"])
 			break
 	var packages := []
@@ -15104,6 +15135,7 @@ func _close_free_agency() -> void:
 	else:
 		_drop_held_places()
 	_story_close()
+	Raids.close(self)
 	if alone:
 		_answer_offers_like_a_rival()
 		_shop_like_a_rival()
@@ -17736,8 +17768,10 @@ func faction_answer(club: String, f: Dictionary, how: String) -> Dictionary:
 			story_week())
 	if int(res["together"]) != 0:
 		_culture_move(club, "together", int(res["together"]), Factions.why_line(f, str(res["key"])))
-	if (how == "split" or how == "broken") and not leader.is_empty():
-		leader["faction_out"] = int(season_year)
+	if how == "split" or how == "broken":
+		if not leader.is_empty():
+			leader["faction_out"] = int(season_year)
+		Raids.note(self, club, f)
 	if club != my_club:
 		var line := Factions.news_line(GameDB.club_name(club), f, how,
 				GameDB.player_display_name(leader) if not leader.is_empty() else "Its leader")
