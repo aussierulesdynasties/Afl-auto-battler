@@ -1146,9 +1146,21 @@ func _talk_promise(v: VBoxContainer, p: Dictionary) -> void:
 	var trust := Trust.value(GameState.relations, Trust.player_key(_talk_id))
 	var worth := Contracts.points_money(RecruitPromises.points(GameState, p, GameState.my_club, _offer_promise, GameState.fa_role(p, GameState.my_club)))
 	var year := RecruitPromises.first_season(GameState)
-	var gain := "%s. The promise is worth an extra %s a season to %s" % [RecruitPromises.pledge_words(_offer_promise, p, year), Contracts.money(worth), GameDB.player_display_name(p)]
-	var cost := RecruitPromises.stake_words(_offer_promise, p, trust, year)
-	box.add_child(Deal.stakes([[GateOdds.gain(gain), "PromiseGain"]], [[GateOdds.cost(cost), "PromiseCost"]]))
+	# What it gains and what breaking it costs, a line each; a tap tells the rest.
+	var who := GameDB.player_display_name(p)
+	var short := UiKit.vbox(UiKit.Space.HAIR)
+	for l in [[UiKit.GOOD, "Gain", "%s values this promise at %s a season" % [who, Contracts.money(worth)], "PromiseGain"],
+			[UiKit.BAD, "Consequence", RecruitPromises.short_cost(_offer_promise, p, trust), "PromiseCost"]]:
+		short.add_child(UiKit.line(str(l[1]), UiKit.SECONDARY, l[0], true))
+		var says := _para(str(l[2]), UiKit.SECONDARY, UiKit.TEXT)
+		says.name = str(l[3])
+		short.add_child(says)
+	var said := []
+	for s in ("%s. %s" % [RecruitPromises.pledge_words(_offer_promise, p, year), RecruitPromises.stake_words(_offer_promise, p, trust, year)]).split(". ", false):
+		said.append(UiParts.point(_para("%s." % s, UiKit.SECONDARY, UiKit.TEXT), UiKit.TEXT))
+	var tap := EventCardView.tap_to_read(0, 0, short, said, v)
+	tap.name = "PromiseWhy"
+	box.add_child(tap)
 	if RecruitPromises.share(GameState, GameState.my_club) < 1.0:
 		var half := _para("You broke a promise to another player in %d, so %s only half believes this one." % [RecruitPromises.broke_year(GameState, GameState.my_club), GameDB.player_display_name(p)], UiKit.SECONDARY, UiKit.BAD)
 		half.name = "PromiseHalf"

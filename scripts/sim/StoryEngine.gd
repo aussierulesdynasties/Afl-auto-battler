@@ -1220,6 +1220,7 @@ static func _chips_of(e: Dictionary, facts: Dictionary, when: String) -> Array:
 				"when": _and_when(when, fill(str(sp[2]), facts) if sp.size() > 2 else "")}
 		if sp.size() > 3:
 			c["say"] = fill(str(sp[3]), facts)
+			c["more"] = sp.size() > 4
 		if i < parts.size() and p.size() > 3 and when == "":
 			c["who"] = str(p[2])
 			c["d"] = int(p[3])
@@ -1267,25 +1268,21 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 		"asks_out":
 			return [["leaves", "", "another player" if bool(e.get("next", false)) else ""]]
 		"recruit":
-			# These say in full who and what: [what, figure, when, the words themselves].
-			var drop := int(facts.get("recruit_drop", 8))
-			var old_cap := str(facts.get("captain_name", ""))
+			# [what, figure, when, words of its own, "more" for one only the tap tells].
 			match str(e.get("do", "")):
 				"play":
 					var n := int(facts.get("recruit_short", 1))
-					return [["respect", _signed(int(Promises.KEPT["recruit_games"][0]), ""), "when {name} has played 10 games",
-							"Your Respect score goes up %d points" % int(Promises.KEPT["recruit_games"][0])],
-							["promise", "", "if he is fit", "{name} must play in %s" % ("our next game" if n == 1 else "our next %s games" % MatchNotes.count_word(n))]]
+					return [["respect", _signed(int(Promises.KEPT["recruit_games"][0]), ""), "once he has played 10 games"],
+							["promise", "", "if he is fit", "He plays %s" % ("our next game" if n == 1 else "our next %s games" % MatchNotes.count_word(n))]]
 				"captain", "share":
-					var d2 := RecruitPromises.HANDED_TRUST if str(e["do"]) == "captain" else RecruitPromises.SHARED_TRUST
-					return [["promise", "", "", "You keep your promise to {name}"],
-							["opinion", _signed(Trust.opinion_move(0, d2), ""), "",
-									"%s opinion of you falls %d points" % [CopyRules.possessive(old_cap), -Trust.opinion_move(0, d2)]]]
-			var free := "You can leave {name} out" if str(facts.get("recruit_owed", "games")) == "games" else "{captain_name} stays captain"
-			return [["captain" if free.begins_with("{c") else "promise", "", "", free], ["opinion", _signed(-drop, ""), "for good", "{name_s} opinion of you falls %d points" % drop],
-					["respect", _signed(int(Promises.BROKEN["recruit_games"][0]), ""), "", "Your Respect score falls %d points" % -int(Promises.BROKEN["recruit_games"][0])],
-					["leaves", "", "%s chance, after the season" % _pct(roundi(RecruitPromises.ASK_OUT * 100.0)), "{name} asks for a trade"],
-					["promise", "", "for %s off-seasons" % MatchNotes.count_word(RecruitPromises.HALF_SEASONS), "Free agents trust your promises half as much"]]
+					var falls := _signed(Trust.opinion_move(0, RecruitPromises.HANDED_TRUST if str(e["do"]) == "captain" else RecruitPromises.SHARED_TRUST), "")
+					return [["promise", "", "", "You keep your promise"], ["opinion", falls, "{captain_name}", falls + " opinion of you"]]
+			var games := str(facts.get("recruit_owed", "games")) == "games"
+			return [["role", "", "", "You can leave him out"] if games else ["captain", "", "", "{captain_name} stays captain"],
+					["opinion", _signed(-int(facts.get("recruit_drop", 8)), ""), "{name}", _signed(-int(facts.get("recruit_drop", 8)), "") + " opinion of you"],
+					["respect", _signed(int(Promises.BROKEN["recruit_games"][0]), "")],
+					["leaves", "", "%s chance" % _pct(roundi(RecruitPromises.ASK_OUT * 100.0)), "{name} asks for a trade" if not games else "He asks for a trade"],
+					["promise", "", "", "", "more"]]
 		"crisis_goal":
 			return [["board", "You know the target" if bool(e.get("ask", false)) else "No target given"]]
 		"morale":

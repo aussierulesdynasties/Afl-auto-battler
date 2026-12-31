@@ -489,6 +489,12 @@ static func break_words(k: String, p: Dictionary, year: int) -> String:
 	return "%s isn't captain for Round 1 of %d, or if you replace him as captain later that season" % [who, year]
 
 
+## What breaking it costs in one short line, for the talks: "Break it: ...".
+static func short_cost(k: String, p: Dictionary, trust: int) -> String:
+	return "If you break this promise: %d opinion of you, %d Respect, %d%% chance he asks for a trade" % [
+			Trust.opinion_move(trust, Promises.broken_trust(p, str(RECORD[k]))), int(Promises.BROKEN[RECORD[k]][0]), roundi(ASK_OUT * 100.0)]
+
+
 ## The Consequence side of a promise you're about to make, one cost a sentence.
 static func stake_words(k: String, p: Dictionary, trust: int, year: int) -> String:
 	var who := GameDB.player_display_name(p)
