@@ -913,6 +913,7 @@ const STATE_TYPES := {
 	"season_team": TYPE_DICTIONARY, "season_wrap": TYPE_DICTIONARY, "season_year": NUMBER,
 	"sim_ahead": NUMBER, "sim_ahead_to": NUMBER, "staff_vacancies": TYPE_ARRAY, "supplements": NUMBER,
 	"trade_declined": TYPE_DICTIONARY, "trade_offers": TYPE_ARRAY, "trade_requests": TYPE_DICTIONARY,
+	"trade_rumours": TYPE_DICTIONARY,
 	"trade_table": TYPE_ARRAY, "tutorials": NUMBER, "untouchable": TYPE_DICTIONARY,
 	"user_dual_ruck": NUMBER, "week_event": TYPE_DICTIONARY, "week_events": TYPE_ARRAY,
 }

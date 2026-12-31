@@ -340,6 +340,8 @@ var trade_table: Array = []
 ## "to": [clubs]}}. Met by a
 ## trade, or lapsing when the next off-season opens.
 var trade_requests := {}
+## This season's rumours in the papers (TradeRumours): {"year", "list": [{"id", "club", "to", ...}]}.
+var trade_rumours := {}
 ## Your staff (job -> coach id) when the off-season opened. Saved.
 var offseason_staff := {}        # your staff (job -> cid) when the off-season opened
 ## Annual discretionary department funding for the coming season. It is an
@@ -1289,6 +1291,7 @@ func _save_state() -> Dictionary:
 		"trade_declined": trade_declined,
 		"trade_table": trade_table,
 		"trade_requests": trade_requests,
+		"trade_rumours": trade_rumours,
 		"news": news,
 		"board_patience": board_patience,
 		"rival_recruiting": rival_recruiting,
@@ -1641,6 +1644,7 @@ func _restore_career(state: Dictionary) -> bool:
 	trade_declined = state.get("trade_declined", {})
 	trade_table = state.get("trade_table", [])
 	trade_requests = state.get("trade_requests", {})
+	trade_rumours = state.get("trade_rumours", {})
 	news = state.get("news", [])
 	board = state.get("board", {})
 	week_events = state.get("week_events", [])
@@ -2545,6 +2549,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	trade_declined = {}
 	trade_table = []
 	trade_requests = {}
+	trade_rumours = {}
 	offseason_staff = {}
 	department_budget = ClubBudget.defaults()
 	department_budget_year = 0
@@ -9167,6 +9172,7 @@ func _after_round(results: Array) -> void:
 	_culture_week(results)
 	_next_week_event()
 	_find_coach_approaches()
+	TradeRumours.week(self)
 	if Milestones.shown():
 		Milestones.preview_news(self)
 
@@ -9492,6 +9498,11 @@ func _grand_final_result() -> Dictionary:
 			if str(res.get("tag", "")) == "GF":
 				return res
 	return {}
+
+
+## The ids of the men who won this season's flag, or [] before the Grand Final.
+func premiership_side() -> Array:
+	return PremiershipInk.premiership_ids(_grand_final_result(), premier())
 
 
 ## The Norm Smith Medal for a Grand Final result, for the screens that show it
@@ -10493,6 +10504,8 @@ func open_offseason(keep_staff := false) -> void:
 	# Ambitions still open are judged where they stand (Ambitions.season_end).
 	for ev in Ambitions.season_end(self):
 		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
+	GoodYears.season_end(self)
+	TemperTurns.season_end(self)
 	_factions_season_end()
 	ClubMoney.settle_season(self)
 	CapRules.settle_season(self)   # what each club paid this season, before the money moves on
@@ -14110,55 +14123,81 @@ func _club_states() -> Dictionary:
 	return out
 
 
-## The season is over: who asks to be traded. Yours are in the news, and so
-## is anyone who names your club.
-func _collect_trade_requests() -> void:
-	trade_requests = {}
+## What trade_ask reads of the league, worked out once for everyone: each club's home state, what
+## its side needs (TradeValue.selection_bars) and who is in its best 22.
+func trade_ask_league() -> Dictionary:
 	var states := _club_states()
 	var bars := {}
-	for code in states:
-		if season.lists.has(code):
-			bars[code] = TradeValue.selection_bars(season.lists[code])
+	var sides := {}
 	for code in states:
 		if not season.lists.has(code):
 			continue
+		bars[code] = TradeValue.selection_bars(season.lists[code])
 		var side := {}
-		for q in Ratings.select_22(season.lists[code])["ground"]:
+		for q in TradeValue.side_of(season.lists[code])["ground"]:
 			side[str(q["id"])] = true
+		sides[code] = side
+	return {"states": states, "bars": bars, "sides": sides}
+
+
+## The other clubs whose side `p` would walk into, keenest first.
+func trade_suitors(p: Dictionary, code: String, bars: Dictionary) -> Array:
+	var keen := []
+	for other in bars:
+		var f := TradeValue.fit(p, bars[other])
+		if other != code and f >= 1.0:
+			keen.append([str(other), f])
+	keen.sort_custom(func(a, b):
+		if float(a[1]) != float(b[1]):
+			return float(a[1]) > float(b[1])
+		return str(a[0]) < str(b[0]))
+	return keen.map(func(k): return str(k[0]))
+
+
+## Would `p`, on `code`'s list, ask for a trade as things stand? His request {"why", "to"}, or {}.
+## `league` is trade_ask_league's.
+func trade_ask(p: Dictionary, code: String, league: Dictionary) -> Dictionary:
+	# A draftee on his first contract never asks out (row 225).
+	if TradeRequests.first_contract(p, season_year):
+		return {}
+	var id := str(p["id"])
+	var bars: Dictionary = league["bars"]
+	var side: Dictionary = league["sides"][code]
+	var starts := []
+	# Told he can go when his group broke up (Factions), or his ambition
+	# for the season went sour and he has had enough (Ambitions): he asks out.
+	var unsettled := int(p.get("faction_out", 0)) == season_year or Ambitions.asks_out(p, season_year)
+	if not side.has(id) or unsettled:
+		starts = trade_suitors(p, code, bars)
+	var games := int((season_tally.get(id, {}) as Dictionary).get("games", 0))
+	var stands := PlayerManagers.terms_all(self, p, bars.keys())
+	var ask := TradeRequests.asks(p, code, season_year, league["states"], starts, side.has(id), games, stands)
+	if ask.is_empty() and unsettled:
+		ask = TradeRequests.unsettled(p, starts, bars.keys().filter(func(c): return str(c) != code), season_year, stands)
+	return ask
+
+
+## The season is over: who asks to be traded. Yours are in the news, and so
+## is anyone who names your club, or whom the papers had going there.
+func _collect_trade_requests() -> void:
+	trade_requests = {}
+	var league := trade_ask_league()
+	for code in league["sides"]:
 		for p in season.lists[code]:
-			# A draftee on his first contract never asks out (row 225).
-			if TradeRequests.first_contract(p, season_year):
-				continue
-			var id := str(p["id"])
-			var starts := []
-			# Told he can go when his group broke up (Factions), or his ambition
-			# for the season went sour and he has had enough (Ambitions): he asks out.
-			var unsettled := int(p.get("faction_out", 0)) == season_year or Ambitions.asks_out(p, season_year)
-			if not side.has(id) or unsettled:
-				var keen := []
-				for other in bars:
-					var f := TradeValue.fit(p, bars[other])
-					if other != code and f >= 1.0:
-						keen.append([str(other), f])
-				keen.sort_custom(func(a, b):
-					if float(a[1]) != float(b[1]):
-						return float(a[1]) > float(b[1])
-					return str(a[0]) < str(b[0]))
-				starts = keen.map(func(k): return str(k[0]))
-			var games := int((season_tally.get(id, {}) as Dictionary).get("games", 0))
-			var stands := PlayerManagers.terms_all(self, p, bars.keys())
-			var ask := TradeRequests.asks(p, str(code), season_year, states, starts, side.has(id), games, stands)
-			if ask.is_empty() and unsettled:
-				ask = TradeRequests.unsettled(p, starts, bars.keys().filter(func(c): return str(c) != str(code)), season_year, stands)
+			var ask := trade_ask(p, str(code), league)
 			if ask.is_empty():
 				continue
+			var id := str(p["id"])
 			ask["club"] = str(code)
 			trade_requests[id] = ask
 			_captain_asked(str(code), id)
+			var first := TradeRumours.called_it(self, p, ask["to"])
 			if str(code) == my_club or (ask["to"] as Array).has(my_club):
-				add_news("trade", _request_line(p, ask))
+				add_news("trade", (_request_line(p, ask) + " " + first).strip_edges())
 			elif (ask.get("cut", []) as Array).has(my_club):
 				add_news("trade", PlayerManagers.cut_line(self, p, GameDB.club_name(str(code))))
+			elif first != "":
+				add_news("trade", _request_line(p, ask) + " " + first)
 
 
 ## A captain who asks out (director 2026-12-13): "he can go, if you can find a
@@ -17840,6 +17879,7 @@ func _opinion_after_round(results: Array) -> void:
 			club_of[str(p["id"])] = str(code)
 			_players_now[str(p["id"])] = p
 	Opinion.drop_other_clubs(relations, club_of)
+	GoodYears.drop_old_coaches(self)
 	var when := last_label if last_label != "" else "Round %d" % season.round_index
 	for res in results:
 		var roster: Array = res.get("roster", [[], []])
@@ -17873,6 +17913,8 @@ func _opinion_after_round(results: Array) -> void:
 							"", fade)
 					if code == my_club:
 						PlayerCalls.left_out(self, p)
+					if final:
+						TemperTurns.left_out_of_final(self, p, code)
 					# The men tied to him take it too (Bonds.fallout).
 					apply_bond_fallout(id, "drop", club_of)
 	_round_no_room = {}
@@ -18588,6 +18630,7 @@ func _next_week_event() -> void:
 	if season == null or is_sacked() or not stories_on or my_club == "":
 		return
 	PlayerCalls.week(self)
+	TemperTurns.week(self)
 	Sons.week(self)
 	week_events = ClubStories.pick(self)
 	# A council member may back one choice on a card, in his own words.
@@ -19604,7 +19647,8 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 
 ## A departed man's name card, with what a later generated son needs of him:
 ## his age, the year, his club, his Basketball background, his DNA and the
-## clubs he played 100 games for (a father-son tie, FamilyTies).
+## clubs he played 100 games for (a father-son tie, FamilyTies), and what a family
+## tree says of him: his own ties and his games and goals for each club (FamilyTree).
 func _departed_card(p: Dictionary) -> Dictionary:
 	var card := CareerFacts.name_card(p)
 	card["age"] = float(p.get("age", 0.0))
@@ -19624,6 +19668,13 @@ func _departed_card(p: Dictionary) -> Dictionary:
 	var dna := FamilyTies.dna_names(p)
 	if not dna.is_empty():
 		card["dna"] = dna
+	# His place on a family tree (FamilyTree): whose son or brother he was made, and what he played.
+	if not (p.get("family", []) as Array).is_empty():
+		card["family"] = (p["family"] as Array).duplicate(true)
+	var career := Career.of(p)
+	card["played"] = FamilyTree.by_club(career)
+	if not Career.complete(p):
+		card["unsure"] = true
 	return card
 
 
@@ -20560,6 +20611,8 @@ func _captaincy_week() -> void:
 		Captaincy.add_log(rec, season_year, last_label, line)
 		add_news("captaincy", line)
 		captaincy[code] = rec
+		if int(lead.get("injury_weeks", 0)) < Captaincy.LONG_INJURY_WEEKS:
+			TemperTurns.lost_captaincy(self, lead, str(code), last_label)
 
 
 ## What naming these leaders would cost, before anything is done.
@@ -20573,6 +20626,13 @@ func captaincy_preview(new_slots: Array) -> Dictionary:
 	# A captain told the armband is his as long as he wants it (Promises "armband").
 	pv["word_broken"] = []
 	if bool(pv["ok"]):
+		# What losing it risks doing to him (TemperTurns).
+		for p in roster:
+			var pid := str(p["id"])
+			if Captaincy.ids(rec, "captain").has(pid) and not new_slots.any(func(s): return str(s["id"]) == pid and str(s["role"]) == "captain"):
+				var risk := TemperTurns.risk_line(self, p, "captaincy")
+				if risk != "":
+					(pv["lines"] as Array).append(risk)
 		for id in Captaincy.ids(rec, "captain"):
 			var stays := new_slots.any(func(s): return str((s as Dictionary)["id"]) == str(id) and str((s as Dictionary)["role"]) == "captain")
 			if stays or not Promises.owes(self, str(id), "armband"):
@@ -20596,6 +20656,7 @@ func set_captaincy(new_slots: Array) -> Dictionary:
 		rec = Captaincy.fresh(season_year)
 	var roster := club_roster(my_club)
 	var when := last_label if captaincy_mid_season() else "Pre-season"
+	var were := Captaincy.ids(rec, "captain")
 	for id in pv["morale"]:
 		for p in roster:
 			if str((p as Dictionary).get("id", "")) == str(id):
@@ -20618,6 +20679,9 @@ func set_captaincy(new_slots: Array) -> Dictionary:
 	rec["since"] = season_year
 	Captaincy.add_log(rec, season_year, when, ", ".join(names) if not names.is_empty() else "No one named")
 	captaincy[my_club] = rec
+	for p in roster:
+		if were.has(str(p["id"])) and not Captaincy.ids(rec, "captain").has(str(p["id"])):
+			TemperTurns.lost_captaincy(self, p, my_club, when)
 	mark_dirty()
 	return pv
 

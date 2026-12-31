@@ -31,8 +31,8 @@ const LEAGUE_RECORDS := [["highest_score", "Highest score", "{club} v {opp}"], [
 var _root: VBoxContainer
 ## The club whose records the records card shows: your club unless picked.
 var _records_club := ""
-## The part of the almanac a phone shows: "seasons", "eras" (your club's named eras), "drafts" (the
-## draft classes) or "records" (the club records and legends).
+## The part of the almanac a phone shows: "seasons", "eras" (your club's named eras), "drafts" (the draft
+## classes), "families" (FamilyPage) or "records" (the club records and legends).
 var _view := "seasons"
 ## The seasons whose pages you opened or closed (year -> open); the newest starts open.
 var _opened := {}
@@ -79,20 +79,22 @@ func _build() -> void:
 	var records := _records(wide or not legends.is_empty()) if not GameState.club_records.is_empty() else null
 	var gone := _legends(legends, wide or records != null) if not legends.is_empty() else null
 	var classes := _classes(wide) if not GameState.draft_classes.is_empty() else null
+	var families := FamilyPage.families(self, FamilyTree.all(GameState), wide)
 	var eras := EraCards.build(GameState.my_club, wide)
 	if wide:
-		_wide_page(minf(room, PAGE_W), seasons, eras, records, gone, classes)
+		_wide_page(minf(room, PAGE_W), seasons, eras, records, gone, classes, families)
 	else:
-		_phone_page(room, seasons, eras, records, gone, classes)
+		_phone_page(room, seasons, eras, records, gone, classes, families)
 
 
-## A wide page: the years lead, and your record, the club's eras, its records and the legends stand beside
-## them. With nothing to stand there the years take the middle.
-func _wide_page(room: float, seasons: Array, eras: Control, records: Control, gone: Control, classes: Control) -> void:
+## A wide page: the years lead, and your record, the club's eras, its records, the legends, the draft
+## classes and the families stand beside them. With nothing to stand there the years take the middle.
+func _wide_page(room: float, seasons: Array, eras: Control, records: Control, gone: Control, classes: Control,
+		families: Control) -> void:
 	var page := UiKit.hbox(UiKit.Space.SPREAD)
 	page.name = "AlmanacPage"
 	var coach := _coach(seasons, true)
-	var beside := [coach, eras, records, gone, classes].filter(func(c): return c != null)
+	var beside := [coach, eras, records, gone, classes, families].filter(func(c): return c != null)
 	var side_w := minf(SIDE_W, room * 0.36) if not beside.is_empty() else 0.0
 	var lead_w := room - side_w - UiKit.Space.SPREAD if not beside.is_empty() else minf(room, WIDE)
 	var lead := _years(seasons, lead_w) if not seasons.is_empty() else _waiting(lead_w, true)
@@ -108,7 +110,8 @@ func _wide_page(room: float, seasons: Array, eras: Control, records: Control, go
 
 
 ## A phone's page: one part at a time, picked by the tabs over it when there is more than one.
-func _phone_page(room: float, seasons: Array, eras: Control, records: Control, gone: Control, classes: Control) -> void:
+func _phone_page(room: float, seasons: Array, eras: Control, records: Control, gone: Control, classes: Control,
+		families: Control) -> void:
 	var page := UiKit.vbox(0)
 	page.name = "AlmanacPage"
 	var first := UiKit.vbox(UiKit.Space.COLUMN)
@@ -127,13 +130,16 @@ func _phone_page(room: float, seasons: Array, eras: Control, records: Control, g
 	if classes != null:
 		parts["drafts"] = classes
 		tabs.append(["drafts", "Drafts"])
+	if families != null:
+		parts["families"] = families
+		tabs.append(["families", "Families"])
 	if records != null or gone != null:
 		var kept := UiKit.vbox(UiKit.Space.COLUMN)
 		for c in [records, gone]:
 			if c != null:
 				kept.add_child(c)
 		parts["records"] = kept
-		tabs.append(["records", "Legends" if records == null else ("Club records" if gone == null else "Records and legends" if eras == null else "Records")])
+		tabs.append(["records", "Legends" if records == null else ("Club records" if gone == null and eras == null else "Records")])
 	if not parts.has(_view):
 		_view = "seasons"
 	var sc := UiKit.scroll(page)
@@ -272,7 +278,7 @@ func _season(e: Dictionary, band: bool, room: float) -> Control:
 	card.add_theme_stylebox_override("panel", StatsSide.row_style(club, band, bool(e.get("flag", false))))
 	var v := UiKit.vbox(0)
 	card.add_child(v)
-	var fold := Fold.new()
+	var fold := UiParts.Fold.new()
 	var head := _season_head(e, club, room - StatsSide.EDGE, fold)
 	head.name = "SeasonHead_%d" % year
 	v.add_child(head)
@@ -669,27 +675,6 @@ func _man(node: String, art: String, what: String, r: Dictionary, club: String, 
 	return h
 
 
-## The mark at the end of a season's row: an arrow head down while its page is closed, up while
-## it is open.
-class Fold extends Control:
-	## Whether the page under the row is open.
-	var open := false:
-		set(v):
-			open = v
-			queue_redraw()
-
-	func _init() -> void:
-		name = "Fold"
-		custom_minimum_size = Vector2(18, 18)
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var c := size * 0.5
-		var tip := -4.0 if open else 4.0
-		draw_polyline(PackedVector2Array([c + Vector2(-7, -tip), c + Vector2(0, tip), c + Vector2(7, -tip)]), UiKit.TEXT, 2.5, true)
-
-
 # ---------------------------------------------------------------------------
 # The draft classes
 # ---------------------------------------------------------------------------
@@ -728,7 +713,7 @@ func _class_card(cls: Dictionary, rows: Array, told: Array, band: bool) -> Contr
 	card.add_theme_stylebox_override("panel", StatsSide.row_style("", band))
 	var v := UiKit.vbox(0)
 	card.add_child(v)
-	var fold := Fold.new()
+	var fold := UiParts.Fold.new()
 	var head := UiParts.RowButton.new()
 	head.name = "ClassHead_%d" % year
 	head.dress(Color.TRANSPARENT, Color.TRANSPARENT, UiKit.Space.ROOM)

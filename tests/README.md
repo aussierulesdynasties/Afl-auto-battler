@@ -231,6 +231,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
 | `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |
+| `family_trees` | Footy families (FamilyTree.gd, FamilyPage.gd): the real families and their words, made-up fathers, sons and grandsons, what a card keeps when a man goes, an older save, no made-up brother where the real family is known, the almanac's Families tab and the sheet by real taps |
 | `fend_off_clips` | The don't argues read off footage (assets/oval3d/fend_off_pairs.json): both men's clips on every player as filmed and on one clock, no tackle plays one, the palm is on the chest when the entry says, the ball stays in his hand |
 | `first_visit_intro` | First-visit intros on the main screens: each opens once, "Got it" closes it, tips off opens none |
 | `foot_plant` | The 3D match's foot plant (Oval3DAnim) on men walking, running, backing off and side-stepping: no knee jumps or bends backwards, a held foot stays put, both feet take their turn; a man sent back the way he came does not jump, or hang on one leg as he pulls up |
@@ -280,6 +281,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `relations_ui` | The relationship overhaul's Phase 1 screens (RelationsView): temperament, opinion, bonds |
 | `remembered` | People remembered: the selection drop says what the club remembers about the player left out |
 | `old_grudges` | A player brings up what you did to him in an earlier season (Grudges.gd, data/stories/grudges.json): the three cards read only real marks, name the right year, come once and never for a player with nothing on the record |
+| `temper_turns` | Good years with a coach lasting (GoodYears.gd), and how a coach changes who a player is (TemperTurns.gd, data/relations/turns.json, data/stories/turns.json): each of the eight turns at your club and a rival's, the odds, once in three seasons, room for a Leader, the previews, the eight cards, a real season's close, a save and a load; no match is played |
 | `new_dilemmas` | The first new dilemmas (PlayerCalls.gd, CultureCrisis.gd): a dropped man's mate, a blue on the bench, a veteran told about the twos and what he decides, the culture crisis from spark to verdict; no match is played |
 | `sons` | Sons who remember how you treated their dads (Sons.gd): what is kept when a dad leaves, where his son starts, who won't nominate, the two cards, dads of this career first, a real draft, an older save |
 | `rival_read` | The rival coach read (RivalRead.gd): the Assistant's report and break sheet match what his calls do |
