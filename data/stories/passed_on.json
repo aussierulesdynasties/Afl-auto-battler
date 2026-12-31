@@ -1,0 +1,44 @@
+[
+	{
+		"id": "passed_on_pick_him_again",
+		"category": "media",
+		"phase": ["preseason", "regular"],
+		"always": true,
+		"subject": {"kind": "player", "where": {"passed_new": true, "no_flag": "passed_on_raised"}},
+		"title": ["{name} asks if you'd pick him again"],
+		"text": ["{passed_star} {passed_did} last season. We could have drafted him in {passed_year}, but we took {name} instead. {first} has seen the papers, and he wants to know if you'd still pick him."],
+		"choices": [
+			{
+				"key": "back",
+				"label": "Tell the papers you'd pick {first} again",
+				"effects": [
+					{"op": "trust", "d": 8, "why": "You told the papers you'd pick him again", "temper": "backed", "scar": true},
+					{"op": "morale", "d": 5},
+					{"op": "board", "d": -3},
+					{"op": "flag", "name": "passed_on_raised"}
+				],
+				"result": "You tell the papers you'd pick {first} again tomorrow. {first} is rapt, but the board thinks you can't admit a mistake."
+			},
+			{
+				"key": "own",
+				"label": "Admit {passed_star_last} was the better pick",
+				"effects": [
+					{"op": "board", "d": 3},
+					{"op": "trust", "d": -8, "why": "You told the papers {passed_star_last} was the better pick", "scar": true},
+					{"op": "flag", "name": "passed_on_raised"}
+				],
+				"result": "You tell the papers {passed_star_last} was the better pick. The board likes your honesty. {first} reads it the next morning, and he's hurt."
+			},
+			{
+				"key": "prove",
+				"label": "Tell {first} to prove the papers wrong",
+				"effects": [
+					{"op": "xp", "d": 10},
+					{"op": "morale", "d": -5},
+					{"op": "flag", "name": "passed_on_raised"}
+				],
+				"result": "{first} works harder than anyone at training that week, but he's flat you didn't say yes."
+			}
+		]
+	}
+]

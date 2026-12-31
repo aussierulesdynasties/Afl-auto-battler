@@ -10,9 +10,11 @@ extends RefCounted
 
 
 ## The card for the week's event at index: its heading, its words and its choices (bare: no panel
-## round it).
-static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callable, names := {}, bare := false) -> Control:
-	var e: Dictionary = GameState.week_events[index]
+## round it). `event`: a card that isn't one of the week's, which `answer` takes the choice of
+## (OffseasonCards).
+static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callable, names := {}, bare := false,
+		event := {}, answer := Callable()) -> Control:
+	var e: Dictionary = event if not event.is_empty() else GameState.week_events[index]
 	names = Sons.hold_dad(GameState, str(e.get("player_id", "")), names)
 	var open := not bool(e.get("resolved", false))
 	var card: Control = UiKit.vbox(0) if bare else _panel(open)
@@ -76,7 +78,10 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 			var b := UiParts.answer_button(str(o.get("label", "")))
 			b.name = "Event_%d" % i
 			b.pressed.connect(func():
-				GameState.resolve_card(index, i)
+				if answer.is_valid():
+					answer.call(i)
+				else:
+					GameState.resolve_card(index, i)
 				rebuild.call())
 			cells.append([b, _stakes_block(index, i, o, e, names, show_rule, card, narrow or opts.size() != 3)])
 		# Each answer is one box: its button, then what it gains and costs, so no
@@ -336,9 +341,11 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 		lines.name = "Event%s_%d_%d" % [Kind, index, i]
 		item.add_child(lines)
 		for c in mine:
-			var one := stake_line(c)
-			one.name = "EventStake_%d_%d_%d" % [index, i, said.size()]
-			lines.add_child(one)
+			# One that would crowd the card is told by the tap alone (StoryEngine._chip_specs).
+			if not bool(c.get("more", false)):
+				var one := stake_line(c)
+				one.name = "EventStake_%d_%d_%d" % [index, i, said.size()]
+				lines.add_child(one)
 			var sl := NameInk.label(str(c["text"]), names, UiKit.SECONDARY, UiKit.TEXT)
 			sl.name = "EventStakeText_%d_%d_%d" % [index, i, said.size()]
 			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -364,7 +371,7 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 			var empty := Control.new()
 			empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cols.add_child(empty)
-		block.add_child(_tap_to_read(index, i, cols, said, card))
+		block.add_child(tap_to_read(index, i, cols, said, card))
 	# The exact rule behind a line is one deliberate tap away.
 	if rule_text != "":
 		var more := UiKit.text_action("See the rule", UiKit.SMALL)
@@ -379,7 +386,7 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 ## A choice's lines as one target: a tap opens all their sentences in a bubble over the
 ## card, so opening it never makes the card taller (no scroll, ruling 41); a second tap,
 ## or a tap on the bubble, closes it.
-static func _tap_to_read(index: int, i: int, cols: Control, said: Array, card: Control) -> Control:
+static func tap_to_read(index: int, i: int, cols: Control, said: Array, card: Control) -> Control:
 	var holder := MarginContainer.new()
 	holder.name = "EventStakes_%d_%d" % [index, i]
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -490,7 +497,11 @@ const STAKE_OF := {
 ## A stake in a few words: its figure and what that is a figure of ("+5% morale"). One
 ## with no figure says what happens instead, so no line is a bare number.
 static func stake_words(c: Dictionary) -> String:
+	if c.has("words"):
+		return str(c["words"])
 	var what := str(c.get("what", "other"))
+	if str(c.get("say", "")) != "":
+		return str(c["say"])   # a stake that says itself in full (StoryEngine._chip_specs)
 	var fig := str(c.get("fig", ""))
 	var cost := str(c.get("kind", "gain")) == "cost"
 	var text := str(c.get("text", ""))

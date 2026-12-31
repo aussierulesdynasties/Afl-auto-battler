@@ -13,9 +13,9 @@ extends RefCounted
 const KINDS := {
 	# Your word to him: every broken promise (GameState._after_match,
 	# _dev_promise_break, Promises._card_settle).
-	"word": ["You promised him ", "You broke your word on his "],
+	"word": ["You promised him ", "You broke your promise to give him ", "You broke your word on his "],
 	# The captaincy (GameState.set_captaincy).
-	"captaincy": ["You took the armband off him", "You passed him over for the captaincy"],
+	"captaincy": ["You took the armband off him", "You made him share the captaincy", "You passed him over for the captaincy"],
 	# A final he missed by your call (the cards marked a scar).
 	"final": ["You left him out of the final", "You ruled him out of a final", "You didn't risk him in the Grand Final"],
 }

@@ -855,6 +855,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"injury_word": Injuries.wording(str(p.get("injury_kind", ""))) if int(p.get("injury_weeks", 0)) > 0 else "",
 			# Injured in the pre-season: the Round 1 games the physio's plan costs him (preseason_miss).
 			"pre_miss_rounds": int(miss["rounds"])}
+	# The star you passed on to draft him (PassedOn.gd), for the card where he asks about it.
+	out.merge(PassedOn.facts(p, int(gs.season_year), str(gs.my_club)))
 	# The group he stands with (Factions.gd), for its demand and ultimatum cards.
 	var grp := Factions.of_player(gs, gs.my_club, id)
 	out["faction"] = str(grp.get("k", ""))
@@ -908,6 +910,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	out["actors"] = actors(gs, id)
 	# The mate, the bench and the veteran (PlayerCalls).
 	out.merge(PlayerCalls.facts(gs, p), true)
+	out.merge(RecruitPromises.facts(gs, p), true)
 	# How he takes things (Temperament): the keys, for a card's conditions, and
 	# each lever's size, so a card's own move on him is sized as he feels it.
 	var temper := Temperament.of(p)
@@ -1447,6 +1450,8 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			return told + " " + gs.promised_in_words(p, "" if was_in else dropped)
 		"extend_early":
 			return _extend(gs, p, name)
+		"recruit":
+			return _recruit(gs, p, str(e.get("do", "")))
 		"new_club_keep":
 			return ExpansionBuild.keep(gs, p)
 		"new_club_go":
@@ -1531,6 +1536,33 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			if not bool(pv.get("ok", false)):
 				return str(pv.get("why_not", "The captaincy can't change this week."))
 			return "%s takes the armband. %s hands it over and stays in the leadership group." % [str(facts.get("vice_name", "")), name]
+	return ""
+
+
+## What you do about the promise `p` signed on (RecruitPromises): he plays until he
+## has his games, he takes the captaincy or shares it, or you break your word.
+static func _recruit(gs, p: Dictionary, how: String) -> String:
+	if p.is_empty() or RecruitPromises.owed(p, str(gs.my_club)).is_empty():
+		return "This has already been decided."
+	match how:
+		"play":
+			var was_in: bool = gs.in_current_side(p)
+			RecruitPromises.of(p)["hold"] = true
+			var made_way: String = gs.name_promised(p)
+			return "" if was_in or gs.my_selection().is_empty() else gs.promised_in_words(p, made_way)
+		"break":
+			RecruitPromises.settle(gs, str(gs.my_club), p, "broken")
+		"captain", "share":
+			var slots := [{"id": str(p["id"]), "role": "captain"}]
+			for s in Captaincy.slots(gs.captaincy_record(gs.my_club)):
+				var sid := str((s as Dictionary)["id"])
+				if sid == str(p["id"]) or slots.size() >= Captaincy.MAX_LEADERS:
+					continue
+				var led := str((s as Dictionary)["role"]) == "captain"
+				slots.append({"id": sid, "role": "captain" if led and how == "share" else "vice"})
+			var pv: Dictionary = gs.set_captaincy(slots)
+			if not bool(pv.get("ok", false)):
+				return str(pv.get("why_not", "The captaincy can't change this week."))
 	return ""
 
 

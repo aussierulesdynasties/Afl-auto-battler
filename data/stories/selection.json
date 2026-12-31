@@ -1400,5 +1400,55 @@
         "result": "It hurts, and {first} says so. He also shakes your hand on the way out."
       }
     ]
-  }
+  },
+	{
+		"id": "selection_promised_games",
+		"category": "selection",
+		"tier": "urgent",
+		"always": true,
+		"weight": 3,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"subject": {
+			"kind": "player",
+			"where": {
+				"recruit_owed": "games",
+				"recruit_tight": true,
+				"recruit_held": false,
+				"fit": true,
+				"selected": false
+			},
+			"pick": "highest:overall"
+		},
+		"title": [
+			"{name} wants the games you promised him"
+		],
+		"text": [
+			"You promised {name} 10 senior games this season when he signed with us. He has played {recruit_played} so far. {recruit_rounds} in the season, and he is not in our side this week. He asks you if he will get his 10 games."
+		],
+		"choices": [
+			{
+				"key": "play",
+				"label": "Pick {name} until he has played 10 games",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "play"
+					}
+				],
+				"result": "You tell {name} he will play every week he is fit until he has played his 10 games."
+			},
+			{
+				"key": "break",
+				"label": "Tell {name} he will not get 10 games",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "break"
+					}
+				],
+				"result": "{name} tells you that you have broken your promise to him."
+			}
+		]
+	}
 ]

@@ -110,6 +110,11 @@ static func close_open(host: Node) -> bool:
 	return false
 
 
+## Is an intro open over `host`?
+static func is_open(host: Node) -> bool:
+	return host.get_children().any(func(n): return n.is_in_group(GROUP) and not n.is_queued_for_deletion())
+
+
 ## Opens the intro for key over host if it is due. Returns the sheet, or null.
 static func show_if_due(host: Control, key: String) -> Control:
 	if not is_instance_valid(host) or not host.is_inside_tree() or not TEXT.has(key) \

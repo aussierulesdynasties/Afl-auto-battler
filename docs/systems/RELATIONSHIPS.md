@@ -26,6 +26,7 @@ Every club runs on the same rules.
 | scripts/sim/StoryDeck.gd | Loads and validates the decks; caps every effect. |
 | scripts/state/ClubStories.gd | Facts a card reads, and choices applied. |
 | scripts/core/PlayerRelations.gd | Sourced family ties of real players. Not saved. |
+| scripts/core/FamilyTree.gd | Footy families, real and made up, worked out when shown (almanac and profile: scripts/ui/FamilyPage.gd). |
 | scripts/ui/RelationsView.gd | Read-only data for profile and drop preview. |
 | data/relations/modifiers.json | Every opinion mark: size, fade, tag, words. |
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
@@ -34,6 +35,7 @@ Every club runs on the same rules.
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
 | scripts/state/Heirs.gd | Your coach's age and son, retiring, and playing on as the son or an old assistant: a share of every player's opinion passes on with one reason. |
 | scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
+| scripts/state/OffseasonCards.gd | The four cards of the trade period and draft night. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
@@ -143,6 +145,12 @@ and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` ent
 `Factions.ai_answer`. `GameState::faction_answer` applies `Factions.answer`.
 `GameState::_factions_season_end` breaks any group still on an ultimatum, then clears all.
 
+**What clubs think of a coach** (director, 2026-12-31). `GameState.club_ties`, `ClubTies.gd`: each
+club's marks on you and on each rival senior coach. `GameState::_execute_trade` files a trade
+(`ClubTies.traded`), `ClubMoves.apply_move` a walk-out (`ClubTies.walked_out`), and
+`ClubTies.new_offseason` fades them from `open_offseason`. `GameState::evaluate_trade` and
+`_club_verdict` weigh every deal through `ClubTies.answer`; no club goes under `TradePrice`.
+
 **Raids** (director, 2026-12-31). When a group of the kinds in `Factions.TURNED` gives up on its
 coach or is broken up, `GameState::faction_answer` keeps it (`Raids.note`, `GameState.raids`).
 In the off-season you can go after one of a rival's group (`Raids.go`: quiet or through his club),
@@ -151,6 +159,16 @@ each other's the same way (`Raids.rivals`; `Raids.not_talking`, read by `_trade_
 the two clubs from any other deal). All end as an
 ordinary trade request; `Raids.refusal` and `Raids.outbid` are read by `GameState::evaluate_trade`,
 `Raids.close` when trades close.
+
+**Off-season cards** (director, 2026-12-31). `OffseasonCards.gd` deals four cards outside the weekly
+deck, kept in `GameState.offseason_cards` for the season: a player you tried to trade
+(`trades_closed`, from `GameState::_close_free_agency`), a rival's star who has fallen out with his
+coach (`trades_open`, from `open_offseason`; a rival rings yours by the same rule), your staff over
+your first pick (`first_pick_due`, settled by the kid you take in `settle_first_pick`), and the
+veteran who rings about the kid you drafted (`draft_done`). They move opinion, loyalty, bonds and
+the "stays" promise through the same calls the weekly cards use. `EventCardView` draws them in
+`OffseasonCardSheet`, over the Trade tab and the draft. A club that finds out you rang its star's
+manager is shut to you through `Raids.shut`.
 
 **Ambitions.** On the player as `p["ambition"] = {"k", "y", "state", "have", "need", "target",
 "c0"}`. `Ambitions.ensure` picks them (`Ambitions.pick`), `Ambitions.after_round` moves them,
@@ -174,6 +192,12 @@ left, as the lasting part of his opinion (`p["son"]`). At 40 or under he won't n
 coach (`p["no_nomination"]`): he is in the open draft with no tie. A rival's coach is judged the same
 way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks a dad from this
 career ahead of the past greats until he has had one son.
+
+**Families** (director, 2026-12-31). `FamilyTree.all` joins the sourced ties (`PlayerRelations`,
+`PastFathers`) and `FamilyTies`' made-up ones into trees. A man's card in `departed_names` keeps his
+ties (`family`) and his games and goals by club (`played`; `unsure` when part is unknown), so a family
+outlives him; a card from an older save has neither and is never guessed at. A real player whose real
+father, brother or cousin the game knows is given no made-up brother (`PlayerRelations.has_real_family`).
 
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
 `club_standing`, `bonds`, `council`, `factions`, `story`. `GameState::_restore_career` reads

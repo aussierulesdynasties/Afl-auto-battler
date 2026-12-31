@@ -243,6 +243,15 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 			s["standfirst"] = text
 		s.merge({"club": str(item.get("club", "")), "weight": 40}, true)
 		return _mine(s, my_club)
+	elif kind == "rumour":
+		# The papers link a player to a club (TradeRumours); the words name who says so. It runs
+		# over a six-goal haul and under our own match, and never leads two weeks running.
+		s.merge({"club": str(item.get("club", "")), "weight": 56, "family": "rumour", "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("words", ""))}, true)
+		s = _mine(s, my_club)
+		if my_club != "" and str(item.get("to", "")) == my_club:
+			s["weight"] = int(s["weight"]) + 8
+		return s
 	elif kind == DraftPreview.KIND:
 		# The draft preview: its headline here, the article itself under the stories (_preview).
 		s.merge({"weight": 68, "headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
@@ -268,6 +277,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		# The papers judge an old trade of yours (TradeVerdicts): under the flag and the Brownlow,
 		# over the season's other awards. Yours even at a club you have left.
 		s.merge({"club": str(item.get("club", "")), "weight": 84, "mine": true, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return s
+	elif kind == PassedOn.KEY:
+		# A star you passed on in a draft, or one another club left for you (PassedOn): under the trade verdict.
+		s.merge({"club": str(item.get("club", "")), "weight": 82, "mine": true, "headline": str(item.get("headline", text)),
 				"standfirst": str(item.get("standfirst", ""))}, true)
 		return s
 	return s

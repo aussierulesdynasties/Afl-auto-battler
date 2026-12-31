@@ -404,6 +404,10 @@ static func _jobs_after_sack(gs, st: Dictionary) -> Array:
 	var asst: Dictionary = st["active"].get("assistant", {})
 	if (asst.get("flags", {}) as Dictionary).has("backed"):
 		sacked_him[str(asst.get("mem", {}).get("assistant_code", ""))] = true
+	# Nor one that can't stand him (ClubTies; director 2026-11-11, "or even employ you").
+	for row in table:
+		if ClubTies.band(gs, str(row["code"]), ClubTies.YOU) == "hates":
+			sacked_him[str(row["code"])] = true
 	var finish := {}
 	for i in range(table.size()):
 		finish[str(table[i]["code"])] = i + 1
@@ -720,6 +724,8 @@ static func apply_move(gs) -> void:
 		Nemesis.take_your_job(gs, nemesis, from, year)
 	elif not theirs.is_empty():
 		CoachMarket._appoint(theirs, from, "SC", year, seed)
+	if str(mv.get("why", "")) != "sacked":
+		ClubTies.walked_out(gs, from, to)
 	# His record: the club he leaves, the club he joins.
 	var c: Dictionary = st["coach"]
 	_leave_club(st, from, year, str(mv.get("why", "")))
@@ -960,7 +966,7 @@ static func _rival_letter(gs, st: Dictionary) -> void:
 	var half := maxi(1, table.size() / 2)
 	for i in range(table.size()):
 		var code := str(table[i]["code"])
-		if not_him.has(code) or _senior_coach(gs, code).is_empty():
+		if not_him.has(code) or _senior_coach(gs, code).is_empty() or ClubTies.band(gs, code, ClubTies.YOU) == "hates":
 			continue
 		if why_open.has(code):
 			open.append(code)
