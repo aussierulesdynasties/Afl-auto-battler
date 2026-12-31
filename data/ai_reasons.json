@@ -1,5 +1,5 @@
 {
-	"_note": "Why a rival club said no, passed or outbid you (P-18). One sentence per reason code; the code is chosen where the club's decision is made (Contracts.evaluate_trade, GameState._wont_go and _trade_assets, Contracts.prefers_why, Draft._best_ai_pick), never worked out afterwards. Placeholders: {club} the rival, {player} the player, {other} the player it took instead, {pos} a position in words, {age} his age, {to} the clubs he asked for, {n} a list size, {gap} how far ahead of your pick (\"two picks before yours\"). No percentages, values or hidden ratings.",
+	"_note": "Why a rival club said no, passed or outbid you (P-18). One sentence per reason code; the code is chosen where the club's decision is made (Contracts.evaluate_trade, GameState._wont_go and _trade_assets, Contracts.prefers_why, Draft._best_ai_pick), never worked out afterwards. Placeholders: {club} the rival, {player} the player, {other} the player it took instead or the man he won't leave behind, {pos} a position in words, {age} his age, {to} the clubs he asked for, {n} a list size, {gap} how far ahead of your pick (\"two picks before yours\"). No percentages, values or hidden ratings.",
 	"reasons": {
 		"trade_empty": "Put a player or a pick on each side.",
 		"trade_own_club": "You can't trade with your own club.",
@@ -13,6 +13,7 @@
 		"trade_retiring": "That player has announced his retirement.",
 		"trade_moved": "{player} has already been traded this year. He can't be traded again until next year.",
 		"trade_asked_elsewhere": "{player} has asked to go to {to}.",
+		"trade_wont_split": "{player} won't leave {club} without {other}.",
 		"trade_list_over": "That would take a list past {n} players.",
 		"trade_senior_over": "That would take a senior list past {n} players.",
 		"trade_list_under": "That would take a list below {n} players.",
@@ -35,6 +36,9 @@
 		"fa_security": "{player} chose {club}: they offered him more seasons.",
 		"fa_club": "{player} chose {club} after their stronger season.",
 		"fa_push": "{player} chose {club}: they are pushing to win now.",
+		"fa_brother": "{player} chose {club} to play with his brother.",
+		"fa_twin": "{player} chose {club} to play with his twin.",
+		"fa_mate": "{player} chose {club} to play with his best mate.",
 		"fa_first": "{player} chose {club}: their offer was the same as ours and came first.",
 		"fa_your_cap": "{player} chose {club}: we no longer had the cap room for our offer.",
 		"fa_your_list": "{player} chose {club}: our senior list was full.",

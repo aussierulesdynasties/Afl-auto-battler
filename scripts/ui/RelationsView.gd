@@ -56,7 +56,8 @@ static func bonds(gs: Object, id: String) -> Array:
 		var op = GameDB.player_by_id(other)
 		if op == null:
 			continue
-		out.append({"id": other, "kind": str(t.get("kind", "")), "label": str(t.get("label", "")),
+		var best := str(t.get("kind", "")) == "mate" and MateMoves.best_mate(gs.get("bonds"), id) == other
+		out.append({"id": other, "kind": str(t.get("kind", "")), "label": "Best mate" if best else str(t.get("label", "")),
 				"what": str(t.get("what", "")),
 				"name": GameDB.player_display_name(op), "club": str((op as Dictionary).get("club", ""))})
 	return out

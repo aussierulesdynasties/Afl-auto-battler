@@ -1375,7 +1375,8 @@ func _weigh_facts() -> VBoxContainer:
 	v.add_child(UiKit.lbl("Besides salary, a season", UiKit.SECONDARY, UiKit.TEXT, true))
 	v.add_child(UiParts.fact_line([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
 			["Each season up to %d" % int(Contracts.wants(p)["years"]), Contracts.money(sums[2])],
-			["Last year's finish, up to" if UiParts.one_column() else "Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]], UiKit.SECONDARY, UiKit.TEXT))
+			["Last year's finish, up to" if UiParts.one_column() else "Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]]
+			+ MateMoves.pull_facts(GameState, p).map(func(f): return [str(f[0]), Contracts.money(int(f[1]))]), UiKit.SECONDARY, UiKit.TEXT))
 	return v
 
 
@@ -2122,6 +2123,11 @@ func _trade_foot() -> PanelContainer:
 		_say_under_deal(said, v)
 	var prompt := "Add what we want back. Or put him on the trade table." if shopping else \
 			("Add what we'd give. Or ask their price." if buying else "Put something on each side.")
+	# Someone who won't go without his brother or best mate says so before anything is offered.
+	var stays := MateMoves.wont_split(GameState, (GameState._trade_assets(_mine, GameState.my_club)["assets"] as Array)
+			+ (GameState._trade_assets(_theirs, _trade_club)["assets"] as Array)) if empty and _mine.size() + _theirs.size() > 0 else ""
+	if stays != "":
+		prompt = stays
 	# Their answer in one line, with the reason their decision took (P-18); the club's name
 	# wears its ink, and a refusal reads as text, not grey, its mark in red.
 	var counter := {} if empty or yes else _counter_for(_trade_club, _mine, _theirs)
@@ -2455,6 +2461,10 @@ func _request_card(id: String) -> PanelContainer:
 			said.append("Wanting to go home halves his chance.")
 		"games":
 			said.append("Wanting a game halves his chance.")
+		"brother":
+			said.append("Wanting to play with his brother halves his chance.")
+		"mate":
+			said.append("Wanting to follow his best mate halves his chance.")
 	said.append("If he says no, the offers still stand.")
 	for one in said:
 		odds.add_child(UiParts.point(UiKit.lbl(str(one), UiKit.SECONDARY, UiKit.TEXT)))
@@ -2542,7 +2552,7 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 		# Their players your challenge bars from coming to you: the tag stands under his
 		# name, and he can't be added.
 		var tag := Challenge.short_tag(GameState, p) if prefix == "Their_" else ""
-		var status := tag if tag != "" else ("Untouchable" if GameState.is_untouchable(id) else "")
+		var status := tag if tag != "" else ("Untouchable" if GameState.is_untouchable(id) else MateMoves.holds_tag(GameState, p))
 		var b := UiParts.player_row(p, code, _kind_age(p), status)
 		b.name = prefix + id
 		var pot := str(GameState.pot_view(p)["text"])

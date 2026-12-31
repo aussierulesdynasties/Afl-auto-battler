@@ -587,11 +587,12 @@ const ROLE_RANK := {"ground": 2, "bench": 1, "depth": 0}
 ## plus security (0.4 a year, up to the term he wants), role and club context.
 ## This keeps the pre-conversion bargaining balance intact. It adds the offer's
 ## `amb` (the club culture's pull on free agents) and up to 0.8 for a club
-## that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon).
+## that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon), and
+## `tie` for the club his brother or best mate plays at (MateMoves.PULL).
 ## Never shown as a number; `offer_view` puts it in words.
 static func offer_score(p: Dictionary, o: Dictionary) -> float:
 	var wanted := int(wants(p)["years"])
-	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) \
+	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) + float(o.get("tie", 0.0)) \
 			+ float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) \
 			+ 0.8 * (1.0 - clampf(float(o.get("finish_t", 0.5)), 0.0, 1.0))
 
@@ -640,12 +641,13 @@ static func score_edge(p: Dictionary, win: Dictionary, lose: Dictionary) -> Stri
 		"fa_role": float(ROLE_WEIGHT.get(str(win.get("role", "depth")), 0.0)) - float(ROLE_WEIGHT.get(str(lose.get("role", "depth")), 0.0)),
 		"fa_club": 0.8 * (clampf(float(lose.get("finish_t", 0.5)), 0.0, 1.0) - clampf(float(win.get("finish_t", 0.5)), 0.0, 1.0)),
 		"fa_push": float(win.get("amb", 0.0)) - float(lose.get("amb", 0.0)),
+		"fa_tie": float(win.get("tie", 0.0)) - float(lose.get("tie", 0.0)),
 	}
 	var top := "fa_money"
-	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push"]:
+	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_tie"]:
 		if float(gaps[k]) > float(gaps[top]):
 			top = k
-	return top
+	return top if top != "fa_tie" else "fa_" + str(win.get("tie_kind", "mate"))
 
 
 ## The offer he prefers among `offers` (standing ones only), or {}.
@@ -726,9 +728,10 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 		"role": float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) - float(ROLE_WEIGHT.get(str(other.get("role", "depth")), 0.0)),
 		"club": 0.8 * (float(other.get("finish_t", 0.5)) - float(o.get("finish_t", 0.5))),
 		"push": float(o.get("amb", 0.0)) - float(other.get("amb", 0.0)),
+		"tie": float(o.get("tie", 0.0)) - float(other.get("tie", 0.0)),
 	}
 	var top := ""
-	for k in ["money", "role", "security", "club", "push"]:
+	for k in ["money", "role", "security", "club", "push", "tie"]:
 		if float(gaps[k]) > 0.0 and (top == "" or float(gaps[k]) > float(gaps[top])):
 			top = k
 	match top:
@@ -738,6 +741,8 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 			return "Clearer path into the best 23."
 		"security":
 			return "More contract security."
+		"tie":
+			return {"brother": "His brother is there.", "twin": "His twin is there."}.get(str(o.get("tie_kind", "")), "His best mate is there.")
 		"push":
 			return "Prefers %s offer. They are pushing to win now." % CopyRules.possessive(club_name)
 		"club":
@@ -1166,7 +1171,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 		# A player who has asked out can't be kept happy: he goes for less.
 		# A draftee on his first contract never goes for less than his draft
 		# spot is worth in this year's draft (draft_spot_floor).
-		out_value += maxf(float(v["total"]) * (TradeRequests.KEEP if asked.has(str(p["id"])) else 1.0),
+		out_value += maxf(float(v["total"]) * TradeRequests.kept(asked, str(p["id"])),
 				draft_spot_floor(p, int(ctx.get("year", 0)), prospects, phase))
 		if float(v["future"]) > best_future and TradeValue.future_rating(p) > TradeValue.now_rating(p) + 2.16:
 			best_future = float(v["future"])

@@ -1154,6 +1154,13 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 			row.add_child(nl)
 			bl.add_child(row)
 		block.add_child(bl)
+		# Who he won't be traded without this season (MateMoves).
+		var stays := MateMoves.wont_split(GameState, [p])
+		if stays != "":
+			var sl := UiKit.lbl(stays, UiKit.SMALL, UiKit.TEXT)
+			sl.name = "ProfileWontSplit"
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			block.add_child(sl)
 	# Your word to him, beyond a run (Backing says that one above).
 	for w in words:
 		var wl := UiKit.lbl(str(w), UiKit.SMALL, UiKit.TEXT)
