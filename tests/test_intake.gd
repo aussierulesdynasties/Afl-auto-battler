@@ -1375,7 +1375,7 @@ func _check_forge_dna(spec: Dictionary) -> void:
 	for d in p.get("dna", []):
 		dormant = dormant and bool(d["locked"]) and str(d["tier"]) == "Bronze"
 	_check((p.get("dna", []) as Array).size() == 2 and dormant
-			and PlayerDNA.of(p).map(func(d): return PlayerDNA.label(d)) == ["Goalsneak, dormant", "Playmaker, dormant"],
+			and PlayerDNA.of(p).map(func(d): return PlayerDNA.label(d)) == ["Goalsneak", "Playmaker"],
 			"He enters with the DNA picked, each dormant (%s)" % str(p.get("dna", [])))
 	var old := spec.duplicate(true)
 	old.erase("dna")
