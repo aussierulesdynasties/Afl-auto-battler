@@ -421,6 +421,14 @@ func _test_rivals() -> void:
 	_gs._collect_trade_requests()
 	_check(str((_gs.trade_requests.get(_id(m[9]), {}) as Dictionary).get("why", "")) == "feud", "he asks for a trade like anyone else")
 	_check(_gs.news.any(func(n): return str(n.get("text", "")).contains(_nm(m[9])) and str(n.get("text", "")).contains(_nm(m[1]))), "and the news says who he can't stand")
+	# On the record, one who wouldn't play with a teammate asked to go; one told to go didn't.
+	_f._wants_out(_gs, m[8], m[1], "told", _gs.season_year)
+	_gs._collect_trade_requests()
+	for x in [[m[9], "feud"], [m[8], ""]]:
+		_check(_gs.trade_requests.has(_id(x[0])), "both are on the market")
+		_gs.note_left(RIVAL, x[0], "traded", CLUB)
+		var left: Array = Departures.all(_gs.career_facts, _id(x[0]))
+		_check(str(left[-1]["asked"]) == x[1], "his record says whether he asked: %s" % [left[-1]["asked"]])
 
 
 func _test_quiet_after() -> void:

@@ -21,6 +21,7 @@ const SONS_PATH := "res://data/past_fathers_sons.csv"
 
 static var _rows: Array = []
 static var _by_id := {}
+static var _with_sons := {}
 static var _dna := {}
 static var _son_of := {}
 static var _best := {}
@@ -57,6 +58,8 @@ static func _load() -> void:
 				"real_sons": str(cells[idx["real_sons"]]).strip_edges() if idx.has("real_sons") else ""}
 		_rows.append(row)
 		_by_id[row["id"]] = row
+		if str(row["real_sons"]) != "":
+			_with_sons[key(str(row["first"]), str(row["last"]), str(row["dob"]))] = true
 	f.close()
 	_dna = {}
 	var d := FileAccess.open(DNA_PATH, FileAccess.READ)
@@ -141,6 +144,12 @@ static func card(id: String) -> Dictionary:
 	var r: Dictionary = _by_id[id]
 	return {"real_name": "%s %s" % [r["first"], r["last"]], "generic_name": "",
 			"first": str(r["first"]), "last": str(r["last"])}
+
+
+## Whether this man (by name and birth date) has real sons in the AFL.
+static func has_real_sons(first: String, last: String, born: String) -> bool:
+	_load()
+	return _with_sons.has(key(first, last, born))
 
 
 ## The birth date ("YYYY-MM-DD") of the past father with id `id`, or "".
