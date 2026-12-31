@@ -842,6 +842,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"injury_word": Injuries.wording(str(p.get("injury_kind", ""))) if int(p.get("injury_weeks", 0)) > 0 else "",
 			# Injured in the pre-season: the Round 1 games the physio's plan costs him (preseason_miss).
 			"pre_miss_rounds": int(miss["rounds"])}
+	# The star you passed on to draft him (PassedOn.gd), for the card where he asks about it.
+	out.merge(PassedOn.facts(p, int(gs.season_year), str(gs.my_club)))
 	# The group he stands with (Factions.gd), for its demand and ultimatum cards.
 	var grp := Factions.of_player(gs, gs.my_club, id)
 	out["faction"] = str(grp.get("k", ""))
@@ -852,8 +854,6 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	out["faction_demand"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("demand", ""))
 	# What you did to him in an earlier season (Grudges.gd), for the cards that bring it up.
 	out.merge(Grudges.facts(gs.relations, id, int(gs.season_year)))
-	# The star you passed on to draft him (PassedOn.gd), for the card where he asks about it.
-	out.merge(PassedOn.facts(p, int(gs.season_year), str(gs.my_club)))
 	# International prospects' cards: where he comes from and how far into his career he is.
 	var country: Dictionary = InternationalProspects.country(str(p.get("intl", "")))
 	var career := Career.of(p)
