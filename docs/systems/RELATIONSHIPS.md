@@ -51,6 +51,14 @@ round; a mark with fade 0 stays. `Opinion.drop_other_clubs` clears marks left at
 club. A story card's trust op goes through `Opinion.card_move`: a fading mark at
 `CARD_FADE`, or a permanent change if the card marks it a scar.
 
+**A player you let go** (`Comebacks.gd`, director 2026-12-31: "a very mild relationship hit, more hurt feelings
+than actually angry"). A player his coach traded or delisted, who had not asked to go, takes the `let_go` mark when he
+next joins a club that coach is in charge of: `GameState::_join`, and the rollover for a drafted one. Every club by the
+same rule, read from `Departures`. The size is the same for every temperament and he is over it within weeks. It is
+felt once for each time he is let go (`back` on the departure), it goes when the coach does, a coach who takes over
+his club starts level with him (`Comebacks.new_coaches`), and an undone signing takes
+it back. Yours is in the news, and his page says so before you bring him back.
+
 **After every round** (`GameState::_after_round` -> `GameState::_opinion_after_round`), at
 every club: marks fade; a fit man left out takes `Opinion.drop_mark` (`dropped`,
 `dropped_star` at `GameState.OPINION_STAR_OVR` or more, `dropped_final`), a man picked for a

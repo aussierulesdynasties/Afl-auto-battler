@@ -3459,6 +3459,7 @@ func choose_sim_ahead_club(code: String) -> bool:
 	var sc := ClubMoves._senior_coach(self, code)
 	if not sc.is_empty():
 		CoachMarket._leave_job(sc, season_year)
+	Comebacks.new_coaches(self)
 	board = {}
 	staff_vacancies = []
 	coach_approaches = []
@@ -4072,6 +4073,8 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	# A man let go and then drafted again joined his new club without a signing.
 	for code in league_lists:
 		for p in league_lists[code]:
+			if Departures.waiting(career_facts, str(p["id"])):
+				Comebacks.joins(self, str(code), p)
 			Departures.joined(career_facts, str(p["id"]), str(code), season_year)
 
 	# One array per club from here on: the season, the league lists and your
@@ -11135,6 +11138,8 @@ func _release(code: String, p: Dictionary, wanted := false, announce := true) ->
 	p.erase("rookie_list")
 	# Compensation picks came with free agency (2012 on, EraRules).
 	p["comp_eligible"] = wanted and comp_tenure_ok(p) and EraRules.on("free_agency")
+	if wanted:
+		Departures.own_choice(career_facts, str(p["id"]))
 	p["contract_years"] = 0
 	# Re-signed this off-season and let go: that deal is gone with him, and a
 	# club that takes him later must not carry it past the rollover.
@@ -12228,6 +12233,7 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "ev
 func _join(code: String, p: Dictionary) -> void:
 	var list: Array = season.lists[code]
 	clear_market_marks(p)
+	Comebacks.joins(self, code, p)
 	Departures.joined(career_facts, str(p.get("id", "")), code, season_year)
 	if str(p.get("club", "")) != code:
 		p["joined"] = season_year
@@ -17597,6 +17603,7 @@ func _card_promises_after_round(results: Array) -> void:
 func _opinion_after_round(results: Array) -> void:
 	if season == null:
 		return
+	Comebacks.new_coaches(self)
 	Opinion.fade_round(relations)
 	var club_of := {}
 	_players_now = {}

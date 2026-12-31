@@ -495,6 +495,7 @@ static func _sign(gs, code: String, p: Dictionary, salary: int, years: int) -> v
 		gs._join(code, p)
 		gs._resign(p, years, salary)
 		return
+	Comebacks.joins(gs, code, p)
 	p["joined"] = GameDB.enter_year(code)
 	p["club"] = code
 	TeamFamiliarity.arrive_club(p, gs.games_played(p) == 0)

@@ -1121,6 +1121,12 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 			block.add_child(dl)
 	if mine:
 		_opinion(block, p, temps)
+	elif Comebacks.page_line(GameState, p) != "":
+		# You let him go, and he would bring it back with him.
+		var hurt := UiKit.lbl(Comebacks.page_line(GameState, p), UiKit.SMALL, UiKit.TEXT)
+		hurt.name = "ProfileHurt"
+		hurt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(hurt)
 	# What he wants from his season (Ambitions), and where it stands.
 	if not want.is_empty():
 		_ambition(block, want)

@@ -23,6 +23,10 @@ extends RefCounted
 ##          a player's id, or a pick as "pick:2029:1:MEL#4=ND_12": its year,
 ##          round and first owner, its number when it was known, and once it
 ##          was used by the club that got it, who it became
+##   own    true when he left by his own choice though he is recorded as
+##          delisted: before free agency there was no other way to go
+##   back   the season he next joined the coach who let him go, 0 until he does
+##          (Comebacks)
 ##   buyer  YOU when you made the trade that brought him to `to`, else ""
 ##   then   his numbers that day, in THEN's order: a later look back takes them
 ##          from what he has now, or had when he next left (TradeVerdicts)
@@ -69,6 +73,7 @@ static func all(store: Dictionary, id: String, club := "") -> Array:
 		var more: Dictionary = r[CareerFacts.MORE] if r.size() > CareerFacts.MORE else {}
 		out.append({"y": int(r[CareerFacts.Y]), "at": str(r[CareerFacts.AT]), "club": str(r[CareerFacts.CLUB]),
 				"how": str(r[CareerFacts.D]), "to": str(r[CareerFacts.OUT]), "coach": str(more.get("coach", "")),
+				"own": bool(more.get("own", false)), "back": int(more.get("back", 0)),
 				"asked": str(more.get("asked", "")), "why": str(more.get("why", "")),
 				"got": more.get("got", []), "with": more.get("with", []),
 				"buyer": str(more.get("buyer", "")), "then": more.get("then", [])})
@@ -90,6 +95,28 @@ static func _open(store: Dictionary, id: String) -> Array:
 			if str(r[CareerFacts.K]) == KIND:
 				return r if str(r[CareerFacts.OUT]) == "" and not str(r[CareerFacts.D]) in ["retired", "medical"] else []
 	return []
+
+
+## Let go, and at no club since.
+static func waiting(store: Dictionary, id: String) -> bool:
+	return not _open(store, id).is_empty()
+
+
+## The delisting just recorded was the player's own choice (`own`).
+static func own_choice(store: Dictionary, id: String) -> void:
+	var r := _open(store, id)
+	if not r.is_empty() and str(r[CareerFacts.D]) == "delisted":
+		(r[CareerFacts.MORE] as Dictionary)["own"] = true
+
+
+## He plays for `coach` again, from `year`: kept on the last time he left him.
+static func came_back(store: Dictionary, id: String, coach: String, year: int) -> void:
+	var rows: Array = store.get(id, [])
+	for i in range(rows.size() - 1, -1, -1):
+		var r: Array = rows[i]
+		if str(r[CareerFacts.K]) == KIND and r.size() > CareerFacts.MORE and str((r[CareerFacts.MORE] as Dictionary).get("coach", "")) == coach:
+			(r[CareerFacts.MORE] as Dictionary)["back"] = year
+			return
 
 
 ## He is on `code`'s list: the club that let him go is told where he went. A

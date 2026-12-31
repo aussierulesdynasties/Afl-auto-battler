@@ -54,6 +54,8 @@ static func snapshot(gs: Node, subject_id: String) -> Dictionary:
 		"copies": copies,
 		"news": gs.news.duplicate(true),
 		"offseason_log": gs.offseason_log.duplicate(true),
+		# What he thinks of you: a player you let go comes back a little hurt (Comebacks).
+		"felt": (gs.relations.get(Opinion.player_key(subject_id), {}) as Dictionary).duplicate(true),
 		"compensation": gs.compensation.duplicate(true),
 		"fa_lost": gs.fa_lost.duplicate(true),
 		"market_stats": gs.market_stats.duplicate(true),
@@ -107,6 +109,10 @@ static func restore(gs: Node, snap: Dictionary) -> void:
 	gs.free_agents.assign(snap["free_agents"])
 	gs.news.assign(snap["news"])
 	gs.offseason_log.assign(snap["offseason_log"])
+	var key := Opinion.player_key(str(snap["subject"]))
+	gs.relations.erase(key)
+	if not (snap["felt"] as Dictionary).is_empty():
+		gs.relations[key] = (snap["felt"] as Dictionary).duplicate(true)
 	gs.compensation.assign(snap["compensation"])
 	gs.fa_lost.assign(snap["fa_lost"])
 	gs.market_stats = (snap["market_stats"] as Dictionary).duplicate(true)
