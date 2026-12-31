@@ -110,13 +110,28 @@ static func _name(p: Dictionary) -> String:
 	return GameDB.player_display_name(p)
 
 
+## `full` after it has been said once on a card: the surname ("Dangerfield", "de Goey"), or the whole
+## name again when one of `others` there shares it.
+static func _short(full: String, others := []) -> String:
+	var last := full.substr(full.find(" ") + 1)
+	for o in others:
+		if str(o) != full and str(o).substr(str(o).find(" ") + 1) == last:
+			return full
+	return last
+
+
+## A name at the start of a sentence: "De Goey".
+static func _start(name: String) -> String:
+	return name.left(1).to_upper() + name.substr(1)
+
+
 ## What moving `p`'s opinion of us by `d` really does from where it stands (the ends of the scale stop it).
 static func _opinion_step(gs, p: Dictionary, d: int) -> int:
 	return Opinion.opinion_move(Opinion.value(gs.relations, Opinion.player_key(str(p["id"]))), d * Opinion.PER_POINT)
 
 
-static func _opinion_line(p: Dictionary, d: int, for_good := false) -> String:
-	return "%s opinion of you %s by %d out of 100%s." % [CopyRules.possessive(_name(p)), "rises" if d > 0 else "falls", absi(d),
+static func _opinion_line(who: String, d: int, for_good := false) -> String:
+	return "%s opinion of you %s by %d out of 100%s." % [_start(CopyRules.possessive(who)), "rises" if d > 0 else "falls", absi(d),
 			", for good" if for_good else ""]
 
 
@@ -139,11 +154,11 @@ static func _broken(gs, p: Dictionary) -> Array:
 	return [_opinion_step(gs, p, int(Promises.CARD_BROKEN_TRUST["stays"]) / Opinion.PER_POINT), int(Promises.BROKEN["stays"][0])]
 
 
-static func _promise_does(gs, p: Dictionary) -> Dictionary:
+static func _promise_does(gs, p: Dictionary, who: String, when: String) -> Dictionary:
 	var b := _broken(gs, p)
 	return _does("cost", "promise", "A promise to keep",
 			"If you trade or delist %s before next season ends, you've broken your promise. His opinion of you falls by %d out of 100, and your Respect falls by %d." % [
-			_name(p), absi(int(b[0])), absi(int(b[1]))], "%s is here next season" % _name(p))
+			who, absi(int(b[0])), absi(int(b[1]))], when)
 
 
 ## He leaves our list by our choice while we owe him the promise that he is staying: it breaks now,
@@ -211,24 +226,26 @@ static func trades_closed(gs) -> void:
 static func shopped_card(gs, p: Dictionary) -> Dictionary:
 	var who := _name(p)
 	var lm := _member(gs, "LM")
+	var boss := str(lm.get("name", ""))
+	var last := _short(who, [boss])
 	var own := _opinion_step(gs, p, OWN_UP_OPINION)
 	var stay := _opinion_step(gs, p, STAYING_OPINION)
-	var opts := [{"key": "own_up", "label": "Tell %s it was your idea" % who, "effects": [
-			_does("gain", "respect", "%s Respect" % _signed(OWN_UP_RESPECT), "Your Respect rises by %d, because you told %s the truth." % [OWN_UP_RESPECT, who]),
-			_does("cost", "opinion", "%s opinion" % _signed(own), _opinion_line(p, own), who)]}]
+	var opts := [{"key": "own_up", "label": "Tell him it was your idea", "effects": [
+			_does("gain", "respect", "%s Respect" % _signed(OWN_UP_RESPECT), "Your Respect rises by %d, because you told him the truth." % OWN_UP_RESPECT),
+			_does("cost", "opinion-", "%s opinion" % _signed(own), _opinion_line(last, own), _start(last))]}]
 	if not lm.is_empty():
-		var boss := str(lm["name"])
+		var boss_last := _short(boss, [who])
 		var lost := int(round(float(Opinion.def("took_the_blame").get("v", 0))))
 		var caught := _opinion_step(gs, p, FOUND_OUT_OPINION)
-		opts.append({"key": "blame", "label": "Tell %s it was %s idea" % [who, CopyRules.possessive(boss)], "effects": [
-				_does("gain", "opinion", "%s believes you" % who, "%s believes you, and doesn't blame you." % who, "%d%% chance" % (100 - FOUND_OUT)),
-				_does("cost", "loyalty", "%s loyalty" % _signed(lost), "%s loyalty to you falls by %d out of 100." % [CopyRules.possessive(boss), absi(lost)], boss),
-				_does("cost", "opinion", "%s opinion, for good" % _signed(caught),
-						"%s finds out that you lied. %s" % [who, _opinion_line(p, caught, true)], "%s, %d%% chance" % [who, FOUND_OUT])]})
-	opts.append({"key": "stay", "label": "Promise %s he's staying" % who, "effects": [
-			_does("gain", "opinion", "%s opinion" % _signed(stay), _opinion_line(p, stay), who), _promise_does(gs, p)]})
-	var said := "You offered %s to the other clubs, but he didn't get traded. Now trades have closed, and %s has found out that you tried to get rid of him. He wants to know why." % [who, who]
-	return _card(gs, "shopped", "%s knows you tried to trade him" % who, said, opts,
+		opts.append({"key": "blame", "label": "Blame our list manager, %s" % boss, "effects": [
+				_does("gain", "opinion", "He believes you", "%s believes you, and doesn't blame you." % _start(last), "%d%% chance" % (100 - FOUND_OUT)),
+				_does("cost", "loyalty-", "%s loyalty" % _signed(lost), "%s loyalty to you falls by %d out of 100." % [_start(CopyRules.possessive(boss_last)), absi(lost)], _start(boss_last)),
+				_does("cost", "opinion-", "%s opinion, for good" % _signed(caught),
+						"%s finds out that you lied. His opinion of you falls by %d out of 100, for good." % [_start(last), absi(caught)], "%s, %d%% chance" % [_start(last), FOUND_OUT])]})
+	opts.append({"key": "stay", "label": "Promise him he's staying", "effects": [
+			_does("gain", "opinion", "%s opinion" % _signed(stay), _opinion_line(last, stay), _start(last)), _promise_does(gs, p, last, "He's here next season")]})
+	return _card(gs, "shopped", "%s knows you tried to trade him" % who,
+			"You offered %s to other clubs, but nobody took him. Now he's found out, and he wants to know why." % who, opts,
 			{"player_id": str(p["id"])})
 
 
@@ -241,20 +258,22 @@ static func _answer_shopped(gs, card: Dictionary, key: String) -> String:
 		"own_up":
 			_move_opinion(gs, p, OWN_UP_OPINION, "You told him you had tried to trade him")
 			Promises.move(gs, OWN_UP_RESPECT, 0, "You were straight with %s about trying to trade him" % who)
-			return "%s isn't happy, but he thanks you for being honest with him." % who
+			return "%s isn't happy, but he thanks you for being honest." % _start(_short(who))
 		"blame":
 			var lm := _member(gs, "LM")
 			if lm.is_empty():
 				return "There's no list manager to blame."
+			var boss := str(lm["name"])
+			var last := _short(who, [boss])
 			Opinion.add(gs.relations, str(lm["key"]), "took_the_blame", int(gs.season_year), "Off-season", str(gs.my_club), 1.0,
 					"shopped:%d" % int(gs.season_year), 1.0, "You blamed our list manager for trying to trade %s" % who)
 			if StoryEngine.risk_hit(int(gs.career_seed), int(gs.season_year), 0, "shopped|" + str(p["id"]), FOUND_OUT):
 				_move_opinion(gs, p, FOUND_OUT_OPINION, "You tried to trade him, then lied to him about it", true)
-				return "%s asked %s about it, and %s told him the truth. %s knows you lied to him." % [who, str(lm["name"]), str(lm["name"]), who]
-			return "%s believes you. %s heard what you said, and isn't happy with you." % [who, str(lm["name"])]
+				return "%s asked %s about it, and %s said it was your idea. Now %s knows you lied to him." % [_start(last), boss, _short(boss, [who]), last]
+			return "%s believes you. %s heard what you said, and isn't happy with you." % [_start(last), boss]
 	_move_opinion(gs, p, STAYING_OPINION, "You promised him he was staying")
 	Promises.card_made(gs, p, {"kind": "stays"})
-	return "%s takes you at your word. He expects to be here next season." % who
+	return "%s takes you at your word. He expects to be here next season." % _start(_short(who))
 
 
 # ---------------------------------------------------------------------------
@@ -317,21 +336,19 @@ static func star_card(gs, p: Dictionary, club: String) -> Dictionary:
 	var who := _name(p)
 	var them := GameDB.club_name(club)
 	var boss := _manager(p)
-	var double := TradePrice.words(p, true)
-	var fair := TradePrice.words(p, false)
 	var kind := "%s best player" % CopyRules.possessive(them) if str(gs.franchise_players(club).get(str(p["id"]), "")) == "best" \
 			else "one of %s best players" % CopyRules.possessive(them)
 	return _card(gs, "star", "%s is unhappy at %s" % [who, them],
-			"%s is %s, and he's unhappy with his coach. %s don't want to lose him, so they're asking double: %s. You could ring %s, who manages %s, without telling %s." % [
-			who, kind, them, double, boss, who, them],
-			[{"key": "ring", "label": "Ring %s on the quiet" % boss, "effects": [
-				_does("gain", "money", "%s asks to join us, for half the price" % who,
-						"%s asks for a trade to us, and %s price for him drops to %s." % [who, CopyRules.possessive(them), fair], "%d%% chance" % RING),
+			"%s is %s, and he's unhappy with his coach. %s don't want to lose him, so they're asking twice what he's worth. You could ring his manager, %s, without telling %s." % [
+			who, kind, them, boss, them],
+			[{"key": "ring", "label": "Ring his manager on the quiet", "effects": [
+				_does("gain", "money", "He asks to join us, for half the price",
+						"%s asks for a trade to us, and %s halve their price for him." % [_start(_short(who)), them], "%d%% chance" % RING),
 				_does("cost", "leaves", "%s won't trade with us" % them,
-						"%s find out you rang %s. They won't trade with us again this off-season." % [them, boss], "%d%% chance" % (100 - RING))]},
-			{"key": "leave", "label": "Leave %s alone" % who, "effects": [
+						"%s find out you rang %s. They won't trade with us again this off-season." % [them, _short(boss, [who])], "%d%% chance" % (100 - RING))]},
+			{"key": "leave", "label": "Leave him alone", "effects": [
 				_does("gain", "together", "%s will still trade with us" % them, "%s will still trade with us this off-season." % them),
-				_does("cost", "money", "%s still costs double" % who, "%s still want %s for %s." % [them, double, who])]}],
+				_does("cost", "money", "He still costs double", "%s still want twice what %s is worth." % [them, _short(who)])]}],
 			{"star_id": str(p["id"]), "club": club})
 
 
@@ -344,18 +361,18 @@ static func _answer_star(gs, card: Dictionary, key: String) -> String:
 		return "It's too late to ring the player's manager now."
 	var who := _name(p)
 	if key == "leave":
-		return "You leave %s alone. %s don't know you thought about it." % [who, them]
+		return "You leave %s alone. %s don't know you thought about it." % [_short(who), them]
 	var boss := _manager(p)
 	if StoryEngine.risk_hit(int(gs.career_seed), int(gs.season_year), 0, "star|" + id, RING):
 		gs.trade_requests[id] = {"why": "unsettled", "to": [str(gs.my_club)], "club": club, "talked": true, "rung": true}
 		gs._captain_asked(club, id)
 		gs.add_news("trade", wants_line(gs, p))
-		return "%s talked to %s, and %s has asked %s for a trade to us. %s now want %s for him." % [boss, who, who, them, them, TradePrice.words(p, false)]
+		return "%s had a word with %s, and now %s has asked %s for a trade to us. %s have halved their price for him." % [boss, _short(who, [boss]), _short(who, [boss]), them, them]
 	(record(gs)["shut"] as Dictionary)[club] = {"id": id, "manager": boss}
 	for o in gs.trade_offers:
 		if str(o["status"]) == "open" and str(o["club"]) == club:
 			o["status"] = "withdrawn"
-	gs.add_news("trade", "%s found out you rang %s, who manages %s. They won't trade with us again this off-season." % [them, boss, who])
+	gs.add_news("trade", "%s found out you rang %s manager behind their back. They won't trade with us again this off-season." % [them, CopyRules.possessive(who)])
 	return "%s found out you rang %s. They're angry, and they won't trade with us again this off-season." % [them, boss]
 
 
@@ -366,8 +383,10 @@ static func wants_line(gs, p: Dictionary) -> String:
 	if str(ask["club"]) == str(gs.my_club):
 		var t: Dictionary = _held(gs).get("theirs", {})
 		var them := GameDB.club_name(str(t.get("club", "")))
-		return "%s rang %s, who manages %s. Now %s has asked to be traded to %s, because he's unhappy with you." % [
-				them, str(t.get("manager", "")), _name(p), _name(p), them]
+		var who := _name(p)
+		var boss := str(t.get("manager", ""))
+		return "%s rang %s manager, %s, behind our back. Now %s has asked for a trade to %s, because he's unhappy with you." % [
+				them, CopyRules.possessive(who), boss, _short(who, [boss]), them]
 	return "%s has asked %s for a trade to us, because he's unhappy with his coach. You rang his manager, %s." % [_name(p), from, _manager(p)]
 
 
@@ -386,8 +405,8 @@ static func refusal(gs, club: String) -> String:
 	if not shut(gs, club):
 		return ""
 	var s: Dictionary = (_held(gs)["shut"] as Dictionary)[club]
-	return AiReasons.line("trade_shut_star", {"club": GameDB.club_name(club), "manager": str(s["manager"]),
-			"player": _name(gs._find_player(str(s["id"])))})
+	return AiReasons.line("trade_shut_star", {"club": GameDB.club_name(club),
+			"whose": CopyRules.possessive(_name(gs._find_player(str(s["id"]))))})
 
 
 ## Our own star has fallen out with us: the rival he is worth most to rings his manager, at the
@@ -433,8 +452,10 @@ static func their_line(gs) -> String:
 	var p: Dictionary = gs._find_player(str(t["id"]))
 	if bool(t["asked"]):
 		return wants_line(gs, p) if gs.trade_requests.has(str(t["id"])) else ""
-	return "%s rang %s, who manages %s, to try to get %s to leave us. We found out, and %s hasn't asked for a trade." % [
-			GameDB.club_name(str(t["club"])), str(t["manager"]), _name(p), _name(p), _name(p)]
+	var who := _name(p)
+	var last := _short(who, [str(t["manager"])])
+	return "%s rang %s manager, %s, to try to get %s to leave us. We found out, and %s hasn't asked for a trade." % [
+			GameDB.club_name(str(t["club"])), CopyRules.possessive(who), str(t["manager"]), last, last]
 
 
 # ---------------------------------------------------------------------------
@@ -505,17 +526,20 @@ static func first_pick_card(gs) -> Dictionary:
 	var up := int(round(float(Opinion.def("advice_taken").get("v", 0))))
 	var down := int(round(float(Opinion.def("advice_passed_over").get("v", 0))))
 	var both := int(round(float(Opinion.def("advice_both_overruled").get("v", 0))))
+	var said := [boss, coach_name, _name(a), _name(b)]
+	var short := func(full: String) -> String: return _short(full, said)
 	var side := func(kid: Dictionary, won: String, lost: String) -> Dictionary:
-		return {"key": "lm" if won == boss else "coach", "label": "Take %s" % _name(kid), "effects": [
-				_does("gain", "loyalty", "%s loyalty" % _signed(up), "%s loyalty to you rises by %d out of 100." % [CopyRules.possessive(won), up], won),
-				_does("cost", "loyalty", "%s loyalty" % _signed(down), "%s loyalty to you falls by %d out of 100." % [CopyRules.possessive(lost), absi(down)], lost)]}
+		return {"key": "lm" if won == boss else "coach", "label": "Take %s" % short.call(_name(kid)), "effects": [
+				_does("gain", "loyalty", "%s loyalty" % _signed(up), "%s loyalty to you rises by %d out of 100." % [_start(CopyRules.possessive(short.call(won))), up], _start(short.call(won))),
+				_does("cost", "loyalty-", "%s loyalty" % _signed(down), "%s loyalty to you falls by %d out of 100." % [_start(CopyRules.possessive(short.call(lost))), absi(down)], _start(short.call(lost)))]}
 	var pick := int(draft.pick_index) + 1
 	return _card(gs, "first_pick", "Your staff disagree on pick %d" % pick,
-			"%s, our list manager, wants to take %s, %s. Our scouts rate him the best kid left. %s, our %s, wants %s, %s, because we don't have enough %s." % [
-			boss, _name(a), _kid_words(a), coach_name, str(best["coach"]["role"]), _name(b), _kid_words(b), Draft.role_noun(str(best["job"]), 2)],
+			"%s, our list manager, wants %s, %s. Our scouts rate %s the best kid left. %s, our %s, wants %s, %s, because we don't have enough %s." % [
+			boss, _name(a), _kid_words(a), short.call(_name(a)), coach_name, str(best["coach"]["role"]), _name(b), _kid_words(b), Draft.role_noun(str(best["job"]), 2)],
 			[side.call(a, boss, coach_name), side.call(b, coach_name, boss), {"key": "own", "label": "Pick someone else", "effects": [
 				_does("gain", "authority", "%s Authority" % _signed(int(Council.OWN_WAY[1])), "Your Authority rises by %d." % int(Council.OWN_WAY[1])),
-				_does("cost", "loyalty", "%s loyalty each" % _signed(both), "%s and %s are each %d out of 100 less loyal to you." % [boss, coach_name, absi(both)], "%s and %s" % [boss, coach_name])]}],
+				_does("cost", "loyalty-", "%s loyalty each" % _signed(both), "%s and %s both get less loyal to you, by %d out of 100 each." % [_start(short.call(boss)), short.call(coach_name), absi(both)],
+						"%s and %s" % [_start(short.call(boss)), short.call(coach_name)])]}],
 			{"lm": str(a["id"]), "coach": str(b["id"]), "coach_job": str(best["job"]), "at": int(draft.pick_history.size())})
 
 
@@ -612,18 +636,20 @@ static func draft_done(gs) -> void:
 static func replacement_card(gs, p: Dictionary, kid: Dictionary, pick: int) -> Dictionary:
 	var who := _name(p)
 	var young := _name(kid)
+	var last := _short(who, [young])
+	var kid_last := _short(young, [who])
 	var hurt := _opinion_step(gs, p, FIGHT_OPINION)
 	return _card(gs, "replacement", "\"Is that kid my replacement?\"",
-			"%s rang you tonight. You drafted %s with pick %d, and both of them are %ss. %s is %d, and he wants to know if %s is here to take his spot." % [
-			who, young, pick, DraftNight.position_words(p), who, int(float(p["age"])), young],
-			[{"key": "teach", "label": "Ask %s to teach %s" % [who, young], "effects": [
-				_does("gain", "development", "+%d development" % TAUGHT_XP, "%s gets %d development points. A senior game gives %d." % [young, TAUGHT_XP, StoryEngine.SENIOR_GAME_XP], young),
-				_does("gain", "bond", "A mentor for %s" % young, "%s becomes %s mentor." % [who, CopyRules.possessive(young)]),
-				_promise_does(gs, p)]},
-			{"key": "fight", "label": "Tell %s to fight for his spot" % who, "effects": [
+			"%s rang you tonight. You drafted %s with pick %d, and he's a %s too. %s is %d, and he wants to know if %s is here to take his spot." % [
+			who, young, pick, DraftNight.position_words(p), _start(last), int(float(p["age"])), kid_last],
+			[{"key": "teach", "label": "Ask %s to teach %s" % [last, kid_last], "effects": [
+				_does("gain", "development", "+%d development" % TAUGHT_XP, "%s gets %d development points. A senior game gives %d." % [_start(kid_last), TAUGHT_XP, StoryEngine.SENIOR_GAME_XP], _start(kid_last)),
+				_does("gain", "bond", "A mentor for %s" % kid_last, "%s becomes %s mentor." % [_start(last), CopyRules.possessive(kid_last)]),
+				_promise_does(gs, p, last, "%s is here next season" % _start(last))]},
+			{"key": "fight", "label": "Tell %s to fight for his spot" % last, "effects": [
 				_does("gain", "authority", "%s Authority" % _signed(FIGHT_AUTHORITY), "Your Authority rises by %d." % FIGHT_AUTHORITY),
-				_does("cost", "opinion", "%s opinion" % _signed(hurt), _opinion_line(p, hurt), who),
-				_does("cost", "bond", "They become rivals", "%s and %s become rivals for the same spot." % [who, young], "%s and %s" % [who, young])]}],
+				_does("cost", "opinion-", "%s opinion" % _signed(hurt), _opinion_line(last, hurt), _start(last)),
+				_does("cost", "bond", "They become rivals", "%s and %s become rivals for the same spot." % [_start(last), kid_last], "%s and %s" % [_start(last), kid_last])]}],
 			{"player_id": str(p["id"]), "kid_id": str(kid["id"])})
 
 
@@ -634,6 +660,8 @@ static func _answer_replacement(gs, card: Dictionary, key: String) -> String:
 		return "The player has already left our club."
 	var who := _name(p)
 	var young := _name(kid)
+	var last := _short(who, [young])
+	var kid_last := _short(young, [who])
 	gs.bonds = Bonds.ensure(gs.bonds)
 	if key == "teach":
 		Bonds.form(gs.bonds, str(kid["id"]), str(p["id"]), "mentor", 2, int(gs.season_year))
@@ -641,8 +669,8 @@ static func _answer_replacement(gs, card: Dictionary, key: String) -> String:
 		if not kid.has("xp_games"):
 			kid["xp_games"] = 0
 		Promises.card_made(gs, p, {"kind": "stays"})
-		return "%s says he'll pick %s up for training on his first day. He expects to be here next season." % [who, young]
+		return "%s says he'll pick %s up for the first day of training. %s expects to be here next season." % [_start(last), kid_last, _start(last)]
 	Bonds.form(gs.bonds, str(p["id"]), str(kid["id"]), "rival", 2, int(gs.season_year))
 	_move_opinion(gs, p, FIGHT_OPINION, "You told him to fight a draftee for his spot")
 	Promises.move(gs, 0, FIGHT_AUTHORITY, "You told %s nobody's spot was safe" % who)
-	return "%s says %s will have to earn a spot in the team, then hangs up." % [who, young]
+	return "%s says %s will have to earn a spot in the team, then hangs up." % [_start(last), kid_last]
