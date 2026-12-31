@@ -1,7 +1,7 @@
 extends RefCounted
 ## The ages of made-up draft prospects (DraftAges.gd): each is his real age, from his birth date, on
-## draft night, in his first season and after it, on the same rule as a real player; a real player's
-## age never moves; and an older save is put right when it loads. No match is played: a season is
+## draft night, in his first season and after it, on the same rule as a real player; so is a real draft
+## kid's in a career that starts in a past year; a listed player's age never moves; and an older save is put right when it loads. No match is played: a season is
 ## closed as it stands.
 
 var failures: Array[String] = []
@@ -19,6 +19,7 @@ func run(_tree: SceneTree) -> void:
 	_t("_test_passed_over")
 	_t("_test_two_seasons")
 	_t("_test_old_save")
+	_t("_test_real_kids")
 	GameState.reset()
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
@@ -63,13 +64,12 @@ func _test_a_class() -> void:
 	_check(GameState.add_custom_prospect(spec) == "", "the career's own prospect joins")
 	var own: Dictionary = GameState.draftee_pool[-1]
 	_check(int(own["age"]) == 18 and bool(own.get("user_created", false)), "and is 18 on draft night (%s)" % str(own["age"]))
-	# A real class keeps the age LegacyRollover gives it.
+	# A real class is its real age on the night too, and nobody is too old for his own draft.
 	var real := LegacyRollover.real_class(1996)
-	var was: Array = real.map(func(p): return float(p["age"]))
-	var ok := true
-	for p in Prospects.age_pool(real.duplicate(), 1996, {}):
-		ok = ok and was.has(float(p["age"]) - 1.0)
-	_check(ok and not real.is_empty(), "a real class is as it was")
+	var aged: Array = Prospects.age_pool(real.duplicate(), 1996, {})
+	_check(aged.size() == real.size() and real.size() > 50, "all of the real 1996 class can be drafted (%d)" % aged.size())
+	for p in aged:
+		_check(int(p["age"]) == _years(str(p["dob"]), "1996-11-20"), "%s, born %s, shows %d" % [p["real_name"], p["dob"], int(p["age"])])
 
 
 func _test_passed_over() -> void:
@@ -181,7 +181,7 @@ func _test_old_save() -> void:
 		right[str(p["id"])] = float(p["age"])
 	_old_way()
 	var state: Dictionary = GameState._save_state()
-	_check(int(state.get("class_ages", 0)) == 1, "a save from this build says its ages are right")
+	_check(int(state.get("class_ages", 0)) == 2, "a save from this build says its ages are right")
 	state.erase("class_ages")
 	_check(CareerSave.write(state, GameState._save_meta(), GameState.save_path) and GameState.load_career(), "an older save loads")
 	var ok := true
@@ -197,3 +197,45 @@ func _test_old_save() -> void:
 	kid["age"] = 30.5
 	_check(GameState.save_career() and GameState.load_career(), "saved and loaded again")
 	_check(is_equal_approx(float(_listed()[str(kid["id"])]["age"]), 30.5), "a save already put right is loaded as written")
+
+
+## A career from 1990: the real kids it drafts, and a save from before they were put right.
+func _test_real_kids() -> void:
+	GameState.reset("1990")
+	GameState.career_seed = SUITE_SEED
+	GameState.replay_seed = SUITE_SEED
+	GameState.begin_real_lists()
+	GameState.choose_real_club("GEE")
+	GameState.draft.auto_until_user_turn()
+	GameState.finish_intake_draft()
+	var hird := func(where: Array) -> Dictionary:
+		var got := where.filter(func(p): return str(p.get("real_name", "")) == "James Hird")
+		return got[0] if got.size() == 1 else {}
+	if GameState.season_year == 1990:
+		_check(int(hird.call(GameState.draftee_pool).get("age", 0)) == 17, "James Hird, born 4 February 1973, is 17 at the 1990 draft")
+	var first := {}
+	for p in _listed().values():
+		first[str(p["id"])] = float(p["age"])
+	for year in [1991, 1992]:
+		_check(_roll() and GameState.season_year == year, "%d starts" % year)
+		_check(_all_right(year) > 20, "clubs took real kids")
+		var him: Dictionary = hird.call(_listed().values())
+		var hart: Array = _listed().values().filter(func(p): return str(p.get("real_name", "")) == "Ben Hart")
+		_check(hart.size() == 1 and int(hart[0]["age"]) == year - 1975, "Ben Hart of Adelaide, born 9 July 1974, is %s as %d starts" % [
+				str(hart[0]["age"]) if hart.size() == 1 else "missing", year])
+		_check(him.is_empty() or int(him["age"]) == year - 1973, "James Hird is %s as %d starts" % [him.get("age", ""), year])
+		for p in _listed().values():
+			if first.has(str(p["id"])):
+				_check(is_equal_approx(float(p["age"]), float(first[str(p["id"])]) + float(year - 1990)), "%s is a year older" % p["real_name"])
+	# A save made with only the made-up kids put right.
+	var right := {}
+	for p in _listed().values() + GameState.draftee_pool + GameState.free_agents:
+		right[str(p["id"])] = float(p["age"])
+	for p in _listed().values() + GameState.draftee_pool + GameState.free_agents:
+		if DraftAges.is_ours(p):
+			p["age"] = float(p["age"]) + 1.0
+	var state: Dictionary = GameState._save_state()
+	state["class_ages"] = 1
+	_check(CareerSave.write(state, GameState._save_meta(), GameState.save_path) and GameState.load_career(), "the older save loads")
+	for p in _listed().values() + GameState.draftee_pool + GameState.free_agents:
+		_check(absf(float(p["age"]) - float(right[str(p["id"])])) < 0.001, "%s is %.3f, not %.3f" % [p["id"], float(p["age"]), float(right[str(p["id"])])])

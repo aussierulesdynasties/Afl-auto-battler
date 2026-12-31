@@ -171,7 +171,7 @@ Core keys in full:
 | `coaches` | Dictionary cid -> coach record | none | | See Coach |
 | `season_stats` | Dictionary (packed book) | none | | See "View models vs stored shapes" |
 | `career_version` | int (`CAREER_VERSION`, 2) | none | | Marks saves whose players carry `p["career"]` |
-| `class_ages` | int (always 1) | below 1 puts made-up draft prospects' ages right once on load (`DraftAges.mend`) | | |
+| `class_ages` | int (always 2) | below 2 puts draft prospects' ages right once on load (`DraftAges.mend`) | | |
 | `names_real` | int (always 1) | below 1 runs `RealNamesSwap` once on load | | |
 | `sim_ahead`, `sim_ahead_to` | bool, int | not in `_save_state`; only a pre-made history has them (`write_history`) | state | A history stops where Choose your club opens |
 
@@ -224,7 +224,7 @@ Core keys in full (types as the writers set them):
 | `real_name` | String | none | | `first + " " + last` for a real player, `""` for a generated one. Denormalised from `first` and `last` |
 | `name`, `generic_name` | String | none | | The fictional alias pool's label; shown only for a generated player (`scripts/core/GameDB.gd::player_display_name`) |
 | `dob` | String `YYYY-MM-DD` | the players file must have the column (`_load_players`) | | |
-| `age` | float (years) | must be above 0 at load, or no players load (`_load_players`) | | Taken at the first season's start (`scripts/core/GameDB.gd::age_at_start`); aged each rollover. A made-up draft prospect's comes from his birth date: draft night while he waits, 1 March once listed (`scripts/sim/DraftAges.gd`) |
+| `age` | float (years) | must be above 0 at load, or no players load (`_load_players`) | | Taken at the first season's start (`scripts/core/GameDB.gd::age_at_start`); aged each rollover. A prospect of a career's own draft classes has his from his birth date: draft night while he waits, 1 March once listed (`scripts/sim/DraftAges.gd`) |
 | `height_cm`, `weight_kg` | float | none | | |
 | stat keys (`gm`, `ki`, `mk`, ... 24 keys, `Ratings.STATS_ZERO_KEYS`) | float | none | | The data season's numbers; `blank` (Array) lists the ones not recorded |
 | `src` | int | none | | The season the numbers come from |

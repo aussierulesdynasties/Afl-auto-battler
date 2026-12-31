@@ -143,6 +143,11 @@ static func ensure_foundation(gs, code: String) -> void:
 	var first := GameDB.enter_year(code)
 	if LegacyRollover.has_foundation(code, first):
 		var got := LegacyRollover.foundation(gs, code, first)
+		# Rated at the age he enters at; until the club enters he is his age today.
+		for p in got["list"]:
+			DraftAges.set_listed(p, int(gs.season_year))
+		for p in got["pool"]:
+			DraftAges.set_waiting(p, int(gs.season_year))
 		st["list"] = got["list"]
 		gs.draftee_pool.append_array(got["pool"])
 	else:
@@ -645,7 +650,7 @@ static func _make_room(gs, code: String, picks: Array, draft_ahead := true, keep
 		# passed over. One the pool would age out (Prospects.age_pool) before
 		# anyone saw him, or one cut with no draft still to come, is a free
 		# agent instead, so his career goes on or ends on the record.
-		if draft_ahead and float(p.get("age", 30.0)) + 1.0 < 22.0:
+		if draft_ahead and DraftAges.next_draft(p, int(gs.season_year)) < 22.0:
 			p["club"] = ""
 			p["draft_year"] = int(gs.season_year)
 			gs.draftee_pool.append(p)

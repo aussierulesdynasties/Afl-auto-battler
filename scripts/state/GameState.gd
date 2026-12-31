@@ -1336,7 +1336,7 @@ func _save_state() -> Dictionary:
 		"custom_prospect_id": custom_prospect_id,
 		"start_mode": start_mode,
 		"dataset": dataset,
-		"class_ages": 1,   # made-up draft prospects carry their real ages (DraftAges)
+		"class_ages": 2,   # draft prospects carry their real ages (DraftAges)
 		"names_real": 1,   # no generated name of a real player is written (RealNamesSwap)
 		"challenge": challenge,
 		"opening_draft": opening_draft,
@@ -1456,9 +1456,9 @@ func _restore_career(state: Dictionary) -> bool:
 	if int(state.get("names_real", 0)) < 1:
 		Season.beat()
 		load("res://scripts/state/RealNamesSwap.gd").apply(state, GameDB.players)
-	# A save from before 31 Dec 2026 has its made-up draft prospects older than
-	# their birth dates make them (DraftAges): put right once.
-	if int(state.get("class_ages", 0)) < 1:
+	# An older save has its draft prospects older than their birth dates make them
+	# (DraftAges; 1 put the made-up ones right, 2 the real ones too): put right once.
+	if int(state.get("class_ages", 0)) < 2:
 		Season.beat()
 		_mend_class_ages(state)
 	# A pre-made history stops where Choose your club opens.
@@ -1977,7 +1977,7 @@ static func _migrate_ovr_scale(state: Dictionary) -> void:
 				dr[k] = {}
 
 
-## Each made-up draft prospect in an older save at the age his birth date
+## Each draft prospect (DraftAges.is_ours) in an older save at the age his birth date
 ## gives him (DraftAges.mend). A man is listed when any club has him, a club
 ## still building its list included, or when he is a free agent.
 static func _mend_class_ages(state: Dictionary) -> void:

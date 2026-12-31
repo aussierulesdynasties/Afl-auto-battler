@@ -402,8 +402,8 @@ static func age_player(p: Dictionary, year: int) -> float:
 
 
 ## Age the undrafted pool between seasons. Prospects re-enter next year's
-## draft a year older; past draft age they drop out of the pool. A made-up
-## prospect reads his age on the draft night of `year` (DraftAges): a class made
+## draft a year older; past draft age they drop out of the pool. A
+## career's own draft prospect reads his age on the draft night of `year` (DraftAges): a class made
 ## for that draft is already that old, so its year in the pool adds nothing.
 static func age_pool(pool: Array, year: int, drafted: Dictionary) -> Array:
 	var out := []
@@ -417,10 +417,7 @@ static func age_pool(pool: Array, year: int, drafted: Dictionary) -> Array:
 		# A prospect passed over in his own draft grows from then on, like anyone else.
 		if int(p.get("draft_year", 0)) != year:
 			age_player(p, year)
-		elif not DraftAges.is_ours(p):
-			p["age"] = float(p.get("age", 18.0)) + 1.0   # a real class (LegacyRollover.real_class)
-		if DraftAges.is_ours(p):
-			p["age"] = DraftAges.at_draft(p, year)
+		DraftAges.set_waiting(p, year)
 		# A real class's mature-age pick (a Legacy career) is in his own draft
 		# whatever his age; passed over, he ages out like anyone else.
 		var own_real := bool(p.get("real_class", false)) and int(p.get("draft_year", 0)) == year

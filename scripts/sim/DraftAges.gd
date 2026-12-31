@@ -1,6 +1,7 @@
 class_name DraftAges
 extends RefCounted
-## How old a made-up draft prospect is, always worked out from his birth date.
+## How old a draft prospect of this career is, always worked out from his birth date: a made-up
+## kid, or a real one drafted in a career that starts in a past year.
 ## A real player's age is his age on 1 March of the season (GameDB.START_DATE).
 ## A prospect reads his age on draft night, 20 November, until a club takes him;
 ## from then on he follows the same 1 March rule as everyone else on a list.
@@ -9,7 +10,10 @@ extends RefCounted
 ##
 ## Before 31 Dec 2026 a class read its draft-night age and was then given
 ## another year for its year in the pool, so that kid was 19 at his own draft
-## and 20 when his first season started.
+## and 20 when his first season started. A real kid of a past-year career was a
+## year too old from his first season on: James Hird, born 4 February 1973, was
+## 19 as the 1991 season started, not 18. So was a real man of a new club's
+## first list (Ben Hart at Adelaide), made at his first season's age and then aged into it.
 
 ## The day the draft is held, which the whole class shares.
 const DRAFT_DAY := "%d-11-20"
@@ -17,13 +21,19 @@ const DRAFT_DAY := "%d-11-20"
 const SEASON_DAY := "%d-03-01"
 
 
-## A prospect of a made-up draft class (the career's own prospect included),
-## wherever he is now. Real men and the state-league signings
-## (Prospects.generate_expansion_list) are not: their ages were always right.
+## A prospect of one of this career's draft classes, made-up (the career's own
+## prospect included) or real (LegacyRollover.real_class), wherever he is now,
+## or a real man a new club starts with (LegacyRollover.foundation, FND_).
+## The men on the real lists a career starts with and the made-up state-league
+## signings (Prospects.generate_expansion_list) are not: their ages were always right.
 static func is_ours(p: Dictionary) -> bool:
-	if not bool(p.get("generated", false)) or str(p.get("dob", "")).length() < 10:
+	if str(p.get("dob", "")).length() < 10:
 		return false
+	if bool(p.get("real_class", false)):
+		return true
 	var id := str(p.get("id", ""))
+	if not bool(p.get("generated", false)):
+		return id.begins_with("FND_")
 	return id.begins_with("D") or id.begins_with("C")
 
 
@@ -46,19 +56,31 @@ static func in_season(p: Dictionary, year: int) -> float:
 	return on_day(str(p["dob"]).left(10), SEASON_DAY % year)
 
 
+## How old he would be in the draft after `year`'s, if nobody takes him in this one: at 22 he is
+## past the draft (Prospects.age_pool).
+static func next_draft(p: Dictionary, year: int) -> float:
+	return at_draft(p, year + 1) if is_ours(p) else float(p.get("age", 30.0)) + 1.0
+
+
 ## A man on a list, or a free agent, for the season `year`.
 static func set_listed(p: Dictionary, year: int) -> void:
 	if is_ours(p):
 		p["age"] = in_season(p, year)
 
 
-## A year older for the season `year`: from his birth date for a made-up
-## draft prospect, one on from last season for everyone else.
+## A man waiting for the draft of `year`.
+static func set_waiting(p: Dictionary, year: int) -> void:
+	if is_ours(p):
+		p["age"] = at_draft(p, year)
+
+
+## A year older for the season `year`: from his birth date for one of this
+## career's draft prospects, one on from last season for everyone else.
 static func turn_year(p: Dictionary, year: int) -> void:
 	p["age"] = in_season(p, year) if is_ours(p) else float(p.get("age", 26.0)) + 1.0
 
 
-## Older saves hold the ages the old way: every made-up prospect among
+## Older saves hold the ages the old way: every draft prospect (is_ours) among
 ## `players` gets his right one. `listed` holds the id of everyone on a list
 ## or a free agent; the rest are waiting for the draft of `year`.
 static func mend(players: Array, listed: Dictionary, year: int) -> int:
