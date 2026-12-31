@@ -555,6 +555,8 @@ var shortlist: Array = []
 var sim_orders := {}
 ## Each generated draft class's quality tier, by draft year. Saved.
 var class_tiers := {}             # draft year (string) -> tier key, as generated
+## The once-in-a-lifetime kid the papers are on to, and those before him (LifetimeKid). Saved.
+var lifetime_kid := {}
 ## Every prospect not yet drafted. Saved.
 var draftee_pool: Array = []     # all prospects that have not been drafted yet
 ## Where each drafted prospect went: prospect id -> club. Saved.
@@ -1327,6 +1329,7 @@ func _save_state() -> Dictionary:
 		"captaincy": captaincy,
 		"scouting_list": scouting_list,
 		"class_tiers": class_tiers,
+		"lifetime_kid": lifetime_kid,
 		"custom_prospect_id": custom_prospect_id,
 		"start_mode": start_mode,
 		"dataset": dataset,
@@ -1712,6 +1715,7 @@ func _restore_career(state: Dictionary) -> bool:
 	var scouted = state.get("scouting_list", [])
 	scouting_list = scouted if scouted is Array else []
 	class_tiers = state.get("class_tiers", {})
+	lifetime_kid = state.get("lifetime_kid", {}) if state.get("lifetime_kid") is Dictionary else {}
 	custom_prospect_id = str(state.get("custom_prospect_id", ""))
 	var own_story = state.get("custom_prospect_story", {})
 	custom_prospect_story = own_story if own_story is Dictionary else {}
@@ -2586,6 +2590,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	captaincy = {}
 	scouting_list = []
 	class_tiers = {}
+	lifetime_kid = {}
 	last_training_report = {}
 	_xp_grant_key = ""
 	new_career_setup_requested = false
@@ -3753,6 +3758,7 @@ func finish_intake_draft() -> bool:
 	if not (opening_draft and real_after_draft):
 		OwnProspect.check(self, season_year)
 	DraftClasses.draft_night(self, season_year)
+	LifetimeKid.draft_night(self, draft.pick_history)
 	# Your picks that passed for a full list go in the draft-night news.
 	var passed_line: String = draft.user_passed_line()
 	if passed_line != "":
@@ -3968,6 +3974,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 		generated = Prospects.generate_class(next_year, career_seed)
 		class_tiers[str(next_year)] = Prospects.class_tier(career_seed, next_year)
 		_assign_family_ties(generated, next_year)
+		LifetimeKid.place(self, generated, next_year)
 	GameDB.register_draftees(generated)
 	for p in generated:
 		draftee_pool.append(p)
@@ -6486,8 +6493,8 @@ func prospect_reads(prospects: Array) -> Dictionary:
 
 
 ## The seed of this season's reads of the draft class (prospect_reads).
-func prospect_read_seed() -> int:
-	return _clock_seed(2) if replay_seed != 0 else posmod(career_seed * 7919 + season_year * 131 + 34, 1000000)
+func prospect_read_seed(year := 0) -> int:
+	return posmod((replay_seed if replay_seed != 0 else career_seed) * 7919 + (year if year > 0 else season_year) * 131 + 34, 1000000)
 
 
 ## Best first; ties go to the id, so the same list gives the same order.
@@ -9067,6 +9074,7 @@ func _after_round(results: Array) -> void:
 	OwnProspect.check(self)
 	_draft_class_news()
 	DraftPreview.after_round(self)
+	LifetimeKid.check(self)
 	_board_after_round(results)
 	BoardPitch.after_round(self, results)
 	_card_promises_after_round(results)
@@ -9356,6 +9364,7 @@ func _close_season_awards() -> void:
 	honour_roll[-1]["my_drafted"] = CoachLedger.snapshot(honour_roll[-1], _any_player, honour_roll,
 			my_club, season_year, my_first_season, start_mode)
 	DraftClasses.season_end(self)
+	LifetimeKid.season_end(self)
 	# Your club annual starts with your first season: the years played
 	# without you (sim_ahead) are on the honour roll, not in your annual.
 	if my_club != "":
@@ -12466,6 +12475,7 @@ func _pick_asset_at(id: String, year: int, rnd: int, origin: String) -> Dictiona
 		positions = future_spots(rnd, origin)
 	return {"pick": true, "id": id, "year": year, "round": rnd, "origin": origin,
 			"owner": owner, "positions": positions, "spot": spot, "super": super_draft_known(year),
+			"kid": rnd == 1 and LifetimeKid.hyped(self, year),
 			"name": _pick_name(year, rnd, origin, spot)}
 
 
@@ -12652,7 +12662,8 @@ func _class_reads_for(club: String) -> Dictionary:
 func _class_key() -> int:
 	if _frozen_fingerprint != "" and _frozen_class != 0:
 		return _frozen_class
-	var h := hash([season_year, draft_night_open(), super_draft_known(season_year + 1), super_draft_known(season_year + 2)])
+	var h := hash([season_year, draft_night_open(), super_draft_known(season_year + 1), super_draft_known(season_year + 2),
+			lifetime_kid.get("told", []), lifetime_kid.get("year", 0)])
 	for p in draftee_pool:
 		h = hash([h, str(p["id"]), int(Rating.ovr(p, 0)), int(p.get("potential", 0)), str(p.get("tied_club", "")),
 				p.get("seen", null), p.get("watch", null), drafted_draftees.has(str(p["id"]))])
@@ -13416,7 +13427,7 @@ func _night_rel(club: String, pick: Dictionary, read: Dictionary) -> float:
 ## What a pick is worth to `club` by a given read of the class.
 func _worth_to_read(club: String, pick: Dictionary, read: Dictionary) -> float:
 	return TradeValue.pick_value(pick["positions"], read.get(str(pick["year"]), []), club_phase(club),
-			int(pick["year"]) - season_year)
+			int(pick["year"]) - season_year) * TradePrice.talk(pick)
 
 
 ## A night deal between rivals: done, on the board, in the news.
@@ -13648,7 +13659,7 @@ func _bids(buyer: String, most: float, prospects: Dictionary, to := "") -> Array
 	var pool := []
 	for pk in club_picks(buyer):
 		pool.append([pk, TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - season_year)])
+				int(pk["year"]) - season_year) * TradePrice.talk(pk)])
 	var night := draft_night_open()
 	var list: Array = (season.lists[buyer] as Array).duplicate() if not night else []
 	list.sort_custom(func(a, b):
@@ -14433,7 +14444,7 @@ func _worth_to(club: String, asset: Dictionary, prospects: Dictionary, seen := f
 		if prospects.is_empty():
 			prospects = trade_prospects(club)
 		return TradeValue.pick_value(asset["positions"], prospects.get(str(asset["year"]), []), phase,
-				int(asset["year"]) - season_year)
+				int(asset["year"]) - season_year) * TradePrice.talk(asset)
 	var scouts := scouts_of(club)
 	var own := (season.lists[club] as Array).has(asset)
 	var bars := TradeValue.selection_bars((season.lists[club] as Array).filter(func(q): return q != asset))
@@ -14896,7 +14907,7 @@ func ask_price(club: String, id: String) -> Dictionary:
 	var pool := []
 	for pk in club_picks(my_club):
 		pool.append([str(pk["id"]), TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - season_year)])
+				int(pk["year"]) - season_year) * TradePrice.talk(pk)])
 	if not draft_night_open():   # players never move on draft night
 		for q in my_list:
 			var qid := str(q["id"])
