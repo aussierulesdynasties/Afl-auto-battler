@@ -176,6 +176,7 @@ More suites, A to Z (one line each from the suite's header comment):
 |---|---|
 | `access_matrix` | The access matrix in docs/security/authorization.md, one row per cell (local player, sacked, career-over), plus object, field, transition and blocking-state rows, a ratchet over autoloads, main scenes, screen keys and boundary hooks, and current plus expected-fail rows for F-060 and F-061 |
 | `draft_classes` | Draft classes by name: named from what the room could see and never from the class's hidden strength, careers kept after retirement, the lasting name, the look back, save and old save |
+| `lifetime_kid` | The once-in-a-lifetime kid (LifetimeKid.gd): when he comes, a nameless piece a season from 15, every clue true of him and two more, nothing on him to see before draft night, named and 99 after it, his draft's picks, his price and ask, the question at 25, save and old save |
 | `almanac` | The club almanac: a season's page written from the real results, kept across save and load, older saves |
 | `archetypes` | The coach's two archetypes (Archetypes.gd): the interview's totals and tie rule, drift, match levers, saves |
 | `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
@@ -217,6 +218,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
 | `combine_screen` | The Combine screen: reached by real taps from the draft room, each test's class best first, search |
 | `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |
+| `presidents` | The club presidents (Presidents.gd): one at every club by the same rules, each of the six wants judged on what happened, two misses and he turns, a third sacks you with the goal met, a flag protects you, promises, the vote and the first meeting do what their cards say, a rival coach sacked the same way, an older save, and the coach page and hub. Seasons are staged: no match engine |
 | `old_assistants` | Coaches who worked under you and moved on (OldAssistants.gd): how each exit is kept and what it does to his opinion of you, the news when one becomes a rival's senior coach, the card the week you play him (every way it ended, both answers, a second meeting, no third), his profile, an older save, a save and load |
 | `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
 | `inner_circle` | The Inner Circle (InnerCircleScene, row 215): its button on the hub by a real tap, the Council, players, groups and ties it lists against the live systems, tabs on a phone and columns on a PC, Back, nothing changed by opening it, and every line inside the screen at the largest text |

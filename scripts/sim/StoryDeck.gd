@@ -109,6 +109,9 @@ const OPS := {
 	# asks for a trade at the season's end (`next`: another one follows him); you ask
 	# what will save your job, or you don't.
 	"mates_band": true, "mates": true, "his_coach": true, "twos_talk": true, "asks_out": true, "crisis_goal": false,
+	# Your president (Presidents.act): you promise him what he wants, or the members vote
+	# with your backing for the challenger or without it ("do": promise, back or out).
+	"president": false,
 }
 ## The odds a rolled outcome may carry, in percent.
 const ODDS_MIN := 5
@@ -636,6 +639,8 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 		errs.append("%s: his mates see you back him, nothing else" % where)
 	if op == "twos_talk" and not ["valued", "straight"].has(str(e.get("do", ""))):
 		errs.append("%s: he is told he is valued, or told straight" % where)
+	if op == "president" and not ["promise", "back", "out"].has(str(e.get("do", ""))):
+		errs.append("%s: you promise the president, back his challenger or stay out of it" % where)
 	if op == "faction" and not Factions.ANSWERS.has(str(e.get("do", ""))):
 		errs.append("%s: a faction answer is one of %s" % [where, ", ".join(Factions.ANSWERS)])
 	var group_ok: bool = (GROUP_PLAYER_WHO.get(op, []) as Array).has(who)
