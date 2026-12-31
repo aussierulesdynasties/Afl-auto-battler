@@ -159,4 +159,37 @@ func _run() -> void:
 	var host := await _open("res://scenes/HubScene.tscn")
 	load("res://scripts/ui/CoachStory.gd")._open_past(host, heirs.past(gs)[0])
 	await _shot("9_the_coach_before")
+	# The old coach's nemesis comes after the heir (Nemesis.carry_on): the news, his first senior job and the week they meet.
+	var nemesis: GDScript = load("res://scripts/state/Nemesis.gd")
+	var market: GDScript = load("res://scripts/sim/CoachMarket.gd")
+	gs.news = []
+	nemesis.season_start(gs)
+	print(gs.news.map(func(n): return n["text"]))
+	hub = await _open("res://scenes/HubScene.tscn")
+	hub.call("_show_news")
+	await _shot("10_the_same_nemesis")
+	gs.news = []
+	var theirs: Dictionary = load("res://scripts/state/ClubMoves.gd")._senior_coach(gs, "ESS")
+	if not theirs.is_empty():
+		market._leave_job(theirs, gs.season_year)
+	market._appoint(nemesis.him(gs), "ESS", "SC", gs.season_year, gs.career_seed)
+	nemesis.sync(gs, gs.season_year)
+	print(gs.news.map(func(n): return n["text"]))
+	hub = await _open("res://scenes/HubScene.tscn")
+	hub.call("_show_news")
+	await _shot("11_he_gets_a_job")
+	nemesis.rec(gs)["next"] = {}
+	for i in range(1, gs.season.fixture.size()):
+		if gs.season.fixture[i].any(func(m): return [str(m["home"]), str(m["away"])].has(club) and [str(m["home"]), str(m["away"])].has("ESS")):
+			gs.season.round_index = i
+			break
+	gs.week_events = []
+	load("res://scripts/state/ClubArcs.gd").week(gs)
+	gs.week_events = gs.week_events.filter(func(c): return str(c.get("coach_arc", "")).begins_with("nemesis"))
+	print(gs.week_events.map(func(c): return c["text"]))
+	await _open("res://scenes/HubScene.tscn", "Event_0")
+	await _shot("12_you_play_him")
+	host = await _open("res://scenes/HubScene.tscn")
+	load("res://scripts/ui/CoachSheet.gd").open(host, nemesis.him(gs))
+	await _shot("13_his_page")
 	quit(0)

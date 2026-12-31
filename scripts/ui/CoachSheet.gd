@@ -139,7 +139,7 @@ static func _nemesis(c: Dictionary) -> Control:
 	var n := Nemesis.rec(GameState)
 	var v := _part("Your nemesis")
 	v.name = "CoachNemesis"
-	v.add_child(_wrapped("%s chose you as senior coach ahead of him in %d." % [GameDB.club_name(str(n["over"])), int(n["year"])]))
+	v.add_child(_wrapped("%s chose %s as senior coach ahead of him in %d." % [GameDB.club_name(str(n["over"])), Nemesis.whom(n), int(n["year"])]))
 	var count := _wrapped(Nemesis.count_line(n))
 	count.name = "NemesisCount"
 	v.add_child(count)

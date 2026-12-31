@@ -3752,7 +3752,7 @@
       },
       "text": "{nem_from} decided not to keep {old_name} as senior coach. It is the night before pre-season, and {old_name} is ringing you. He has never rung you before."
      },
-     "{nem_club} have made {old_name} their senior coach. In {nem_year}, {nem_over} chose you as senior coach ahead of him, and he told the papers he still thinks {nem_over} picked the wrong coach. Journalist {journalist} asks what you think of {old_name}."
+     "{nem_club} have made {old_name} their senior coach. In {nem_year}, {nem_over} chose {nem_who} as senior coach ahead of him, and he told the papers he still thinks {nem_over} picked the wrong coach. Journalist {journalist} asks what you think of {old_name}."
     ],
     "choices": [
      {
@@ -3966,6 +3966,13 @@
      },
      {
       "when": {
+       "nem_heir": true,
+       "nem_scene": "final"
+      },
+      "text": "You play {nem_club} in a final this week, and {old_name} is their coach. He never got over {nem_over} choosing {nem_who} as coach ahead of him in {nem_year}, and he wants to beat you for it."
+     },
+     {
+      "when": {
        "nem_scene": "final"
       },
       "text": "You play {nem_club} in a final this week, and {old_name} is their coach. He has wanted to beat you since {nem_over} chose you as coach ahead of him in {nem_year}."
@@ -3996,6 +4003,13 @@
        "old_said": "wished"
       },
       "text": "You play {nem_club} this week. It is your first game against their coach, {old_name}. You wished him well when he became a senior coach, but he says he still wants to beat you."
+     },
+     {
+      "when": {
+       "nem_heir": true,
+       "nem_stand": "first"
+      },
+      "text": "You play {nem_club} this week. It is your first game against their coach, {old_name}. {nem_over} chose {nem_who} as coach ahead of him in {nem_year}, and he told the papers he will never forget it."
      },
      {
       "when": {

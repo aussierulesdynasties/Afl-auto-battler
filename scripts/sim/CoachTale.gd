@@ -54,7 +54,7 @@ const AWARDS := [["brownlow", "the Brownlow", 9.0], ["norm_smith", "the Norm Smi
 ## How much each angle matters when there is more to say than room.
 const WEIGHT := {"open": 20.0, "end": 20.0, "flag": 10.0, "gf_lost": 7.0, "flag_without_you": 8.5,
 		"spoon": 5.5, "climb": 5.0, "slide": 5.0, "missed": 5.5, "warned": 6.0, "coty": 5.0, "made_it": 7.0,
-		"got_away": 7.0, "asked_out": 5.5, "best": 4.0, "nem_over": 5.2, "nem_yours": 8.0, "nem_settled": 6.5, "nem_count": 7.2}
+		"got_away": 7.0, "asked_out": 5.5, "best": 4.0, "nem_over": 5.2, "nem_heir": 5.2, "nem_yours": 8.0, "nem_settled": 6.5, "nem_count": 7.2}
 
 ## The final a season ended in, by its tag.
 const OUT := {"WC": "a wildcard final", "EF": "an elimination final", "QF": "a qualifying final",
@@ -600,6 +600,8 @@ static func _nemesis(beats: Array, ch: Dictionary, ctx: Dictionary) -> void:
 	var to := int(ch["to"]) if int(ch["to"]) > 0 else 9999
 	if str(n["over"]) == str(ch["code"]) and int(n["year"]) == from:
 		beats.append(_beat("nem_over", from, {"club": str(named.call(ch["code"])), "name": name}))
+	elif str(n["who"]) != "you" and ch["code"] == ctx["clubs"][0]["code"] and from == int(ctx["clubs"][0]["from"]):
+		beats.append(_beat("nem_heir", from, {"club": str(named.call(n["over"])), "name": name, "who": str(n["who"]), "year": int(n["year"])}))
 	for e in n["log"]:
 		var y := int(e["y"])
 		if y < from or y > to:

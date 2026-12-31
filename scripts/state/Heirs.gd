@@ -9,9 +9,9 @@ extends RefCounted
 ##                coach like any other in gs.coaches
 ##   the end      a career that is over (ClubMoves.career_over, StateJob.over) offers the son and up
 ##                to MOST_OLD coaches who worked for you (choices). One of them becomes you (take)
-##   carries on   the league and every record; the old coach's story, kept in `past`; and a share of
-##                what each player thought of him
-##   starts fresh the job, the coaching style, the board, the second chance and every arc, his nemesis included
+##   carries on   the league and every record; the old coach's story, kept in `past`; a share of
+##                what each player thought of him; and his nemesis (Nemesis.carry_on)
+##   starts fresh the job, the coaching style, the board, the second chance and every arc
 ## A real person never gets an invented son: his heirs are the coaches who worked for him.
 ##
 ## gs.coach_arcs.line: {"born" (your coach's birth year), "n" (coaches before him), "plan" (the season
@@ -800,8 +800,11 @@ static func _hand_over(gs, who: Dictionary) -> void:
 			"record": record,
 			"story": _story_of(CoachTale.tell(CoachTale.context()), old)})
 	var rel := str(who["rel"])
+	var cid := str(son(gs).get("cid", "")) if rel == "son" else str(who["id"])
+	var foe: Dictionary = st["nemesis"]
+	var foe_feels := Opinion.base(gs.relations, OldAssistants.key(str(foe.get("cid", ""))))
 	var felt := _pass_on(gs, rel, old)
-	_not_you(gs, "was_you_%d" % int(l["n"]), str(son(gs).get("cid", "")) if rel == "son" else str(who["id"]))
+	_not_you(gs, "was_you_%d" % int(l["n"]), cid)
 	for e in gs.coach_of_year:
 		if bool((e as Dictionary).get("you", false)):
 			e["you"] = false
@@ -814,6 +817,7 @@ static func _hand_over(gs, who: Dictionary) -> void:
 	for k in fresh:
 		if not ["line", "past", "people"].has(k):
 			st[k] = fresh[k]
+	st["nemesis"] = Nemesis.carry_on(gs, foe, foe_feels, st["line"]["heir"], cid)
 	gs.milestone_log["coach"] = Milestones.empty()["coach"]
 	for k in (gs.milestone_log["seen"] as Dictionary).keys():
 		if str(k).begins_with("coach|"):
@@ -909,7 +913,7 @@ static func _not_you(gs, old: String, cid: String) -> void:
 		if cid != "" and gs.relations.has(his):
 			gs.relations[yours] = gs.relations[his]
 			gs.relations.erase(his)
-	# The man who wanted the old coach's job (Nemesis) has nothing to do with you: you get your own.
+	# What was said to each of them was said by him, and his nemesis is told apart below (Nemesis.carry_on).
 	for c in gs.coaches.values():
 		c.erase("shuns")
 		c.erase("you_met")
@@ -957,10 +961,16 @@ static func _fill(gs, club: String, job: String) -> void:
 static func _start_afl(gs, from: String, to: String, senior: bool) -> void:
 	var st := _st(gs)
 	var year := int(gs.season_year)
+	var theirs := {}
 	if from != to:
-		var theirs := ClubMoves._senior_coach(gs, to)
-		if from != "":
+		theirs = ClubMoves._senior_coach(gs, to)
+		var foe := Nemesis.for_your_job(gs, from, theirs, year) if from != "" else {}
+		if not foe.is_empty():
 			if not theirs.is_empty():
+				CoachMarket._leave_job(theirs, year)
+			Nemesis.take_your_job(gs, foe, from, year)
+		if from != "":
+			if foe.is_empty() and not theirs.is_empty():
 				CoachMarket._appoint(theirs, from, "SC", year, int(gs.career_seed))
 			for job in CoachMarket._open_jobs(gs.coaches, from):
 				_fill(gs, from, str(job))
@@ -991,6 +1001,9 @@ static func _start_afl(gs, from: String, to: String, senior: bool) -> void:
 	gs.week_events = []
 	gs.state_job = {}
 	gs.interview_due = true
+	# A group that gave up on the coach before him has its new coach (Raids).
+	(gs.raids.get("groups", {}) as Dictionary).erase(to)
+	Nemesis.you_moved(gs, from, to, theirs, year)
 
 
 ## His first state league club (StateJob.take_offer's own fresh start).

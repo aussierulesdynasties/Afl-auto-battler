@@ -215,7 +215,15 @@ func _test_carries_on() -> void:
 				break
 	GameState.coaches[foe]["shuns"] = CLUB
 	_check(Heirs.take(GameState, "son", CLUB), "The son takes his dad's club")
-	_check(Nemesis.rec(GameState).is_empty() and not GameState.coaches.get(foe, {}).has("shuns"), "Sam's nemesis is not his son's")
+	var n := Nemesis.rec(GameState)
+	_check(str(n.get("cid", "")) == foe and str(n["heir"]["of"]) == "Sam Doyle" and Nemesis.whom(n) == "your dad", "Sam's nemesis comes after his son (%s)" % [n])
+	_check(Nemesis.stand(n) == "first" and str(GameState.coaches[foe].get("shuns", "")) == CLUB, "Their count starts again, and he won't work for him")
+	_check(OldAssistants.opinion(GameState, GameState.coaches[foe]) <= Nemesis.START_OPINION, "He can't stand him either")
+	for case in [["settled", "x"], ["gone", "x"], ["on", foe]]:
+		var old := n.duplicate(true)
+		old["state"] = case[0]
+		_check(Nemesis.carry_on(GameState, old, 0, {"rel": "son", "of": "Sam Doyle", "year": _year()}, str(case[1])).is_empty(), "It ends there: %s" % [case])
+	_check(Nemesis.whom(Nemesis.carry_on(GameState, n, -100, {"rel": "assistant", "of": "Mitch", "year": _year()}, "x")) == "Sam Doyle", "A second heir hears the first man's name")
 	_check(str(Departures.all(GameState.career_facts, "TRADED_BY_SAM")[0]["coach"]) == "was_you_0", "Sam's trade is still Sam's")
 	_check(Sons.dad_left(GameState, "TRADED_BY_SAM", Departures.YOU).is_empty(), "You never had the man Sam traded")
 	_check(Comebacks.owed(GameState.career_facts, "TRADED_BY_SAM", Departures.YOU).is_empty(), "He isn't hurt with you if he comes back")
@@ -276,7 +284,8 @@ func _test_next_season() -> void:
 	else:
 		GameState.start_next_season()
 	_check(str(GameState.my_club) == CLUB and GameState.season.round_index == 0, "The next season starts under him")
-	_check(str(Nemesis.rec(GameState).get("over", "")) == CLUB and int(Nemesis.rec(GameState).get("year", 0)) == _year(), "And with his own nemesis (%s)" % [Nemesis.rec(GameState)])
+	_check(_news("hated your dad, and now he is after you") == 1, "The news says his dad's nemesis is after him")
+	_check(GameState.save_career() and GameState.load_career() and Nemesis.whom(Nemesis.rec(GameState)) == "your dad", "It is in the save")
 	_check(int(ClubArcs._st(GameState)["coach"]["start"]) == _year() and int(ClubArcs._st(GameState)["coach"]["seasons"]) == 0, "His first")
 	_check(_news("Your son, ") <= 1, "A baby makes no news")
 	_close()

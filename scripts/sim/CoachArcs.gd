@@ -61,7 +61,7 @@ const ARC_FACTS := ["chairman", "journalist", "rival_club", "father", "seasons_c
 		"old_name", "old_job", "old_from", "old_year", "old_how", "old_side", "old_until", "old_said",
 		# Your nemesis (Nemesis.facts, Nemesis.live).
 		"nem_scene", "nem_club", "nem_over", "nem_year", "nem_stand", "nem_count", "nem_level", "nem_final_loss",
-		"nem_from", "nem_sacked", "nem_here",
+		"nem_from", "nem_sacked", "nem_here", "nem_who", "nem_heir",
 		# From the match stories (plan step 1b; MatchStory.arc_facts), this season:
 		"hero_streak", "hero_count", "last_hero_mine", "hero_is_arc_player", "close_losses", "turned_against"]
 ## Facts a closing rule reads at a season's start (ClubArcs.close_facts).
