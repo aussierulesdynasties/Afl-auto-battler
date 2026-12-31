@@ -77,9 +77,8 @@ const LINES := {
 	},
 }
 
-## What Kev Pollard tells a player he tips to move, by the club, or else by the state (the first is
-## the director's, 31 Dec 2026). A state's is only for a player who neither lives there now nor
-## comes from there, and Geelong's is for one already at another Victorian club.
+## What Kev Pollard tells a player he tips to move, by club and by state. South Australia's is the
+## director's, and every club has one ("every club needs one or else it's just mean", 31 Dec 2026).
 const SEND_OFFS := {
 	"SA": "Get ready to learn South Australian, buddy.",
 	"WA": "When you land in Perth, champ, set your watch back twenty years.",
@@ -87,11 +86,29 @@ const SEND_OFFS := {
 	"NSW": "Enjoy Sydney, mate, because nobody up there will know who you are.",
 	"TAS": "Pack a jumper for Tassie, mate, then pack three more.",
 	"VIC": "Pack sunscreen, a coat and an umbrella, mate, because you'll need all three before lunch in Melbourne.",
+	"ADE": "Everybody in Adelaide will ask which school you went to, mate.",
+	"BRL": "Leave your jacket at home, champ, because twenty degrees is the middle of winter in Brisbane.",
+	"CAR": "If Carlton win two games in a row, the supporters will book their Grand Final tickets.",
 	"COL": "Say goodbye to your friends, mate, because everybody hates Collingwood.",
-	"MEL": "The Melbourne supporters can't wait to meet you, mate, as soon as they get back from the snow.",
+	"ESS": "If you win one final for Essendon, mate, they'll build you a statue.",
+	"FRE": "Fremantle supporters will expect everything you own to be purple, mate, and that includes your car.",
+	"GCS": "Good luck getting to training, buddy, when you live next door to the beach on the Gold Coast.",
 	"GEE": "I hope you like traffic, mate, because you'll be driving to Geelong every day.",
+	"GWS": "Your mum will get a great seat at every Giants home game, because she'll have the whole row to herself.",
 	"HAW": "Brown and gold stripes look terrible on everybody, mate, but good luck.",
+	"MEL": "The Melbourne supporters can't wait to meet you, mate, as soon as they get back from the snow.",
+	"NTH": "You'll know every North Melbourne supporter by name after one week, mate.",
+	"PAD": "Somebody at Port Adelaide will bring up the prison bar jumper before you've even sat down.",
+	"RIC": "If you play one bad game for Richmond, somebody will put their membership in the microwave.",
+	"STK": "St Kilda supporters don't ask for much, mate, because they've learned not to.",
+	"SYD": "Even a footballer can't afford a house in Sydney, champ, so bring a tent.",
+	"WBD": "If you say one bad word about Footscray, the Bulldogs supporters will drive you to the airport.",
+	"WCE": "You'll catch so many planes with West Coast that the pilots will start asking you for directions.",
 }
+## Said only to a player new to the state, as every state's is: he neither plays there nor comes from there.
+const NEWCOMER_ONLY := ["ADE", "BRL"]
+## Said only to a player already at another club in the state.
+const LOCAL_ONLY := ["GEE"]
 ## The line a send-off runs in.
 const SEND_OFF_LINE := ["{who} tipped to join {to}", "Kev Pollard of Outer Wing Radio reckons {who} will leave {club} for {to}. Pollard's message to {last} was: \"{send_off}\""]
 
@@ -293,22 +310,28 @@ static func _made(gs, c: Dictionary, by: String, right: bool, wk: String) -> Dic
 			"why": str(c["why"]), "by": by, "right": right}
 
 
-## Which of Pollard's SEND_OFFS fits rumour `r` on `p`: its key, or "" for none. Each runs once a season.
+## Which of Pollard's SEND_OFFS runs with rumour `r` on `p`: its key, or "" for none. Each runs once a season.
 static func send_off_for(gs, p: Dictionary, r: Dictionary) -> String:
 	if str(r["by"]) != "bogan":
 		return ""
-	var to := str(r["to"])
-	var here := _state_of(str(r["club"]))
+	var had := of(gs, int(gs.season_year)).map(func(q): return str(q.get("send_off", "")))
+	var fits := send_offs_that_fit(p, str(r["club"]), str(r["to"])).filter(func(k): return not had.has(k))
+	return "" if fits.is_empty() else str(fits[int(roll(gs, "send_off" + str(r["id"])) * fits.size())])
+
+
+## The SEND_OFFS true of `p` moving from `club` to `to`: the club's, then the state's.
+static func send_offs_that_fit(p: Dictionary, club: String, to: String) -> Array:
+	var here := _state_of(club)
 	var there := _state_of(to)
-	var key := ""
-	if SEND_OFFS.has(to) and to != there:
-		key = to if to != "GEE" or here == "VIC" else ""
-	elif there != here and there != TradeRequests.home_state(p) and SEND_OFFS.has(there):
-		key = there
-	for q in of(gs, int(gs.season_year)):
-		if str(q.get("send_off", "")) == key:
-			return ""
-	return key
+	var newcomer := there != here and there != TradeRequests.home_state(p)
+	var out := []
+	if SEND_OFFS.has(to) and to != there and (newcomer or not NEWCOMER_ONLY.has(to)) \
+			and (here == there or not LOCAL_ONLY.has(to)):
+		out.append(to)
+	# Geelong isn't Melbourne.
+	if newcomer and SEND_OFFS.has(there) and to != "GEE":
+		out.append(there)
+	return out
 
 
 ## The state a club plays out of.

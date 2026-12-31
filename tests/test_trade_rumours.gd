@@ -169,31 +169,33 @@ func _test_words() -> void:
 	GameState.career_seed = SUITE_SEED
 
 
-## Pollard's send-offs: each for the right move only, once a season, and never from anyone else.
+## Pollard's send-offs: one for every club, each for the right move only, once a season, and never
+## from anyone else.
 func _test_send_offs() -> void:
 	_clear()
+	for code in TradeRequests.CLUB_STATES:
+		_check(TradeRumours.SEND_OFFS.has(code), "%s has a send-off" % code)
 	var p: Dictionary = GameState.my_list[0].duplicate(true)
 	p["home_state"] = "VIC"
-	for row in [["RIC", "PAD", "SA"], ["ADE", "PAD", ""], ["RIC", "FRE", "WA"], ["RIC", "BRL", "QLD"], ["RIC", "GWS", "NSW"],
-			["RIC", "TAS", "TAS"], ["RIC", "CAR", ""], ["ADE", "CAR", ""], ["RIC", "COL", "COL"], ["ADE", "MEL", "MEL"],
-			["CAR", "HAW", "HAW"], ["CAR", "GEE", "GEE"], ["ADE", "GEE", ""]]:
-		var r := {"id": p["id"], "club": row[0], "to": row[1], "why": "games", "by": "bogan"}
-		_check(TradeRumours.send_off_for(GameState, p, r) == row[2], "%s to %s gets \"%s\"" % row)
-		r["by"] = "stats"
-		_check(TradeRumours.send_off_for(GameState, p, r) == "", "Only Pollard gives a send-off")
+	for row in [["RIC", "PAD", ["PAD", "SA"]], ["RIC", "ADE", ["ADE", "SA"]], ["ADE", "PAD", ["PAD"]], ["PAD", "ADE", []],
+			["RIC", "FRE", ["FRE", "WA"]], ["RIC", "BRL", ["BRL", "QLD"]], ["GCS", "BRL", []], ["RIC", "GWS", ["GWS", "NSW"]],
+			["RIC", "TAS", ["TAS"]], ["RIC", "CAR", ["CAR"]], ["ADE", "CAR", ["CAR"]], ["CAR", "GEE", ["GEE"]], ["ADE", "GEE", []]]:
+		_check(TradeRumours.send_offs_that_fit(p, row[0], row[1]) == row[2], "%s to %s: %s" % row)
 	p["home_state"] = "SA"
-	var home := {"id": p["id"], "club": "RIC", "to": "PAD", "why": "home", "by": "bogan"}
-	_check(TradeRumours.send_off_for(GameState, p, home) == "", "A South Australian going home needn't learn it")
-	home["to"] = "CAR"
-	home["club"] = "ADE"
-	_check(TradeRumours.send_off_for(GameState, p, home) == "VIC", "A South Australian bound for Melbourne gets the weather")
+	_check(TradeRumours.send_offs_that_fit(p, "RIC", "PAD") == ["PAD"], "A South Australian going home needn't learn it")
+	_check(TradeRumours.send_offs_that_fit(p, "ADE", "CAR") == ["CAR", "VIC"], "A South Australian bound for Melbourne gets the weather")
+	_check(TradeRumours.send_offs_that_fit(p, "ADE", "GEE") == [], "Geelong isn't Melbourne")
+	var r := {"id": p["id"], "club": "RIC", "to": "PAD", "why": "home", "by": "bogan"}
+	_check(TradeRumours.send_off_for(GameState, p, r) == "PAD", "Pollard gives a send-off")
+	for by in ["stats", "muckraker"]:
+		_check(TradeRumours.send_off_for(GameState, p, r.merged({"by": by}, true)) == "", "Nobody else does")
+	GameState.trade_rumours = {"year": GameState.season_year, "list": [{"id": "x", "by": "bogan", "why": "games", "send_off": "PAD"}]}
+	_check(TradeRumours.send_off_for(GameState, p, r) == "", "Each send-off runs once a season")
+	_clear()
 	for key in TradeRumours.SEND_OFFS:
 		var said := TradeRumours.words(GameState, p, {"id": p["id"], "club": "WBD", "to": "GWS", "why": "games", "by": "bogan", "send_off": key})
 		var line := "%s %s" % [said["headline"], said["words"]]
 		_check(CopyRules.check(line).is_empty() and not line.contains("{") and line.ends_with("\""), "Clean copy: %s" % line)
-	GameState.trade_rumours = {"year": GameState.season_year, "list": [{"id": "x", "by": "bogan", "why": "games", "send_off": "VIC"}]}
-	_check(TradeRumours.send_off_for(GameState, p, home) == "", "Each send-off runs once a season")
-	_clear()
 
 
 func _test_front_page() -> void:
