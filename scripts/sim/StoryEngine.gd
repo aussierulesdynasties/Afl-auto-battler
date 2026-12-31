@@ -1217,13 +1217,13 @@ static func _chips_of(e: Dictionary, facts: Dictionary, when: String) -> Array:
 		var text := fill(str(p[1]), facts)
 		var sp: Array = specs[i] if i < specs.size() else _chip_guess(text)
 		var c := {"kind": str(p[0]), "what": str(sp[0]), "fig": str(sp[1]), "text": text,
-				"when": _and_when(when, fill(str(sp[2]), facts) if sp.size() > 2 else "")}
-		if sp.size() > 3:
-			c["say"] = fill(str(sp[3]), facts)
-			c["more"] = sp.size() > 4
+				"when": _and_when(when, str(sp[2]) if sp.size() > 2 else "")}
 		if i < parts.size() and p.size() > 3 and when == "":
 			c["who"] = str(p[2])
 			c["d"] = int(p[3])
+		if sp.size() > 3:
+			c["say"] = fill(str(sp[3]), facts)
+			c["more"] = sp.size() > 4
 		out.append(c)
 	return out
 
@@ -1276,10 +1276,10 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 							["promise", "", "if he is fit", "He plays %s" % ("our next game" if n == 1 else "our next %s games" % MatchNotes.count_word(n))]]
 				"captain", "share":
 					var falls := _signed(Trust.opinion_move(0, RecruitPromises.HANDED_TRUST if str(e["do"]) == "captain" else RecruitPromises.SHARED_TRUST), "")
-					return [["promise", "", "", "You keep your promise"], ["opinion", falls, "{captain_name}", falls + " opinion of you"]]
+					return [["promise", "", "", "You keep your promise"], ["opinion", falls, fill("{captain_name}", facts), falls + " opinion of you"]]
 			var games := str(facts.get("recruit_owed", "games")) == "games"
 			return [["role", "", "", "You can leave him out"] if games else ["captain", "", "", "{captain_name} stays captain"],
-					["opinion", _signed(-int(facts.get("recruit_drop", 8)), ""), "{name}", _signed(-int(facts.get("recruit_drop", 8)), "") + " opinion of you"],
+					["opinion", _signed(-int(facts.get("recruit_drop", 8)), ""), fill("{name}", facts), _signed(-int(facts.get("recruit_drop", 8)), "") + " opinion of you"],
 					["respect", _signed(int(Promises.BROKEN["recruit_games"][0]), "")],
 					["leaves", "", "%s chance" % _pct(roundi(RecruitPromises.ASK_OUT * 100.0)), "{name} asks for a trade" if not games else "He asks for a trade"],
 					["promise", "", "", "", "more"]]

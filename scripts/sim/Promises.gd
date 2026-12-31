@@ -66,16 +66,16 @@ const ARCH_LEAN := {
 const MADE := [1, 0]
 ## What a kept promise of each kind moves.
 const KEPT := {"run": [4, 0], "game": [2, 0], "dev_games": [4, 0], "win": [0, 2],
+		"recruit_games": [4, 0], "recruit_position": [4, 0], "recruit_captain": [4, 0],
 		"senior_game": [2, 0], "deal": [3, 0], "stays": [2, 0], "finals": [0, 3], "wins": [0, 2],
-		"finish": [0, 3], "armband": [2, 0],
-		"recruit_games": [4, 0], "recruit_position": [4, 0], "recruit_captain": [4, 0]}
+		"finish": [0, 3], "armband": [2, 0]}
 ## Breaking your word costs Respect, and builds no Authority: hard selection
 ## and discipline calls build that, a broken promise only costs (director,
 ## 2026-11-26).
 const BROKEN := {"run": [-6, 0], "game": [-4, 0], "dev_games": [-6, 0], "win": [0, -2],
+		"recruit_games": [-6, 0], "recruit_position": [-6, 0], "recruit_captain": [-6, 0],
 		"senior_game": [-4, 0], "deal": [-6, 0], "stays": [-4, 0], "finals": [-2, -3], "wins": [0, -2],
-		"finish": [-2, -3], "armband": [-4, 0],
-		"recruit_games": [-6, 0], "recruit_position": [-6, 0], "recruit_captain": [-6, 0]}
+		"finish": [-2, -3], "armband": [-4, 0]}
 ## Dropping a fit player who played last week: the hard call.
 const DROP := [0, 1]
 ## The most drops that count towards Authority in one round.
@@ -94,10 +94,10 @@ const LOG_KEEP := 12
 
 ## What a kept or broken promise is called on the profile.
 const KIND_WORDS := {"run": "a run of games", "game": "a game", "dev_games": "games in a new position",
-		"win": "a win", "senior_game": "a senior game", "deal": "a new deal", "stays": "a future at the club",
-		"finals": "finals", "wins": "wins", "finish": "the finish you named", "armband": "the captaincy",
 		"recruit_games": "the senior games you promised him when he signed", "recruit_position": "the position you promised him when he signed",
-		"recruit_captain": "the captaincy you promised him when he signed"}
+		"recruit_captain": "the captaincy you promised him when he signed",
+		"win": "a win", "senior_game": "a senior game", "deal": "a new deal", "stays": "a future at the club",
+		"finals": "finals", "wins": "wins", "finish": "the finish you named", "armband": "the captaincy"}
 
 ## A card's promise (card op "promise", Card Pass 1, 2026-11-26): what a choice
 ## says out loud that nothing tracked before. Each sits in gs.coach_word["open"]
@@ -614,10 +614,10 @@ static func of(gs, player_id: String) -> Array:
 	# only a card's game stands on its own.
 	if p.has("expects_game") and run.is_empty() and dev.is_empty():
 		out.append({"kind": "game", "weeks_left": 1, "text": "Promised a game this week."})
-	out.append_array(_card_of(gs, player_id))
 	var signed_on := RecruitPromises.line(gs, p)
 	if signed_on != "":
 		out.append({"kind": str(RecruitPromises.RECORD[str(RecruitPromises.of(p)["k"])]), "weeks_left": -1, "text": signed_on})
+	out.append_array(_card_of(gs, player_id))
 	return out
 
 
