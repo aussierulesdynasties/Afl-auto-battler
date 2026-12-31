@@ -2084,8 +2084,12 @@ func _partner_says() -> VBoxContainer:
 	var cycle := UiKit.lbl(str(stance.get(phase, "")), UiKit.SECONDARY, UiKit.TEXT)
 	cycle.name = "TradeClubPhase"
 	v.add_child(cycle)
+	# A club that isn't dealing with us at all says that, not how it would take a trade.
+	var ties := Deal.club_view(_trade_club)
 	if Raids.shut(GameState, _trade_club):
 		v.add_child(UiKit.lbl(Raids.refusal(GameState, _trade_club, []), UiKit.SECONDARY, UiKit.TEXT, true))
+	elif ties != null:
+		v.add_child(ties)
 	return v
 
 

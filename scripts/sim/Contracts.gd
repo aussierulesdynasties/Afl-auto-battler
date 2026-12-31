@@ -1089,7 +1089,8 @@ static func is_pick(a: Dictionary) -> bool:
 ## class}) and join the package like players. It weighs both sides by TradeValue from its own position: `ctx` =
 ## {"phase": its cycle, "games": {player id: last season's games}, "name":
 ## its club name, "names": {player id: display name}, "scouts": what it knows of
-## your players' POT (DraftScouting.eye; unset: the truth)}. What it receives is
+## your players' POT (DraftScouting.eye; unset: the truth), "ask": what it wants on top of the
+## price list, as a share (ClubTies; unset: nothing)}. What it receives is
 ## judged against its side without the players it gives up, and counted as
 ## a package (its lesser pieces for less); what it gives up is counted in
 ## full. Returns {"ok": bool,
@@ -1206,7 +1207,8 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	# is worth to it (TradePrice; director 2026-12-13, 2026-12-30).
 	var price := {}
 	if ctx.has("franchise"):
-		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked, TradePrice.seen_by(take, scouts))
+		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked, TradePrice.seen_by(take, scouts),
+				float(ctx.get("ask", 0.0)))
 	if not price.is_empty():
 		var who := str(price["player"])
 		out = _verdict(false, str(price["code"]), ctx, {"price": str(price["price"]),

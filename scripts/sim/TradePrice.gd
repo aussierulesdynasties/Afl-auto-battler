@@ -243,8 +243,10 @@ static func pick_equal(pick: Dictionary, back: Array, known := {}) -> bool:
 ## Who is best is read at full price: a 90 who has asked out (2,392 points at
 ## KEEP) is still a better player than an 83 (2,448), and still needs a piece
 ## of his level back. `known`: ratings to share between the bids of one
-## negotiation (rated): thousands are put up, from the same few players.
-static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dictionary, known := {}) -> Dictionary:
+## negotiation (rated): thousands are put up, from the same few players. `ask`: what
+## a club with a grudge wants on top of the price, as a share of it (ClubTies).
+static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dictionary, known := {},
+		ask := 0.0) -> Dictionary:
 	var best := {}
 	var best_points := 0.0
 	var total := 0.0
@@ -258,6 +260,7 @@ static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dic
 			best_points = v
 	if best.is_empty():
 		return {}
+	total *= 1.0 + ask
 	if Contracts.is_pick(best):
 		return _pick_refuses(best, best_points, total, back, known)
 	var got := 0.0
