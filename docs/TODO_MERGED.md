@@ -482,3 +482,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 164: Merged #2868: No list goes past 44 through a paused draft or a must-trade pick (row 164).
 - 214: Merged #2869: Players bring up what you did to them seasons ago: three grudge cards (row 214).
 - 128: Merged #2870: A sacked AFL coach is offered a state league job (row 128).
+- 214: Merged #2872: Four new event cards: the mate, the bench, the veteran and the culture crisis (row 214).
