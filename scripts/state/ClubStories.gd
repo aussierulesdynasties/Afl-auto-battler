@@ -855,6 +855,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"injury_word": Injuries.wording(str(p.get("injury_kind", ""))) if int(p.get("injury_weeks", 0)) > 0 else "",
 			# Injured in the pre-season: the Round 1 games the physio's plan costs him (preseason_miss).
 			"pre_miss_rounds": int(miss["rounds"])}
+	# The star you passed on to draft him (PassedOn.gd), for the card where he asks about it.
+	out.merge(PassedOn.facts(p, int(gs.season_year), str(gs.my_club)))
 	# The group he stands with (Factions.gd), for its demand and ultimatum cards.
 	var grp := Factions.of_player(gs, gs.my_club, id)
 	out["faction"] = str(grp.get("k", ""))

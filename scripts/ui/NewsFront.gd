@@ -279,6 +279,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": 84, "mine": true, "headline": str(item.get("headline", text)),
 				"standfirst": str(item.get("standfirst", ""))}, true)
 		return s
+	elif kind == PassedOn.KEY:
+		# A star you passed on in a draft, or one another club left for you (PassedOn): under the trade verdict.
+		s.merge({"club": str(item.get("club", "")), "weight": 82, "mine": true, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return s
 	return s
 
 

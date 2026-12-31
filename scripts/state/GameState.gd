@@ -17542,6 +17542,7 @@ func _season_news() -> void:
 		# Plus one sentence of the club's flag history (row 76).
 		add_news("premiers", LeagueNews.premiers_line(premier(), season_year, honour_roll))
 	_trade_verdict_news()
+	PassedOn.season_end(self)   # a star you passed on in a draft, or one left for you
 
 
 ## Years after a big trade of yours the papers judge it (TradeVerdicts): one a season at most, each once.
