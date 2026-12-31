@@ -24,7 +24,8 @@ extends RefCounted
 ## current senior coach, which for your players is you: a rival club's player
 ## takes his own coach's calls the same way (every club, 2026-11-09), and his
 ## marks are cleared when he changes clubs (`drop_other_clubs`), so a man who
-## joins you arrives with nothing live against you.
+## joins you arrives with nothing live against you, unless you once let him go
+## (Comebacks).
 ##
 ## Marks are defined in data/relations/modifiers.json (`def`). A caller adds
 ## one by its key (`add`), optionally scaled (a temperament, the coach's
