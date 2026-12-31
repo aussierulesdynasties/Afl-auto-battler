@@ -1283,6 +1283,8 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 					["respect", _signed(int(Promises.BROKEN["recruit_games"][0]), "")],
 					["leaves", "", "%s chance" % _pct(roundi(RecruitPromises.ASK_OUT * 100.0)), "{name} asks for a trade" if not games else "He asks for a trade"],
 					["promise", "", "", "", "more"]]
+		"president":
+			return Presidents.effect_chips(facts, str(e.get("do", "")))
 		"crisis_goal":
 			return [["board", "You know the target" if bool(e.get("ask", false)) else "No target given"]]
 		"morale":
@@ -1602,6 +1604,8 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 					["cost", "Your Respect score falls %d points." % -int(Promises.BROKEN["recruit_games"][0])],
 					["cost", "There is a %s chance {name} asks for a trade after the season." % _pct(roundi(RecruitPromises.ASK_OUT * 100.0))],
 					["cost", "Free agents trust your promises half as much for %s off-seasons." % MatchNotes.count_word(RecruitPromises.HALF_SEASONS)]]
+		"president":
+			return Presidents.effect_parts(facts, str(e.get("do", "")))
 		"crisis_goal":
 			return [["gain", "You find out what it takes to keep your job."]] if bool(e.get("ask", false)) \
 					else [["cost", "You still don't know what it takes to keep your job."]]

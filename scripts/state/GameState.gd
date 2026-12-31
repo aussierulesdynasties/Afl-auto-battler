@@ -253,6 +253,8 @@ var cap_book := {}
 var afl_help := {}
 ## Rival boards' confidence and each club's off-season pitch for money (BoardPitch).
 var board_pitch := {}
+## Every club's president and what he wants (Presidents).
+var presidents := {}
 ## Every club's revenue and whether it has been past the football department's soft
 ## cap (ClubMoney, row 193). Saved.
 var club_money := {}
@@ -1318,6 +1320,7 @@ func _save_state() -> Dictionary:
 		"cap_book": cap_book,
 		"afl_help": afl_help,
 		"board_pitch": board_pitch,
+		"presidents": presidents,
 		"club_money": club_money,
 		"conditioning": conditioning,
 		"preseason": preseason,
@@ -1686,6 +1689,7 @@ func _restore_career(state: Dictionary) -> bool:
 	cap_book = (state.get("cap_book", {}) as Dictionary).duplicate(true)
 	afl_help = (state.get("afl_help", {}) as Dictionary).duplicate(true)
 	board_pitch = (state.get("board_pitch", {}) as Dictionary).duplicate(true)
+	presidents = (state.get("presidents", {}) as Dictionary).duplicate(true)
 	conditioning = state.get("conditioning", {})
 	preseason = state.get("preseason", {})
 	# Saves from before the one pre-season match (director, 2026-11-03) may hold
@@ -1771,6 +1775,7 @@ func _restore_career(state: Dictionary) -> bool:
 			bare.append(club)
 		CoachMarket.staff_new_clubs(coaches, bare, my_club, season_year - 1, career_seed)
 	_load_club_money(state)
+	Presidents.ensure(self)   # a save from before the presidents gets them now
 	Season.beat()
 	# A card drawn before the story deck (2026-10-11) has no template behind
 	# it: this week's card is drawn again from the deck, once.
@@ -2417,6 +2422,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	cap_book = {}
 	afl_help = {}
 	board_pitch = {}
+	presidents = {}
 	club_money = {}
 	_bars = {}
 	_fa_phase = {}
@@ -9397,6 +9403,7 @@ func _close_season_awards() -> void:
 	# Achievements first, then the season news, so the premiership line
 	# stays the newest item in the feed.
 	_close_season_achievements()
+	Presidents.season_end(self)   # before the boards judge: what the president thinks counts with them
 	_board_season_end()
 	BoardPitch.after_season(self)
 	ClubMoney.settle_season(self)   # revenue moves with the finish before anyone hires on it
@@ -10181,7 +10188,8 @@ func _set_rival_budgets(year: int, missing := false) -> void:
 		var club := str(code)
 		if rival_budgets.has(club) or (season.lists.get(club, []) as Array).is_empty():
 			continue
-		rival_budgets[club] = ClubBudget.ai_allocation(_club_phase(club), ClubMoney.dial_room_m(self, club, year))
+		rival_budgets[club] = ClubBudget.ai_allocation(_club_phase(club),
+				minf(ClubMoney.dial_room_m(self, club, year), Presidents.room_m(self, club, year)))
 
 
 ## Each rival asks its board for more money when that is what pays for its next department
@@ -10229,7 +10237,7 @@ func club_goal_met(club: String, goal: Dictionary, position: int, wins: int, clu
 func refit_rival_budget(club: String) -> void:
 	if department_budget_year == season_year + 1 and rival_budgets.has(club):
 		rival_budgets[club] = ClubBudget.fit_to(rival_budgets[club],
-				ClubMoney.dial_room_m(self, club, department_budget_year))
+				minf(ClubMoney.dial_room_m(self, club, department_budget_year), Presidents.room_m(self, club, department_budget_year)))
 
 
 ## Each club's scouts read prospects as sharply as its own Recruiting money buys.
@@ -11111,6 +11119,7 @@ func _ambition_news(club: String, p: Dictionary, how: String) -> void:
 ## are the trade's other pieces (_trade_assets).
 func note_left(code: String, p: Dictionary, how: String, to := "", got := [], with := []) -> void:
 	var id := str(p.get("id", ""))
+	Presidents.left(self, code, p, how)
 	var why := "refused" if how == "free_agent" and (p.get("talks", {}) as Dictionary).has("refused") else ""
 	Departures.add(career_facts, id, season_year, _left_when(), code, how, to, {"coach": coach_of_record(code),
 			"asked": str((trade_requests.get(id, {}) as Dictionary).get("why", "")), "why": why,
@@ -12291,6 +12300,7 @@ func _join(code: String, p: Dictionary) -> void:
 	clear_market_marks(p)
 	Departures.joined(career_facts, str(p.get("id", "")), code, season_year)
 	if str(p.get("club", "")) != code:
+		Presidents.came(self, code, p)
 		p["joined"] = season_year
 		# A move lands him on the new club's senior list (row 88, RookieList).
 		p.erase("rookie_list")
@@ -17431,6 +17441,7 @@ func _open_board_season() -> void:
 	board.erase("promise")
 	losing_streak = 0
 	StoryEngine.new_season(story)
+	Presidents.ensure(self)
 	ClubArcs.season_start(self)
 	_next_week_event()
 ## The board's confidence in you, 0 to 100.
@@ -18392,6 +18403,11 @@ func _board_season_end() -> void:
 	var conf := ClubLife.after_season(board_confidence(), met, premier() == my_club)
 	var end := ClubLife.season_end(conf, met, bool(board.get("warned", false)),
 			int(board.get("poor_seasons", 0)), difficulty_rules())
+	# Let your president down too often and he sacks you, whatever the board's goal (Presidents).
+	if Presidents.sacks(self, my_club) and not bool(end["sacked"]):
+		end["sacked"] = true
+		end["verdict"] = Presidents.sack_verdict(self)
+		board["president_sack"] = Presidents.sack_reason(self, my_club, false) + "."   # why, for the sacked page
 	# A culture crisis is judged on what you had to do, whatever the board's patience says.
 	match CultureCrisis.verdict(self):
 		"kept":
@@ -19252,7 +19268,8 @@ func _coach_market_ctx(the_coaches: Dictionary, archive: Dictionary) -> Dictiona
 		var pos := i + 1
 		var met := club_goal_met(code, goal, pos, int(row.get("w", 0)), club_count)
 		results[code] = {"met": met, "finals": pos <= season.finalists(),
-				"severe": not met and pos >= table.size() - 2 and int(club_expect.get(code, club_count)) <= 10}
+				"severe": not met and pos >= table.size() - 2 and int(club_expect.get(code, club_count)) <= 10,
+				"president": Presidents.sack_reason(self, code, met) if Presidents.sacks(self, code) else ""}
 	return {"coaches": the_coaches, "archive": archive,
 			"year": season_year, "my_club": my_club, "clubs": GameDB.active_clubs(season_year + 1),
 			"results": results, "premier": premier(), "seed": career_seed,

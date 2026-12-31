@@ -112,6 +112,9 @@ const OPS := {
 	# What you promised a free agent to land him (RecruitPromises): he plays until he has
 	# his games, he takes the captaincy or shares it, or you break your word ("do").
 	"recruit": true,
+	# Your president (Presidents.act): you promise him what he wants, or the members vote
+	# with your backing for the challenger or without it ("do": promise, back or out).
+	"president": false,
 }
 ## The odds a rolled outcome may carry, in percent.
 const ODDS_MIN := 5
@@ -640,6 +643,8 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 		errs.append("%s: he is told he is valued, or told straight" % where)
 	if op == "recruit" and not ["play", "captain", "share", "break"].has(str(e.get("do", ""))):
 		errs.append("%s: a promised recruit plays, is captain, shares it, or the promise is broken" % where)
+	if op == "president" and not ["promise", "back", "out"].has(str(e.get("do", ""))):
+		errs.append("%s: you promise the president, back his challenger or stay out of it" % where)
 	if op == "faction" and not Factions.ANSWERS.has(str(e.get("do", ""))):
 		errs.append("%s: a faction answer is one of %s" % [where, ", ".join(Factions.ANSWERS)])
 	var group_ok: bool = (GROUP_PLAYER_WHO.get(op, []) as Array).has(who)

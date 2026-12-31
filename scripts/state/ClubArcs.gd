@@ -89,8 +89,7 @@ static func _count_last_season(gs, st: Dictionary) -> void:
 ## journalist (the papers' writer when the club has one).
 static func _people(gs, st: Dictionary) -> void:
 	var people: Dictionary = st["people"]
-	if not people.has("chairman"):
-		people["chairman"] = _gen_name(int(gs.career_seed), "chairman|" + str(gs.my_club))
+	people["chairman"] = Presidents.name_of(gs, str(gs.my_club))
 	if not people.has("journalist"):
 		var writer := str(ClubStories.papers_facts(gs).get("writer", ""))
 		people["journalist"] = writer if writer != "" else _gen_name(int(gs.career_seed), "journalist")
@@ -239,7 +238,11 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	var c: Dictionary = st["coach"]
 	var f: Dictionary = club.duplicate()
 	f.merge(st["people"], true)
+	f.merge(Presidents.facts(gs), true)
 	f.merge(rec.get("mem", {}), false)
+	# The club that wants you says who you would work for, before you answer.
+	var suitor := str(rec.get("mem", {}).get("suitor_code", ""))
+	f["suitor_wants"] = Presidents.wants(gs, suitor) if suitor != "" else ""
 	f["seasons_coached"] = int(c["seasons"]) + 1
 	f["coach_games"] = int(c["games"])
 	f["coach_flags"] = int(c["flags"])
@@ -419,6 +422,8 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 			return ClubMoves.poach_trigger(gs, st, tr, season_start)
 		"reunion":
 			return ClubMoves.reunion_trigger(gs, st, club, ctx, season_start)
+		Presidents.ARC_MEETS, Presidents.ARC_VOTE:
+			return Presidents.trigger(gs, str(tr["kind"]), ctx)
 		"assistant":
 			return ClubMoves.assistant_trigger(gs, st, tr, ctx, season_start)
 		"old_assistant":
@@ -437,7 +442,7 @@ static func _old_club_mem(gs, st: Dictionary, code: String) -> Dictionary:
 	for h in st["coach"]["clubs"]:
 		if str(h.get("code", "")) == code:
 			chairman = str(h.get("chairman", ""))
-	return {"old_club": GameDB.club_name(code), "old_code": code, "old_chairman": chairman if chairman != "" else "their chairman",
+	return {"old_club": GameDB.club_name(code), "old_code": code, "old_chairman": chairman if chairman != "" else "their president",
 			"former": ClubMoves.former_player(gs, st, code)}
 
 
@@ -526,6 +531,8 @@ static func answered(gs, card: Dictionary, choice: int) -> void:
 	var label := str(opts[choice].get("label", "")) if key != "" else "(no answer)"
 	var year := int(gs.season_year)
 	var ending := CoachArcs.answer(def, rec, str(card.get("tid", "")), key, gs.story_week(), year)
+	if [Presidents.ARC_MEETS, Presidents.ARC_VOTE].has(id):
+		Presidents.answered(gs, id, key)
 	CoachArcs.log_line(st, year, _label(gs), id, "%s: %s. %s" % [str(card.get("title", "")), label, str(card.get("outcome", ""))])
 	if ending != "":
 		_end(gs, st, def, rec, ending, _label(gs))
@@ -563,6 +570,9 @@ static func _end(gs, st: Dictionary, def: Dictionary, rec: Dictionary, ending: S
 			gs.board["confidence"] = clampi(gs.board_confidence() + int(e["board"]), 0, 100)
 	CoachArcs.log_line(st, int(gs.season_year), label, str(def["id"]), "ENDS (%s): %s" % [ending, line])
 	gs.add_news(NEWS_KIND, line)
+	# The challenger you backed won the club: he is the president now.
+	if str(def["id"]) == "board_feud" and ending == "won_over":
+		Presidents.take_over(gs, str(gs.my_club), true)
 	# The old club's last reunion, for its cooldown (and its premiership year).
 	var old := str(rec.get("mem", {}).get("old_code", ""))
 	if str(def["id"]) == "reunion" and old != "":
