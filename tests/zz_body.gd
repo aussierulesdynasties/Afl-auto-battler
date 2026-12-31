@@ -1,4 +1,7 @@
 extends RefCounted
+var out_lines := []
+func say(a = "", b = "", c = "", d = "", e = "", f = "") -> void:
+	out_lines.append("%s%s%s%s%s%s" % [a, b, c, d, e, f])
 func listed() -> Dictionary:
 	var out := {}
 	for code in GameState.season.lists:
@@ -9,14 +12,14 @@ func roll() -> void:
 	GameState.tutorials = false
 	GameState.season.round_index = GameState.season.fixture.size()
 	GameState.open_offseason()
-	print("DRAFTOPEN|", GameState.begin_intake_draft())
+	say("DRAFTOPEN|", GameState.begin_intake_draft())
 	var g := 0
 	while not GameState.draft.is_finished() and g < 500:
 		g += 1
 		GameState.draft.auto_until_user_turn()
 		if GameState.draft.is_user_turn():
 			GameState.draft.pick_for_me()
-	print("ROLL|", GameState.finish_intake_draft(), "|", GameState.season_year)
+	say("ROLL|", GameState.finish_intake_draft(), "|", GameState.season_year)
 func arms() -> void:
 	for arm in ["old", "new"]:
 		for games in [6, 18]:
@@ -38,7 +41,7 @@ func arms() -> void:
 			var row := []
 			for s in by:
 				row.append("%d:%.1f" % [s, by[s] / n])
-			print("GROW|%s|%d games|pot %.1f|%s" % [arm, games, pots / n, " ".join(PackedStringArray(row))])
+			say("GROW|%s|%d games|pot %.1f|%s" % [arm, games, pots / n, " ".join(PackedStringArray(row))])
 	for arm in ["old", "new"]:
 		var row := []
 		for pick in [1, 5, 10, 18, 30, 50]:
@@ -50,7 +53,7 @@ func arms() -> void:
 						p["age"] = float(p["age"]) + 1.0
 				t += TradeValue.pick_value([[pick, 1.0]], TradeValue.rank_prospects(cls), "rebuilding")
 			row.append("%d:%.3f" % [pick, t / 8.0])
-		print("PICK|%s|%s" % [arm, " ".join(PackedStringArray(row))])
+		say("PICK|%s|%s" % [arm, " ".join(PackedStringArray(row))])
 func run() -> void:
 	arms()
 	GameState.replay_seed = 2027
@@ -65,12 +68,12 @@ func run() -> void:
 	for id in listed():
 		var p: Dictionary = listed()[id][0] if id.begins_with("D2026_") else {}
 		if not p.is_empty() and int(p.get("drafted_pick", 0)) in range(1, 7):
-			print("REAL2026|%s|%s|2027 shows %d (%.2f)" % [GameDB.player_display_name(p), p["dob"], int(p["age"]), float(p["age"])])
+			say("REAL2026|%s|%s|2027 shows %d (%.2f)" % [GameDB.player_display_name(p), p["dob"], int(p["age"]), float(p["age"])])
 	var pool: Array = GameState.draftee_pool.duplicate()
 	var by := {}
 	for p in pool:
 		by[int(p["age"])] = int(by.get(int(p["age"]), 0)) + 1
-	print("POOL2027|%d|%s" % [pool.size(), by])
+	say("POOL2027|%d|%s" % [pool.size(), by])
 	pool.sort_custom(func(a, b): return int(a["draft_rank"]) < int(b["draft_rank"]))
 	var track := []
 	for p in pool.slice(0, 14):
@@ -87,17 +90,17 @@ func run() -> void:
 		var by2 := {}
 		for p in GameState.draftee_pool:
 			by2[int(p["age"])] = int(by2.get(int(p["age"]), 0)) + 1
-		print("YEAR|%d|listed %d made-up %d ovr %.1f|pool %d %s" % [year, l.size(), made, ovr / maxf(1, made), GameState.draftee_pool.size(), by2])
+		say("YEAR|%d|listed %d made-up %d ovr %.1f|pool %d %s" % [year, l.size(), made, ovr / maxf(1, made), GameState.draftee_pool.size(), by2])
 		for t in track:
 			if l.has(t[0]):
 				t.append("%d %s %.2f" % [year, l[t[0]][1], float(l[t[0]][0]["age"])])
 	for t in track:
-		print("KID|", t)
+		say("KID|", t)
 	GameState.reset("1990")
 	GameState.career_seed = 2027
 	GameState.begin_real_lists()
 	GameState.choose_real_club("GEE")
-	print("LEG|", GameState.season_year, "|draft ", GameState.draft != null, "|season ", GameState.season != null)
+	say("LEG|", GameState.season_year, "|draft ", GameState.draft != null, "|season ", GameState.season != null)
 	if GameState.draft != null:
 		GameState.draft.auto_until_user_turn()
 		GameState.finish_intake_draft()
@@ -112,4 +115,6 @@ func run() -> void:
 			var p: Dictionary = listed()[id][0]
 			if pre.has(id) and n < 6:
 				n += 1
-				print("LEGKID|%s|born %s|in %d pool %.2f|%d shows %.2f" % [p["real_name"], p["dob"], y, pre[id], GameState.season_year, float(p["age"])])
+				say("LEGKID|%s|born %s|in %d pool %.2f|%d shows %.2f" % [p["real_name"], p["dob"], y, pre[id], GameState.season_year, float(p["age"])])
+	for i in range(0, out_lines.size(), 8):
+		push_error("MEAS;;" + ";;".join(PackedStringArray(out_lines.slice(i, i + 8).map(func(l): return str(l).replace("\n", " ")))))
