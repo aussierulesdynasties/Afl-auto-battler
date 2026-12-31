@@ -1,7 +1,8 @@
 class_name FamilyLine
 extends RefCounted
 ## The bio's family line as a control: "Brother of **Jacob van Rooyen** (Melbourne)".
-## A relative who is in the game is a tap away from his own profile.
+## A relative who is in the game is a tap away from his own profile, and "Family tree" opens the whole
+## family over the screen (FamilyPage).
 
 
 ## Returns null when he has no family tie to show. `host` is where the
@@ -40,6 +41,11 @@ static func make(p: Dictionary, host: Control) -> Control:
 			if GameDB.clubs.has(str(t["club"])) and note == GameDB.club_name(str(t["club"])):
 				col = UiKit.club_vivid(str(t["club"]))
 			flow.add_child(_text("(" + note + ")", col, false))
+	var tree := UiKit.text_action("Family tree ›", UiKit.SECONDARY)
+	tree.name = "FamilyTreeLink"
+	tree.custom_minimum_size = Vector2(0, 44)
+	tree.pressed.connect(func(): FamilyPage.open(host, p))
+	flow.add_child(tree)
 	return flow
 
 

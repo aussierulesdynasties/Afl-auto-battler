@@ -183,12 +183,15 @@ func _test_his_choice() -> void:
 	var could := GreatNumbers.candidates(GameState, r)
 	_check(str(could[0]["p"]["id"]) == _protege, "The kid he mentored is his choice")
 	var was := Trust.opinion(Trust.value(GameState.relations, Trust.player_key(_protege)))
+	# One of them may already have cause to feel something (a mate traded that off-season).
+	var before := could.map(func(c): return Opinion.live(GameState.relations, Opinion.player_key(str(c["p"]["id"]))))
 	_check(GreatNumbers.give(GameState, r, _protege), "It is given")
 	var now := Trust.opinion(Trust.value(GameState.relations, Trust.player_key(_protege)))
 	_check(now == was + 10, "He rates you 10 higher: %d to %d" % [was, now])
 	_check(int(_p(_protege)["num"]) == 10 and GameState.my_list.filter(func(p): return int(p["num"]) == 10).size() == 1, "He wears the 10, alone")
-	for c in could.slice(1):
-		_check(roundi(Opinion.live(GameState.relations, Opinion.player_key(str(c["p"]["id"])))) == -3, "The others feel it")
+	for i in range(1, could.size()):
+		var after := Opinion.live(GameState.relations, Opinion.player_key(str(could[i]["p"]["id"])))
+		_check(roundi(after - float(before[i])) == -3, "The others feel it: %.1f to %.1f" % [before[i], after])
 	_check(GameState.preseason_stop() == "meetings", "The meetings come next")
 	var page: Array = (GameState.almanac[-1]["legends"] as Array).filter(func(l): return str(l["id"]) == _great)
 	_check(str(page[0]["number"]).ends_with("now wears Scott Pendlebury's old number 10 jumper, which is what Pendlebury wanted."), "His page: %s" % [page[0].get("number")])

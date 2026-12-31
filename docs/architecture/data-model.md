@@ -171,6 +171,7 @@ Core keys in full:
 | `coaches` | Dictionary cid -> coach record | none | | See Coach |
 | `season_stats` | Dictionary (packed book) | none | | See "View models vs stored shapes" |
 | `career_version` | int (`CAREER_VERSION`, 2) | none | | Marks saves whose players carry `p["career"]` |
+| `class_ages` | int (always 2) | below 2 puts draft prospects' ages right once on load (`DraftAges.mend`) | | |
 | `names_real` | int (always 1) | below 1 runs `RealNamesSwap` once on load | | |
 | `sim_ahead`, `sim_ahead_to` | bool, int | not in `_save_state`; only a pre-made history has them (`write_history`) | state | A history stops where Choose your club opens |
 
@@ -182,7 +183,7 @@ The other 111 keys, grouped by the script that owns their meaning (key names are
 | Drafts and intake | `GameState.gd`, `MidseasonDraft.gd`, `RookieList.gd` | `midseason`, `drafted_draftees`, `intake_assignments`, `intake_summary`, `db_draftees`, `db_late_draftees`, `db_alias_next`, `class_tiers`, `draft_meeting_year`, `real_after_draft`, `rookie_draft` (only when set) | 11 |
 | Training and form | `GameState.gd`, `TrainingReport.gd`, `ReservesForm.gd` | `last_training_report`, `default_train_plan`, `club_plan`, `form_log`, `reserves_log`, `role_trial`, `trial_result`, `pos_ratings`, `pos_ovrs`, `conditioning`, `preseason`, `training_block`, `training_report` (F-045), `preseason_run_debt` (only when set), `user_dual_ruck` | 15 |
 | Stats, awards and records | `GameState.gd`, `Awards.gd`, `AwardsCount.gd`, `Almanac.gd`, `DraftClasses.gd`; see [Stats and awards](../systems/STATS_AND_AWARDS.md) | `season_tally`, `season_stats_from`, `season_team`, `season_awards`, `rising_star_noms`, `coach_of_year`, `award_counts`, `honour_roll`, `almanac`, `honour_board`, `honour_boards`, `draft_classes`, `records`, `rivalry_history`, `finals_counted_since`, `achievements`, `career_facts`, `milestone_log`, `last_finish`, `departed_names`, `club_records` (only when set), `match_stories` (only when set), `match_story_digest` (only when set) | 23 |
-| Off-season, trades and staff | `GameState.gd`, `Contracts.gd`, `CoachMarket.gd` | `offseason_staff`, `season_wrap`, `offseason_log`, `trade_offers`, `trade_declined`, `trade_table`, `trade_requests`, `coach_archive`, `staff_vacancies`, `coach_approaches`, `coach_approach_year`, `club_expect`, `club_goals`, `captaincy`, `scouting_list` | 15 |
+| Off-season, trades and staff | `GameState.gd`, `Contracts.gd`, `CoachMarket.gd` | `offseason_staff`, `season_wrap`, `offseason_log`, `trade_offers`, `trade_declined`, `trade_table`, `trade_requests`, `coach_archive`, `staff_vacancies`, `coach_approaches`, `coach_approach_year`, `club_expect`, `club_goals`, `captaincy`, `scouting_list`, `offseason_cards` | 16 |
 | Club life and people | `GameState.gd`, `Opinion.gd`, `Bonds.gd`, `Council.gd`, `Factions.gd`, `StoryEngine.gd`; see [Relationships](../systems/RELATIONSHIPS.md) | `relations`, `coach_word`, `coach_standing`, `club_standing`, `bonds`, `council`, `factions`, `feuds`, `story`, `media_conference`, `backing_talk`, `media_memory`, `week_events`, `week_checks`, `year_events`, `news`, `sir_doug` (only when set), `coach_arcs` (only when set), `coach_name` (only when set), `coach_arch` (only when set) | 20 |
 | Options kept with the career | `GameState.gd` | `tutorials`, `controversies`, `supplements`, `postseason_intro_seen`, `best23`, `shortlist`, `sim_orders` | 7 |
 | Historical starts and new clubs | `GameState.gd`, `ExpansionBuild.gd`, `LegacyRollover.gd`; see [Historical starts](../systems/HISTORICAL_STARTS.md) | `merger_cut_due`, `my_first_season`, `expansion` (only when set), `canberra_on` (only when false), `expansion_from` (only when set), `legacy` (only when set) | 6 |
@@ -223,7 +224,7 @@ Core keys in full (types as the writers set them):
 | `real_name` | String | none | | `first + " " + last` for a real player, `""` for a generated one. Denormalised from `first` and `last` |
 | `name`, `generic_name` | String | none | | The fictional alias pool's label; shown only for a generated player (`scripts/core/GameDB.gd::player_display_name`) |
 | `dob` | String `YYYY-MM-DD` | the players file must have the column (`_load_players`) | | |
-| `age` | float (years) | must be above 0 at load, or no players load (`_load_players`) | | Taken at the first season's start (`scripts/core/GameDB.gd::age_at_start`); aged each rollover |
+| `age` | float (years) | must be above 0 at load, or no players load (`_load_players`) | | Taken at the first season's start (`scripts/core/GameDB.gd::age_at_start`); aged each rollover. A prospect of a career's own draft classes has his from his birth date: draft night while he waits, 1 March once listed (`scripts/sim/DraftAges.gd`) |
 | `height_cm`, `weight_kg` | float | none | | |
 | stat keys (`gm`, `ki`, `mk`, ... 24 keys, `Ratings.STATS_ZERO_KEYS`) | float | none | | The data season's numbers; `blank` (Array) lists the ones not recorded |
 | `src` | int | none | | The season the numbers come from |

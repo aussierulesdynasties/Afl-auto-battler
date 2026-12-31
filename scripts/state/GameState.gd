@@ -433,6 +433,9 @@ var feuds := {}
 ## Players of a group that gave up on its coach, and who has gone after them
 ## (Raids.gd). Saved; a save without it has none.
 var raids := {}
+## The trade period and draft night event cards of this off-season (OffseasonCards.gd).
+## Saved; a save without it has none.
+var offseason_cards := {}
 ## What the stories remember (StoryEngine.new_state): cooldowns, flags, arcs.
 var story := {}
 ## Off only in tests and audits that measure the game without the cards.
@@ -1316,6 +1319,7 @@ func _save_state() -> Dictionary:
 		"factions": factions,
 		"feuds": feuds,
 		"raids": raids,
+		"offseason_cards": offseason_cards,
 		"story": story,
 		"media_conference": media_conference,
 		"backing_talk": backing_talk,
@@ -1349,6 +1353,7 @@ func _save_state() -> Dictionary:
 		"custom_prospect_id": custom_prospect_id,
 		"start_mode": start_mode,
 		"dataset": dataset,
+		"class_ages": 2,   # draft prospects carry their real ages (DraftAges)
 		"names_real": 1,   # no generated name of a real player is written (RealNamesSwap)
 		"challenge": challenge,
 		"opening_draft": opening_draft,
@@ -1468,6 +1473,11 @@ func _restore_career(state: Dictionary) -> bool:
 	if int(state.get("names_real", 0)) < 1:
 		Season.beat()
 		load("res://scripts/state/RealNamesSwap.gd").apply(state, GameDB.players)
+	# An older save has its draft prospects older than their birth dates make them
+	# (DraftAges; 1 put the made-up ones right, 2 the real ones too): put right once.
+	if int(state.get("class_ages", 0)) < 2:
+		Season.beat()
+		_mend_class_ages(state)
 	# A pre-made history stops where Choose your club opens.
 	Season.beat()
 	sim_ahead = bool(state.get("sim_ahead", false))
@@ -1663,6 +1673,7 @@ func _restore_career(state: Dictionary) -> bool:
 	factions = state.get("factions", {}) if state.get("factions") is Dictionary else {}
 	feuds = state.get("feuds", {}) if state.get("feuds") is Dictionary else {}
 	raids = state.get("raids", {}) if state.get("raids") is Dictionary else {}
+	offseason_cards = state.get("offseason_cards", {}) if state.get("offseason_cards") is Dictionary else {}
 	var raw_story: Variant = state.get("story", {})
 	var old_calendar := StoryEngine.is_old_calendar(raw_story)
 	if old_calendar:
@@ -1985,6 +1996,33 @@ static func _migrate_ovr_scale(state: Dictionary) -> void:
 		for k in ["_ai_avail", "_ai_share", "_horizon_cache"]:
 			if dr.has(k):
 				dr[k] = {}
+
+
+## Each draft prospect (DraftAges.is_ours) in an older save at the age his birth date
+## gives him (DraftAges.mend). A man is listed when any club has him, a club
+## still building its list included, or when he is a free agent.
+static func _mend_class_ages(state: Dictionary) -> void:
+	var listed := {}
+	var arrs: Array = [state.get("my_list"), state.get("free_agents")]
+	var sv = state.get("season")
+	for lists in [state.get("league_lists"), sv.get("lists") if sv is Dictionary else null]:
+		if lists is Dictionary:
+			arrs.append_array((lists as Dictionary).values())
+	var building = state.get("expansion")
+	if building is Dictionary:
+		for code in building:
+			if building[code] is Dictionary:
+				arrs.append((building[code] as Dictionary).get("list"))
+	for arr in arrs:
+		if arr is Array:
+			for p in arr:
+				if p is Dictionary:
+					listed[str((p as Dictionary).get("id", ""))] = true
+	var players: Array = []
+	_collect_save_players(state, players)
+	for p in players:
+		(p as Dictionary).erase("__ovr12")
+	DraftAges.mend(players, listed, int(state.get("season_year", 2026)))
 
 
 ## Every player dict under `v` (a saved state), each once however often it is
@@ -2577,6 +2615,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	factions = {}
 	feuds = {}
 	raids = {}
+	offseason_cards = {}
 	story = StoryEngine.new_state()
 	media_conference = {}
 	match_stories = []
@@ -3747,6 +3786,7 @@ func finish_intake_draft() -> bool:
 	close_first_offseason()
 	if not draft.is_finished():
 		return false
+	OffseasonCards.settle_first_pick(self)
 	# This year's picks are spent.
 	for key in pick_owner.keys():
 		if int(str(key).split(":")[0]) <= season_year:
@@ -3998,9 +4038,8 @@ func _start_next_season(next_year: int, signed: int) -> void:
 				and my_club == LegacyRollover.MERGED_INTO:
 			merger_cut_due = true
 	Season.beat()
-	# Next year's generated class joins the pool before ageing, so the fresh
-	# 17-year-olds are also a year older in the season they arrive. A Legacy
-	# career's is that year's real class.
+	# Next year's generated class joins the pool, at the age it will be on
+	# draft night (DraftAges). A Legacy career's is that year's real class.
 	var generated := []
 	if LegacyRollover.has_class(next_year):
 		# A man already in the career (a new club's state-league signing who
@@ -4097,7 +4136,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	# A free agent still in the pool (_fa_staying) is a year older too; out of
 	# the game, he does not develop.
 	for p in free_agents:
-		p["age"] = float(p.get("age", 25.0)) + 1.0
+		DraftAges.turn_year(p, next_year)
 	_retirees_to_coaching(intake_summary.get("retired", []), listed)
 	_add_retired_legends(listed)
 	for r in intake_summary.get("retired", []):
@@ -4287,6 +4326,7 @@ func _passed_over_prospects() -> Array:
 ## rookie deal, as a pre-season draft pick (_fill_short_lists).
 func _sign_passed_over(code: String, p: Dictionary) -> void:
 	var list: Array = season.lists[code]
+	DraftAges.set_listed(p, season_year)
 	if not p.has("xp"):
 		p["xp"] = 0
 		p["xp_games"] = 0
@@ -10591,6 +10631,7 @@ func open_offseason(keep_staff := false) -> void:
 	_collect_trade_requests()
 	Raids.on_you(self)
 	Raids.rivals(self)
+	OffseasonCards.trades_open(self)
 	LegacyRollover.canon_requests(self)
 	Season.beat()
 	_collect_mate_requests()
@@ -11196,6 +11237,7 @@ func _ambition_news(club: String, p: Dictionary, how: String) -> void:
 ## facts (Departures). Called while he is still on the list; `got` and `with`
 ## are the trade's other pieces (_trade_assets).
 func note_left(code: String, p: Dictionary, how: String, to := "", got := [], with := []) -> void:
+	OffseasonCards.left(self, code, p, how)
 	var id := str(p.get("id", ""))
 	Presidents.left(self, code, p, how)
 	var why := "refused" if how == "free_agent" and (p.get("talks", {}) as Dictionary).has("refused") else ""
@@ -12364,6 +12406,7 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "ev
 ## him a jumper number and, for a new club, the joining year and familiarity.
 func _join(code: String, p: Dictionary) -> void:
 	var list: Array = season.lists[code]
+	DraftAges.set_listed(p, season_year)   # out of the draft pool: his age this season, like his new teammates'
 	clear_market_marks(p)
 	Comebacks.joins(self, code, p)
 	Departures.joined(career_facts, str(p.get("id", "")), code, season_year)
@@ -15412,6 +15455,8 @@ func _close_free_agency() -> void:
 		_drop_held_places()
 	_story_close()
 	Raids.close(self)
+	if not alone:
+		OffseasonCards.trades_closed(self)
 	if alone:
 		_answer_offers_like_a_rival()
 		_shop_like_a_rival()
@@ -17617,6 +17662,7 @@ func _season_news() -> void:
 		# Plus one sentence of the club's flag history (row 76).
 		add_news("premiers", LeagueNews.premiers_line(premier(), season_year, honour_roll))
 	_trade_verdict_news()
+	PassedOn.season_end(self)   # a star you passed on in a draft, or one left for you
 
 
 ## Years after a big trade of yours the papers judge it (TradeVerdicts): one a season at most, each once.
@@ -19717,7 +19763,8 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 
 ## A departed man's name card, with what a later generated son needs of him:
 ## his age, the year, his club, his Basketball background, his DNA and the
-## clubs he played 100 games for (a father-son tie, FamilyTies).
+## clubs he played 100 games for (a father-son tie, FamilyTies), and what a family
+## tree says of him: his own ties and his games and goals for each club (FamilyTree).
 func _departed_card(p: Dictionary) -> Dictionary:
 	var card := CareerFacts.name_card(p)
 	card["age"] = float(p.get("age", 0.0))
@@ -19737,6 +19784,13 @@ func _departed_card(p: Dictionary) -> Dictionary:
 	var dna := FamilyTies.dna_names(p)
 	if not dna.is_empty():
 		card["dna"] = dna
+	# His place on a family tree (FamilyTree): whose son or brother he was made, and what he played.
+	if not (p.get("family", []) as Array).is_empty():
+		card["family"] = (p["family"] as Array).duplicate(true)
+	var career := Career.of(p)
+	card["played"] = FamilyTree.by_club(career)
+	if not Career.complete(p):
+		card["unsure"] = true
 	return card
 
 
