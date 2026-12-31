@@ -206,7 +206,8 @@ func _test_favour() -> void:
 			break
 		GameState.club_ties = {}
 	var got := []
-	for d in _deals():
+	var asked := _deals()
+	for d in asked:
 		if str(d[2]["code"]) == "trade_favour":
 			got.append(d)
 	_check(not got.is_empty(), "A club that owes you one does a deal it wouldn't do for others")
@@ -214,6 +215,18 @@ func _test_favour() -> void:
 			"It gives up a little, never more than its limit")
 	_check(got.all(func(d): return str(d[2]["reason"]) == "Geelong accept. They are giving us a good deal, because you gave them one in %d." % (y - 1)),
 			"And says why: %s" % str(got[0][2]["reason"]))
+	# A favour is one to anybody's eye: a club that wins the deal, or is robbed in it, isn't doing one.
+	var not_one := 0
+	for d in asked:
+		var gives: Array = GameState._trade_assets(d[1], THEM)["assets"]
+		var gets: Array = GameState._trade_assets(d[0], ME)["assets"]
+		var ratio := ClubTies.plain(GameState, THEM, gives) / ClubTies.plain(GameState, THEM, gets)
+		if str(d[2]["code"]) == "trade_favour":
+			_check(ratio > 1.0 and ratio <= ClubTies.FAVOUR_MOST, "What it gives is worth more to anyone, and not by too much: %.2f %s" % [ratio, d])
+		elif d[2].has("in") and str(d[2]["code"]) in ["trade_value_close", "trade_value_gap"] and ratio <= 1.0 \
+				and float(d[2]["in"]) >= float(d[2]["out"]) * (1.0 - ClubTies.FAVOUR) and ClubTies.favour_share(ClubTies.stance(GameState, THEM, ME), gives) > 0.0:
+			not_one += 1
+	_check(not_one > 0, "Deals it wins but has no room for are no favour: %d" % not_one)
 	var star := {"id": "star", "age": 22.0, "potential": 96, "attr": {}}
 	for v in range(40, 140):
 		for k in Attributes.KEYS:

@@ -49,15 +49,19 @@ const CLOSE := 35.0
 const SOUR_ASK := 0.10
 const HATE_ASK := 0.20
 ## The club came out well ahead when it got this many times what it gave, as it weighs them,
-## and by at least GIFT_LEAST price-list points (a late fourth-round pick).
+## and by at least GIFT_LEAST price-list points (a late fourth-round pick), and it got the better
+## of it to anyone's eye too (plain).
 const GIFT_RATIO := 1.2
 const GIFT_LEAST := 150.0
 ## A trade this big in price-list points counts in full: a good player (a 70 is 785). The
 ## smallest counts for SIZE_LEAST of one.
 const SIZE := 800.0
 const SIZE_LEAST := 0.25
-## A favour returned: at most this share of what the club gives up, never more than you gave it.
+## A favour returned: at most this share of what the club gives up, never more than you gave it, and
+## only in a deal where it gives up more than it gets to anyone's eye (plain), by this much at most:
+## no 22-year-old with a POT of 88 for an 83 of 35 (_is_favour).
 const FAVOUR := 0.15
+const FAVOUR_MOST := 1.25
 ## The chance a close club that owes you one is ready to return it, each off-season.
 const FAVOUR_CHANCE := 0.7
 ## Refusals over what a deal is worth: the ones a grudge can be behind.
@@ -163,11 +167,37 @@ static func favour_share(how: Dictionary, gives: Array) -> float:
 
 
 ## The price list's points for `assets` together.
-static func _points(assets: Array) -> float:
+static func _points(assets: Array, known := {}) -> float:
 	var t := 0.0
 	for a in assets:
-		t += TradePrice.asset_points(a)
+		t += TradePrice.asset_points(a, known)
 	return t
+
+
+## What `assets` are worth to `club` as footballers and picks alone: rating, age and growth, by what
+## its scouts see, and nothing about its own gaps or which way it is building.
+static func plain(gs, club: String, assets: Array) -> float:
+	var w: Array = TradeValue.WEIGHTS["building"]
+	var scouts: Dictionary = gs.scouts_of(club)
+	var values := []
+	for a in assets:
+		if Contracts.is_pick(a):
+			var prospects: Dictionary = gs.trade_prospects(club)
+			values.append(TradeValue.pick_value(a["positions"], prospects.get(str(a["year"]), []), "building") * TradePrice.talk(a))
+		else:
+			values.append(float(w[0]) * TradeValue.curve(TradeValue.now_rating(a, scouts))
+					+ float(w[1]) * TradeValue.curve(TradeValue.future_rating(a, scouts)) * TradeValue.runway(a))
+	return TradeValue.package(values)
+
+
+## Would anyone call it a favour from `club` to give this for that: it gives up more than it gets
+## (plain), but is not robbed, and the price list doesn't say it came out well ahead. Its own sums
+## can say otherwise when it has no room for the man: Hawthorn, full of forwards, called it a favour
+## to take a 75 of 20 with a POT of 86 for a 77 of 29.
+static func _is_favour(gs, club: String, gives: Array, gets: Array) -> bool:
+	var ratio := plain(gs, club, gives) / maxf(plain(gs, club, gets), 0.0001)
+	return ratio > 1.0 and ratio <= FAVOUR_MOST \
+			and _points(gets, TradePrice.seen_by(gets, gs.scouts_of(club))) <= _points(gives) * GIFT_RATIO
 
 
 ## Is one of these players a man the club traded with `whom` in the last few years? Nobody goes
@@ -189,6 +219,8 @@ static func answer(gs, club: String, other: String, gives: Array, gets: Array, u
 		how = {"ask": 0.0, "fair": false, "favour": {}}
 	var ask := float(how["ask"])
 	var share := favour_share(how, gives)
+	if share > 0.0 and not _is_favour(gs, club, gives, gets):
+		share = 0.0
 	var v: Dictionary = weigh.call(margin(usual, how) - share, ask)
 	var facts := {"club": GameDB.club_name(club)}
 	if not bool(v["ok"]) and ask > 0.0 and OVER_VALUE.has(str(v["code"])) and bool((weigh.call(usual, 0.0) as Dictionary)["ok"]):
@@ -235,7 +267,7 @@ static func _of_trade(gs, club: String, other: String, gives: Array, gets: Array
 		return {}
 	var gave := _points(gives)
 	var extra := minf(ratio - 1.0, 1.0) * gave
-	var gift := ratio >= GIFT_RATIO and extra >= GIFT_LEAST
+	var gift := ratio >= GIFT_RATIO and extra >= GIFT_LEAST and plain(gs, club, gets) > plain(gs, club, gives)
 	var size := clampf(maxf(gave, _points(gets)) / SIZE, SIZE_LEAST, 1.0)
 	var m := {"k": "gift" if gift else "fair", "y": int(gs.season_year), "v": (GIFT if gift else FAIR) * size, "club": other,
 			"got": gets.map(_name), "gave": gives.map(_name),
