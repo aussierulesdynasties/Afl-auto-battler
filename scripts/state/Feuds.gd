@@ -518,6 +518,12 @@ static func held(gs, id: String) -> bool:
 	return not c.is_empty() and not bool(c.get("resolved", false)) and id in [str(c["player_id"]), str(c["player_b_id"])]
 
 
+## The man you have promised to move on this off-season.
+static func promised_out(gs, id: String) -> bool:
+	var pr: Dictionary = gs.feuds.get("promise", {})
+	return str(pr.get("other", "")) == id and str(pr["club"]) == str(gs.my_club) and int(pr["y"]) == int(gs.season_year)
+
+
 ## One line of what an answer does: `side` "gain" or "cost", `what` its picture, `words` the few
 ## words on the card, `line` its whole sentence, `when` what it depends on.
 static func _does(side: String, what: String, words: String, line: String, when := "") -> Dictionary:
@@ -621,6 +627,7 @@ static func answer(gs, i: int) -> String:
 		"promise":
 			_move(gs, who, PROMISED, "You promised him that %s would go" % _name(other))
 			gs.feuds["promise"] = {"y": int(gs.season_year), "club": str(gs.my_club), "who": str(who["id"]), "other": str(other["id"])}
+			gs._mates_cache = {}   # no brother or best mate holds him here now (MateMoves.holds)
 			Promises.made(gs, who, "him_out")
 			out = "%s shakes your hand and says he'll hold you to it. %s" % [w, "%s can look for a new club when his contract ends." % o \
 					if _unsigned(other) else "You have until trades close to trade %s." % o]

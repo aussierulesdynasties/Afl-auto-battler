@@ -20,6 +20,16 @@ const FRINGE_GAMES := 8
 ## What his club still counts a player who has asked out for, of his usual
 ## value.
 const KEEP := 0.6
+
+
+## The share of his usual value his club asks for a player in `asked` ({id: true, or his own share}):
+## all of it for one not in it, or for one who only wants to join his brother or best mate (MateMoves).
+static func kept(asked: Dictionary, id: String) -> float:
+	if not asked.has(id):
+		return 1.0
+	return float(asked[id]) if asked[id] is float else KEEP
+
+
 ## The share of the usual talk-round chance left when he asked to go home or
 ## to get a game: liking his coach fixes neither (director 2026-12-13).
 const OTHER_REASON := 0.5

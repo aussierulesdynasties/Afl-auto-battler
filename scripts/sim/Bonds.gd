@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## Where it lives: GameState.bonds, saved with the career, plain dictionaries:
 ##   {"v": 1, "year": <last refreshed season>,
-##    "by": {<player id>: {<other id>: {"k": kind, "s": 1..3, "y": since, "rel": family word}}}}
+##    "by": {<player id>: {<other id>: {"k": kind, "s": 1..3, "y": since, "rel": family word,
+##           "was": a mate's strength before they were split}}}}
 ## by[A][B]["k"] is what B is TO A ("mentor": B is A's mentor). Every tie is
 ## kept on both sides (mate/mate, rival/rival, feud/feud (Feuds.gd), ally/ally, family/family,
 ## mentor/protege), so either man's ties are one lookup.
@@ -228,8 +229,18 @@ static func _age(state: Dictionary, club_of: Dictionary, by_id: Dictionary, seas
 				if s <= 0:
 					sever(state, str(a), str(b))
 					continue
+				# What they were before they were split: back together, they are that
+				# again, and a best mate is still one while the tie lasts (MateMoves).
+				if k == "mate" and not e.has("was"):
+					e["was"] = int(e["s"])
+					(by[b][a] as Dictionary)["was"] = int(e["s"])
 				e["s"] = s
 				(by[b][a] as Dictionary)["s"] = s
+			elif e.has("was"):
+				var was := int(e["was"])
+				for side in [e, by[b][a]]:
+					(side as Dictionary)["s"] = was
+					(side as Dictionary).erase("was")
 			if k == "mentor" or k == "protege":
 				var protege := str(a) if k == "mentor" else str(b)
 				if float((by_id.get(protege, {}) as Dictionary).get("age", 0.0)) >= PROTEGE_GRADUATES_AT:

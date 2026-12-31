@@ -44,6 +44,7 @@ func run(tree: SceneTree) -> Array:
 	_t("_test_next_year")
 	_t("_test_rivals")
 	_t("_test_raids")
+	_t("_test_best_mates")
 	_t("_test_quiet_after")
 	_t("_test_save")
 	_t("_test_old_save")
@@ -447,6 +448,31 @@ func _test_raids() -> void:
 	var ask: Dictionary = _gs.trade_requests.get(_id(got[0]), {})
 	_check(not ask.is_empty() and not (ask["to"] as Array).has(RIVAL), "he never asks for a club that won't trade with you: %s" % [ask.get("to", [])])
 	_gs.raids = {}
+
+
+## A man on the card with a brother at the club, and one elsewhere (MateMoves.gd).
+func _test_best_mates() -> void:
+	var got := _head()
+	var bro: Dictionary = _mine()[0]
+	for x in [[_id(got[1]), _id(bro)], [_id(bro), _id(got[1])]]:
+		_gs.bonds["by"].get_or_add(x[0], {})[x[1]] = {"k": "family", "s": 3, "y": _gs.season_year, "rel": "brother"}
+	_check(MateMoves.wont_split(_gs, [got[1]]) != "", "he won't leave without his brother")
+	_f.answer(_gs, _choice(got[2], "promise"))
+	_check(MateMoves.wont_split(_gs, [got[1]]) == "", "but you promised he would go, and that promise can be kept")
+	got = _head()
+	var away: Dictionary = _gs.season.lists[RIVAL][3]
+	away["contract_years"] = 3
+	got[0]["age"] = 26.0
+	for x in [[_id(got[0]), _id(away)], [_id(away), _id(got[0])]]:
+		_gs.bonds["by"].get_or_add(x[0], {})[x[1]] = {"k": "family", "s": 3, "y": _gs.season_year, "rel": "brother"}
+	var asked := 0
+	for k in 60:
+		_gs.career_seed = 7000 + k
+		_gs.trade_requests = {}
+		_gs._collect_mate_requests()
+		asked += int(_gs.trade_requests.has(_id(got[0])))
+	_check(asked == 0, "he asks for nothing else while he waits for your answer")
+	_gs.trade_requests = {}
 
 
 func _test_quiet_after() -> void:

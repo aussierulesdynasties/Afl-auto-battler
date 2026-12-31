@@ -1450,6 +1450,8 @@ func _weigh_facts() -> VBoxContainer:
 	v.add_child(UiParts.fact_line([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
 			["Each season up to %d" % int(Contracts.wants(p)["years"]), Contracts.money(sums[2])],
 			["Last year's finish, up to" if UiParts.one_column() else "Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]], UiKit.SECONDARY, UiKit.TEXT))
+	for f in MateMoves.pull_facts(GameState, p):
+		v.add_child(_para(str(f[0]), UiKit.SECONDARY, UiKit.TEXT))
 	return v
 
 
@@ -2209,6 +2211,11 @@ func _trade_foot() -> PanelContainer:
 		_say_under_deal(said, v)
 	var prompt := "Add what we want back. Or put him on the trade table." if shopping else \
 			("Add what we'd give. Or ask their price." if buying else "Put something on each side.")
+	# Someone who won't go without his brother or best mate says so before anything is offered.
+	var stays := MateMoves.wont_split(GameState, (GameState._trade_assets(_mine, GameState.my_club)["assets"] as Array)
+			+ (GameState._trade_assets(_theirs, _trade_club)["assets"] as Array)) if empty and _mine.size() + _theirs.size() > 0 else ""
+	if stays != "":
+		prompt = stays
 	# Their answer in one line, with the reason their decision took (P-18); the club's name
 	# wears its ink, and a refusal reads as text, not grey, its mark in red.
 	var counter := {} if empty or yes else _counter_for(_trade_club, _mine, _theirs)
@@ -2508,7 +2515,10 @@ func _request_card(id: String) -> PanelContainer:
 	# His row names him and his club: the line goes on from there.
 	var line := GameState.trade_request_line(id)
 	var named := "%s (%s) has " % [GameDB.player_display_name(p), GameDB.club_name(club)]
-	if line.begins_with(named):
+	if MateMoves.full_price(str(ask["why"])):
+		# Two men in the line: it keeps his name.
+		line = line.replace(named, GameDB.player_display_name(p) + " has ")
+	elif line.begins_with(named):
 		line = "Has " + line.substr(named.length())
 	# A raid (Raids): what stands between him and us, or who rang ours.
 	var raid := Raids.yours(GameState)
@@ -2550,6 +2560,10 @@ func _request_card(id: String) -> PanelContainer:
 			said.append("Wanting to go home halves his chance.")
 		"games":
 			said.append("Wanting a game halves his chance.")
+		"brother":
+			said.append("%s is harder to talk round because he wants to play with his brother." % GameDB.player_display_name(p))
+		"mate":
+			said.append("%s is harder to talk round because he wants to play with his best mate." % GameDB.player_display_name(p))
 	said.append("If he says no, the offers still stand.")
 	for one in said:
 		odds.add_child(UiParts.point(UiKit.lbl(str(one), UiKit.SECONDARY, UiKit.TEXT)))
@@ -2705,6 +2719,14 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 		var status := tag if tag != "" else ("Untouchable" if GameState.is_untouchable(id) else "")
 		var b := UiParts.player_row(p, code, _kind_age(p), status)
 		b.name = prefix + id
+		var stays := MateMoves.holds_tag(GameState, p) if status == "" else ""
+		if stays != "":
+			# A sentence, so it wraps under his name and leaves his ratings their room.
+			var sl := UiKit.lbl(stays, UiKit.SECONDARY, UiKit.TEXT)
+			sl.name = "RowStays"
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.find_child("Who", true, false).add_child(sl)
 		var pot := str(GameState.pot_view(p)["text"])
 		if UiKit.text_scale > 1.0:
 			# Larger words leave the plates no room beside his name: his figures go under it.
