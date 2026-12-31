@@ -186,7 +186,7 @@ func _test_classes(state: Node, db: Node) -> void:
 			raw_rank_n += 1
 		_check(str(p["draft_team"]) != "" and str(p["draft_league"]) != "" and str(p["draft_state"]) == INTL.country_name(p),
 				"%s: his pathway and country are filled in" % p["id"])
-		_check(float(p["age"]) >= 17.9 and float(p["age"]) <= 21.0, "%s: age %.1f is 18 to 20 when made (19 to 21 at the draft)" % [p["id"], float(p["age"])])
+		_check(float(p["age"]) >= 17.9 and float(p["age"]) <= 21.0, "%s: age %.1f is 18 to 20 at the draft" % [p["id"], float(p["age"])])
 	var n_all := float(all_intl.size())
 	_check(raw_rank_n > 0 and raw_rank_gap / float(raw_rank_n) < -1.0,
 			"Raw: rated under a home-grown prospect taken at his pick (%.1f)" % (raw_rank_gap / float(maxi(1, raw_rank_n))))
