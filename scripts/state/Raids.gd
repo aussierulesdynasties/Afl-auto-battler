@@ -268,7 +268,7 @@ static func bid_line(gs) -> String:
 ## Won't `club` trade with you this off-season, because you rang one of its players on the quiet?
 static func shut(gs, club: String) -> bool:
 	var r := yours(gs)
-	return not r.is_empty() and str(r["how"]) == "quiet" and str(r["club"]) == club
+	return OffseasonCards.shut(gs, club) or (not r.is_empty() and str(r["how"]) == "quiet" and str(r["club"]) == club)
 
 
 ## Why `club` won't make this deal with you, or "": `gives` are the ids it would give
@@ -276,6 +276,8 @@ static func shut(gs, club: String) -> bool:
 static func refusal(gs, club: String, gives: Array) -> String:
 	if not shut(gs, club):
 		return ""
+	if OffseasonCards.shut(gs, club):
+		return OffseasonCards.refusal(gs, club)
 	var id := str(yours(gs)["id"])
 	var asking: bool = gs.trade_requests.has(id)
 	if gives.size() == 1 and str(gives[0]) == id and asking:

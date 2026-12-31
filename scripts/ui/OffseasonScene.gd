@@ -168,6 +168,8 @@ func _build() -> void:
 				UiKit.SECONDARY, UiKit.TEXT), UiKit.MUTED))
 	if _asked_id != "" and not is_instance_valid(_info_overlay):
 		_show_asked.call_deferred()
+	if _tab == "trade" and not _choosing_club:
+		_star_news.call_deferred()
 	if wide and _tab == "trade" and not _choosing_club:
 		_trade_pc()
 		_fill_waiting()
@@ -231,7 +233,9 @@ func _tabs(wide: bool) -> HBoxContainer:
 			_choosing_club = false
 			_build()
 			if _tab == "trade":
-				FirstVisitIntro.show_if_due(self, "trade"))
+				var tip := FirstVisitIntro.show_if_due(self, "trade")
+				if tip != null:
+					tip.tree_exited.connect(func() -> void: _star_news.call_deferred(), CONNECT_ONE_SHOT))
 		tabs.add_child(b)
 	return tabs
 
@@ -758,6 +762,8 @@ func _close_release() -> void:
 ## release confirm in turn.
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):
+		return true
+	if OffseasonCardSheet.back(self):
 		return true
 	if is_instance_valid(_info_overlay):
 		_close_info()
@@ -1734,6 +1740,7 @@ func _waiting_kinds() -> Array:
 ## What waits on us as tiles side by side: a tap opens it over the page (_show_waiting), so
 ## the deal being built keeps the screen.
 func _waiting_tiles(body: VBoxContainer) -> void:
+	_star_row(body)
 	var kinds := _waiting_kinds()
 	if kinds.is_empty():
 		return
@@ -1756,9 +1763,40 @@ func _waiting_tiles(body: VBoxContainer) -> void:
 		row.add_child(b)
 
 
+## A rival's star who has fallen out with his coach (OffseasonCards): a row that opens his card.
+func _star_row(body: VBoxContainer) -> void:
+	var card := OffseasonCards.waiting(GameState, "star")
+	if card.is_empty():
+		return
+	var b := UiParts.link_row(str(card["title"]), "You could ring his manager on the quiet", "", UiKit.club_ink(str(card["club"]), UiKit.PANEL_ALT))
+	b.name = "TradeStar"
+	b.pressed.connect(_open_star)
+	body.add_child(b)
+
+
+## His card, over the page. It can be left for later: nothing happens until it is answered.
+func _open_star() -> void:
+	if OffseasonCardSheet.is_open(self):
+		return
+	OffseasonCardSheet.open(self, "star", not _wide(), func(_key: String) -> void:
+		_prune_trade()
+		_build(), "Decide later")
+
+
+## The first time the Trade tab opens this off-season: a rival's star's card.
+func _star_news() -> void:
+	if not is_inside_tree() or _tab != "trade" or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self):
+		return
+	var card := OffseasonCards.waiting(GameState, "star")
+	if not card.is_empty() and not bool(card.get("seen", false)):
+		card["seen"] = true
+		_open_star()
+
+
 ## What waits on us under the deal on a full PC: the offers or the requests, the other a tab
 ## away when there are both.
 func _waiting_under(body: VBoxContainer) -> void:
+	_star_row(body)
 	var kinds := _waiting_kinds()
 	if kinds.is_empty():
 		return
@@ -2483,6 +2521,8 @@ func _request_card(id: String) -> PanelContainer:
 		lines = [Raids.wants_line(GameState, p), Raids.bid_line(GameState) if str(raid["how"]) == "front" else Raids.only_him_line(GameState)]
 	elif str(Raids.theirs(GameState).get("id", "")) == id:
 		lines = [Raids.on_you_line(GameState, p)]
+	elif OffseasonCards.rung(GameState, id):
+		lines = [OffseasonCards.wants_line(GameState, p)]
 	for one in lines:
 		v.add_child(_para(str(one), UiKit.BODY, UiKit.TEXT))
 	if club != GameState.my_club:

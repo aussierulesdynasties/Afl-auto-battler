@@ -20,6 +20,7 @@ const AFL_HELP_PICK := "Extra pick: AFL help"
 var _draft: Draft
 ## The recruiting meeting, while it is open.
 var _meeting: Control = null    # the recruiting meeting, while it is open
+var _staff_btn: Button = null   # opens our staff's argument over our first pick
 ## Your club in this draft ("" before you choose).
 var _club := ""
 ## "club" while choosing a club, "board" once drafting.
@@ -245,7 +246,7 @@ func _ready() -> void:
 	# The draft's tip waits for the first off-season to close (row 199): it
 	# would cover the off-season's own buttons, and Start the draft shows it.
 	if _phase == "board" and GameState.first_offseason != 1 and not _meet_if_due():
-		FirstVisitIntro.show_if_due.call_deferred(self, _intro_key())
+		_intro_then_cards.call_deferred()
 
 
 ## The draft's tip: the League redraft builds a whole list from the league's
@@ -1072,7 +1073,7 @@ func _on_club_chosen(code: String) -> void:
 	# A club taken on this screen meets its recruiting panel here, before the
 	# first pick, not only once the draft is opened again.
 	if GameState.first_offseason != 1 and not _meet_if_due():
-		FirstVisitIntro.show_if_due.call_deferred(self, _intro_key())
+		_intro_then_cards.call_deferred()
 
 
 ## A past season (Legacy mode, TODO row 142 L2) has no National Draft before
@@ -1457,7 +1458,7 @@ func _close_first_offseason() -> void:
 	_show_board()
 	_run_rivals(func() -> void: pass)
 	if not _meet_if_due():
-		FirstVisitIntro.show_if_due.call_deferred(self, _intro_key())
+		_intro_then_cards.call_deferred()
 
 
 # ---------------------------------------------------------------------------
@@ -2479,6 +2480,9 @@ func _footer() -> Control:
 		_next_picks.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		col.add_child(line)
 	line.add_child(_next_picks)
+	_staff_btn = _act_button("Your staff disagree on this pick", "StaffDisagree", _ask_staff)
+	_staff_btn.visible = false
+	col.add_child(_staff_btn)
 	# Plain buttons for your own pick; none is the recommended one.
 	_acts = UiKit.hbox(UiKit.GAP)
 	_acts.name = "PickActions"
@@ -2532,6 +2536,7 @@ func _on_trade_picks() -> void:
 	if is_instance_valid(_trade_sheet):
 		_trade_sheet.queue_free()
 	_trade_sheet = DraftTradeSheet.open(self, _draft, _after_trade)
+	_bid_after_close(_trade_sheet)
 	FirstVisitIntro.show_if_due(self, "draft_trade")
 
 
@@ -3808,6 +3813,8 @@ func _land_my_pick() -> void:
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):
 		return true
+	if OffseasonCardSheet.back(self):
+		return true
 	# The Tasmania sheet closes back to the clubs, as its own Back does.
 	var wait_sheet := get_node_or_null("WaitForClub")
 	if wait_sheet != null:
@@ -3919,6 +3926,7 @@ func _bid_if_due() -> void:
 	var news := _draft.bids.slice(_bids_said).filter(func(b): return _club in [str(b["club"]), str(b["bidder"])])
 	_bids_said = _draft.bids.size()
 	if news.is_empty():
+		_card_if_due()
 		return
 	var box := UiKit.modal_box(self, 900.0 if _wide and news.size() > 1 else 560.0, 0.0)
 	_bid_box = box["overlay"]
@@ -3951,8 +3959,56 @@ func _bid_if_due() -> void:
 	var overlay := _bid_box
 	ok.pressed.connect(func():
 		overlay.queue_free()
-		_bid_box = null)
+		_bid_box = null
+		_card_if_due.call_deferred())
 	(box["footer"] as VBoxContainer).add_child(ok)
+
+
+## The draft's own tip, the first time, then whatever waits for us on the board.
+func _intro_then_cards() -> void:
+	var tip := FirstVisitIntro.show_if_due(self, _intro_key())
+	if tip != null:
+		_bid_after_close(tip)
+	else:
+		_bid_if_due()
+
+
+## The off-season's cards that are answered here (OffseasonCards), once the board is still and
+## nothing stands over it: the player we tried to trade first, then our staff over our first pick,
+## when it comes.
+func _card_if_due() -> void:
+	if not is_inside_tree() or _draft == null or not _draft.intake_mode or _phase != "board" \
+			or _stage_pick >= 0 or _shown_upto >= 0 or _rivals_running or OffseasonCardSheet.is_open(self) \
+			or is_instance_valid(_bid_box) or _overlay_up() or FirstVisitIntro.is_open(self):
+		return
+	for n in [_meeting, _trade_sheet]:
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			return
+	if not OffseasonCards.waiting(GameState, "shopped").is_empty():
+		OffseasonCardSheet.open(self, "shopped", not _wide, func(_key: String) -> void: _card_if_due.call_deferred())
+		return
+	OffseasonCards.first_pick_due(GameState)
+	_staff_row_state()
+	var card := OffseasonCards.waiting(GameState, "first_pick")
+	if card.is_empty() or not _draft.is_user_turn() or bool(card.get("seen", false)):
+		return
+	card["seen"] = true
+	_ask_staff()
+
+
+## Our staff's argument over our first pick. Backing one of them drafts his player; picking our
+## own goes back to the board.
+func _ask_staff() -> void:
+	OffseasonCardSheet.open(self, "first_pick", not _wide, func(key: String) -> void:
+		var kid := _player_by_id(OffseasonCards.first_pick_kid(GameState, key))
+		if not kid.is_empty() and not _draft.picked.has(str(kid["id"])) and _draft.is_user_turn():
+			_on_pick(kid), "Look at the players first")
+
+
+## The button that opens that argument again, while it waits for our pick.
+func _staff_row_state() -> void:
+	if is_instance_valid(_staff_btn):
+		_staff_btn.visible = _draft.is_user_turn() and not OffseasonCards.waiting(GameState, "first_pick").is_empty()
 
 
 ## Whether a bid of ours was matched, which moves our own pick back one.
@@ -4175,7 +4231,8 @@ func _show_meeting() -> void:
 	# The panel meets first; the draft's own tip follows it, once.
 	go.pressed.connect(func():
 		overlay.queue_free()
-		FirstVisitIntro.show_if_due.call_deferred(self, _intro_key()))
+		_intro_then_cards.call_deferred())
+	_bid_after_close(overlay)
 	UiParts.foot(box["footer"], null, [day, go], _pc)
 
 
@@ -5920,6 +5977,8 @@ func _refresh_status() -> void:
 	var my_turn := _draft.is_user_turn()
 	if my_turn and _draft.intake_mode:
 		GameState.make_night_offers()
+	OffseasonCards.settle_first_pick(GameState)
+	_staff_row_state()
 	if _draft.bid_waiting() or _draft.bids.size() > _bids_said:
 		_bid_if_due.call_deferred()
 	if is_instance_valid(_trade_btn):
@@ -6295,6 +6354,13 @@ func _why_entry() -> Dictionary:
 ## starts the season and its pre-season.
 func _on_finish() -> void:
 	if _draft.intake_mode:
+		# A veteran whose position we drafted a kid for rings before the night is over.
+		if _draft.is_finished():
+			OffseasonCards.draft_done(GameState)
+			if not OffseasonCards.waiting(GameState, "replacement").is_empty():
+				if not OffseasonCardSheet.is_open(self):
+					OffseasonCardSheet.open(self, "replacement", not _wide, func(_key: String) -> void: _on_finish())
+				return
 		if GameState.finish_intake_draft():
 			if GameState.first_staff_open():
 				Router.stack.pop_back()

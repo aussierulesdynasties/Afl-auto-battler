@@ -1218,6 +1218,9 @@ static func _chips_of(e: Dictionary, facts: Dictionary, when: String) -> Array:
 		var sp: Array = specs[i] if i < specs.size() else _chip_guess(text)
 		var c := {"kind": str(p[0]), "what": str(sp[0]), "fig": str(sp[1]), "text": text,
 				"when": _and_when(when, str(sp[2]) if sp.size() > 2 else "")}
+		# A line that names its own picture and few words (OffseasonCards).
+		if e.has("words"):
+			c.merge({"what": str(e["what"]), "fig": "", "words": str(e["words"]), "when": str(e.get("when", ""))}, true)
 		if i < parts.size() and p.size() > 3 and when == "":
 			c["who"] = str(p[2])
 			c["d"] = int(p[3])
@@ -1528,7 +1531,7 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		return []
 	if str(e.get("line", "")) != "":
 		# A card may word an effect itself; it is still a gain or a cost by its sign.
-		var k := "gain" if d > 0 or (op == "xp" and d >= 0) or op == "fresh" else "cost"
+		var k := str(e.get("side", "gain" if d > 0 or (op == "xp" and d >= 0) or op == "fresh" else "cost"))
 		return [[k, str(e["line"])]]
 	match op:
 		"odds":

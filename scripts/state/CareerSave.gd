@@ -905,7 +905,7 @@ const STATE_TYPES := {
 	"cap_book": TYPE_DICTIONARY, "afl_help": TYPE_DICTIONARY, "board_pitch": TYPE_DICTIONARY, "club_money": TYPE_DICTIONARY,
 	"offseason_log": TYPE_ARRAY, "offseason_staff": TYPE_DICTIONARY, "offseason_year": NUMBER,
 	"opening_draft": NUMBER, "pick_got": TYPE_DICTIONARY, "pick_owner": TYPE_DICTIONARY,
-	"postseason_intro_seen": NUMBER, "preseason": TYPE_DICTIONARY, "preseason_run_debt": NUMBER, "raids": TYPE_DICTIONARY,
+	"postseason_intro_seen": NUMBER, "preseason": TYPE_DICTIONARY, "preseason_run_debt": NUMBER, "raids": TYPE_DICTIONARY, "offseason_cards": TYPE_DICTIONARY,
 	"real_after_draft": NUMBER, "records": TYPE_DICTIONARY, "relations": TYPE_DICTIONARY,
 	"rising_star_noms": TYPE_DICTIONARY, "rivalry_history": TYPE_DICTIONARY, "rookie_draft": TYPE_DICTIONARY,
 	"salary_cap": NUMBER, "season_awards": TYPE_DICTIONARY, "season_log": TYPE_ARRAY,
