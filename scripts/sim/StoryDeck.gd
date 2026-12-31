@@ -186,7 +186,7 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# The group he stands with (Factions.gd): its kind ("" for none), where it
 		# is (forming, demanding, ultimatum), whether he leads it, how many stand
 		# with it, what it is called and what it wants.
-		"faction", "faction_state", "faction_leader", "faction_size", "faction_group", "faction_demand",
+		"faction", "faction_state", "faction_leader", "faction_size", "faction_turned", "faction_group", "faction_demand",
 		# The bench and the veteran (PlayerCalls.facts): he played your last game, the
 		# coach of his line, what your state-league side plays in, whether he has asked to
 		# go this season, is on his first deal, or has been told he will play in the twos.
