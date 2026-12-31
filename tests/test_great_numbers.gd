@@ -196,7 +196,7 @@ func _test_his_choice() -> void:
 	var st := NewsFront.story(_news("Pendlebury's old number 10")[0], "COL")
 	_check(str(st["headline"]).ends_with("will wear Scott Pendlebury's old number 10 jumper") and bool(st.get("mine", false)), "The headline: %s" % st)
 	_check(not GreatNumbers.give(GameState, r, str(could[-1]["p"]["id"])), "It can't be given twice")
-	_check(GreatNumbers.profile_line(GameState, _p(_protege)).contains(" wears Scott Pendlebury's old number 10 jumper. Leaving "), "His profile says so")
+	_check(GreatNumbers.profile_line(GameState, _p(_protege)).ends_with(" wears Scott Pendlebury's old number 10 jumper."), "His profile says so")
 	GameState.save_path = OTHER
 	_check(GameState.save_career() and GameState.load_career() and not GreatNumbers.wears(_p(_protege)).is_empty(), "Kept by a save")
 

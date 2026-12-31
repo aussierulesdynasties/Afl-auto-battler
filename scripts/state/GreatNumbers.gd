@@ -320,12 +320,7 @@ static func profile_line(gs, p: Dictionary) -> String:
 	var g := wears(p)
 	if g.is_empty():
 		return ""
-	var name := GameDB.player_display_name(p)
-	var line := "%s wears %s." % [name, jumper(gs, g)]
-	if heavy(p, int(gs.season_year)) > 1.0:
-		line += " Leaving %s out of the team upsets him 50%% more than usual until the end of the %d season." % [
-				name, int(g["year"]) + HEAVY_YEARS - 1]
-	return line
+	return "%s wears %s." % [GameDB.player_display_name(p), jumper(gs, g)]
 
 
 ## He joins `to` from another club (GameState._join, before his number changes).
