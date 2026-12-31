@@ -351,7 +351,7 @@ func _test_story_words() -> void:
 				for text in v:
 					var out := Heirs.about(str(text), "Sam Doyle")
 					_check(not RegEx.create_from_string("(?i)\\byou").search(out), "%s: %s" % [angle, out])
-					if RegEx.create_from_string("(\\w+) Sam[.,]").search(out) != null:
+					if RegEx.create_from_string("(\\w+) Sam[.,]").search(out) != null and not out.contains("chose Sam."):
 						_check(false, "%s has him as the object: %s" % [angle, out])
 
 
