@@ -206,6 +206,14 @@ func _test_carries_on() -> void:
 	var kid: Dictionary = GameState.draftee_pool[0]
 	kid["son"] = {"dad": "TRADED_BY_SAM", "start": 30}
 	GameState.relations[Opinion.player_key(str(kid["id"]))] = {"t": -40, "log": []}
+	# A player with years under Sam, one who changed under him, and one the son coached himself.
+	var c_id := str(GameState.my_list[2]["id"])
+	var c_key := Opinion.player_key(c_id)
+	GameState.relations[c_key] = {"t": 0, "log": [], "mods": []}
+	Opinion.add_raw(GameState.relations, c_key, GoodYears.SEASONS, 20.0, 0.0, "", "You picked him regularly", _year(), "Off-season", CLUB, GoodYears.YOU)
+	var changed: Array = [_year(), "Round 5", TemperTurns.KIND, CLUB, "clubman", "mercenary", {"why": "word", "coach": TemperTurns.YOU}]
+	GameState.career_facts["CHANGED"] = [changed]
+	GameState.my_list[2][TemperTurns.CARD] = {"x": 1}
 	var foe := str(Nemesis.rec(GameState).get("cid", ""))
 	if foe == "":
 		for c in GameState.coaches.values():
@@ -215,6 +223,9 @@ func _test_carries_on() -> void:
 				break
 	GameState.coaches[foe]["shuns"] = CLUB
 	_check(Heirs.take(GameState, "son", CLUB), "The son takes his dad's club")
+	_check(Opinion.value(GameState.relations, c_key) == 20 and not (GameState.relations[c_key] as Dictionary).get("mods", []).any(func(m): return str(m["k"]) == GoodYears.SEASONS),
+			"Half of what his good years with Sam were worth (%s)" % [GameState.relations[c_key]])
+	_check(str(changed[CareerFacts.MORE]["coach"]) == "was_you_0" and not GameState.my_list.any(func(p): return p.has(TemperTurns.CARD)), "The man Sam changed is Sam's doing")
 	var n := Nemesis.rec(GameState)
 	_check(str(n.get("cid", "")) == foe and str(n["heir"]["of"]) == "Sam Doyle" and Nemesis.whom(n) == "your dad", "Sam's nemesis comes after his son (%s)" % [n])
 	_check(Nemesis.stand(n) == "first" and str(GameState.coaches[foe].get("shuns", "")) == CLUB, "Their count starts again, and he won't work for him")

@@ -876,7 +876,7 @@ static func _pass_on(gs, rel: String, old: String) -> Dictionary:
 		if not k.begins_with("p:"):
 			continue
 		var e: Dictionary = gs.relations[key]
-		var t := int(e.get("t", 0))
+		var t := clampi(int(e.get("t", 0)) + _good_years(e), -100, 100)
 		if absi(t) >= FELT:
 			felt[k.trim_prefix("p:")] = _worst(e, t)
 		var now := int(float(t) * share)
@@ -889,7 +889,17 @@ static func _pass_on(gs, rel: String, old: String) -> Dictionary:
 	return felt
 
 
-## What the old coach did stops being what you did: his name goes on the record of who left (Departures),
+## What the seasons and flags he had with the old coach add to it (GoodYears): they end with that coach.
+static func _good_years(e: Dictionary) -> int:
+	var v := 0.0
+	for m in e.get("mods", []):
+		if [GoodYears.SEASONS, GoodYears.FLAGS].has(str(m.get("k", ""))) and str(m.get("src", "")) == GoodYears.YOU:
+			v += float(m.get("v", 0.0))
+	return roundi(v * Opinion.PER_POINT)
+
+
+## What the old coach did stops being what you did: his name goes on the record of who left (Departures)
+## and who changed (TemperTurns), the marks he left on his players go with him,
 ## the player managers forget him, and no son of a man he coached has his mind made up about you (Sons).
 ## What the heir did as a senior coach himself (`cid`) is what you did from now on.
 static func _not_you(gs, old: String, cid: String) -> void:
@@ -898,7 +908,7 @@ static func _not_you(gs, old: String, cid: String) -> void:
 		now[cid] = Departures.YOU
 	for id in gs.career_facts:
 		for r in gs.career_facts[id]:
-			if str(r[CareerFacts.K]) != Departures.KIND or (r as Array).size() <= CareerFacts.MORE:
+			if not [Departures.KIND, TemperTurns.KIND].has(str(r[CareerFacts.K])) or (r as Array).size() <= CareerFacts.MORE:
 				continue
 			var more: Dictionary = r[CareerFacts.MORE]
 			if more.get("view") is Dictionary:
@@ -906,6 +916,13 @@ static func _not_you(gs, old: String, cid: String) -> void:
 			for k in ["coach", "buyer"]:
 				if now.has(str(more.get(k, ""))):
 					more[k] = now[str(more[k])]
+	for key in gs.relations:
+		var e: Dictionary = gs.relations[key]
+		if str(key).begins_with("p:") and e.get("mods") is Array:
+			e["mods"] = (e["mods"] as Array).filter(func(m): return str(m.get("src", "")) != Departures.YOU)
+			for m in e["mods"]:
+				if cid != "" and str(m.get("src", "")) == cid:
+					m["src"] = Departures.YOU
 	for mid in PlayerManagers.ALL:
 		var yours := PlayerManagers.key(str(mid), Departures.YOU)
 		var his := PlayerManagers.key(str(mid), cid)
@@ -924,6 +941,9 @@ static func _not_you(gs, old: String, cid: String) -> void:
 	for group in gs.season.lists.values() + gs.league_lists.values() + [gs.free_agents]:
 		for p in group:
 			p.erase("son")
+			# A change in him that you haven't heard about was the old coach's doing (TemperTurns).
+			p.erase(TemperTurns.CARD)
+			p.erase(TemperTurns.TRY)
 
 
 ## His strongest feeling's own reason: the biggest mark against the old coach that says what he did.
