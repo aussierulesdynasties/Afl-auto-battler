@@ -387,6 +387,8 @@ static func market_price(ovr: int) -> int:
 ## passed in, never written onto him.
 static func asking_at(p: Dictionary, ovr: int) -> int:
 	var price := pay(market_price(ovr))
+	# The once-in-a-lifetime kid who made it asks for more than anyone is on (LifetimeKid).
+	price = maxi(price, int(p.get("top_ask", 0)))
 	# An unhappy player wants paying to stay.
 	if ClubLife.morale(p) < 40:
 		price = ceili(price * 1.25)
@@ -588,12 +590,13 @@ const ROLE_RANK := {"ground": 2, "bench": 1, "depth": 0}
 ## plus security (0.4 a year, up to the term he wants), role and club context.
 ## This keeps the pre-conversion bargaining balance intact. It adds the offer's
 ## `amb` (the club culture's pull on free agents), its `word` (what the club has
-## promised him is worth to him, RecruitPromises.points) and up to 0.8 for a club
+## promised him is worth to him, RecruitPromises.points), its `mgr` (how its coach stands
+## with his manager, PlayerManagers.points) and up to 0.8 for a club
 ## that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon).
 ## Never shown as a number; `offer_view` puts it in words.
 static func offer_score(p: Dictionary, o: Dictionary) -> float:
 	var wanted := int(wants(p)["years"])
-	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) + float(o.get("word", 0.0)) \
+	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) + float(o.get("mgr", 0.0)) + float(o.get("word", 0.0)) \
 			+ float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) \
 			+ 0.8 * (1.0 - clampf(float(o.get("finish_t", 0.5)), 0.0, 1.0))
 
@@ -643,9 +646,10 @@ static func score_edge(p: Dictionary, win: Dictionary, lose: Dictionary) -> Stri
 		"fa_club": 0.8 * (clampf(float(lose.get("finish_t", 0.5)), 0.0, 1.0) - clampf(float(win.get("finish_t", 0.5)), 0.0, 1.0)),
 		"fa_push": float(win.get("amb", 0.0)) - float(lose.get("amb", 0.0)),
 		"fa_promise": float(win.get("word", 0.0)) - float(lose.get("word", 0.0)),
+		"fa_manager": float(win.get("mgr", 0.0)) - float(lose.get("mgr", 0.0)),
 	}
 	var top := "fa_money"
-	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_promise"]:
+	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_manager", "fa_promise"]:
 		if float(gaps[k]) > float(gaps[top]):
 			top = k
 	return top
@@ -719,7 +723,7 @@ static func rival_response(p: Dictionary, own: Dictionary, leader: Dictionary, m
 
 ## Why he likes `o` more than `other`, in a few words: the factor that
 ## favours it most. "" when nothing does.
-static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_name: String) -> String:
+static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_name: String, who := "This player") -> String:
 	if other.is_empty():
 		return "The only offer."
 	var wanted := int(wants(p)["years"])
@@ -730,9 +734,10 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 		"club": 0.8 * (float(other.get("finish_t", 0.5)) - float(o.get("finish_t", 0.5))),
 		"push": float(o.get("amb", 0.0)) - float(other.get("amb", 0.0)),
 		"promise": float(o.get("word", 0.0)) - float(other.get("word", 0.0)),
+		"manager": float(o.get("mgr", 0.0)) - float(other.get("mgr", 0.0)),
 	}
 	var top := ""
-	for k in ["money", "role", "security", "club", "push", "promise"]:
+	for k in ["money", "role", "security", "club", "push", "manager", "promise"]:
 		if float(gaps[k]) > 0.0 and (top == "" or float(gaps[k]) > float(gaps[top])):
 			top = k
 	match top:
@@ -746,6 +751,8 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 			return "Prefers %s offer. They are pushing to win now." % CopyRules.possessive(club_name)
 		"promise":
 			return "He likes what %s promised him." % club_name
+		"manager":
+			return "%s manager gets on better with %s coach." % [CopyRules.possessive(who), CopyRules.possessive(club_name)]
 		"club":
 			return "Prefers %s offer after their stronger season." % CopyRules.possessive(club_name)
 	return ""
@@ -1159,7 +1166,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	var prospects: Dictionary = ctx.get("prospects", {})
 	for pk in take_picks:
 		in_values.append(TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - int(ctx.get("year", pk["year"]))))
+				int(pk["year"]) - int(ctx.get("year", pk["year"]))) * TradePrice.talk(pk))
 	var in_value := TradeValue.package(in_values)
 	var out_value := 0.0
 	var cornerstone := ""
@@ -1179,7 +1186,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 			cornerstone = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))
 	for pk in give_picks:
 		out_value += TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - int(ctx.get("year", pk["year"])))
+				int(pk["year"]) - int(ctx.get("year", pk["year"]))) * TradePrice.talk(pk)
 	# Picks for picks: the price list's own points on both sides (TradePrice;
 	# director 2026-12-30, "Hold picks to it"), a contender counting a later
 	# draft's for less, as pick_value does. Example: pick 6 (1,769 points) is

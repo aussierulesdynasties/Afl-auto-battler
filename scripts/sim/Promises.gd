@@ -320,11 +320,15 @@ static func settle(gs, p: Dictionary, kind: String, out: String) -> void:
 			move(gs, int(m[0]), int(m[1]), "You kept your word to %s on %s" % [who, what])
 			if not p.is_empty():
 				_mark_kept(gs, p)
+				if kind in PlayerManagers.KEPT_KINDS:
+					PlayerManagers.note(gs, str(gs.my_club), p, "kept")
 		"broken":
 			var m: Array = BROKEN.get(kind, [0, 0])
 			move(gs, int(m[0]), int(m[1]), "You broke your word to %s on %s" % [who, what])
 			for q in ([] if p.is_empty() else witnesses(gs, p)):
 				_opinion_add(gs, q, "saw_promise_broken", "promise_broken")
+			if not p.is_empty():
+				PlayerManagers.note(gs, str(gs.my_club), p, "word")
 
 
 ## The players who saw it: his line-mates on your list, up to WITNESS_MAX.

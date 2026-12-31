@@ -1,6 +1,8 @@
 extends Control
 ## The pre-season (PreSeason.gd, rule 69a), between the off-season wrap and Round 1.
 ## One job per stop:
+##   the number     a club great's old number, when one is on the peg: which kid gets it
+##                  (GreatNumberPage);
 ##   the meetings   each player's stat focus for the season, and any position
 ##                  he sets out to learn;
 ##   the plan       the season fitness plan, which books its weeks of running;
@@ -82,7 +84,8 @@ func _build() -> void:
 	# A rebuild after a tap keeps the page where the thumb left it; a new stop
 	# starts at the top, with nothing picked.
 	var places: Array = UiKit.scroll_places(_root) if stop == _last_stop else []
-	if stop != _last_stop:
+	if stop != _last_stop or stop == "number":
+		places = []
 		_meet_open = ""
 		_meet_sel = {}
 		_focus_draft = {}
@@ -104,6 +107,8 @@ func _build() -> void:
 	_root.add_child(UiKit.scroll(page))
 	page.add_child(_header(stop))
 	match stop:
+		"number":
+			page.add_child(GreatNumberPage.build(self, GreatNumbers.waiting(GameState), _wide(), _build))
 		"meetings":
 			page.add_child(_meetings_section())
 		"plan":
@@ -324,6 +329,8 @@ const WATCH := 56.0
 ## The stop's heading.
 func _hero(stop: String) -> String:
 	match stop:
+		"number":
+			return GreatNumberPage.hero(GreatNumbers.waiting(GameState))
 		"meetings":
 			return "Player meetings"
 		"plan":
@@ -344,6 +351,8 @@ func _hero(stop: String) -> String:
 ## The line under the stop's heading.
 func _hero_sub(stop: String) -> String:
 	match stop:
+		"number":
+			return GreatNumberPage.sub(GreatNumbers.waiting(GameState))
 		"meetings":
 			# No practice match with no match engine (row 233), so no start for a position change.
 			return "Tap a name to meet him, or tick several to give them one stat focus." + (
@@ -2633,8 +2642,20 @@ func _actions(stop: String) -> Control:
 	go.pressed.connect(on_press)
 	# A week trains only once its action is picked.
 	go.disabled = stop == "week" and GameState.preseason_next().is_empty()
+	# Each kid's card has its own button, so nothing here gives the number.
+	go.visible = stop != "number"
 	var quiet := UiKit.hbox(UiKit.Space.CLOSE)
 	quiet.name = "PreSeasonNav"
+	if stop == "number" and GreatNumbers.can_wait(GreatNumbers.waiting(GameState)):
+		var wait := UiKit.btn("Let nobody wear number %d this season" % int(GreatNumbers.waiting(GameState)["num"]), UiKit.BODY)
+		wait.name = "NumberPutOff"
+		wait.custom_minimum_size = Vector2(0, 44)
+		wait.pressed.connect(func():
+			GreatNumbers.put_off(GameState, GreatNumbers.waiting(GameState))
+			GameState.mark_dirty()
+			GameState.autosave()
+			_build())
+		quiet.add_child(wait)
 	if setup:
 		var sim_it := UiKit.btn("Sim the match", UiKit.BODY)
 		sim_it.name = "PracticeSim"
@@ -2658,7 +2679,7 @@ func _actions(stop: String) -> Control:
 	var navs := [] if picking else [["My list", "list", "PreSeasonList"]]
 	# The meetings set each player's focus, so they need no Training button
 	# (director, 2026-11-25: "this screen replaces the need for that button here").
-	if stop != "meetings":
+	if not stop in ["meetings", "number"]:
 		navs.append(["Training", "training", "PreSeasonTraining"])
 	for nav in navs:
 		var b := UiKit.btn(str(nav[0]), UiKit.BODY)

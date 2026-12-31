@@ -195,7 +195,7 @@ static func _weighs_apart(life: VBoxContainer, how: VBoxContainer, p: Dictionary
 
 
 ## Three columns evened out, once every line has its width. Where one runs past the sheet, what can
-## move goes to his life's column: his DNA over it when none of it waits to be woken, what the club
+## move goes to his life's column: his DNA over it, what the club
 ## remembers of him under it, or both, whichever fits first or else comes nearest. A column that still
 ## runs past closes up. The columns show once that is settled.
 static func _even_out(v: VBoxContainer, now: VBoxContainer, how: VBoxContainer, life: VBoxContainer, p: Dictionary) -> void:
@@ -221,7 +221,7 @@ static func _even_out(v: VBoxContainer, now: VBoxContainer, how: VBoxContainer, 
 	var us := now.get_node_or_null("ProfileWithUs") as Control
 	var down := UiKit.vbox(UiKit.GAP)
 	down.name = "ProfileDNA"
-	if his.visible and PlayerDNA.of(p).all(func(d): return PlayerDNA.wake_parts(p, d).is_empty()):
+	if his.visible:
 		_dna(down, p, 1, DNA_ROW)
 		(down.get_child(0) as Control).visible = false  # the air over it: it stands first there
 	var dna_moves := down.get_child_count() > 0
@@ -378,7 +378,7 @@ static func _who(v: VBoxContainer, p: Dictionary) -> void:
 ## His DNA, each with its tier, dormant ones greyed (director 18 Dec 2026), `across` side by side,
 ## then what else he carries.
 static func _dna(v: VBoxContainer, p: Dictionary, across := 1, row_h := 40.0) -> void:
-	var dna := UiKit.dna_block(p, UiKit.BODY, UiKit.SMALL, true, across, row_h)
+	var dna := UiKit.dna_block(p, UiKit.BODY, across, row_h)
 	if dna.get_child_count() > 0:
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		v.add_child(dna)
@@ -1341,6 +1341,13 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 		var cl := UiKit.lbl("Created by you at the start of this career.", UiKit.SMALL, UiKit.TEXT, true)
 		cl.name = "ProfileCreatedByYou"
 		v.add_child(cl)
+	# The club great whose number he was given (GreatNumbers).
+	var worn := GreatNumbers.profile_line(GameState, p)
+	if worn != "":
+		var wl := UiKit.lbl(worn, UiKit.SMALL, UiKit.TEXT)
+		wl.name = "ProfileGreatNumber"
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(wl)
 	# The club he followed as a kid (FL-005): a sourced fact for a real player,
 	# else "Not recorded" - never a guess.
 	var fav := FictionalIdentity.favourite_club(p)

@@ -576,7 +576,7 @@ func _contract_card(p: Dictionary) -> PanelContainer:
 
 ## What he is on now and what he wants, as two figures at size `fs`.
 func _pay_pairs(p: Dictionary, fs := UiKit.H2) -> Array:
-	var want := Contracts.wants(p, GameState.resign_off(GameState.my_club))
+	var want := Contracts.wants(p, GameState.resign_off(GameState.my_club, p))
 	return [Deal.pay(Contracts.money(int(p.get("salary", 0))), "On now", UiKit.TEXT, fs),
 			Deal.pay(Contracts.money(int(want["salary"])), "Wants, %s" % _seasons(int(want["years"])), UiKit.TEXT, fs)]
 
@@ -808,9 +808,10 @@ func _open_talks(player_id: String, free_agent := false) -> void:
 		FirstVisitIntro.show_if_due(self, "contracts")
 
 
-## What our list manager takes off his ask: nothing for a free agent, who isn't re-signing.
+## What comes off his ask: his manager's share, and our list manager's for a player re-signing.
 func _talk_off() -> float:
-	return 0.0 if _talk_fa else GameState.resign_off(GameState.my_club)
+	var p := _talk_player()
+	return PlayerManagers.off(GameState, GameState.my_club, p) if _talk_fa else GameState.resign_off(GameState.my_club, p)
 
 
 ## The player in the talks.
@@ -1031,6 +1032,43 @@ func _talk_him(v: VBoxContainer, p: Dictionary, asks: int, years: int) -> void:
 		(b as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		ask.add_child(b)
 	v.add_child(UiKit.lbl(Contracts.stance(p), UiKit.BODY, UiKit.TEXT))
+	_talk_manager(v, p)
+
+
+## His manager, for a player who has one: who it is and how he works, his opinion of us drawn as a
+## bar, what he brings up and what these talks can move (PlayerManagers.talk).
+func _talk_manager(v: VBoxContainer, p: Dictionary) -> void:
+	var m := PlayerManagers.talk(GameState, p)
+	if m.is_empty():
+		return
+	var side := int(m["side"])
+	var ink: Color = UiKit.GOOD if side > 0 else (UiKit.BAD if side < 0 else UiKit.label_ink())
+	var card := PanelContainer.new()
+	card.name = "TalkManager"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_theme_stylebox_override("panel", UiKit.card_box(ink, UiKit.Space.CLOSE))
+	v.add_child(card)
+	var box := UiKit.vbox(UiKit.Space.THIN)
+	card.add_child(box)
+	box.add_child(UiKit.lbl(str(m["who"]), UiKit.BODY, UiKit.TEXT, true))
+	# Larger words leave the bar no room beside them: it stands under the line.
+	var row := BoxContainer.new()
+	row.vertical = UiKit.text_scale > 1.2
+	row.add_theme_constant_override("separation", UiKit.Space.THIN if row.vertical else UiKit.GAP)
+	box.add_child(row)
+	row.add_child(UiKit.line("%s: %d out of 100" % [m["opinion_line"], int(m["opinion"])], UiKit.SECONDARY, UiKit.TEXT, true))
+	row.add_child(UiKit.meter(float(int(m["opinion"])) / 100.0, ink, 8.0))
+	box.add_child(UiKit.lbl(str(m["past"]), UiKit.SECONDARY, UiKit.TEXT))
+	box.add_child(UiKit.lbl(str(m["style"]), UiKit.SECONDARY, UiKit.TEXT))
+	box.add_child(UiKit.lbl(str(m["moves_title"]), UiKit.SECONDARY, UiKit.TEXT, true))
+	for move in m["moves"]:
+		var points := int(move[1])
+		var line := UiKit.hbox(UiKit.GAP)
+		var what := UiParts.point(UiKit.lbl(str(move[0]), UiKit.SECONDARY, UiKit.TEXT), UiKit.GOOD if points > 0 else UiKit.BAD)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(what)
+		line.add_child(UiKit.line("%+d points" % points, UiKit.SECONDARY, UiKit.TEXT, true))
+		box.add_child(line)
 
 
 ## His last word: what he answered to our offer, or the deal he would sign, and a warning
@@ -1641,7 +1679,7 @@ func _agent_card(p: Dictionary) -> PanelContainer:
 	row.name = "Agent_" + id
 	var talks: Dictionary = p.get("talks", {})
 	var barred := Challenge.block_reason(GameState, p)
-	var want := Contracts.wants(p)
+	var want := Contracts.wants(p, PlayerManagers.off(GameState, GameState.my_club, p))
 	var figures := [Deal.pay(Contracts.money(int(want["salary"])), "Wants, %s" % _seasons(int(want["years"])))]
 	if bool(talks.get("walked", false)):
 		row.add_child(UiKit.line("Talks broke down. He'll look elsewhere", UiKit.SECONDARY, UiKit.BAD, true))
@@ -2763,7 +2801,7 @@ func _status(e: Dictionary) -> Array:
 	var talks: Dictionary = p.get("talks", {})
 	if bool(talks.get("walked", false)):
 		return ["Talks broke down", UiKit.BAD]
-	var want := Contracts.wants(p, GameState.resign_off(GameState.my_club))
+	var want := Contracts.wants(p, GameState.resign_off(GameState.my_club, p))
 	return ["wants %s for %s" % [Contracts.money(int(want["salary"])), _seasons(int(want["years"]))], UiKit.TEXT]
 
 

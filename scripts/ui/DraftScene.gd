@@ -4712,7 +4712,7 @@ func _season_block(p: Dictionary) -> VBoxContainer:
 func _dna_lines(p: Dictionary, columns := 1) -> VBoxContainer:
 	var seen := _draft.scouted_copy(p)
 	var v := UiKit.vbox(UiKit.GAP)
-	var dna := UiKit.dna_block(seen, UiKit.BODY, UiKit.SECONDARY)
+	var dna := UiKit.dna_block(seen, UiKit.BODY)
 	if dna.get_child_count() > 0:
 		v.add_child(dna)
 		if columns > 1:

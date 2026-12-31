@@ -242,12 +242,22 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		# The draft preview: its headline here, the article itself under the stories (_preview).
 		s.merge({"weight": 68, "headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return s
+	elif kind == LifetimeKid.KIND:
+		# The once-in-a-lifetime kid (LifetimeKid): a rumour a year, then his name on draft night.
+		s.merge({"club": str(item.get("club", "")), "weight": 90 if item.has("club") else 66,
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "trade":
 		s["weight"] = 35
 	elif kind == "own_prospect":
 		# The prospect you created (row 64): his club colours the headline.
 		s.merge({"club": str(item.get("club", "")), "weight": 70,
 				"standfirst": "The player you created."}, true)
+		return _mine(s, my_club)
+	elif kind == GreatNumbers.NEWS_KIND:
+		# A club great's old number: who has it, or that it is back on the peg.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 40)),
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
 	elif kind == "trade_verdict":
 		# The papers judge an old trade of yours (TradeVerdicts): under the flag and the Brownlow,
