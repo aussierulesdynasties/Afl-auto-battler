@@ -1129,15 +1129,15 @@ func _talk_promise(v: VBoxContainer, p: Dictionary) -> void:
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "TalkPromise"
 	v.add_child(box)
-	box.add_child(UiKit.line("Promise him", UiKit.BODY, UiKit.TEXT, true))
+	box.add_child(UiKit.lbl("What do you promise %s?" % GameDB.player_display_name(p), UiKit.BODY, UiKit.TEXT, true))
 	if given != "":
-		var stands := _para("We've promised him %s. That stays on the table." % RecruitPromises.what_kind(given, p), UiKit.BODY, UiKit.TEXT)
+		var stands := _para("You have promised %s %s. You can't take that promise back." % [GameDB.player_display_name(p), RecruitPromises.what_kind(given, p)], UiKit.BODY, UiKit.TEXT)
 		stands.name = "PromiseStands"
 		box.add_child(stands)
 	else:
 		var opts := [["", "Nothing"]]
 		for k in open:
-			opts.append([k, {"games": "%d games" % RecruitPromises.GAMES, "position": "His position", "captain": "Captaincy"}[k]])
+			opts.append([k, RecruitPromises.what_kind(k, p).left(1).to_upper() + RecruitPromises.what_kind(k, p).substr(1)])
 		box.add_child(UiKit.choice_grid("Promise", opts, _offer_promise, 2 if UiParts.one_column() or not _wide() else opts.size(), func(k: String):
 			_offer_promise = k
 			_show_talks()))
@@ -1145,11 +1145,12 @@ func _talk_promise(v: VBoxContainer, p: Dictionary) -> void:
 		return
 	var trust := Trust.value(GameState.relations, Trust.player_key(_talk_id))
 	var worth := Contracts.points_money(RecruitPromises.points(GameState, p, GameState.my_club, _offer_promise, GameState.fa_role(p, GameState.my_club)))
-	var gain := "%s in his first season. It's worth %s a season to him" % [RecruitPromises.what_kind(_offer_promise, p).left(1).to_upper() + RecruitPromises.what_kind(_offer_promise, p).substr(1), Contracts.money(worth)]
-	var cost := RecruitPromises.stake_words(_offer_promise, p, trust)
+	var year := RecruitPromises.first_season(GameState)
+	var gain := "%s. The promise is worth an extra %s a season to %s" % [RecruitPromises.pledge_words(_offer_promise, p, year), Contracts.money(worth), GameDB.player_display_name(p)]
+	var cost := RecruitPromises.stake_words(_offer_promise, p, trust, year)
 	box.add_child(Deal.stakes([[GateOdds.gain(gain), "PromiseGain"]], [[GateOdds.cost(cost), "PromiseCost"]]))
 	if RecruitPromises.share(GameState, GameState.my_club) < 1.0:
-		var half := _para("We broke our word to a recruit in %d, so he counts this for half." % RecruitPromises.broke_year(GameState, GameState.my_club), UiKit.SECONDARY, UiKit.BAD)
+		var half := _para("You broke a promise to another player in %d, so %s only values this promise at half of what he normally would." % [RecruitPromises.broke_year(GameState, GameState.my_club), GameDB.player_display_name(p)], UiKit.SECONDARY, UiKit.BAD)
 		half.name = "PromiseHalf"
 		box.add_child(half)
 
@@ -1399,7 +1400,7 @@ func _offer_row(row: Dictionary, most: int, club_w: float) -> PanelContainer:
 		top.add_child(bar)
 		top.add_child(worth)
 	if str(row.get("promise", "")) != "":
-		var word := UiKit.lbl("Promises him %s." % RecruitPromises.what_kind(str(row["promise"]), _talk_player()), UiKit.SECONDARY, UiKit.TEXT, true)
+		var word := UiKit.lbl("%s %s %s." % ["You promise" if bool(row["mine"]) else "%s have promised" % str(row["name"]), GameDB.player_display_name(_talk_player()), RecruitPromises.what_kind(str(row["promise"]), _talk_player())], UiKit.SECONDARY, UiKit.TEXT, true)
 		word.name = "OfferPromise"
 		v.add_child(word)
 	var more := str(row["view"])

@@ -489,6 +489,8 @@ const STAKE_OF := {
 ## A stake in a few words: its figure and what that is a figure of ("+5% morale"). One
 ## with no figure says what happens instead, so no line is a bare number.
 static func stake_words(c: Dictionary) -> String:
+	if str(c.get("say", "")) != "":
+		return str(c["say"])   # a stake that says itself in full (StoryEngine._chip_specs)
 	var what := str(c.get("what", "other"))
 	var fig := str(c.get("fig", ""))
 	var cost := str(c.get("kind", "gain")) == "cost"
@@ -504,10 +506,6 @@ static func stake_words(c: Dictionary) -> String:
 		"promise":
 			if fig.ends_with("game") or fig.ends_with("games"):
 				words = fig + " promised" if cost else "No promise"
-			elif fig == "kept":
-				words = "Your promise is kept"
-			elif fig == "half":
-				words = "Recruits count your promises for half"
 			else:
 				words = "A promise" + ("" if fig == "" else ", %s if broken" % fig)
 		"role":

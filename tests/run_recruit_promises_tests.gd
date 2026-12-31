@@ -199,7 +199,7 @@ func _test_signed_and_undone() -> void:
 	_check(str(r.get("k", "")) == "games" and str(r.get("state", "")) == "open" and bool(r["mine"]), "He signs on it: %s" % r)
 	_check(int(r.get("y", 0)) == int(_gs.season_year) + 1, "For his first season, the next one")
 	_check(int(_pr.word(_gs)["made"]) == int(word.get("made", 0)) + 1, "It's on the coach's record")
-	_check(_pr.of(_gs, id).any(func(x): return str(x["text"]).begins_with("Promised 10 senior games in ")), "And on his profile: %s" % [_pr.of(_gs, id)])
+	_check(_pr.of(_gs, id).any(func(x): return str(x["text"]).contains(" 10 senior games in ")), "And on his profile: %s" % [_pr.of(_gs, id)])
 	_gs.undo_recruit()
 	_check(_rp.of(p).is_empty() and int(_pr.word(_gs)["made"]) == int(word.get("made", 0)), "Undo takes it all back")
 
@@ -294,7 +294,7 @@ func _test_position() -> void:
 	_round(CLUB, p, "FWD", 1)
 	_round(CLUB, p, "DEF", 2)
 	_round(CLUB, p, "FWD", 3)
-	_check(str(r["state"]) == "open" and _rp.line(_gs, p).ends_with("Named elsewhere twice."), "Twice is a warning: %s" % _rp.line(_gs, p))
+	_check(str(r["state"]) == "open" and _rp.line(_gs, p).contains("named him somewhere else twice"), "Twice is a warning: %s" % _rp.line(_gs, p))
 	_round(CLUB, p, "MID", 4)
 	_check(str(r["state"]) == "broken", "The third time breaks it")
 	r = _owe(p, "position")
@@ -322,10 +322,10 @@ func _test_broken_costs() -> void:
 		_op.fade_round(_gs.relations)
 	_check(_opinion_of(p) == 42, "He never gets over it")
 	p["temperament"] = ["clubman"]
-	_check(_rp.cost_words(p, "games", 0).begins_with("his opinion of you falls 10 "), "A clubman takes it harder, and the talks say so: %s" % _rp.cost_words(p, "games", 0))
+	_check(_rp.cost_words(p, "games", 0).contains("opinion of you falls 10 points"), "A clubman takes it harder, and the talks say so: %s" % _rp.cost_words(p, "games", 0))
 	# The card in a later season that brings it up can read the reason (Grudges).
 	var g: Dictionary = load("res://scripts/sim/Grudges.gd").of(_gs.relations, str(p["id"]), "word", _gs.season_year + 1)
-	_check(str(g.get("did", "")) == "promised him 10 senior games and it didn't come", "A later card can quote it: %s" % g)
+	_check(str(g.get("did", "")) == "broke your promise to give him 10 senior games", "A later card can quote it: %s" % g)
 	p.erase("recruit_promise")
 
 
@@ -361,7 +361,7 @@ func _test_asks_out() -> void:
 	_gs._collect_trade_requests()
 	var ask: Dictionary = _gs.trade_requests.get(str(p["id"]), {})
 	_check(str(ask.get("word", "")) == "10 senior games", "He asks for a trade over it: %s" % ask)
-	_check(_gs._request_line(p, ask).contains("He was promised 10 senior games and didn't get them: "), _gs._request_line(p, ask))
+	_check(_gs._request_line(p, ask).contains(" broke their promise to give him 10 senior games. He wants to go to "), _gs._request_line(p, ask))
 	p.erase("recruit_promise")
 	_gs.trade_requests = {}
 
@@ -389,8 +389,9 @@ func _test_captain() -> void:
 	_check(_opinion_of(old) == 46, "The old captain thinks less of you: %d" % _opinion_of(old))
 	_rp.round_one(_gs)
 	_check(str(_rp.of(p)["state"]) == "kept", "Captain at Round 1 keeps it")
+	_check(not "\n".join(_gs.captaincy_preview(slots)["lines"]).contains("Overlooking %s " % _db.player_display_name(old)), "The old captain is charged once, not twice")
 	var back := [{"id": str(old["id"]), "role": "captain"}]
-	_check("\n".join(_gs.captaincy_preview(back)["lines"]).contains("You signed %s on the captaincy" % _db.player_display_name(p)), "Taking it back is warned about")
+	_check("\n".join(_gs.captaincy_preview(back)["lines"]).contains("You promised %s the captaincy when he signed" % _db.player_display_name(p)), "Taking it back is warned about")
 	_gs.set_captaincy(back)
 	_check(str(_rp.of(p)["state"]) == "broken", "And breaks it")
 	two = _leaders()
@@ -403,7 +404,7 @@ func _test_captain() -> void:
 	_owe(q, "captain", RIVAL)
 	_gs._captaincy_refresh()
 	_check(_cap.role_of(_gs.captaincy_record(RIVAL), str(q["id"])) == "captain", "A rival names the man it promised")
-	_check(str(_gs.news[0]["text"]).contains("as they promised when they signed him"), "And it makes the news: %s" % _gs.news[0]["text"])
+	_check(str(_gs.news[0]["text"]).contains("They promised him the captaincy when he signed."), "And it makes the news: %s" % _gs.news[0]["text"])
 	_rp.round_one(_gs)
 	_check(str(_rp.of(q)["state"]) == "kept", "And keeps its word")
 	q.erase("recruit_promise")
@@ -460,7 +461,7 @@ func _test_games_card() -> void:
 	_check(_deal("selection_promised_games").is_empty(), "With rounds to spare he says nothing")
 	_gs.season.round_index = rounds - 6
 	var card := _deal("selection_promised_games")
-	_check(str(card.get("text", "")).contains("He's played four, there are six rounds left"), "Then he comes: %s" % card.get("text", ""))
+	_check(str(card.get("text", "")).contains("He has played four games so far. There are six rounds left"), "Then he comes: %s" % card.get("text", ""))
 	if card.is_empty():
 		return
 	_choose(card, "play")
@@ -526,7 +527,7 @@ func _test_words() -> void:
 	var lines := []
 	for k in _rp.KINDS:
 		_owe(p, k)
-		lines.append_array([_rp.line(_gs, p), _rp.stake_words(k, p, 0), _rp.cost_words(p, k, 0), _rp.part_words(_gs, p)])
+		lines.append_array([_rp.line(_gs, p), _rp.stake_words(k, p, 0, 2028), _rp.pledge_words(k, p, 2028), _rp.cost_words(p, k, 0), _rp.part_words(_gs, p)])
 		for how in ["kept", "broken", "lapsed"]:
 			lines.append_array([_rp.news(_gs, CLUB, p, how), _rp.news(_gs, RIVAL, p, how)])
 	p.erase("recruit_promise")

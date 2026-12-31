@@ -96,8 +96,8 @@ const LOG_KEEP := 12
 const KIND_WORDS := {"run": "a run of games", "game": "a game", "dev_games": "games in a new position",
 		"win": "a win", "senior_game": "a senior game", "deal": "a new deal", "stays": "a future at the club",
 		"finals": "finals", "wins": "wins", "finish": "the finish you named", "armband": "the captaincy",
-		"recruit_games": "the games you signed him on", "recruit_position": "the position you signed him for",
-		"recruit_captain": "the captaincy you signed him on"}
+		"recruit_games": "the senior games you promised him when he signed", "recruit_position": "the position you promised him when he signed",
+		"recruit_captain": "the captaincy you promised him when he signed"}
 
 ## A card's promise (card op "promise", Card Pass 1, 2026-11-26): what a choice
 ## says out loud that nothing tracked before. Each sits in gs.coach_word["open"]

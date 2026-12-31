@@ -397,14 +397,14 @@ static func settle(gs, club: String, p: Dictionary, how: String, gone := false) 
 		Promises.settle(gs, p, str(RECORD[k]), how)
 		if how == "broken":
 			Trust.change(gs.relations, Trust.player_key(str(p["id"])), Promises.broken_trust(p, str(RECORD[k])),
-					"You promised him %s and %s" % [what(r), "let him go" if gone else "it didn't come"], year, when)
+					"You broke your promise to give him %s%s" % [what(r), " by letting him go" if gone else ""], year, when)
 		return
 	if how == "lapsed" or club == str(gs.my_club):
 		return
 	# A rival's coach, by the same sizes. A rival's player keeps his opinion of
 	# his own coach in live marks (Opinion.coach_opinion).
 	var m: Array = Promises.KEPT[RECORD[k]] if how == "kept" else Promises.BROKEN[RECORD[k]]
-	Promises.move(gs, int(m[0]), int(m[1]), "%s his word to %s on %s" % ["Kept" if how == "kept" else "Broke",
+	Promises.move(gs, int(m[0]), int(m[1]), "%s his promise to give %s %s" % ["Kept" if how == "kept" else "Broke",
 			GameDB.player_display_name(p), what(r)], club)
 	var key := Opinion.player_key(str(p["id"]))
 	if how == "kept":
@@ -414,7 +414,7 @@ static func settle(gs, club: String, p: Dictionary, how: String, gone := false) 
 	if gone:
 		return
 	Opinion.add_raw(gs.relations, key, "promise_broken", float(Promises.broken_trust(p, str(RECORD[k]))) / float(Opinion.PER_POINT), 0.0,
-			"promise", "The club promised him %s and it didn't come" % what(r), year, when, club, "promise")
+			"promise", "The club broke its promise to give him %s" % what(r), year, when, club, "promise")
 	var saw := 0
 	for q in gs.season.lists.get(club, []):
 		if saw < Promises.WITNESS_MAX and str(q["id"]) != str(p["id"]) and str(q.get("role", "")) == str(p.get("role", "")):
@@ -450,7 +450,7 @@ static func what(r: Dictionary) -> String:
 		"games":
 			return "%d senior games" % GAMES
 		"position":
-			return str(LINE_WORDS.get(str(r.get("line", "")), "his own position"))
+			return "a spot %s" % _where(str(r.get("line", "")))
 		"captain":
 			return "the captaincy"
 	return ""
@@ -461,29 +461,49 @@ static func what_kind(k: String, p: Dictionary) -> String:
 	return what({"k": k, "line": str(p.get("role", ""))})
 
 
-## What breaking it takes, for the talks: "Give him fewer than 10 while he's fit, ...".
-static func break_words(k: String, p: Dictionary) -> String:
+## What you promise, for the talks, with its season named: "You promise to pick Jack Smith for at
+## least 10 senior games in 2028".
+static func pledge_words(k: String, p: Dictionary, year: int) -> String:
+	var who := GameDB.player_display_name(p)
 	match k:
 		"games":
-			return "he plays fewer than %d while he's fit" % GAMES
+			return "You promise to pick %s for at least %d senior games in %d" % [who, GAMES, year]
 		"position":
-			return "he's named outside %s %s times that season" % [str(LINE_WORDS.get(str(p.get("role", "")), "his position")), MatchNotes.count_word(MOVED)]
-	return "he isn't captain at Round 1, or you take it off him that season"
+			return "You promise to play %s %s in %d" % [who, _where(str(p.get("role", ""))), year]
+	return "You promise to make %s captain before Round 1 of %d" % [who, year]
+
+
+## Where he plays, in a sentence: "in the midfield", "on the back line".
+static func _where(role: String) -> String:
+	return str({"MID": "in the midfield", "DEF": "on the back line", "FWD": "on the forward line", "RUCK": "in the ruck"}.get(role, "in his own position"))
+
+
+## What breaks it, for the talks: "Jack Smith plays fewer than 10 senior games in 2028 ...".
+static func break_words(k: String, p: Dictionary, year: int) -> String:
+	var who := GameDB.player_display_name(p)
+	match k:
+		"games":
+			return "%s plays fewer than %d senior games in %d (games he misses through injury don't count against you)" % [who, GAMES, year]
+		"position":
+			return "you name %s away from %s %s times in %d" % [who, str(LINE_WORDS.get(str(p.get("role", "")), "his own position")), MatchNotes.count_word(MOVED), year]
+	return "%s isn't captain for Round 1 of %d, or if you replace him as captain later that season" % [who, year]
 
 
 ## The Consequence side of a promise you're about to make, one cost a sentence.
-static func stake_words(k: String, p: Dictionary, trust: int) -> String:
-	return "We break our word if %s. His opinion of you falls %d for good. Your Respect falls %d. %d%% chance he asks for a trade. Other recruits count your promises for half for %s off-seasons" % [
-			break_words(k, p), -Trust.opinion_move(trust, Promises.broken_trust(p, str(RECORD[k]))), -int(Promises.BROKEN[RECORD[k]][0]),
-			roundi(ASK_OUT * 100.0), MatchNotes.count_word(HALF_SEASONS)]
+static func stake_words(k: String, p: Dictionary, trust: int, year: int) -> String:
+	var who := GameDB.player_display_name(p)
+	return "You break the promise if %s. %s opinion of you would then fall %d points for good. Your Respect score would then fall %d points. %d%% chance %s would then ask for a trade. Free agents would then trust your promises half as much for %s off-seasons" % [
+			break_words(k, p, year), CopyRules.possessive(who), -Trust.opinion_move(trust, Promises.broken_trust(p, str(RECORD[k]))), -int(Promises.BROKEN[RECORD[k]][0]),
+			roundi(ASK_OUT * 100.0), who, MatchNotes.count_word(HALF_SEASONS)]
 
 
-## What breaking a promise costs, one sentence, with his own sizes. `trust` is
-## where his trust in you stands today.
+## What breaking a promise you've already made costs, in whole sentences, with his own
+## sizes. `trust` is where his trust in you stands today.
 static func cost_words(p: Dictionary, k: String, trust: int) -> String:
-	return "his opinion of you falls %d for good, you lose %d Respect, and it's a %d%% chance he asks for a trade. Other recruits count your promises for half for %s off-seasons" % [
-			-Trust.opinion_move(trust, Promises.broken_trust(p, str(RECORD[k]))), -int(Promises.BROKEN[RECORD[k]][0]),
-			roundi(ASK_OUT * 100.0), MatchNotes.count_word(HALF_SEASONS)]
+	var who := GameDB.player_display_name(p)
+	return "%s opinion of you falls %d points for good, and your Respect score falls %d points. There is a %d%% chance %s asks for a trade. Free agents trust your promises half as much for %s off-seasons" % [
+			CopyRules.possessive(who), -Trust.opinion_move(trust, Promises.broken_trust(p, str(RECORD[k]))), -int(Promises.BROKEN[RECORD[k]][0]),
+			roundi(ASK_OUT * 100.0), who, MatchNotes.count_word(HALF_SEASONS)]
 
 
 ## Before you trade or release your man with a promise still open: what it breaks, or "".
@@ -491,25 +511,29 @@ static func part_words(gs, p: Dictionary) -> String:
 	var r := owed(p, str(gs.my_club))
 	if r.is_empty() or not bool(r["mine"]):
 		return ""
-	return "We promised %s %s. Move him on and we break our word: his opinion of you falls %d for good, and you lose %d Respect." % [
-			GameDB.player_display_name(p), what(r), -Trust.opinion_move(Trust.value(gs.relations, Trust.player_key(str(p["id"]))), Promises.broken_trust(p, str(RECORD[str(r["k"])]))),
+	var who := GameDB.player_display_name(p)
+	return "You promised %s %s when he signed, and letting him go breaks that promise. %s opinion of you falls %d points for good. Your Respect score falls %d points." % [
+			who, what(r), CopyRules.possessive(who), -Trust.opinion_move(Trust.value(gs.relations, Trust.player_key(str(p["id"]))), Promises.broken_trust(p, str(RECORD[str(r["k"])]))),
 			-int(Promises.BROKEN[RECORD[str(r["k"])]][0])]
 
 
-## The profile's line on a promise still open: "Promised 10 senior games this
-## season. He has played 4.", or "".
+## The profile's line on a promise still open: "You promised him 10 senior games in
+## 2028. He has played 4 of them.", or "".
 static func line(gs, p: Dictionary) -> String:
 	var r := owed(p, str(gs.my_club))
 	if r.is_empty():
 		return ""
-	var season := "this season" if int(r["y"]) == int(gs.season_year) else "in %d" % int(r["y"])
+	var year := int(r["y"])
+	var who := GameDB.player_display_name(p)
 	match str(r["k"]):
 		"games":
-			return "Promised %d senior games %s. He has played %d." % [GAMES, season, int(r["have"])]
+			var have := int(r["have"])
+			return "You promised %s %d senior games in %d. He has played %s of them." % [who, GAMES, year, "none" if have == 0 else str(have)]
 		"position":
 			var n := int(r["moved"])
-			return "Promised %s %s.%s" % [what(r), season, "" if n == 0 else " Named elsewhere %s." % ("once" if n == 1 else "twice")]
-	return "Promised the captaincy by Round 1, %d." % int(r["y"])
+			return "You promised %s %s in %d.%s" % [who, what(r), year, "" if n == 0 else
+					" You have named him somewhere else %s. The third time breaks your promise." % ("once" if n == 1 else "twice")]
+	return "You promised to make %s captain before Round 1 of %d." % [who, year]
 
 
 ## The news when a promise settles ("" when nothing is worth saying).
@@ -520,20 +544,22 @@ static func news(gs, club: String, p: Dictionary, how: String) -> String:
 	if club == str(gs.my_club):
 		match how:
 			"kept":
-				return "%s got what we promised him: %s." % [who, what(r)]
+				return "You have kept your promise to give %s %s." % [who, what(r)]
 			"broken":
-				return "We promised %s %s, and it didn't come. He won't forget it." % [who, what(r)]
+				return "You have broken your promise to give %s %s. %s opinion of you has dropped for good." % [who, what(r), CopyRules.possessive(who)]
 			"lapsed":
-				return "%s won't get the %d games we promised him. Injury cost him, not us, and he knows it." % [who, GAMES] if k == "games" else ""
+				return "%s missed too many games through injury to play the %d senior games you promised him. He doesn't blame you." % [who, GAMES] if k == "games" else ""
 		return ""
 	if how != "broken":
 		return ""
+	var at := GameDB.club_name(club)
 	match k:
 		"games":
-			return "%s promised %s %d senior games to get him. He's played %d and he can't get there now." % [GameDB.club_name(club), who, GAMES, int(r["have"])]
+			return "%s have broken a promise to %s. They promised him %d senior games this season. He has played %s, and there aren't enough rounds left for him to reach %d." % [
+					at, who, GAMES, "none" if int(r["have"]) == 0 else str(int(r["have"])), GAMES]
 		"position":
-			return "%s promised %s %s. They've now named him somewhere else %s times." % [GameDB.club_name(club), who, what(r), MatchNotes.count_word(int(r["moved"]))]
-	return "%s promised %s the captaincy to get him. Someone else has it." % [GameDB.club_name(club), who]
+			return "%s have broken a promise to %s. They promised him %s, and have named him somewhere else %s times." % [at, who, what(r), MatchNotes.count_word(int(r["moved"]))]
+	return "%s have broken a promise to %s. They promised to make him captain, and picked someone else." % [at, who]
 
 
 ## What the card about your promised man reads (StoryDeck.PLAYER_FACTS):
@@ -543,14 +569,14 @@ static func news(gs, club: String, p: Dictionary, how: String) -> String:
 static func facts(gs, p: Dictionary) -> Dictionary:
 	var r := owed(p, str(gs.my_club))
 	var mine: bool = not r.is_empty() and int(r["y"]) == int(gs.season_year)
-	var out := {"recruit_owed": str(r["k"]) if mine else "", "recruit_played": "none", "recruit_rounds": "", "recruit_tight": false, "recruit_held": false,
+	var out := {"recruit_owed": str(r["k"]) if mine else "", "recruit_played": "no games", "recruit_rounds": "", "recruit_tight": false, "recruit_held": false,
 			"recruit_short": GAMES, "recruit_drop": 8}
 	if not mine or gs.season == null:
 		return out
 	var left := maxi(0, int(gs.season.regular_rounds()) - int(gs.season.round_index))
 	var short := GAMES - int(r["have"])
-	out["recruit_played"] = "none" if int(r["have"]) == 0 else MatchNotes.count_word(int(r["have"]))
-	out["recruit_rounds"] = "there's one round left" if left == 1 else "there are %s rounds left" % MatchNotes.count_word(left)
+	out["recruit_played"] = "no games" if int(r["have"]) == 0 else ("one game" if int(r["have"]) == 1 else "%s games" % MatchNotes.count_word(int(r["have"])))
+	out["recruit_rounds"] = "There is one round left" if left == 1 else "There are %s rounds left" % MatchNotes.count_word(left)
 	out["recruit_tight"] = str(r["k"]) == "games" and short <= left and short >= left - TIGHT
 	out["recruit_held"] = must_play(p)
 	out["recruit_short"] = maxi(1, short)

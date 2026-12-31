@@ -11921,7 +11921,7 @@ func _rival_round(p: Dictionary, leader: Dictionary) -> Array:
 			RecruitPromises.put(self, p, o, str(r["k"]))
 			o["salary"] = int(r["salary"])
 			o["years"] = int(r["years"])
-			lines.append("%s promise him %s: %s for %d season%s." % [name, RecruitPromises.what_kind(str(r["k"]), p),
+			lines.append("%s have promised %s %s, and now offer him %s a season for %d season%s." % [name, GameDB.player_display_name(p), RecruitPromises.what_kind(str(r["k"]), p),
 					Contracts.money(int(r["salary"])), int(r["years"]), "" if int(r["years"]) == 1 else "s"])
 			continue
 		match str(r["action"]):
@@ -12052,7 +12052,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 	if given != "":
 		promise = given
 	elif promise != "" and not RecruitPromises.open_to(self, p, my_club).has(promise):
-		return {"ok": false, "answer": "", "code": "promise", "reason": "We can't promise him that."}
+		return {"ok": false, "answer": "", "code": "promise", "reason": "You can't make that promise to %s." % name}
 	var terms := free_agent_terms(player_id, promise)
 	if bool(terms["refuse"]):
 		return {"ok": false, "answer": "reject", "code": str(terms["code"]),
@@ -14107,8 +14107,7 @@ func _request_line(p: Dictionary, ask: Dictionary) -> String:
 	if str(ask["why"]) == "home":
 		return "%s (%s) has asked to be traded home: %s." % [who, at, to]
 	if str(ask.get("word", "")) != "":
-		return "%s (%s) has asked for a trade. He was promised %s and didn't get it: %s." % [who, at, str(ask["word"]), to] \
-				if not str(ask["word"]).ends_with("games") else "%s (%s) has asked for a trade. He was promised %s and didn't get them: %s." % [who, at, str(ask["word"]), to]
+		return "%s (%s) has asked for a trade because %s broke their promise to give him %s. He wants to go to %s." % [who, at, at, str(ask["word"]), to]
 	if str(ask["why"]) == "unsettled":
 		return "%s (%s) has asked for a trade after falling out with the coach: %s." % [who, at, to]
 	return "%s (%s) has asked for a trade to get a game: %s." % [who, at, to]
@@ -20353,11 +20352,11 @@ func _name_promised_captain(code: String, rec: Dictionary) -> void:
 			continue
 		if str((s as Dictionary)["role"]) == "captain":
 			Opinion.add_raw(relations, Opinion.player_key(sid), "handed_captaincy", float(RecruitPromises.HANDED_TRUST) / float(Opinion.PER_POINT),
-					0.0, "captaincy", "He handed over the captaincy to a man the club had promised it to", season_year, "Pre-season", code)
+					0.0, "captaincy", "The club took the captaincy off him and gave it to a new player", season_year, "Pre-season", code)
 		slots.append({"id": sid, "role": "vice"})
 	rec["slots"] = slots
 	rec["since"] = season_year
-	add_news("captaincy", "%s have named %s captain, as they promised when they signed him." % [
+	add_news("captaincy", "%s have made %s captain. They promised him the captaincy when he signed." % [
 			GameDB.club_name(code), GameDB.player_display_name(due)])
 
 
@@ -20454,17 +20453,19 @@ func captaincy_preview(new_slots: Array) -> Dictionary:
 				# Kept on beside the man it was promised to.
 				if not due.is_empty() and new_slots.any(func(s): return str((s as Dictionary)["id"]) == str(due["id"]) and str((s as Dictionary)["role"]) == "captain"):
 					pv["trust"][str(id)] = RecruitPromises.SHARED_TRUST
-					(pv["lines"] as Array).append("%s shares the captaincy with %s, who you promised it to. His opinion of you falls %d." % [_captain_name(str(id), roster),
-							GameDB.player_display_name(due), -Trust.opinion_move(Trust.value(relations, Trust.player_key(str(id))), RecruitPromises.SHARED_TRUST)])
+					(pv["lines"] as Array).append("%s has to share the captaincy with %s, so %s opinion of you falls %d points." % [_captain_name(str(id), roster),
+							GameDB.player_display_name(due), CopyRules.possessive(_captain_name(str(id), roster)), -Trust.opinion_move(Trust.value(relations, Trust.player_key(str(id))), RecruitPromises.SHARED_TRUST)])
 				continue
 			if RecruitPromises.captain_bound(self, who):
-				(pv["lines"] as Array).append("You signed %s on the captaincy. Take it off him this season and you break your word: %s." % [
+				(pv["lines"] as Array).append("You promised %s the captaincy when he signed. Replacing him as captain this season breaks that promise. %s." % [
 						_captain_name(str(id), roster), RecruitPromises.cost_words(who, "captain", Trust.value(relations, Trust.player_key(str(id))))])
 			elif not due.is_empty() and not captaincy_mid_season() and not who.is_empty():
 				pv["trust"][str(id)] = RecruitPromises.HANDED_TRUST
+				# One cost for him, not two: this one in place of being overlooked.
 				(pv["passed"] as Array).erase(str(id))
-				(pv["lines"] as Array).append("%s hands over the captaincy you promised to %s. His opinion of you falls %d." % [_captain_name(str(id), roster),
-						GameDB.player_display_name(due), -Trust.opinion_move(Trust.value(relations, Trust.player_key(str(id))), RecruitPromises.HANDED_TRUST)])
+				pv["lines"] = (pv["lines"] as Array).filter(func(l): return not str(l).begins_with("Overlooking %s " % _captain_name(str(id), roster)))
+				(pv["lines"] as Array).append("%s loses the captaincy to %s, so %s opinion of you falls %d points." % [_captain_name(str(id), roster),
+						GameDB.player_display_name(due), CopyRules.possessive(_captain_name(str(id), roster)), -Trust.opinion_move(Trust.value(relations, Trust.player_key(str(id))), RecruitPromises.HANDED_TRUST)])
 	return pv
 
 
@@ -20487,7 +20488,7 @@ func set_captaincy(new_slots: Array) -> Dictionary:
 	for id in pv["trust"]:
 		var passed := (pv["passed"] as Array).has(id)
 		Trust.change(relations, Trust.player_key(str(id)), int(pv["trust"][id]),
-				"You passed him over for the captaincy" if passed else ("You had him share the captaincy with a recruit you promised it to"
+				"You passed him over for the captaincy" if passed else ("You made him share the captaincy with a new player"
 						if new_slots.any(func(s): return str((s as Dictionary)["id"]) == str(id) and str((s as Dictionary)["role"]) == "captain")
 						else "You took the armband off him"),
 				season_year, when)

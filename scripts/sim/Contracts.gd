@@ -745,7 +745,7 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 		"push":
 			return "Prefers %s offer. They are pushing to win now." % CopyRules.possessive(club_name)
 		"promise":
-			return "The promise that comes with it."
+			return "He likes what %s promised him." % club_name
 		"club":
 			return "Prefers %s offer after their stronger season." % CopyRules.possessive(club_name)
 	return ""

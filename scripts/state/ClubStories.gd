@@ -1523,7 +1523,7 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 ## has his games, he takes the captaincy or shares it, or you break your word.
 static func _recruit(gs, p: Dictionary, how: String, facts: Dictionary) -> String:
 	if p.is_empty() or RecruitPromises.owed(p, str(gs.my_club)).is_empty():
-		return "That has been settled since."
+		return "This has already been decided."
 	match how:
 		"play":
 			var was_in: bool = gs.in_current_side(p)

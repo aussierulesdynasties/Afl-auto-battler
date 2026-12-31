@@ -586,12 +586,12 @@ static func _fact(words: String, when: String) -> Array:
 ## The icon for what a sentence is about (StakeIcons.OF).
 static func icon_for(words: String) -> String:
 	var t := words.to_lower()
-	var down := t.contains("lower") or t.contains("drops") or t.contains("falls") or t.contains(" down")
+	var down := t.contains("lower") or t.contains("drops") or t.contains("falls") or t.contains(" fall ") or t.contains(" down")
 	for row in [["morale", "morale"], ["loyalty", "loyalty"], ["opinion", "opinion"], ["legs", "legs"], ["tires", "legs"],
 			["injur", "injury"], ["first-round pick", "pick"], ["draft", "pick"], ["respect", "respect"], ["authority", "authority"],
 			["list spot", "contract"], ["sign", "contract"], ["release", "contract"], ["offers left", "contract"],
 			["one more season", "contract"], ["says yes", "contract"], ["retires", "leaves"], ["asks for a trade", "leaves"],
-			["our word", "promise"], ["your promises", "promise"], ["the captaincy", "captain"], ["senior games", "games"], ["$", "money"], ["cap", "money"],
+			["ask for a trade", "leaves"], ["$", "money"], ["promise", "promise"], ["cap", "money"],
 			["develop", "development"], ["board", "board"]]:
 		if t.contains(row[0]):
 			var what := str(row[1])

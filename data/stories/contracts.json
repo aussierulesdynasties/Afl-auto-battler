@@ -386,45 +386,45 @@
 			"pick": "random"
 		},
 		"title": [
-			"{name} was promised the captaincy"
+			"You promised {name} the captaincy"
 		],
 		"text": [
-			"You promised it to get him here. {captain_name} is captain now, and he heard about it from his manager. Both of them want to know before Round 1."
+			"{name} signed with us because you promised to make him captain. {captain_name} is still our captain. You have to pick one of them, or make them co-captains, before Round 1."
 		],
 		"default": 0,
 		"choices": [
 			{
 				"key": "hand",
-				"label": "Give {first} the captaincy",
+				"label": "Make {name} captain",
 				"effects": [
 					{
 						"op": "recruit",
 						"do": "captain"
 					}
 				],
-				"result": "{captain_name} shakes {first}'s hand in front of the group. He doesn't stay for lunch."
+				"result": "{name} is our new captain. {captain_name} is disappointed to lose the job, but congratulates {name} in front of the whole team."
 			},
 			{
 				"key": "share",
-				"label": "Make them co-captains",
+				"label": "Make {name} and {captain_name} co-captains",
 				"effects": [
 					{
 						"op": "recruit",
 						"do": "share"
 					}
 				],
-				"result": "They'll toss the coin week about. {captain_name} says he'll make it work."
+				"result": "{name} and {captain_name} will captain the team together. {captain_name} tells you he would have liked to keep the job to himself."
 			},
 			{
 				"key": "keep",
-				"label": "Stick with {captain_name}",
+				"label": "Keep {captain_name} as captain",
 				"effects": [
 					{
 						"op": "recruit",
 						"do": "break"
 					}
 				],
-				"result": "{first} hears you out. He says he had other offers."
+				"result": "{captain_name} is still captain. {name} tells you he could have signed with another club."
 			}
 		]
 	}

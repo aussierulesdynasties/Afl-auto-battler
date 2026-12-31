@@ -76,7 +76,7 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 	# The captaincy you signed a recruit on, while he waits for it (RecruitPromises).
 	var due := RecruitPromises.captain_due(GameState, GameState.my_club)
 	if not due.is_empty():
-		var owed := UiKit.lbl("You promised %s the captaincy. He has to have it by Round 1." % GameDB.player_display_name(due), UiKit.BODY, UiKit.TEXT, true)
+		var owed := UiKit.lbl("You promised %s the captaincy when he signed. If he isn't captain for Round 1, you break that promise." % GameDB.player_display_name(due), UiKit.BODY, UiKit.TEXT, true)
 		owed.name = "CaptaincyPromised"
 		body.add_child(owed)
 
