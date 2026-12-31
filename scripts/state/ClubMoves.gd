@@ -785,7 +785,7 @@ static func poach_trigger(gs, st: Dictionary, tr: Dictionary, season_start: bool
 	pool.sort()
 	var code: String = pool[_roll(gs, "suitor|%d" % int(gs.season_year), pool.size())]
 	return {"mem": {"suitor": GameDB.club_name(code), "suitor_code": code,
-			"suitor_president": ClubArcs._gen_name(int(gs.career_seed), "president|" + code)}}
+			"suitor_president": Presidents.name_of(gs, code)}}
 
 
 ## Arc 7: this week's opponent is a club he coached before (not while the way
@@ -964,7 +964,7 @@ static func _rival_letter(gs, st: Dictionary) -> void:
 	var mine: Dictionary = gs.team_outlook(str(gs.my_club))
 	var l := {"year": year, "code": code, "name": GameDB.club_name(code), "from": str(gs.my_club),
 			"my_list": _list_line(mine), "board": gs.board_confidence(),
-			"president": ClubArcs._gen_name(int(gs.career_seed), "president|" + code), "answer": ""}
+			"president": Presidents.name_of(gs, code), "answer": ""}
 	if joining.has(code):
 		l.merge(_new_club_offer(gs, code, year, table.size()))
 	else:

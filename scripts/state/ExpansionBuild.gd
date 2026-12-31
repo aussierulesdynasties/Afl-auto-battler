@@ -734,7 +734,7 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 	# director 2026-12-30, "Hold picks to it"): pick 5 (1,878 points) fetches a
 	# 79 (985), where the clubs' own sums had it go for a 76.
 	var price := TradePrice.asset_points({"pick": true, "positions": [[pick_no, 1.0]],
-			"super": gs.super_draft_known(int(gs.season_year))})
+			"super": gs.super_draft_known(int(gs.season_year)), "kid": LifetimeKid.hyped(gs, int(gs.season_year))})
 	var moved: Dictionary = gs._traded_this_year()   # nobody is traded twice in a year
 	var best := {}
 	var best_club := ""
