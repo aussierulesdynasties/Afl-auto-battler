@@ -152,9 +152,9 @@ static func rival_of(gs, club: String) -> String:
 	var most := 0
 	for code in gs.season.clubs:
 		var other := str(code)
-		if other == club or Rivalries.state(gs.rivalry_history, club, other) == "":
+		if other == club or not Rivalries.rivals(gs.rivalry_history, club, other):
 			continue
-		var score := int(Rivalries.dynamic(gs.rivalry_history, club, other).get("score", 0))
+		var score := Rivalries.hurts(gs.rivalry_history, club, other).size()
 		if score > most:
 			most = score
 			best = other

@@ -805,6 +805,7 @@ static func _hand_over(gs, who: Dictionary) -> void:
 	var foe_feels := Opinion.base(gs.relations, OldAssistants.key(str(foe.get("cid", ""))))
 	var felt := _pass_on(gs, rel, old)
 	_not_you(gs, "was_you_%d" % int(l["n"]), cid)
+	ClubEras.new_you(gs, "was_you_%d" % int(l["n"]), old, cid)
 	for e in gs.coach_of_year:
 		if bool((e as Dictionary).get("you", false)):
 			e["you"] = false

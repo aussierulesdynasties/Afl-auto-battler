@@ -31,8 +31,8 @@ const LEAGUE_RECORDS := [["highest_score", "Highest score", "{club} v {opp}"], [
 var _root: VBoxContainer
 ## The club whose records the records card shows: your club unless picked.
 var _records_club := ""
-## The part of the almanac a phone shows: "seasons", "drafts" (the draft classes), "families" (FamilyPage) or
-## "records" (the club records and legends).
+## The part of the almanac a phone shows: "seasons", "eras" (your club's named eras), "drafts" (the draft
+## classes), "families" (FamilyPage) or "records" (the club records and legends).
 var _view := "seasons"
 ## The seasons whose pages you opened or closed (year -> open); the newest starts open.
 var _opened := {}
@@ -67,7 +67,7 @@ func _again() -> void:
 	UiKit.restore_places(_root, places)
 
 
-## Fills the page: the seasons and your record, the club records, the legends.
+## Fills the page: the seasons and your record, the club's eras, its records, the legends.
 func _build() -> void:
 	UiKit.clear(_root)
 	_root.add_child(UiKit.top_bar("Club Almanac", true))
@@ -80,20 +80,21 @@ func _build() -> void:
 	var gone := _legends(legends, wide or records != null) if not legends.is_empty() else null
 	var classes := _classes(wide) if not GameState.draft_classes.is_empty() else null
 	var families := FamilyPage.families(self, FamilyTree.all(GameState), wide)
+	var eras := EraCards.build(GameState.my_club, wide)
 	if wide:
-		_wide_page(minf(room, PAGE_W), seasons, records, gone, classes, families)
+		_wide_page(minf(room, PAGE_W), seasons, eras, records, gone, classes, families)
 	else:
-		_phone_page(room, seasons, records, gone, classes, families)
+		_phone_page(room, seasons, eras, records, gone, classes, families)
 
 
-## A wide page: the years lead, and your record, the club records, the legends, the draft classes and
-## the families stand beside them. With nothing to stand there the years take the middle.
-func _wide_page(room: float, seasons: Array, records: Control, gone: Control, classes: Control,
+## A wide page: the years lead, and your record, the club's eras, its records, the legends, the draft
+## classes and the families stand beside them. With nothing to stand there the years take the middle.
+func _wide_page(room: float, seasons: Array, eras: Control, records: Control, gone: Control, classes: Control,
 		families: Control) -> void:
 	var page := UiKit.hbox(UiKit.Space.SPREAD)
 	page.name = "AlmanacPage"
 	var coach := _coach(seasons, true)
-	var beside := [coach, records, gone, classes, families].filter(func(c): return c != null)
+	var beside := [coach, eras, records, gone, classes, families].filter(func(c): return c != null)
 	var side_w := minf(SIDE_W, room * 0.36) if not beside.is_empty() else 0.0
 	var lead_w := room - side_w - UiKit.Space.SPREAD if not beside.is_empty() else minf(room, WIDE)
 	var lead := _years(seasons, lead_w) if not seasons.is_empty() else _waiting(lead_w, true)
@@ -109,7 +110,7 @@ func _wide_page(room: float, seasons: Array, records: Control, gone: Control, cl
 
 
 ## A phone's page: one part at a time, picked by the tabs over it when there is more than one.
-func _phone_page(room: float, seasons: Array, records: Control, gone: Control, classes: Control,
+func _phone_page(room: float, seasons: Array, eras: Control, records: Control, gone: Control, classes: Control,
 		families: Control) -> void:
 	var page := UiKit.vbox(0)
 	page.name = "AlmanacPage"
@@ -123,6 +124,9 @@ func _phone_page(room: float, seasons: Array, records: Control, gone: Control, c
 		first.add_child(_years(seasons, room))
 	var parts := {"seasons": first}
 	var tabs := [["seasons", "Seasons"]]
+	if eras != null:
+		parts["eras"] = eras
+		tabs.append(["eras", "Eras"])
 	if classes != null:
 		parts["drafts"] = classes
 		tabs.append(["drafts", "Drafts"])
@@ -135,7 +139,7 @@ func _phone_page(room: float, seasons: Array, records: Control, gone: Control, c
 			if c != null:
 				kept.add_child(c)
 		parts["records"] = kept
-		tabs.append(["records", "Legends" if records == null else ("Club records" if gone == null else "Records")])
+		tabs.append(["records", "Legends" if records == null else ("Club records" if gone == null and eras == null else "Records")])
 	if not parts.has(_view):
 		_view = "seasons"
 	var sc := UiKit.scroll(page)

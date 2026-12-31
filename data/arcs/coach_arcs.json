@@ -2078,7 +2078,7 @@
    "kind": "rivalry"
   },
   "max_seasons": 3,
-  "start_line": "{club} and {rival_club}: a rivalry made on your watch.",
+  "start_line": "{club} and {rival_club} became rivals while you were coach of {club}.",
   "beats": [
    {
     "id": "arc_rival_press",
@@ -2089,10 +2089,10 @@
     },
     "skip_after": 30,
     "title": [
-     "{rival_club}'s coach has a go"
+     "{rival_club}'s coach says {club} can't win big games"
     ],
     "text": [
-     "{rival_club}'s coach says your side cannot win the big ones. It is on every back page."
+     "{rival_club}'s coach told reporters this week that {club} can't win big games. The comment is in all the papers."
     ],
     "choices": [
      {
@@ -2109,7 +2109,7 @@
         "d": -2
        }
       ],
-      "result": "You give it straight back. The board would rather you had stayed out of it.",
+      "result": "You told reporters that {club} will answer {rival_club} on the ground. Your players loved it, but your board wanted you to stay quiet.",
       "arc": {
        "flag": "answered"
       }
@@ -2122,10 +2122,10 @@
         "op": "culture",
         "strand": "standards",
         "d": 1,
-        "why": "You let the football do the talking"
+        "why": "You ignored what a rival coach said about your team"
        }
       ],
-      "result": "No reply."
+      "result": "You didn't answer {rival_club}'s coach, and your players got on with training."
      }
     ]
    },
@@ -2134,10 +2134,10 @@
     "category": "rivals",
     "next_season": true,
     "title": [
-     "A call from {rival_club}"
+     "{rival_club} wants to talk about a trade"
     ],
     "text": [
-     "{rival_club}'s list manager wants to talk about a swap."
+     "{rival_club}'s list manager rang you to talk about a trade. Some of your players hate the idea of doing business with a rival."
     ],
     "choices": [
      {
@@ -2148,26 +2148,26 @@
         "op": "culture",
         "strand": "together",
         "d": -1,
-        "why": "You talked trade with the old enemy"
+        "why": "You talked about a trade with a rival club"
        }
       ],
-      "result": "You take the call. The group hears you are talking with {rival_club}.",
+      "result": "You listened to {rival_club}'s list manager. Your players found out, and some of them are unhappy that you spoke to a rival.",
       "arc": {
        "flag": "dealt"
       }
      },
      {
       "key": "never",
-      "label": "Never with them",
+      "label": "Refuse to talk",
       "effects": [
        {
         "op": "culture",
         "strand": "together",
         "d": 2,
-        "why": "You would not deal with the old enemy"
+        "why": "You refused to talk about a trade with a rival club"
        }
       ],
-      "result": "Not them. Not ever.",
+      "result": "You told {rival_club}'s list manager that you weren't interested. Your players were pleased when they heard.",
       "arc": {
        "flag": "never"
       }
@@ -2186,10 +2186,10 @@
     },
     "skip_after": 60,
     "title": [
-     "{rival_club} in a final"
+     "You play {rival_club} in a final"
     ],
     "text": [
-     "A final against {rival_club}. Nothing else this week matters."
+     "{club} plays its rival, {rival_club}, in a final this week. Supporters of both clubs are talking about nothing else."
     ],
     "choices": [
      {
@@ -2202,7 +2202,7 @@
         "d": 4
        }
       ],
-      "result": "They will run through a wall."
+      "result": "You reminded your players of everything that has happened between {club} and {rival_club}. Your players can't wait for the game."
      },
      {
       "key": "plan",
@@ -2212,10 +2212,10 @@
         "op": "culture",
         "strand": "standards",
         "d": 1,
-        "why": "You treated the rival final like any other"
+        "why": "You prepared for a final against a rival like any other game"
        }
       ],
-      "result": "Same plan, same jobs."
+      "result": "You prepared your players for {rival_club} the same way as for any other team."
      }
     ]
    }
@@ -2236,10 +2236,10 @@
   ],
   "endings": {
    "truce": {
-    "line": "{club} and {rival_club} have made a truce of sorts. They do business now."
+    "line": "{club} and {rival_club} are still rivals, but the two clubs are willing to talk about trades."
    },
    "named": {
-    "line": "{club} against {rival_club} is a rivalry with a name now, and you made it."
+    "line": "{club} and {rival_club} are rivals for good, and it began while you were coach of {club}."
    }
   }
  },

@@ -215,6 +215,9 @@ func _test_carries_on() -> void:
 	GameState.career_facts["CHANGED"] = [changed]
 	GameState.my_list[2][TemperTurns.CARD] = {"x": 1}
 	GameState.my_list[2][PassedOn.KEY] = {"x": 1}
+	GameState.club_eras = {"years": {str(_year()): {CLUB: {"year": _year(), "cid": "you", "coach": "Sam Doyle"}, "ESS": {"year": _year(), "cid": cid, "coach": "Jack Doyle"}}},
+			"eras": {CLUB: [{"lines": ["You coached Carlton to the 2030 flag.", "Tim Clarke coached Carlton until 2027, and you took over in 2028."]}],
+			"ESS": [{"lines": ["Jack Doyle coached Essendon to the 2031 flag.", "Essendon sacked Jack Doyle after the 2033 season."]}]}}
 	GameState.club_ties = {"of": {"GEE": {ClubTies.YOU: [{"k": "left", "y": _year(), "v": -60.0}]}, "ESS": {cid: [{"k": "gift", "y": _year(), "v": 45.0}]}}, "office": {}}
 	var foe := str(Nemesis.rec(GameState).get("cid", ""))
 	if foe == "":
@@ -228,6 +231,11 @@ func _test_carries_on() -> void:
 	_check(Opinion.value(GameState.relations, c_key) == 20 and not (GameState.relations[c_key] as Dictionary).get("mods", []).any(func(m): return str(m["k"]) == GoodYears.SEASONS),
 			"Half of what his good years with Sam were worth (%s)" % [GameState.relations[c_key]])
 	_check(str(changed[CareerFacts.MORE]["coach"]) == "was_you_0" and not GameState.my_list.any(func(p): return p.has(TemperTurns.CARD)), "The man Sam changed is Sam's doing")
+	var eras: Dictionary = GameState.club_eras["eras"]
+	_check(eras[CLUB][0]["lines"] == ["Sam Doyle coached Carlton to the 2030 flag.", "Tim Clarke coached Carlton until 2027, and Sam Doyle took over in 2028."], "Sam's era stays Sam's (%s)" % [eras[CLUB]])
+	_check(eras["ESS"][0]["lines"] == ["You coached Essendon to the 2031 flag.", "Essendon sacked you after the 2033 season."], "His own era is his (%s)" % [eras["ESS"]])
+	_check(str(GameState.club_eras["years"][str(_year())][CLUB]["cid"]) == "was_you_0", "(%s)" % [GameState.club_eras["years"]])
+	GameState.club_eras = {}
 	_check(ClubTies.score(GameState, "GEE", ClubTies.YOU) == 0.0 and ClubTies.score(GameState, "ESS", ClubTies.YOU) > 0.0, "A club angry with Sam isn't angry with him, and what he did himself counts")
 	_check(not GameState.my_list.any(func(p): return p.has(PassedOn.KEY)) and not PassedOn.yours(GameState, _year() - 1), "He passed on nobody in Sam's drafts")
 	var n := Nemesis.rec(GameState)
