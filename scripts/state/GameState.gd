@@ -3496,6 +3496,7 @@ func choose_sim_ahead_club(code: String) -> bool:
 	var sc := ClubMoves._senior_coach(self, code)
 	if not sc.is_empty():
 		CoachMarket._leave_job(sc, season_year)
+	Comebacks.new_coaches(self)
 	board = {}
 	staff_vacancies = []
 	coach_approaches = []
@@ -4116,6 +4117,8 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	# A man let go and then drafted again joined his new club without a signing.
 	for code in league_lists:
 		for p in league_lists[code]:
+			if Departures.waiting(career_facts, str(p["id"])):
+				Comebacks.joins(self, str(code), p)
 			Departures.joined(career_facts, str(p["id"]), str(code), season_year)
 
 	# One array per club from here on: the season, the league lists and your
@@ -5413,6 +5416,7 @@ func open_preseason(save := true) -> void:
 	_ensure_plan_known()
 	_draft_class_news()
 	GreatNumbers.open(self)
+	_preseason_opener()
 	mark_dirty()
 	if save:
 		autosave()
@@ -6335,6 +6339,11 @@ func preseason_advance() -> String:
 			preseason["trial_seen"] = true
 		"story":
 			_end_preseason_cards()
+			# A card before the first week (_preseason_opener): the player meetings are next.
+			if preseason_week() == 0:
+				mark_dirty()
+				autosave()
+				return preseason_stop()
 		"practice":
 			if not practice_played() and MatchSim.ENGINE_ON:
 				sim_practice_match()
@@ -6443,6 +6452,19 @@ func _preseason_cards() -> bool:
 	preseason["story_pending"] = true
 	mark_dirty()
 	return true
+
+
+## What your nemesis did over the off-season comes to you before the player meetings
+## (Nemesis.gd): his card waits as the bonding week's does, Round 1's set aside.
+func _preseason_opener() -> void:
+	if my_club == "" or not stories_on or is_sacked():
+		return
+	var card := ClubArcs.start_card(self, Nemesis.ARC)
+	if card.is_empty():
+		return
+	preseason["round1"] = week_events
+	week_events = [card]
+	preseason["story_pending"] = true
 
 
 ## The coach presses on from a card stop: what is still unanswered settles by
@@ -9112,6 +9134,7 @@ func _after_round(results: Array) -> void:
 	_mark_club_night_due()
 	_round_news(results)
 	_record_match_story(results)
+	Nemesis.after_round(self, results)
 	Almanac.update_club_records(self, results)
 	_note_firsts(results)
 	_note_career_highs(results)
@@ -11204,6 +11227,8 @@ func _release(code: String, p: Dictionary, wanted := false, announce := true) ->
 	p.erase("rookie_list")
 	# Compensation picks came with free agency (2012 on, EraRules).
 	p["comp_eligible"] = wanted and comp_tenure_ok(p) and EraRules.on("free_agency")
+	if wanted:
+		Departures.own_choice(career_facts, str(p["id"]))
 	p["contract_years"] = 0
 	# Re-signed this off-season and let go: that deal is gone with him, and a
 	# club that takes him later must not carry it past the rollover.
@@ -12310,6 +12335,7 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "ev
 func _join(code: String, p: Dictionary) -> void:
 	var list: Array = season.lists[code]
 	clear_market_marks(p)
+	Comebacks.joins(self, code, p)
 	Departures.joined(career_facts, str(p.get("id", "")), code, season_year)
 	if str(p.get("club", "")) != code:
 		Presidents.came(self, code, p)
@@ -16976,7 +17002,18 @@ func add_news(kind: String, text: String, when_label: String = "", extra := {}) 
 	item.merge(extra)
 	news.push_front(item)
 	if news.size() > MAX_NEWS:
-		news.resize(MAX_NEWS)
+		_trim_news()
+
+
+## Drops the oldest item past MAX_NEWS. A busy trade period runs past a hundred trades, enough to
+## push every other story of the off-season out, so trades past half the feed go first.
+func _trim_news() -> void:
+	while news.size() > MAX_NEWS:
+		var drop := news.size() - 1
+		if news.filter(func(n): return str(n["kind"]) == "trade").size() > MAX_NEWS / 2:
+			while str(news[drop]["kind"]) != "trade":
+				drop -= 1
+		news.remove_at(drop)
 
 
 ## A ground the season is played at that takes a new name this year gets one
@@ -17721,6 +17758,7 @@ func _card_promises_after_round(results: Array) -> void:
 func _opinion_after_round(results: Array) -> void:
 	if season == null:
 		return
+	Comebacks.new_coaches(self)
 	Opinion.fade_round(relations)
 	var club_of := {}
 	_players_now = {}
@@ -19263,8 +19301,10 @@ func _coaching_offseason() -> void:
 				and str(coaches[cid].get("status", "")) == "club" and str(coaches[cid].get("club", "")) != my_club:
 			OldAssistants.gone(self, str(cid), "backed" if backed.has(cid) else "left")
 	var tops := OldAssistants.top_jobs(self, seniors)
+	# Your nemesis: his news says it in his words.
+	var his := Nemesis.sync(self, season_year)
 	for t in out["news"]:
-		if not tops.any(func(j): return (j["plain"] as Array).has(str(t))):
+		if not his.has(str(t)) and not tops.any(func(j): return (j["plain"] as Array).has(str(t))):
 			add_news("coaching", str(t))
 	for j in tops:
 		add_news(OldAssistants.NEWS_KIND, "%s. %s" % [j["headline"], j["line"]], "",

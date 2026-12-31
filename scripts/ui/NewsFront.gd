@@ -213,6 +213,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": 70, "headline": str(item.get("headline", text)),
 				"standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == Nemesis.NEWS_KIND:
+		# Your nemesis (Nemesis.gd): his headline and what he had to say.
+		s.merge({"club": str(item.get("club", "")), "weight": 74, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == Presidents.KIND:
 		# A president, yours or a rival's (Presidents): the first sentence is the headline.
 		var told := text.split(". ", true, 1)
