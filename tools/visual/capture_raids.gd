@@ -3,11 +3,14 @@ extends SceneTree
 ## off-season Trade tab. The group is staged: no season is played without a match engine.
 ## Needs a real renderer:
 ##   godot --path . --rendering-method gl_compatibility --script tools/visual/capture_raids.gd -- --out <folder> [--pc]
+## With --rivals it writes rung (the list manager on players other clubs have rung) and
+## news (the league's news of it) instead.
 ## Writes trade (the tile), sheet (the list manager's words), pick (a man picked), front (his ask, with the
 ## offer to beat), quiet (the page after a quiet call) and theirs (a rival's raid on us).
 
 const MEN := ["Heeney", "Papley", "Blakey", "Lloyd", "Mills", "Grundy"]
 var _out := "."
+var _rivals := false
 
 
 func _initialize() -> void:
@@ -49,6 +52,12 @@ func _career(me: String, club: String, names: Array, past := {}) -> Object:
 	var f := {"k": "senior", "members": ids, "leader": ids[0], "pressure": 80, "since": 1, "state": "ultimatum", "ult": 5, "refused": true}
 	gs.factions[club] = [f]
 	gs.faction_answer(club, f, "split")
+	# With --rivals, the best sides of three more clubs turn on their coach as well.
+	for c in (["CAR", "RIC", "ESS"] if _rivals else []):
+		var side: Array = load("res://scripts/sim/Ratings.gd").select_22(gs.season.lists[c])["ground"].slice(0, 7).map(func(q): return str(q["id"]))
+		var g := {"k": "senior", "members": side, "leader": side[0], "pressure": 80, "since": 1, "state": "ultimatum", "ult": 5, "refused": true}
+		gs.factions[c] = [g]
+		gs.faction_answer(c, g, "split")
 	gs.season.round_index = gs.season.fixture.size()
 	gs.open_offseason()
 	return gs
@@ -78,6 +87,8 @@ func _run() -> void:
 			DirAccess.make_dir_recursive_absolute(_out)
 		elif str(a[i]) == "--pc":
 			size = Vector2i(1280, 720)
+		elif str(a[i]) == "--rivals":
+			_rivals = true
 	await process_frame
 	var gs = root.get_node("GameState")
 	gs.autosave_enabled = false
@@ -87,6 +98,26 @@ func _run() -> void:
 	root.content_scale_factor = 2.0
 	root.size = size * 2
 	var raids: GDScript = load("res://scripts/state/Raids.gd")
+	if _rivals:
+		_career("FRE", "SYD", MEN, {"y": 2026, "by": "SYD", "club": "MEL", "id": "x", "name": "Bayley Fritsch", "got": true, "rival": true})
+		for e in raids.between(gs):
+			print(raids.between_line(gs, e))
+		var page := _page()
+		await _wait(30)
+		page.call("_show_waiting", "raids")
+		await _shot("rung")
+		for c in root.get_children():
+			if c is Control:
+				c.queue_free()
+		var hub: Node = load("res://scenes/HubScene.tscn").instantiate()
+		root.add_child(hub)
+		await _wait(40)
+		hub.call("_show_news")
+		await _wait(20)
+		await _shot("news")
+		gs.delete_saved_career()
+		quit()
+		return
 	for how in ["front", "quiet"]:
 		_career("FRE", "SYD", MEN)
 		var off := _page()
