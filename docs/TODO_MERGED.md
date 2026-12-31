@@ -478,3 +478,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2843: Plan: life and sound in the pre-game scene.
 - T3.R9: Merged #2853: Work list: T3.R9, four screens approved.
 - 235: Merged #2857: Rival trades: picks and stars cost their price, and nobody is traded twice in one off-season (row 235).
+- 191: Merged #2860: List managers and heads of high performance join the coach market (row 191).
