@@ -184,7 +184,7 @@ func _test_digs() -> void:
 	for by in ["stats", "muckraker"]:
 		_check(TradeRumours.dig_for(GameState, p, r.merged({"by": by}, true)) == "", "Nobody else makes digs")
 	var roll_was: Array = GameState.honour_roll
-	for row in [["ESS", {"finalists": ["ESS"]}], ["STK", {"finalists": ["STK"]}], ["MEL", {"premier": "MEL"}]]:
+	for row in [["ESS", {"finalists": ["ESS"]}], ["STK", {"finalists": ["STK"]}], ["FRE", {"premier": "FRE"}], ["MEL", {"premier": "MEL"}]]:
 		r["to"] = row[0]
 		GameState.honour_roll = []
 		_check(TradeRumours.dig_for(GameState, p, r) == row[0], "%s get theirs" % row[0])

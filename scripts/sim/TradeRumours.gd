@@ -41,7 +41,7 @@ const DIGS := {
 	"CAR": "Two wins in a row and they'll be planning the parade.",
 	"COL": "Congratulations, everyone hates you now.",
 	"ESS": "He can book his September holidays now. Every year. Lol.",
-	"FRE": "It's Wharfie Time. Shame there's still four minutes to play.",
+	"FRE": "It's Wharfie Time! Shame there's still four minutes to play.",
 	"GCS": "Dad's the AFL. He'll be looked after.",
 	"GEE": "He'll take a pay cut and somehow end up with a bigger house.",
 	"GWS": "Tens of people will be thrilled. The TikTok will be great, though.",
@@ -62,7 +62,7 @@ const STATE_DIGS := {"SA": "Get ready to learn South Australian, buddy."}
 const DIGS_FROM := 2027
 ## Digs that a club's results in this career can make untrue: by what ends them.
 const UNTIL_FINALS := ["ESS", "STK"]
-const UNTIL_FLAG := ["MEL"]
+const UNTIL_FLAG := ["MEL", "FRE", "PAD"]
 
 
 ## A roll in [0, 1) that is the same every time it's asked, so a reload never changes the papers.
