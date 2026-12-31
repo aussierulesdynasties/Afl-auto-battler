@@ -26,6 +26,7 @@ Every club runs on the same rules.
 | scripts/sim/StoryDeck.gd | Loads and validates the decks; caps every effect. |
 | scripts/state/ClubStories.gd | Facts a card reads, and choices applied. |
 | scripts/core/PlayerRelations.gd | Sourced family ties of real players. Not saved. |
+| scripts/core/FamilyTree.gd | Footy families, real and made up, worked out when shown (almanac and profile: scripts/ui/FamilyPage.gd). |
 | scripts/ui/RelationsView.gd | Read-only data for profile and drop preview. |
 | data/relations/modifiers.json | Every opinion mark: size, fade, tag, words. |
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
@@ -136,6 +137,12 @@ left, as the lasting part of his opinion (`p["son"]`). At 40 or under he won't n
 coach (`p["no_nomination"]`): he is in the open draft with no tie. A rival's coach is judged the same
 way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks a dad from this
 career ahead of the past greats until he has had one son.
+
+**Families** (director, 2026-12-31). `FamilyTree.all` joins the sourced ties (`PlayerRelations`,
+`PastFathers`) and `FamilyTies`' made-up ones into trees. A man's card in `departed_names` keeps his
+ties (`family`) and his games and goals by club (`played`; `unsure` when part is unknown), so a family
+outlives him; a card from an older save has neither and is never guessed at. A real player whose real
+father, brother or cousin the game knows is given no made-up brother (`PlayerRelations.has_real_family`).
 
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
 `club_standing`, `bonds`, `council`, `factions`, `story`. `GameState::_restore_career` reads

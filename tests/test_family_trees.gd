@@ -185,6 +185,10 @@ func _test_three_generations() -> void:
 	var kids := [_man("t_bux", "Lee Buckley", 2010, _son("past_Nathan_Buckley")), _man("t_lost", "Lee Lost", 2010, _son("nobody"))]
 	list.append_array(kids)
 	_check(_drawn(_family("Buckley")) == ["0 Nathan Buckley ", "1 Lee Buckley Nathan's son"], "a past great: %s" % [_drawn(_family("Buckley"))])
+	kids.append(_man("t_wat", "Ned Watson", 2012, _son("past_Jobe_Watson")))
+	list.append(kids[-1])
+	_check(_drawn(_family("Watson")) == ["0 Tim Watson ", "1 Jobe Watson Tim's son", "2 Ned Watson Jobe's son"],
+			"a past great's own father stands over him: %s" % [_drawn(_family("Watson"))])
 	_check(_family("Lost").is_empty(), "a tie to somebody unknown makes no family")
 	for p in kids:
 		list.erase(p)
@@ -215,6 +219,12 @@ func _test_kept_when_he_goes() -> void:
 	var year := int(GameState.season_year)
 	_check(FamilyTree.told(after["men"][0][0]) == "Bill Hart played 20 games for Geelong and 22 games for Collingwood, and kicked 14 goals. His last season was %d." % year,
 			FamilyTree.told(after["men"][0][0]))
+	# A made-up son of a real man keeps that man's surname once he has gone.
+	var ned := _man("t_ned2", "Ned Smith", 2030, _son("past_Nathan_Buckley"))
+	ned["family_real_last"] = "Buckley"
+	GameState._career_over(ned)
+	_check(_drawn(_family("Buckley")) == ["0 Nathan Buckley ", "1 Ned Buckley Nathan's son"], "his name goes with him: %s" % [_drawn(_family("Buckley"))])
+	GameState.departed_names.erase("t_ned2")
 	_check(GameState.save_career() and GameState.load_career(), "the career saves and loads")
 	_check(_drawn(_family("Hart")) == before and FamilyTree.told(_family("Hart")["men"][0][0]) == FamilyTree.told(after["men"][0][0]),
 			"and its families with it")

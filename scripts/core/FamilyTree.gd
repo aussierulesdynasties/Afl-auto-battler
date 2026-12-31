@@ -30,9 +30,18 @@ const NAMED := "named:"
 static func all(gs, extra := {}) -> Array:
 	var people := _people(gs, extra)
 	var links := _links(people)
+	_fill(gs, people, links)
 	var out: Array = []
-	for ids in _groups(people, links):
-		out.append(_family(people, links, ids, str(gs.my_club)))
+	var groups := _groups(people, links)
+	var which := {}
+	for i in range(groups.size()):
+		for id in groups[i]:
+			which[id] = i
+	var theirs := groups.map(func(_ids): return [])
+	for l in links:
+		(theirs[int(which[l[1]])] as Array).append(l)
+	for i in range(groups.size()):
+		out.append(_family(people, theirs[i], groups[i], str(gs.my_club)))
 	out.sort_custom(func(a, b):
 		if bool(a["ours"]) != bool(b["ours"]):
 			return bool(a["ours"])
@@ -57,35 +66,49 @@ static func of(gs, p: Dictionary) -> Dictionary:
 # ---------------------------------------------------------------------------
 # The people
 # ---------------------------------------------------------------------------
-## Everyone who can stand on a tree, by id: on a list, a free agent, or gone in this career.
+## Everyone who can stand on a tree, by id: on a list, a free agent, or gone in this career. Each only
+## as {"card" (his Dictionary or the card he left), "how" ("in", "free", "kid" or "gone")} until _fill, which
+## makes a person of the few with family.
 static func _people(gs, extra: Dictionary) -> Dictionary:
 	var out := {}
 	var groups: Array = []
 	if gs.season != null:
 		groups.append_array(gs.season.lists.values())
 	groups.append_array(gs.league_lists.values())
-	groups.append_array([gs.my_list, gs.free_agents])
+	groups.append(gs.my_list)
 	for arr in groups:
 		for p in arr:
 			if p is Dictionary and not out.has(str(p.get("id", ""))):
-				out[str(p.get("id", ""))] = _playing(gs, p)
+				out[str(p.get("id", ""))] = {"card": p, "how": "in"}
 	for p in gs.free_agents:
 		if p is Dictionary:
-			out[str(p.get("id", ""))]["free"] = true
-	var xid := str(extra.get("id", ""))
-	if xid != "" and not out.has(xid):
-		out[xid] = _playing(gs, extra)
-		out[xid]["kid"] = true
+			out[str(p.get("id", ""))] = {"card": p, "how": "free"}
+	if str(extra.get("id", "")) != "" and not out.has(str(extra["id"])):
+		out[str(extra["id"])] = {"card": extra, "how": "kid"}
+	for id in gs.departed_names:
+		if gs.departed_names[id] is Dictionary and not out.has(str(id)):
+			out[str(id)] = {"card": gs.departed_names[id], "how": "gone"}
+	return out
+
+
+## Makes a whole person of everyone in `links`.
+static func _fill(gs, people: Dictionary, links: Array) -> void:
 	var book := {}
 	for y in gs.draft_classes:
 		for m in (gs.draft_classes[y] as Dictionary).get("men", []):
 			if (m as Dictionary).has("games"):
 				book[str(m["id"])] = m
-	for id in gs.departed_names:
-		var c: Variant = gs.departed_names[id]
-		if c is Dictionary and not out.has(str(id)):
-			out[str(id)] = _gone(str(id), c, book.get(str(id), {}))
-	return out
+	for l in links:
+		for id in [l[0], l[1]]:
+			var how := str(people[id].get("how", ""))
+			if how == "":
+				continue
+			if how == "gone":
+				people[id] = _gone(id, people[id]["card"], book.get(id, {}))
+			else:
+				people[id] = _playing(gs, people[id]["card"])
+				people[id]["free"] = how == "free"
+				people[id]["kid"] = how == "kid"
 
 
 ## The blank person every kind starts from.
@@ -193,6 +216,18 @@ static func _links(people: Dictionary) -> Array:
 				out.append([other, str(id), "father"])
 			elif str(f.get("relation", "")) == "brother":
 				out.append([other, str(id), "brother"])
+	# A father who never played in this career may have had one of his own (Jobe Watson, son of Tim).
+	var late := people.keys().filter(func(id): return str(id).begins_with("past_"))
+	while not late.is_empty():
+		var r := PastFathers.row(str(late.pop_back()))
+		var k := PastFathers.key(str(r["first"]), str(r["last"]), str(r["dob"]))
+		var dad := PastFathers.father_of_key(k)
+		if dad == "" or by_key.has(k):
+			continue
+		if not people.has(dad):
+			people[dad] = _past(dad)
+			late.append(dad)
+		out.append([dad, str(r["id"]), "father"])
 	return out
 
 
@@ -260,20 +295,16 @@ static func _groups(people: Dictionary, links: Array) -> Array:
 	return out
 
 
-## One family from its `ids`: each father over his sons, brothers oldest first.
+## One family from its `ids` and the ties between them: each father over his sons, brothers oldest first.
 static func _family(people: Dictionary, links: Array, ids: Array, mine: String) -> Dictionary:
-	var inside := {}
-	for id in ids:
-		inside[id] = true
-	var ours := links.filter(func(l): return inside.has(l[1]))
-	for l in ours:
+	for l in links:
 		if l[2] == "father" and str(people[l[1]]["dad"]) == "":
 			people[l[1]]["dad"] = l[0]
 	# A brother has the same father, however many brothers along the known one is.
 	var moved := true
 	while moved:
 		moved = false
-		for l in ours:
+		for l in links:
 			for way in [[l[0], l[1]], [l[1], l[0]]]:
 				if l[2] != "father" and str(people[way[0]]["dad"]) != "" and str(people[way[1]]["dad"]) == "" \
 						and str(people[way[0]]["dad"]) != str(way[1]):
@@ -283,7 +314,7 @@ static func _family(people: Dictionary, links: Array, ids: Array, mine: String) 
 	var tops := ids.filter(func(id): return str(people[id]["dad"]) == "")
 	_stand(people, ids, tops, 0, men)
 	for i in range(1, tops.size()):
-		var twin := ours.any(func(l): return l[2] == "twin" and [l[0], l[1]].has(tops[0]) and [l[0], l[1]].has(tops[i]))
+		var twin := links.any(func(l): return l[2] == "twin" and [l[0], l[1]].has(tops[0]) and [l[0], l[1]].has(tops[i]))
 		people[tops[i]]["is"] = "%s's %sbrother" % [people[tops[0]]["first"], "twin " if twin else ""]
 	_tell_apart(men)
 	var keys := ids.duplicate()
