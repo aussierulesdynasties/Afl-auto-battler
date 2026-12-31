@@ -387,6 +387,8 @@ static func market_price(ovr: int) -> int:
 ## passed in, never written onto him.
 static func asking_at(p: Dictionary, ovr: int) -> int:
 	var price := pay(market_price(ovr))
+	# The once-in-a-lifetime kid who made it asks for more than anyone is on (LifetimeKid).
+	price = maxi(price, int(p.get("top_ask", 0)))
 	# An unhappy player wants paying to stay.
 	if ClubLife.morale(p) < 40:
 		price = ceili(price * 1.25)
@@ -1153,7 +1155,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	var prospects: Dictionary = ctx.get("prospects", {})
 	for pk in take_picks:
 		in_values.append(TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - int(ctx.get("year", pk["year"]))))
+				int(pk["year"]) - int(ctx.get("year", pk["year"]))) * TradePrice.talk(pk))
 	var in_value := TradeValue.package(in_values)
 	var out_value := 0.0
 	var cornerstone := ""
@@ -1173,7 +1175,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 			cornerstone = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))
 	for pk in give_picks:
 		out_value += TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - int(ctx.get("year", pk["year"])))
+				int(pk["year"]) - int(ctx.get("year", pk["year"]))) * TradePrice.talk(pk)
 	# Picks for picks: the price list's own points on both sides (TradePrice;
 	# director 2026-12-30, "Hold picks to it"), a contender counting a later
 	# draft's for less, as pick_value does. Example: pick 6 (1,769 points) is

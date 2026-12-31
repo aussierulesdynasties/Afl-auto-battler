@@ -401,6 +401,10 @@ static func age_player(p: Dictionary, _year: int) -> float:
 	return 0.0
 
 
+## What the year in the pool adds to the age of a class drafted at its end (age_pool).
+const POOL_YEAR := 1.0
+
+
 ## Age the undrafted pool between seasons. Prospects re-enter next year's
 ## draft a year older; past draft age they drop out of the pool.
 static func age_pool(pool: Array, year: int, drafted: Dictionary) -> Array:
@@ -414,7 +418,7 @@ static func age_pool(pool: Array, year: int, drafted: Dictionary) -> Array:
 			# develop it, so it is drafted at the rating it was made with, as the real 2026 class
 			# is (row 65: one pool year of growth put picks 1-5 at 65-69, above the 4.Q9 bands).
 			# A prospect passed over in his own draft grows from then on, like anyone else.
-			p["age"] = float(p.get("age", 18.0)) + 1.0
+			p["age"] = float(p.get("age", 18.0)) + POOL_YEAR
 		else:
 			age_player(p, year)
 		# A real class's mature-age pick (a Legacy career) is in his own draft
