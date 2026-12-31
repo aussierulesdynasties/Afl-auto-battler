@@ -10493,6 +10493,7 @@ func open_offseason(keep_staff := false) -> void:
 	trade_table = []
 	_collect_trade_requests()
 	Raids.on_you(self)
+	Raids.rivals(self)
 	LegacyRollover.canon_requests(self)
 	Season.beat()
 	_open_trade_market()
@@ -10508,6 +10509,7 @@ func open_offseason(keep_staff := false) -> void:
 	_fa_phase = {}
 	_open_market_from_day_one()
 	Season.beat()
+	Raids.tell(self)
 	var cap_line := LeagueNews.cap_line(season_year + 1)
 	if cap_line != "":
 		add_news("league", cap_line)
@@ -13889,8 +13891,11 @@ func _buyer_turn(buyer: String, sellers: Array, prospects: Dictionary) -> Dictio
 
 
 ## Would this deal bring a player into a club the league has barred from
-## trading players in (YearEvents)? `buyer` gets `got`, `seller` gets `pkg`.
+## trading players in (YearEvents), or are the two not trading after a raid (Raids)?
+## `buyer` gets `got`, `seller` gets `pkg`.
 func _trade_ban_breaks(buyer: String, seller: String, pkg: Array, got: Array) -> bool:
+	if Raids.not_talking(self, buyer, seller, got, got + pkg):
+		return true
 	for side in [[buyer, got], [seller, pkg]]:
 		if not YearEvents.trade_banned(self, str(side[0])):
 			continue
@@ -13907,6 +13912,7 @@ func _log_ai_trade(buyer: String, seller: String, target: Dictionary, pkg: Array
 	# league's, so earlier trades can move it.
 	var phases := [club_phase(buyer), club_phase(seller)]
 	_execute_trade(buyer, seller, pkg, [target])
+	Raids.went(self, str(target["id"]), buyer)
 	var said := "%s get %s from %s for %s." % [GameDB.club_name(buyer),
 			_names([target]), GameDB.club_name(seller), _names(pkg)]
 	var row := {"kind": "ai_trade", "club": buyer, "with": seller,

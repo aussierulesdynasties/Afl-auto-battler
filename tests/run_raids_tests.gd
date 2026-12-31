@@ -56,6 +56,8 @@ func _run() -> void:
 	_t("_test_he_stays")
 	_t("_test_no_cheaper")
 	_t("_test_a_rival_raids_you")
+	_t("_test_rivals_raid_each_other")
+	_t("_test_rivals_remember")
 	_t("_test_without_a_group")
 	_t("_test_save_and_old_save")
 	_t("_test_rival_words")
@@ -291,11 +293,76 @@ func _test_a_rival_raids_you() -> void:
 	_check(_raids.theirs(_gs).is_empty(), "The last coach's mess is not yours")
 
 
+func _test_rivals_raid_each_other() -> void:
+	_season()
+	var groups := {THEM: _stage(THEM), "CAR": _stage("CAR"), "ESS": _stage("ESS", 100)}
+	_open()
+	var raids: Array = _raids.between(_gs)
+	_check(raids.size() >= 2, "Rivals ring each other's players (%d raids)" % raids.size())
+	var rang := {}
+	var rung := {}
+	for e in raids:
+		var by := str(e["by"])
+		var club := str(e["club"])
+		var id := str(e["id"])
+		_check(by != ME and club != ME and by != club and not rang.has(by) and not rung.has(club), "A club rings once and is rung once, and neither is you (%s, %s)" % [by, club])
+		rang[by] = true
+		rung[club] = true
+		_check(_ids(groups[club]).has(id) and id != str(groups[club][0]["id"]), "He is one of the group, not its leader")
+		var line: String = _raids.between_line(_gs, e)
+		_check(_gs.news.any(func(n): return str(n["text"]) == line), "It is in the news (%s)" % line)
+		var asking: bool = _gs.trade_requests.has(id)
+		var man: Dictionary = _gs._find_player(id)
+		var other: Dictionary = _gs.season.lists[club].filter(func(p): return str(p["id"]) != id and not _gs.trade_requests.has(str(p["id"])))[0]
+		_check(_gs._trade_ban_breaks(by, club, [], [other]) and _gs._trade_ban_breaks(club, by, [], [other]), "The two clubs don't trade for anyone else")
+		if bool(e["got"]):
+			_check(_gs.season.lists[by].any(func(p): return str(p["id"]) == id) and line.contains(" traded "), "He went to the club that rang him (%s)" % line)
+		elif asking:
+			_check(_gs.trade_requests[id]["to"] == [by] and not _gs._trade_ban_breaks(by, club, [], [man]), "He asks to go there alone, and still can")
+		else:
+			_check(line.contains("into staying") and _gs._trade_ban_breaks("GCS" if by != "GCS" else "ADE", club, [], [man]), "Talked round, he stays (%s)" % line)
+		for t in _gs.offseason_log.filter(func(x): return str(x.get("kind", "")) == "ai_trade" and [x["club"], x["with"]].has(by) and [x["club"], x["with"]].has(club)):
+			_check(t["in"] == [id], "No other trade between them (%s)" % str(t["text"]))
+	_check(not raids.any(func(e): return str(e["club"]) == "ESS" and (bool(e["got"]) or _gs.trade_requests.has(str(e["id"])))), "A man who loves his coach is talked round")
+	for e in raids:
+		if _raids.open(_gs).has(str(e["club"])):
+			var said: String = _raids.pitch(_gs, str(e["club"]))
+			_check(said.count(str(e["name"])) == 1 and not _ids(_raids.gettable(_gs, str(e["club"]))).has(str(e["id"])),
+					"Your list manager says who has been rung (%s)" % said)
+
+
+func _test_rivals_remember() -> void:
+	_season()
+	_stage(THEM)
+	_raids.rivals(_gs)
+	var first := str(_raids.between(_gs)[0]["by"])
+	var back := ""
+	for club in ["CAR", "ADE", "MEL", "COL", "ESS"]:
+		if club == first or back != "":
+			continue
+		_gs.trade_requests = {}
+		_gs.raids["past"] = [{"y": _gs.season_year - 1, "by": THEM, "club": club, "id": "x", "name": "Tom Papley", "got": true, "rival": true}]
+		_raids.rivals(_gs)
+		var e: Dictionary = _raids.between(_gs)[0]
+		if str(e["by"]) == club:
+			back = club
+			var said: String = _raids.between_line(_gs, e)
+			_check(said.contains("are still angry that Sydney pinched Tom Papley from them in %d" % (_gs.season_year - 1)), "They say why (%s)" % said)
+	_check(back != "", "A club that was rung behind goes first when its turn comes")
+	_check(_raids.last_call(_gs, back).is_empty(), "It holds that against its rival, not against you")
+	for i in range(60):
+		_raids._remember(_gs, {"y": 1990 + i, "by": "CAR", "club": "ESS", "id": str(i), "rival": true}, "X")
+	_raids._remember(_gs, {"y": 1980, "by": ME, "club": "ESS", "id": "mine"}, "Y")
+	_raids._remember(_gs, {"y": 2060, "by": "CAR", "club": "ESS", "id": "z", "rival": true}, "Z")
+	_check(_raids._past(_gs).size() == _raids.RIVALS_KEPT + 1 and str(_raids.last_call(_gs, "ESS")["id"]) == "mine", "The rivals' raids never crowd yours out")
+
+
 func _test_without_a_group() -> void:
 	_season()
 	_open()
 	_check(_raids.open(_gs).is_empty() and _raids.theirs(_gs).is_empty() and _raids.yours(_gs).is_empty(), "No group, no raid, either way")
 	_check(not _gs.trade_requests.values().any(func(a): return a.has("raid")), "and nobody asks out over one")
+	_check(_raids.between(_gs).is_empty(), "nor do the rivals ring each other")
 
 
 func _test_save_and_old_save() -> void:
