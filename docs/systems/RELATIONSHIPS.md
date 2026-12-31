@@ -32,6 +32,7 @@ Every club runs on the same rules.
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
 | scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
+| scripts/state/OffseasonCards.gd | The four cards of the trade period and draft night. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
@@ -130,6 +131,16 @@ In the off-season you can go after one of a rival's group (`Raids.go`: quiet or 
 and one rival rings one of yours (`Raids.on_you`, from `GameState::open_offseason`). Both end as an
 ordinary trade request; `Raids.refusal` and `Raids.outbid` are read by `GameState::evaluate_trade`,
 `Raids.close` when trades close.
+
+**Off-season cards** (director, 2026-12-31). `OffseasonCards.gd` deals four cards outside the weekly
+deck, kept in `GameState.offseason_cards` for the season: a player you tried to trade
+(`trades_closed`, from `GameState::_close_free_agency`), a rival's star who has fallen out with his
+coach (`trades_open`, from `open_offseason`; a rival rings yours by the same rule), your staff over
+your first pick (`first_pick_due`, settled by the kid you take in `settle_first_pick`), and the
+veteran who rings about the kid you drafted (`draft_done`). They move opinion, loyalty, bonds and
+the "stays" promise through the same calls the weekly cards use. `EventCardView` draws them in
+`OffseasonCardSheet`, over the Trade tab and the draft. A club that finds out you rang its star's
+manager is shut to you through `Raids.shut`.
 
 **Ambitions.** On the player as `p["ambition"] = {"k", "y", "state", "have", "need", "target",
 "c0"}`. `Ambitions.ensure` picks them (`Ambitions.pick`), `Ambitions.after_round` moves them,
