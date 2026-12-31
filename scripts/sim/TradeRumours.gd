@@ -77,6 +77,24 @@ const LINES := {
 	},
 }
 
+## What Kev Pollard tells a player he tips to move, by the club, or else by the state (the first is
+## the director's, 31 Dec 2026). A state's is only for a player who neither lives there now nor
+## comes from there, and Geelong's is for one already at another Victorian club.
+const SEND_OFFS := {
+	"SA": "Get ready to learn South Australian, buddy.",
+	"WA": "When you land in Perth, champ, set your watch back twenty years.",
+	"QLD": "Get ready to explain the rules of AFL to all your neighbours, mate.",
+	"NSW": "Enjoy Sydney, mate, because nobody up there will know who you are.",
+	"TAS": "Pack a jumper for Tassie, mate, then pack three more.",
+	"VIC": "Pack sunscreen, a coat and an umbrella, mate, because you'll need all three before lunch in Melbourne.",
+	"COL": "Say goodbye to your friends, mate, because everybody hates Collingwood.",
+	"MEL": "The Melbourne supporters can't wait to meet you, mate, as soon as they get back from the snow.",
+	"GEE": "I hope you like traffic, mate, because you'll be driving to Geelong every day.",
+	"HAW": "Brown and gold stripes look terrible on everybody, mate, but good luck.",
+}
+## The line a send-off runs in.
+const SEND_OFF_LINE := ["{who} tipped to join {to}", "Kev Pollard of Outer Wing Radio reckons {who} will leave {club} for {to}. Pollard's message to {last} was: \"{send_off}\""]
+
 
 ## A roll in [0, 1) that is the same every time it's asked, so a reload never changes the papers.
 static func roll(gs, why: String) -> float:
@@ -108,6 +126,9 @@ static func week(gs) -> Dictionary:
 	r["when"] = str(gs.last_label)
 	var p: Dictionary = r["p"]
 	r.erase("p")
+	var off := send_off_for(gs, p, r)
+	if off != "":
+		r["send_off"] = off
 	(gs.trade_rumours["list"] as Array).append(r)
 	var said := words(gs, p, r)
 	gs.add_news("rumour", "%s %s" % [said["headline"] + ("" if str(said["headline"]).ends_with("?") else "."), said["words"]],
@@ -272,6 +293,29 @@ static func _made(gs, c: Dictionary, by: String, right: bool, wk: String) -> Dic
 			"why": str(c["why"]), "by": by, "right": right}
 
 
+## Which of Pollard's SEND_OFFS fits rumour `r` on `p`: its key, or "" for none. Each runs once a season.
+static func send_off_for(gs, p: Dictionary, r: Dictionary) -> String:
+	if str(r["by"]) != "bogan":
+		return ""
+	var to := str(r["to"])
+	var here := _state_of(str(r["club"]))
+	var there := _state_of(to)
+	var key := ""
+	if SEND_OFFS.has(to) and to != there:
+		key = to if to != "GEE" or here == "VIC" else ""
+	elif there != here and there != TradeRequests.home_state(p) and SEND_OFFS.has(there):
+		key = there
+	for q in of(gs, int(gs.season_year)):
+		if str(q.get("send_off", "")) == key:
+			return ""
+	return key
+
+
+## The state a club plays out of.
+static func _state_of(code: String) -> String:
+	return str(TradeRequests.CLUB_STATES.get(code, GameDB.club(code).get("state", "")))
+
+
 ## Rumour `r` on `p` in its journalist's words: {"headline", "words"}.
 static func words(gs, p: Dictionary, r: Dictionary) -> Dictionary:
 	var sets: Array = LINES[str(r["by"])][str(r["why"])]
@@ -281,6 +325,8 @@ static func words(gs, p: Dictionary, r: Dictionary) -> Dictionary:
 		if str(q["id"]) != str(r["id"]) and str(q["by"]) == str(r["by"]) and str(q["why"]) == str(r["why"]):
 			used += 1
 	var pair: Array = sets[(used + int(roll(gs, "words" + str(r["by"]) + str(r["why"])) * sets.size())) % sets.size()]
+	if r.has("send_off"):
+		pair = SEND_OFF_LINE
 	var who := GameDB.player_display_name(p)
 	var last := who.substr(who.find(" ") + 1)
 	var club := paper_name(str(r["club"]))
@@ -289,6 +335,7 @@ static func words(gs, p: Dictionary, r: Dictionary) -> Dictionary:
 			"club": club, "club_poss": CopyRules.possessive(club), "to": paper_name(str(r["to"])),
 			"line": str(LINE_WORDS.get(str(p.get("role", "")), "another good player")),
 			"state": str(STATE_WORDS.get(TradeRequests.home_state(p), "his home state")),
+			"send_off": str(SEND_OFFS.get(str(r.get("send_off", "")), "")),
 			"games": _games_line(who, club, int(gs.season_games(str(p["id"])))),
 			"deal": _deal_line(who, club, left), "deal_last": _deal_line(last, club, left)}
 	var head := (pair[0] as String).format(f)
