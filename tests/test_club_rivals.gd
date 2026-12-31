@@ -202,7 +202,7 @@ func _test_your_board() -> void:
 	_check(ClubRivals.warning(GameState, "MEL", [str(star["id"])]) == "", "No word about trading him to anyone else")
 	_check(ClubRivals.warning(GameState, "GEE", [str(other["id"])]) == "", "Or about the sixteenth best going to a rival")
 	var said := ClubRivals.warning(GameState, "GEE", [str(star["id"])])
-	_check(said == "Geelong is Brisbane's rival. If you trade %s to Geelong, Brisbane's board and supporters will be angry with you." % GameDB.player_display_name(star), said)
+	_check(said == "Geelong is Brisbane's rival. If you trade %s to Geelong, Brisbane's board will be angry with you." % GameDB.player_display_name(star), said)
 	var men := ClubRivals.sold_to(GameState, "GEE", [str(star["id"]), str(other["id"])])
 	var before := GameState.board_confidence()
 	_check(men.size() == 1 and ClubRivals.sold(GameState, "GEE", men) != "", "Trade him all the same and you are told")

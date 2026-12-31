@@ -132,7 +132,7 @@ static func warning(gs, club: String, ids: Array) -> String:
 		return ""
 	var us := GameDB.club_name(str(gs.my_club))
 	var them := GameDB.club_name(club)
-	return "%s is %s rival. If you trade %s to %s, %s board and supporters will be angry with you." % [
+	return "%s is %s rival. If you trade %s to %s, %s board will be angry with you." % [
 			them, CopyRules.possessive(us), _named(men), them, CopyRules.possessive(us)]
 
 
