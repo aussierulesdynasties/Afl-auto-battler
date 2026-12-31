@@ -171,6 +171,9 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		"new_here", "trial_place", "injury_kind", "injury_word",
 		# Injured in the pre-season: the Round 1 weeks the physio's plan costs him.
 		"pre_miss_rounds",
+		# The star you passed on to draft him (PassedOn.gd): in the papers since last season,
+		# his name and surname, what he did and the draft's year.
+		"passed_new", "passed_star", "passed_star_last", "passed_did", "passed_year",
 		# International prospects (international.json): who he is, and where he is in his career.
 		"intl", "intl_region", "from", "demonym", "home_club", "seasons_listed", "goals",
 		# The extension card: what waiting for the off-season can cost (ClubLife.wait_words).
@@ -239,6 +242,8 @@ const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "w
 const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_season": 0, "subject_per_season": 0,
 		"phase": ["regular"], "default": -1, "bye": false, "priority": false, "always": false, "topical": false}
 
+## The card about the star you passed on (PassedOn.gd).
+const PASSED_ON_FILE := "res://data/stories/passed_on.json"
 ## The international prospects' cards (data/stories/international.json).
 const INTERNATIONAL_FILE := "res://data/stories/international.json"
 ## The cards where a player brings up what you did to him seasons ago (Grudges.gd).
@@ -255,6 +260,7 @@ static var _cache: Array = []
 static func all() -> Array:
 	if _cache.is_empty():
 		_cache = load_dir(DIR)
+		_cache.append_array(load_file(PASSED_ON_FILE))
 		_cache.append_array(load_file(INTERNATIONAL_FILE))
 		_cache.append_array(load_file(GRUDGES_FILE))
 		_cache.append_array(load_file(TURNS_FILE))

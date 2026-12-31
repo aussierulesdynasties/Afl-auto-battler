@@ -7,6 +7,7 @@ var _state: Node
 var _db: Node
 var _m
 var _bonds
+var _bens := "ESS"   # the club Ben McKay is at
 var checks := 0
 var failures: Array[String] = []
 
@@ -29,6 +30,10 @@ func run(tree: SceneTree) -> void:
 	_state.open_offseason()
 	_state.trade_requests = {}
 	_state.offseason_log = []
+	# Rival clubs trade as the off-season opens, Ben McKay sometimes with them: go by the club he is at.
+	for code in _state.season.lists:
+		if (_state.season.lists[code] as Array).has(_named("Ben", "McKay")):
+			_bens = str(code)
 	_t("_test_wont_go")
 	_t("_test_rivals_keep_them_together")
 	_t("_test_brother_asks")
@@ -181,28 +186,28 @@ func _test_brother_asks() -> void:
 	var seed0: int = _state.career_seed
 	for n in 200:
 		_state.career_seed = 1000 + n
-		if not _m._ask(_state, ben, "ESS", _men(), bars).is_empty():
+		if not _m._ask(_state, ben, _bens, _men(), bars).is_empty():
 			asked += 1
 	_state.career_seed = seed0
 	_check(TradeValue.fit(ben, bars["CAR"]) >= _m.GETS_A_GAME, "Ben McKay would get a game at Carlton")
 	_check(absf(float(asked) / 200.0 - _m.BROTHER_ASKS) < 0.1, "He asks about as often as set (%d of 200)" % asked)
-	var ask := _ask_somehow(ben, "ESS", bars)
+	var ask := _ask_somehow(ben, _bens, bars)
 	_check(str(ask["why"]) == "brother" and ask["to"] == ["CAR"], "For Carlton alone (%s)" % str(ask))
 	_state.trade_requests[str(ben["id"])] = ask
-	_check(_state.trade_request_line(str(ben["id"])) == "Ben McKay (Essendon) has asked for a trade to Carlton so he can play with his twin brother, Harry McKay.",
+	_check(_state.trade_request_line(str(ben["id"])) == "Ben McKay (%s) has asked for a trade to Carlton so he can play with his twin brother, Harry McKay." % _db.club_name(_bens),
 			"The news says it (%s)" % _state.trade_request_line(str(ben["id"])))
 	_check(_ask_somehow(harry, "CAR", bars).is_empty(), "Only one of a pair asks")
 	_state.trade_requests = {}
 	harry["contract_years"] = 1
-	_check(_ask_somehow(ben, "ESS", bars).is_empty(), "Nobody follows a man who is out of contract himself")
+	_check(_ask_somehow(ben, _bens, bars).is_empty(), "Nobody follows a man who is out of contract himself")
 	harry["contract_years"] = 3
 	ben["contract_years"] = 1
-	_check(_ask_somehow(ben, "ESS", bars).is_empty(), "A man out of contract goes to the market, not the trade table")
+	_check(_ask_somehow(ben, _bens, bars).is_empty(), "A man out of contract goes to the market, not the trade table")
 	ben["contract_years"] = 3
 	var high := bars.duplicate(true)
 	for k in high["CAR"]:
 		high["CAR"][k] = 99
-	_check(_ask_somehow(ben, "ESS", high).is_empty(), "He doesn't ask for a club that wouldn't play him")
+	_check(_ask_somehow(ben, _bens, high).is_empty(), "He doesn't ask for a club that wouldn't play him")
 
 
 ## The season after best mates are split, the one left behind may follow; the one who went never asks to come back.
@@ -256,14 +261,14 @@ func _test_full_price() -> void:
 	# Something of ours the two lists and caps can take, so his club gets as far as weighing him.
 	var give := []
 	for p in _state.my_list:
-		if _state.evaluate_trade("ESS", [str(p["id"])], [id]).has("out"):
+		if _state.evaluate_trade(_bens, [str(p["id"])], [id]).has("out"):
 			give = [str(p["id"])]
 			break
-	var before := float(_state.evaluate_trade("ESS", give, [id]).get("out", -1.0))
+	var before := float(_state.evaluate_trade(_bens, give, [id]).get("out", -1.0))
 	var out := {}
 	for why in ["brother", "mate", "games"]:
-		_state.trade_requests = {id: {"club": "ESS", "why": why, "to": ["COL"], "who": str(_named("Harry", "McKay")["id"])}}
-		out[why] = float(_state.evaluate_trade("ESS", give, [id]).get("out", -2.0))
+		_state.trade_requests = {id: {"club": _bens, "why": why, "to": ["COL"], "who": str(_named("Harry", "McKay")["id"])}}
+		out[why] = float(_state.evaluate_trade(_bens, give, [id]).get("out", -2.0))
 	_state.trade_requests = {}
 	_check(before > 0.0 and is_equal_approx(out["brother"], before) and is_equal_approx(out["mate"], before),
 			"His club counts him in full (%.3f, %.3f, %.3f)" % [before, out["brother"], out["mate"]])
@@ -283,7 +288,7 @@ func _test_free_agent() -> void:
 	var ben := _named("Ben", "McKay")
 	var id := str(ben["id"])
 	var harry := _named("Harry", "McKay")
-	(_state.season.lists["ESS"] as Array).erase(ben)
+	(_state.season.lists[_bens] as Array).erase(ben)
 	_state.free_agents.append(ben)
 	ben.erase("offers")
 	var terms := {"salary": 600000, "years": 3}
@@ -320,14 +325,14 @@ func _test_free_agent() -> void:
 	_check(not harry.is_empty(), "Harry McKay is at Carlton")
 	_state.free_agents.erase(ben)
 	ben.erase("offers")
-	(_state.season.lists["ESS"] as Array).append(ben)
+	(_state.season.lists[_bens] as Array).append(ben)
 
 
 ## A request and a tie's old strength come back from a save, and the answers with them.
 func _test_save() -> void:
 	var ben := _named("Ben", "McKay")
 	var id := str(ben["id"])
-	_state.trade_requests = {id: _ask_somehow(ben, "ESS", _bars())}
+	_state.trade_requests = {id: _ask_somehow(ben, _bens, _bars())}
 	var line: String = _state.trade_request_line(id)
 	var held := JSON.stringify(_state.mates_held("COL"))
 	_check(_state.save_career() and _state.load_career(), "The career saves and loads")
