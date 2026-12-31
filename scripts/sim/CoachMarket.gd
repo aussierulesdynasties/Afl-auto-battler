@@ -130,6 +130,9 @@ static func tenure(c: Dictionary, year: int) -> int:
 static func would_take(c: Dictionary, club: String, job: String, year: int) -> bool:
 	if not Coaches.holds(c, job):
 		return false
+	# Your nemesis won't work for you (Nemesis.gd).
+	if club != "" and str(c.get("shuns", "")) == club:
+		return false
 	var status := str(c.get("status", ""))
 	if status == "club":
 		# Employed coaches only move up, and not straight out of a new role.
