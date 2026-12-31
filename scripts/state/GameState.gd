@@ -12879,7 +12879,7 @@ func evaluate_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 	# cap_room counts it: a release leaves part of the contract on the cap.
 	# Each also keeps the room to fill its list (held_room).
 	ctx["hold_take"] = held_take()
-	return ClubTies.answer(self, club, my_club, give, float(difficulty_rules()["trade_margin"]), func(margin, ask):
+	return ClubTies.answer(self, club, my_club, give, take, float(difficulty_rules()["trade_margin"]), func(margin, ask):
 		return Contracts.evaluate_trade(season.lists.get(club, []), give, take,
 				_trade_cap(club), my_list, _trade_cap(my_club), margin, ctx.merged({"ask": ask})))
 
@@ -13258,7 +13258,7 @@ func _club_verdict(club: String, other: String, gives: Array, gets: Array, margi
 	var ctx := trade_context(club)
 	ctx["prospects"] = prospects if not prospects.is_empty() else trade_prospects(club)
 	ctx["hold_take"] = held_take()
-	return ClubTies.answer(self, club, other, gives, margin, func(least, ask):
+	return ClubTies.answer(self, club, other, gives, gets, margin, func(least, ask):
 		return Contracts.evaluate_trade(season.lists[club], gives, gets, _trade_cap(club),
 				season.lists[other], _trade_cap(other), least, ctx.merged({"ask": ask})))
 

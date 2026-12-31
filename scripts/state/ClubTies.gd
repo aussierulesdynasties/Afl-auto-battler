@@ -24,7 +24,7 @@ extends RefCounted
 ##   {"of": {club: {who: [mark, ...]}},     who is "you" or a rival senior coach's cid
 ##    "office": {club: [senior coach, list manager]}}   as they stood last off-season
 ## A mark: {"k": "fair" | "gift" | "left", "y": year, "v": points, "club": the club he
-## coached then, "got", "gave": [names] in a trade, "extra": points it came out ahead by (a gift),
+## coached then, "got", "gave": [names] and "ids": [players] in a trade, "extra": points it came out ahead by (a gift),
 ## "back": the year it returned the favour, "to": the club he left for}. A save without it
 ## has every club neutral.
 
@@ -151,10 +151,15 @@ static func most(gs, club: String, other: String, value: float, usual: float) ->
 	return value / (1.0 + margin(usual, how) - (0.0 if (how["favour"] as Dictionary).is_empty() else FAVOUR))
 
 
-## The favour in a deal, as a share of what the club `gives`: no more than it was given.
+## The favour in a deal, as a share of what the club `gives`: no more than it was given, and none
+## for a player who is a star or could be (a 90, or a POT of 90): no real club gives him up to be
+## nice. Example: an 84 of 22 with a POT of 96 for an 87 of 30.
 static func favour_share(how: Dictionary, gives: Array) -> float:
 	var m: Dictionary = how["favour"]
-	return 0.0 if m.is_empty() else minf(FAVOUR, float(m.get("extra", 0.0)) / maxf(1.0, _points(gives)))
+	if m.is_empty() or gives.any(func(a): return not Contracts.is_pick(a) \
+			and maxi(TradePrice.rated(a), int(a.get("potential", 0))) >= TradePrice.STAR):
+		return 0.0
+	return minf(FAVOUR, float(m.get("extra", 0.0)) / maxf(1.0, _points(gives)))
 
 
 ## The price list's points for `assets` together.
@@ -165,11 +170,23 @@ static func _points(assets: Array) -> float:
 	return t
 
 
+## Is one of these players a man the club traded with `whom` in the last few years? Nobody goes
+## easy on a deal that sends him back: without this a star went to a club and home again a year later.
+static func _swapped_back(gs, club: String, whom: String, assets: Array) -> bool:
+	var ids := {}
+	for m in marks(gs, club, whom):
+		for id in m.get("ids", []):
+			ids[str(id)] = true
+	return assets.any(func(a): return ids.has(str(a["id"])))
+
+
 ## A club's answer to a deal, with what it thinks of `other`'s coach in it. `weigh` is
 ## Contracts.evaluate_trade for this deal: call(margin, extra asked on the price list). When
 ## only a grudge turned the deal down, or only a favour got it done, the answer says so.
-static func answer(gs, club: String, other: String, gives: Array, usual: float, weigh: Callable) -> Dictionary:
+static func answer(gs, club: String, other: String, gives: Array, gets: Array, usual: float, weigh: Callable) -> Dictionary:
 	var how := stance(gs, club, other)
+	if bool(how["fair"]) and _swapped_back(gs, club, who(gs, other), gives + gets):
+		how = {"ask": 0.0, "fair": false, "favour": {}}
 	var ask := float(how["ask"])
 	var share := favour_share(how, gives)
 	var v: Dictionary = weigh.call(margin(usual, how) - share, ask)
@@ -211,6 +228,7 @@ static func _of_trade(gs, club: String, other: String, gives: Array, gets: Array
 		var owed := favour(gs, club, who(gs, other))
 		owed["back"] = int(gs.season_year)
 		owed["v"] = FAIR   # square: back to a club that likes you
+		owed["ids"] = (owed.get("ids", []) as Array) + (gets + gives).filter(func(a): return not Contracts.is_pick(a)).map(func(a): return str(a["id"]))
 		return {}
 	var ratio := float(v.get("in", 1.0)) / maxf(float(v.get("out", 1.0)), 0.0001)
 	if ratio < 0.995:
@@ -220,7 +238,8 @@ static func _of_trade(gs, club: String, other: String, gives: Array, gets: Array
 	var gift := ratio >= GIFT_RATIO and extra >= GIFT_LEAST
 	var size := clampf(maxf(gave, _points(gets)) / SIZE, SIZE_LEAST, 1.0)
 	var m := {"k": "gift" if gift else "fair", "y": int(gs.season_year), "v": (GIFT if gift else FAIR) * size, "club": other,
-			"got": gets.map(_name), "gave": gives.map(_name)}
+			"got": gets.map(_name), "gave": gives.map(_name),
+			"ids": (gets + gives).filter(func(a): return not Contracts.is_pick(a)).map(func(a): return str(a["id"]))}
 	if gift:
 		m["extra"] = extra
 	return m
@@ -264,10 +283,12 @@ static func new_offseason(gs) -> void:
 				if fresh and float(m["v"]) < 0.0 and int(m["y"]) < year:
 					m["v"] = float(m["v"]) * NEW_FACES
 	gs.club_ties = {"of": of, "office": office}
-	for club in of:
-		var owed := favour(gs, club, YOU) if club != str(gs.my_club) else {}
-		if not owed.is_empty():
-			gs.add_news("trade", favour_line(club, owed))
+	var ready := of.keys().filter(func(c): return str(c) != str(gs.my_club) and not favour(gs, str(c), YOU).is_empty())
+	if ready.size() == 1:
+		gs.add_news("trade", favour_line(ready[0], favour(gs, ready[0], YOU)))
+	elif not ready.is_empty():
+		gs.add_news("trade", "%s did very well out of trades you made with them, and might give us good deals in return." % _and(
+				ready.map(func(c): return GameDB.club_name(str(c)))))
 
 
 # ---------------------------------------------------------------------------

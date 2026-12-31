@@ -173,6 +173,7 @@ func _test_gift() -> void:
 	_check(not big.is_empty(), "There is a generous trade to do")
 	r = GameState.make_trade(THEM, big[0], big[1])
 	all = ClubTies.marks(GameState, THEM, ClubTies.YOU)
+	_check((all[1]["ids"] as Array).has(str(big[1][0])), "The players in it are kept with it")
 	_check(all.size() == 2 and str(all[1]["k"]) == "gift" and float(all[1]["extra"]) >= ClubTies.GIFT_LEAST
 			and str(r["reason"]) == "Trade done. Geelong are very happy with it.", "A generous one is too, and they say so: %s %s" % [all, r])
 	_open()
@@ -182,6 +183,14 @@ func _test_favour() -> void:
 	var y := _year()
 	_mark(THEM, "gift", y, 60.0, {"extra": 5000.0})
 	_check(ClubTies.favour(GameState, THEM, ClubTies.YOU).is_empty(), "The favour comes in a later trade period, not this one")
+	GameState.club_ties = {}
+	for club in GameState.season.lists:
+		if club != ME:
+			_mark(club, "gift", y - 1, 60.0, {"extra": 5000.0})
+	var told: int = GameState.news.size()
+	ClubTies.new_offseason(GameState)
+	_check(GameState.news.size() == told + 1 and str(GameState.news[0]["text"]).ends_with(
+			" did very well out of trades you made with them, and might give us good deals in return."), "One line of news for them all: %s" % GameState.news[0])
 	GameState.club_ties = {}
 	var ready := 0
 	for k in 200:
@@ -205,6 +214,19 @@ func _test_favour() -> void:
 			"It gives up a little, never more than its limit")
 	_check(got.all(func(d): return str(d[2]["reason"]) == "Geelong accept. They are giving us a good deal, because you gave them one in %d." % (y - 1)),
 			"And says why: %s" % str(got[0][2]["reason"]))
+	var star := {"id": "star", "age": 22.0, "potential": 96, "attr": {}}
+	for v in range(40, 140):
+		for k in Attributes.KEYS:
+			star["attr"][k] = v
+		if int(Rating.ovr(star)) >= 84:
+			break
+	var how := ClubTies.stance(GameState, THEM, ME)
+	_check(ClubTies.favour_share(how, [star]) == 0.0
+			and ClubTies.favour_share(how, [GameState._find_player(str(got[0][1][0]))]) > 0.0, "No favour stretches to a star in the making (%d)" % TradePrice.rated(star))
+	# Nobody goes easy on a deal that sends a man straight back.
+	ClubTies.marks(GameState, THEM, ClubTies.YOU)[0]["ids"] = [str(got[0][1][0])]
+	_check(not bool(GameState.evaluate_trade(THEM, got[0][0], got[0][1])["ok"]), "No favour to get back a man you just traded them")
+	ClubTies.marks(GameState, THEM, ClubTies.YOU)[0].erase("ids")
 	# What it gives back is never more than it was given.
 	ClubTies.marks(GameState, THEM, ClubTies.YOU)[0]["extra"] = 1.0
 	var small := got.filter(func(d): return float(d[2]["in"]) < float(d[2]["out"]) * 0.99)
