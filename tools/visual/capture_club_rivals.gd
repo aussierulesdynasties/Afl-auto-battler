@@ -117,7 +117,8 @@ func _run() -> void:
 	gs.note_left("BRL", will, "free_agent")
 	(gs.season.lists["BRL"] as Array).erase(will)
 	gs._join("GEE", will)
-	(gs.season.lists["GEE"] as Array).append(will) if not (gs.season.lists["GEE"] as Array).has(will) else null
+	if not (gs.season.lists["GEE"] as Array).has(will):
+		(gs.season.lists["GEE"] as Array).append(will)
 	print(gs.news[0]["text"])
 	await _news("1_now_rivals")
 	_season(2030, _week_against("GEE"))
