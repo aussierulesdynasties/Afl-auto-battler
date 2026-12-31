@@ -113,7 +113,8 @@ static func drop_preview(gs: Object, p: Dictionary, rel: Dictionary, final := fa
 	var out := {"opinion": 0, "promise": 0, "broken": [], "fallout": [], "respect": 0, "authority": 0,
 			"standing": standing(gs), "turns": {}}
 	var mark := Opinion.drop_mark(int(Rating.ovr(p, 0)), final, STAR_OVR)
-	out["opinion"] = Opinion.preview(rel, Opinion.player_key(id), mark, Temperament.scale(p, "dropped"))
+	out["opinion"] = Opinion.preview(rel, Opinion.player_key(id), mark,
+			Temperament.scale(p, "dropped") * (GreatNumbers.heavy(p, int(gs.season_year)) if gs != null else 1.0))
 	if gs == null:
 		return out
 	var pd: Dictionary = Promises.preview_drop(gs, id)
