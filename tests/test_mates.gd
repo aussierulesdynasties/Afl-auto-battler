@@ -55,7 +55,7 @@ func _test_who_counts() -> void:
 	_bonds.form(s, "A", "N", "mate", 3, 2026)
 	_bonds.form(s, "A", "O", "mate", 3, 2024)
 	_check(_m.best_mate(s, "A") == "O", "His best mate is the one he has had longest")
-	_check(_m.word(s, "A", "T") == "twin" and _m.word(s, "A", "B") == "brother" and _m.word(s, "A", "O") == "best mate",
+	_check(_m.word(s, "A", "T") == "twin brother" and _m.word(s, "A", "B") == "brother" and _m.word(s, "A", "O") == "best mate",
 			"Each is called what he is")
 	var real := _named("Josh", "Daicos")
 	_check(_m.brothers(_state.bonds, str(real["id"])) == [str(_named("Nick", "Daicos")["id"])], "The real Daicos brothers are tied")
@@ -91,10 +91,10 @@ func _test_wont_go() -> void:
 	var pick := str(_state.club_picks("CAR")[0]["id"])
 	var v: Dictionary = _state.evaluate_trade("CAR", [str(josh["id"])], [pick])
 	_check(not bool(v["ok"]) and str(v["code"]) == "trade_wont_split"
-			and str(v["reason"]) == "Josh Daicos won't leave Collingwood without Nick.", "Ours says so (%s)" % str(v))
+			and str(v["reason"]) == "Josh Daicos won't leave Collingwood unless his brother, Nick Daicos, goes with him.", "Ours says so (%s)" % str(v))
 	_check(str(_state.evaluate_trade("CAR", [str(josh["id"]), str(nick["id"])], [pick])["code"]) != "trade_wont_split",
 			"A deal for both is weighed like any other")
-	_check(_m.holds_tag(_state, josh) == "Won't go without Nick", "His row on the trade page says it first")
+	_check(_m.holds_tag(_state, josh) == "He won't leave without his brother, Nick Daicos.", "His row on the trade page says it first")
 	_state.trade_requests[str(josh["id"])] = {"club": "COL", "why": "home", "to": ["CAR"]}
 	_check(_m.wont_split(_state, [josh]) == "" and _m.holds_tag(_state, josh) == "", "A man who has asked to leave goes alone")
 	_state.trade_requests = {}
@@ -102,12 +102,12 @@ func _test_wont_go() -> void:
 	var jack := _named("Jack", "Henry")
 	v = _state.evaluate_trade("GEE", [str(_state.club_picks("COL")[0]["id"])], [str(jack["id"])])
 	_check(str(v["code"]) == "trade_wont_split", "And a rival's man (%s)" % str(v))
-	_check(_state.ask_price("GEE", str(jack["id"]))["line"] == "Jack Henry won't leave Geelong without Oliver.", "Asking his price says why")
+	_check(_state.ask_price("GEE", str(jack["id"]))["line"] == "Jack Henry won't leave Geelong unless his brother, Oliver Henry, goes with him.", "Asking his price says why")
 	# The trade table: told at once, and the one listing he gets isn't spent.
 	var r: Dictionary = _state.put_on_trade_table(str(josh["id"]))
 	_check(not bool(r["ok"]) and str(r["reason"]).begins_with("Josh Daicos won't leave") and not _state.trade_table.has(str(josh["id"])),
 			"The trade table says no at once")
-	_check(_state.ask_around(str(josh["id"])).all(func(row): return str(row["kind"]) == "no" and str(row["line"]).contains("without Nick")),
+	_check(_state.ask_around(str(josh["id"])).all(func(row): return str(row["kind"]) == "no" and str(row["line"]).contains("unless his brother, Nick Daicos, goes with him")),
 			"Asking around gets the same answer")
 	# Every club: only its best 23, only for a man on the same list, and a best mate about one time in three.
 	var mates := 0
@@ -189,7 +189,7 @@ func _test_brother_asks() -> void:
 	var ask := _ask_somehow(ben, "ESS", bars)
 	_check(str(ask["why"]) == "brother" and ask["to"] == ["CAR"], "For Carlton alone (%s)" % str(ask))
 	_state.trade_requests[str(ben["id"])] = ask
-	_check(_state.trade_request_line(str(ben["id"])) == "Ben McKay (Essendon) has asked for a trade to Carlton, to play with his twin, Harry.",
+	_check(_state.trade_request_line(str(ben["id"])) == "Ben McKay (Essendon) has asked for a trade to Carlton so he can play with his twin brother, Harry McKay.",
 			"The news says it (%s)" % _state.trade_request_line(str(ben["id"])))
 	_check(_ask_somehow(harry, "CAR", bars).is_empty(), "Only one of a pair asks")
 	_state.trade_requests = {}
@@ -226,7 +226,8 @@ func _test_mate_follows() -> void:
 	var bars := _bars()
 	_check(_ask_somehow(stays, "COL", bars).is_empty(), "With no split on record nobody follows")
 	var year: int = _state.season_year
-	var how := {"traded": "You traded %s last year.", "delisted": "You delisted %s last year.", "free_agent": "%s left us last year."}
+	var how := {"traded": "You traded %s to Fremantle last year.", "delisted": "You delisted %s last year.",
+			"free_agent": "%s left Collingwood last year."}
 	for h in how:
 		_state.career_facts = facts.duplicate(true)
 		Departures.add(_state.career_facts, str(went["id"]), year - 1, "", "COL", h, "FRE", {})
@@ -234,7 +235,8 @@ func _test_mate_follows() -> void:
 		_check(str(ask.get("why", "")) == "mate" and ask["to"] == ["FRE"], "He asks to follow him (%s)" % h)
 		_state.trade_requests[str(stays["id"])] = ask
 		var line: String = _state.trade_request_line(str(stays["id"]))
-		_check(line == (how[h] % _db.player_display_name(went)) + " Now his best mate, %s, wants to follow him to Fremantle." % _db.player_display_name(stays),
+		_check(line == "%s (Collingwood) has asked for a trade to Fremantle so he can play with his best mate, %s. " % [
+				_db.player_display_name(stays), _db.player_display_name(went)] + how[h] % _db.player_display_name(went),
 				"The line says how he went (%s)" % line)
 		_check(_state.request_stay_chance(str(stays["id"])) == roundi(_state.opinion_of_you(str(stays["id"])) * 0.5),
 				"You get one try to talk him round, at half his opinion of you")
@@ -291,16 +293,20 @@ func _test_free_agent() -> void:
 	var gee: Dictionary = _state._offer_of(ben, "GEE")
 	for o in [car, gee]:
 		o.erase("amb")
-	_check(float(car.get("tie", 0.0)) == 1.0 and str(car["tie_kind"]) == "twin" and not gee.has("tie"), "Carlton's offer has his twin in it")
+	_check(float(car.get("tie", 0.0)) == 1.0 and str(car["tie_with"]) == "twin brother, Harry McKay" and not gee.has("tie"), "Carlton's offer has his twin in it")
 	var bare := car.duplicate()
 	bare.erase("tie")
 	_check(absi(Contracts.worth_to_him(ben, car) - Contracts.worth_to_him(ben, bare) - 120000) <= 10000, "Worth about $120k a season")
 	_check(Contracts.best_offer(ben, [car, gee]) == car and Contracts.best_offer(ben, [bare, gee]) == gee, "It can win him for less money")
-	_check(str(Contracts.prefers_why(ben, car, gee)[1]) == "fa_twin" and Contracts.offer_view(ben, car, gee, "Carlton") == "His twin is there.",
+	_check(str(Contracts.prefers_why(ben, car, gee)[1]) == "fa_tie" and Contracts.offer_view(ben, car, gee, "Carlton") == "His twin brother, Harry McKay, plays for Carlton.",
 			"And he says so")
-	_check(AiReasons.line("fa_twin", {"player": "Ben McKay", "club": "Carlton"}) == "Ben McKay chose Carlton to play with his twin.", "So does the wrap")
+	_check(AiReasons.line("fa_tie", {"player": "Ben McKay", "club": "Carlton", "with": str(car["tie_with"])}) == "Ben McKay chose Carlton so he could play with his twin brother, Harry McKay.", "So does the wrap")
+	_state.fa_lost = [{"id": str(ben["id"]), "name": "Ben McKay", "club": "CAR", "code": "fa_tie", "with": str(car["tie_with"])}]
+	_check(str(_state.fa_lost_lines()[0]["text"]).ends_with("with his twin brother, Harry McKay."), "The wrap's list names him")
+	_state.fa_lost = []
 	var facts: Array = _m.pull_facts(_state, ben)
-	_check(facts.size() >= 1 and str(facts[0][0]) == "Playing with his twin, Harry, at Carlton" and absi(int(facts[0][1]) - 120000) <= 10000, "The talks show it (%s)" % str(facts))
+	_check(facts.size() >= 1 and str(facts[0][0]).begins_with("Ben McKay would take $") \
+			and str(facts[0][0]).ends_with(" less a season to play with his twin brother, Harry McKay, at Carlton.") and absi(int(facts[0][1]) - 120000) <= 10000, "The talks show it (%s)" % str(facts))
 	# Our own offer, for a man whose best mate is with us.
 	var keep: Dictionary = _state.bonds.duplicate(true)
 	var ours: Dictionary = _state.my_list[0]

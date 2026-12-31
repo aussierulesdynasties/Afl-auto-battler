@@ -12055,7 +12055,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 	mine["role"] = fa_role(p, my_club)
 	mine["finish_t"] = _finish_t(my_club)
 	mine["amb"] = culture_effect(my_club, "free_agent_score")
-	for key in ["tie", "tie_kind"]:
+	for key in ["tie", "tie_with"]:
 		mine.erase(key)
 	mine.merge(MateMoves.pull(self, p, my_club))
 	var rivals_left := false
@@ -12087,7 +12087,8 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 			# Why he went there, from the branch his choice took (P-18).
 			out["code"] = fa_last_why
 			out["club"] = club
-			out["reason"] = AiReasons.line(fa_last_why, {"player": name, "club": GameDB.club_name(club)})
+			out["reason"] = AiReasons.line(fa_last_why, {"player": name, "club": GameDB.club_name(club),
+					"with": str((fa_lost[-1] as Dictionary).get("with", ""))})
 	else:
 		var lead := Contracts.best_offer(p, p["offers"])
 		out["reason"] = "Our offer leads." if lead == mine else "%s's offer leads." % GameDB.club_name(str(lead["club"]))
@@ -12113,7 +12114,7 @@ func fa_my_offer(player_id: String) -> int:
 ## he chose you. Not saved.
 var fa_last_why := ""
 ## Free agents you had an offer in for who chose another club, and why:
-## [{"id", "name", "club", "code"}]. Shown in the off-season wrap; session
+## [{"id", "name", "club", "code", "with": the brother or best mate he joined}]. Shown in the off-season wrap; session
 ## only, not saved (P-18, lead 2026-10-18: no new save key).
 var fa_lost: Array = []
 
@@ -12125,7 +12126,7 @@ func fa_lost_lines() -> Array:
 	var out := []
 	for e in fa_lost:
 		out.append({"club": str(e["club"]), "text": AiReasons.line(str(e["code"]),
-				{"player": str(e["name"]), "club": GameDB.club_name(str(e["club"]))})})
+				{"player": str(e["name"]), "club": GameDB.club_name(str(e["club"])), "with": str(e.get("with", ""))})})
 	return out
 
 
@@ -12170,7 +12171,7 @@ func _decide_fa(p: Dictionary) -> String:
 			fa_last_why = str(Contracts.prefers_why(p, best, mine)[1])
 		if fa_last_why != "":
 			fa_lost.append({"id": str(p["id"]), "name": GameDB.player_display_name(p),
-					"club": str(best["club"]), "code": fa_last_why})
+					"club": str(best["club"]), "code": fa_last_why, "with": str(best.get("tie_with", ""))})
 	if not bool(best.get("filler", false)) and (str(best["club"]) != my_club or _autopilot):
 		_targets_signed[str(best["club"])] = int(_targets_signed.get(str(best["club"]), 0)) + 1
 	_sign_fa(p, str(best["club"]), int(best["salary"]), int(best["years"]), _offer_shape(best))

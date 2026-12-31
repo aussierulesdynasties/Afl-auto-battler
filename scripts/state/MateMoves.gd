@@ -71,11 +71,11 @@ static func tie(bonds: Dictionary, id: String, other: String) -> String:
 	return "mate" if other != "" and best_mate(bonds, id) == other else ""
 
 
-## What he calls him: "brother", "twin" or "best mate".
+## What he calls him: "brother", "twin brother" or "best mate".
 static func word(bonds: Dictionary, id: String, other: String) -> String:
 	if tie(bonds, id, other) == "mate":
 		return "best mate"
-	return "twin" if str((Bonds.of(bonds, id).get(other, {}) as Dictionary).get("rel", "")) == "twin brother" else "brother"
+	return str((Bonds.of(bonds, id).get(other, {}) as Dictionary).get("rel", "brother"))
 
 
 ## His roll for the season in this career, in [0, 1): the same however often it is asked.
@@ -83,12 +83,9 @@ static func _roll(gs, id: String, why: String) -> float:
 	return TradeRequests.roll(int(gs.season_year), id, "%s in %d" % [why, int(gs.career_seed)])
 
 
-## The other man's name beside his: a brother with his surname goes by his first name ("Nick").
-static func beside(p: Dictionary, other: Dictionary) -> String:
-	var a := GameDB.player_display_name(p).split(" ", false)
-	var name := GameDB.player_display_name(other)
-	var b := name.split(" ", false)
-	return str(b[0]) if a.size() > 1 and b.size() > 1 and str(a[-1]) == str(b[-1]) else name
+## The other man in full, to follow "his": "twin brother, Harry McKay" or "best mate, Sam Hart".
+static func named(gs, id: String, other: String) -> String:
+	return "%s, %s" % [word(gs.bonds, id, other), GameDB.player_display_name(gs._player_now(other))]
 
 
 # ---------------------------------------------------------------------------
@@ -118,7 +115,8 @@ static func holds(gs, list: Array) -> Dictionary:
 
 
 ## Why one of `assets`, all going from the same club, won't be split from a man they leave behind:
-## "Josh Daicos won't leave Collingwood without Nick.", or "" when nobody minds.
+## "Josh Daicos won't leave Collingwood unless his brother, Nick Daicos, goes with him.", or "" when
+## nobody minds.
 static func wont_split(gs, assets: Array) -> String:
 	var going := {}
 	for a in assets:
@@ -132,27 +130,20 @@ static func wont_split(gs, assets: Array) -> String:
 	return ""
 
 
-## "Josh Daicos won't leave Collingwood without Nick." / "... without his best mate, Sam Hart."
+## "Josh Daicos won't leave Collingwood unless his brother, Nick Daicos, goes with him."
 static func holds_line(gs, p: Dictionary, other: String) -> String:
-	var q: Dictionary = gs._player_now(other)
-	var name := beside(p, q)
-	if tie(gs.bonds, str(p["id"]), other) == "mate":
-		name = "his best mate, " + name
-	elif name == GameDB.player_display_name(q):
-		name = "his %s, %s" % [word(gs.bonds, str(p["id"]), other), name]
 	return AiReasons.line("trade_wont_split", {"player": GameDB.player_display_name(p),
-			"club": GameDB.club_name(str(p.get("club", ""))), "other": name})
+			"club": GameDB.club_name(str(p.get("club", ""))), "other": named(gs, str(p["id"]), other)})
 
 
-## The same, short, for his row on the trade table: "Won't go without Nick", "" when he would.
+## The same for his row on the trade table, under his name: "He won't leave without his brother,
+## Nick Daicos.", "" when he would.
 static func holds_tag(gs, p: Dictionary) -> String:
 	var id := str(p.get("id", ""))
 	if gs.trade_requests.has(id):
 		return ""
 	var with: Array = gs.mates_held(str(p.get("club", ""))).get(id, [])
-	if with.is_empty():
-		return ""
-	return "Won't go without %s" % beside(p, gs._player_now(str(with[0])))
+	return "" if with.is_empty() else "He won't leave without his %s." % named(gs, id, str(with[0]))
 
 
 ## Whether a package a club would pay with splits nobody. `held` is that club's holds.
@@ -228,23 +219,23 @@ static func _how(left: Dictionary) -> String:
 	return "delisted" if str(left["how"]) == "delisted" else "left"
 
 
-## His request in a line. "Ben McKay (Essendon) has asked for a trade to Carlton, to play with his twin,
-## Harry." Your own man following a mate you let go says so: "You traded Sam Hart last year. Now his
-## best mate, Jack Lowe, wants to follow him to Fremantle."
+## His request in a line: "Ben McKay (Essendon) has asked for a trade to Carlton so he can play with his
+## twin brother, Harry McKay." Your own man's says how his mate went too: "You traded Sam Hart to
+## Fremantle last year."
 static func request_line(gs, p: Dictionary, ask: Dictionary) -> String:
-	var q: Dictionary = gs._player_now(str(ask["who"]))
-	var who := GameDB.player_display_name(p)
 	var to := GameDB.club_name(str(ask["to"][0]))
 	var at := GameDB.club_name(str(ask["club"]))
-	if str(ask["why"]) == "brother":
-		return "%s (%s) has asked for a trade to %s, to play with his %s, %s." % [who, at, to,
-				word(gs.bonds, str(p["id"]), str(ask["who"])), beside(p, q)]
-	var mate := GameDB.player_display_name(q)
-	if str(ask["club"]) == str(gs.my_club):
-		var began: String = {"traded": "You traded %s last year.", "delisted": "You delisted %s last year."}.get(
-				str(ask.get("left", "")), "%s left us last year.")
-		return "%s Now his best mate, %s, wants to follow him to %s." % [began % mate, who, to]
-	return "%s (%s) has asked for a trade to %s, to follow his best mate, %s." % [who, at, to, mate]
+	var line := "%s (%s) has asked for a trade to %s so he can play with his %s." % [GameDB.player_display_name(p), at, to,
+			named(gs, str(p["id"]), str(ask["who"]))]
+	if str(ask["why"]) != "mate" or str(ask["club"]) != str(gs.my_club):
+		return line
+	var mate := GameDB.player_display_name(gs._player_now(str(ask["who"])))
+	match str(ask.get("left", "")):
+		"traded":
+			return line + " You traded %s to %s last year." % [mate, to]
+		"delisted":
+			return line + " You delisted %s last year." % mate
+	return line + " %s left %s last year." % [mate, at]
 
 
 ## Whether a request is one of these: he is not unhappy, so his club asks full price.
@@ -256,8 +247,8 @@ static func full_price(why: String) -> bool:
 # Out of contract
 # ---------------------------------------------------------------------------
 
-## What `code` has for a free agent besides its offer: {"tie": points, "tie_kind": "brother", "twin" or
-## "mate"} when his brother or best mate is there (a brother first, never both), {} otherwise.
+## What `code` has for a free agent besides its offer: {"tie": points, "tie_with": who he is
+## (named)} when his brother or best mate is there (a brother first, never both), {} otherwise.
 static func pull(gs, p: Dictionary, code: String) -> Dictionary:
 	var id := str(p.get("id", ""))
 	if Bonds.of(gs.bonds, id).is_empty():
@@ -268,12 +259,13 @@ static func pull(gs, p: Dictionary, code: String) -> Dictionary:
 			here[str(q["id"])] = true
 	for o in brothers(gs.bonds, id):
 		if here.has(o):
-			return {"tie": PULL["brother"], "tie_kind": word(gs.bonds, id, o)}
+			return {"tie": PULL["brother"], "tie_with": named(gs, id, o)}
 	var mate := best_mate(gs.bonds, id)
-	return {"tie": PULL["mate"], "tie_kind": "mate"} if here.has(mate) else {}
+	return {"tie": PULL["mate"], "tie_with": named(gs, id, mate)} if here.has(mate) else {}
 
 
-## What he counts for playing with them, for the talks: [["His twin, Harry, at Carlton", dollars a season]].
+## What he counts for playing with them, for the talks, each with the dollars a season: "Ben McKay would
+## take $125k less a season to play with his twin brother, Harry McKay, at Carlton."
 static func pull_facts(gs, p: Dictionary) -> Array:
 	var id := str(p.get("id", ""))
 	var out := []
@@ -283,6 +275,7 @@ static func pull_facts(gs, p: Dictionary) -> Array:
 		var club := str(q.get("club", ""))
 		if q.is_empty() or not gs.season.lists.has(club) or not (gs.season.lists[club] as Array).has(q) or gs.retiring_now(q):
 			continue
-		out.append(["Playing with his %s, %s, at %s" % [word(gs.bonds, id, str(o)), beside(p, q), GameDB.club_name(club)],
-				Contracts.points_money(float(PULL[tie(gs.bonds, id, str(o))]))])
+		var worth := Contracts.points_money(float(PULL[tie(gs.bonds, id, str(o))]))
+		out.append(["%s would take %s less a season to play with his %s, at %s." % [GameDB.player_display_name(p),
+				Contracts.money(worth), named(gs, id, str(o)), GameDB.club_name(club)], worth])
 	return out

@@ -647,7 +647,7 @@ static func score_edge(p: Dictionary, win: Dictionary, lose: Dictionary) -> Stri
 	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_tie"]:
 		if float(gaps[k]) > float(gaps[top]):
 			top = k
-	return top if top != "fa_tie" else "fa_" + str(win.get("tie_kind", "mate"))
+	return top
 
 
 ## The offer he prefers among `offers` (standing ones only), or {}.
@@ -742,7 +742,7 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 		"security":
 			return "More contract security."
 		"tie":
-			return {"brother": "His brother is there.", "twin": "His twin is there."}.get(str(o.get("tie_kind", "")), "His best mate is there.")
+			return "His %s, plays for %s." % [str(o.get("tie_with", "best mate")), club_name]
 		"push":
 			return "Prefers %s offer. They are pushing to win now." % CopyRules.possessive(club_name)
 		"club":

@@ -1375,8 +1375,9 @@ func _weigh_facts() -> VBoxContainer:
 	v.add_child(UiKit.lbl("Besides salary, a season", UiKit.SECONDARY, UiKit.TEXT, true))
 	v.add_child(UiParts.fact_line([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
 			["Each season up to %d" % int(Contracts.wants(p)["years"]), Contracts.money(sums[2])],
-			["Last year's finish, up to" if UiParts.one_column() else "Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]]
-			+ MateMoves.pull_facts(GameState, p).map(func(f): return [str(f[0]), Contracts.money(int(f[1]))]), UiKit.SECONDARY, UiKit.TEXT))
+			["Last year's finish, up to" if UiParts.one_column() else "Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]], UiKit.SECONDARY, UiKit.TEXT))
+	for f in MateMoves.pull_facts(GameState, p):
+		v.add_child(_para(str(f[0]), UiKit.SECONDARY, UiKit.TEXT))
 	return v
 
 
@@ -2427,7 +2428,10 @@ func _request_card(id: String) -> PanelContainer:
 	# His row names him and his club: the line goes on from there.
 	var line := GameState.trade_request_line(id)
 	var named := "%s (%s) has " % [GameDB.player_display_name(p), GameDB.club_name(club)]
-	if line.begins_with(named):
+	if MateMoves.full_price(str(ask["why"])):
+		# Two men in the line: it keeps his name.
+		line = line.replace(named, GameDB.player_display_name(p) + " has ")
+	elif line.begins_with(named):
 		line = "Has " + line.substr(named.length())
 	v.add_child(_para(line, UiKit.BODY, UiKit.TEXT))
 	if club != GameState.my_club:
@@ -2462,9 +2466,9 @@ func _request_card(id: String) -> PanelContainer:
 		"games":
 			said.append("Wanting a game halves his chance.")
 		"brother":
-			said.append("Wanting to play with his brother halves his chance.")
+			said.append("%s is harder to talk round because he wants to play with his brother." % GameDB.player_display_name(p))
 		"mate":
-			said.append("Wanting to follow his best mate halves his chance.")
+			said.append("%s is harder to talk round because he wants to play with his best mate." % GameDB.player_display_name(p))
 	said.append("If he says no, the offers still stand.")
 	for one in said:
 		odds.add_child(UiParts.point(UiKit.lbl(str(one), UiKit.SECONDARY, UiKit.TEXT)))
@@ -2552,9 +2556,17 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 		# Their players your challenge bars from coming to you: the tag stands under his
 		# name, and he can't be added.
 		var tag := Challenge.short_tag(GameState, p) if prefix == "Their_" else ""
-		var status := tag if tag != "" else ("Untouchable" if GameState.is_untouchable(id) else MateMoves.holds_tag(GameState, p))
+		var status := tag if tag != "" else ("Untouchable" if GameState.is_untouchable(id) else "")
 		var b := UiParts.player_row(p, code, _kind_age(p), status)
 		b.name = prefix + id
+		var stays := MateMoves.holds_tag(GameState, p) if status == "" else ""
+		if stays != "":
+			# A sentence, so it wraps under his name and leaves his ratings their room.
+			var sl := UiKit.lbl(stays, UiKit.SECONDARY, UiKit.TEXT)
+			sl.name = "RowStays"
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.find_child("Who", true, false).add_child(sl)
 		var pot := str(GameState.pot_view(p)["text"])
 		if UiKit.text_scale > 1.0:
 			# Larger words leave the plates no room beside his name: his figures go under it.
