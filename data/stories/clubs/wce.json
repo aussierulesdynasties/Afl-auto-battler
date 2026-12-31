@@ -236,7 +236,7 @@
 		"category": "board",
 		"subject": {"kind": "club"},
 		"title": ["Finals or failure"],
-		"text": ["A big, rich club with a full stadium expects September. The chairman says privately that missing finals this year won't be acceptable."],
+		"text": ["A big, rich club with a full stadium expects September. The president says privately that missing finals this year won't be acceptable."],
 		"choices": [
 			{"key": "accept", "label": "Accept the target",
 			 "effects": [{"op": "board", "d": 2}, {"op": "loss_sting", "chance": 25, "d": -4, "who": "side"}],

@@ -434,7 +434,7 @@ static func _letter(gs) -> void:
 		return
 	var code: String = pool[ClubMoves._roll(gs, "stateletter|%d" % year, pool.size())]
 	var l := {"year": year, "code": code, "name": GameDB.club_name(code), "from": club(gs),
-			"board": confidence(gs), "president": ClubArcs._gen_name(int(gs.career_seed), "president|" + code),
+			"board": confidence(gs), "president": Presidents.name_of(gs, code),
 			"answer": ""}
 	if joining.has(code):
 		l.merge(ClubMoves._new_club_offer(gs, code, year, table.size()))

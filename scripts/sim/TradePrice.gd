@@ -50,6 +50,11 @@ const FRANCHISE := 2.0
 ## worth to a club against the same spot in an ordinary year, picks 1 to 36
 ## (1.47 to 1.62, test_potential prints it).
 const SUPER_PICK := 1.58
+## What a first-rounder in the once-in-a-lifetime kid's draft is worth against the
+## same pick in any other once the recruiters are on to him, and his own price once
+## he has made it, times a franchise player's (LifetimeKid; director 2026-12-31).
+const KID_PICK := 1.15
+const LIFETIME := 2.0
 ## How far under him the best player coming back may rate.
 const LEVEL := 4
 ## The same for a franchise player, asked out or not: "move heaven and earth"
@@ -141,7 +146,22 @@ static func seen_by(players: Array, scouts: Dictionary) -> Dictionary:
 
 ## His price in points.
 static func points(p: Dictionary, franchise := false, known := {}) -> float:
-	return _band(BANDS, rated(p, known)) * (FRANCHISE if franchise else 1.0)
+	return _band(BANDS, rated(p, known)) * (FRANCHISE if franchise else 1.0) * _lifetime(p)
+
+
+## The once-in-a-lifetime kid who made it costs twice what another of his rating does.
+static func _lifetime(p: Dictionary) -> float:
+	return LIFETIME if made(p) else 1.0
+
+
+## Has the once-in-a-lifetime kid (LifetimeKid) made it: a star?
+static func made(p: Dictionary) -> bool:
+	return bool(p.get("lifetime", false)) and int(Rating.ovr(p, 0)) >= STAR
+
+
+## What the talk about the once-in-a-lifetime kid adds to a first-rounder in his draft ("kid").
+static func talk(pick: Dictionary) -> float:
+	return KID_PICK if bool(pick.get("kid", false)) else 1.0
 
 
 ## The points `bands` (BANDS or MOST) gives a rating; under them all, the last band's least.
@@ -162,7 +182,7 @@ static func most_points(p: Dictionary, known := {}) -> float:
 ## pays for SUPER_PICK times as much.
 static func asset_points(a: Dictionary, known := {}) -> float:
 	if Contracts.is_pick(a):
-		return pick_points(places(a)) * (SUPER_PICK if bool(a.get("super", false)) else 1.0)
+		return pick_points(places(a)) * (SUPER_PICK if bool(a.get("super", false)) else 1.0) * talk(a)
 	return points(a, false, known)
 
 
@@ -279,7 +299,7 @@ static func words(p: Dictionary, franchise := false) -> String:
 	var r := rated(p)
 	if r >= 90:
 		var n := 4 if r >= 95 else 3
-		return "%s first-round picks in the top 12" % _count(n * 2 if franchise else n)
+		return "%s first-round picks in the top 12" % _count(roundi(float(n * 2 if franchise else n) * _lifetime(p)))
 	if r >= 80:
 		return "four first-round picks, two in the top 10" if franchise else "two first-round picks, one in the top 10"
 	if r >= 70:
@@ -317,7 +337,7 @@ static func franchise_of(list: Array, captains: Array) -> Dictionary:
 		if best.is_empty() or r > roundi(TradeValue.rating(best)) \
 				or (r == roundi(TradeValue.rating(best)) and str(p["id"]) < str(best["id"])):
 			best = p
-		if generational(p):
+		if generational(p) or made(p):
 			out[str(p["id"])] = "generational"
 		elif r >= ELITE and str(p.get("role", "")) == "RUCK":
 			out[str(p["id"])] = "ruck"

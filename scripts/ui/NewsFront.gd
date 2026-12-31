@@ -213,6 +213,15 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": 70, "headline": str(item.get("headline", text)),
 				"standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == Presidents.KIND:
+		# A president, yours or a rival's (Presidents): the first sentence is the headline.
+		var told := text.split(". ", true, 1)
+		s.merge({"headline": str(told[0]).trim_suffix("."), "standfirst": str(told[1]) if told.size() > 1 else ""}, true)
+		if Presidents.is_rivals_news(text):
+			s["weight"] = 35
+			return s
+		s.merge({"group": _YOURS, "club": my_club, "weight": 76, "mine": true}, true)
+		return s
 	elif kind == "medical":
 		# The concussion medical panel sat (MedicalPanel): the item carries who and how it went.
 		var who := str(item.get("name", ""))
@@ -233,6 +242,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		# The draft preview: its headline here, the article itself under the stories (_preview).
 		s.merge({"weight": 68, "headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return s
+	elif kind == LifetimeKid.KIND:
+		# The once-in-a-lifetime kid (LifetimeKid): a rumour a year, then his name on draft night.
+		s.merge({"club": str(item.get("club", "")), "weight": 90 if item.has("club") else 66,
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "trade":
 		s["weight"] = 35
 	elif kind == "own_prospect":
