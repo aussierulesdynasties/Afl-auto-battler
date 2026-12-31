@@ -4002,13 +4002,16 @@ func _ask_staff() -> void:
 	OffseasonCardSheet.open(self, "first_pick", not _wide, func(key: String) -> void:
 		var kid := _player_by_id(OffseasonCards.first_pick_kid(GameState, key))
 		if not kid.is_empty() and not _draft.picked.has(str(kid["id"])) and _draft.is_user_turn():
-			_on_pick(kid), "Look at the players first")
+			_on_pick(kid)
+		else:
+			_staff_row_state(), "Look at the players first")
 
 
 ## The button that opens that argument again, while it waits for our pick.
 func _staff_row_state() -> void:
 	if is_instance_valid(_staff_btn):
-		_staff_btn.visible = _draft.is_user_turn() and not OffseasonCards.waiting(GameState, "first_pick").is_empty()
+		var card := OffseasonCards.waiting(GameState, "first_pick")
+		_staff_btn.visible = _draft.is_user_turn() and not card.is_empty() and str(card.get("said", "")) == ""
 
 
 ## Whether a bid of ours was matched, which moves our own pick back one.

@@ -214,14 +214,14 @@ static func shopped_card(gs, p: Dictionary) -> Dictionary:
 	var own := _opinion_step(gs, p, OWN_UP_OPINION)
 	var stay := _opinion_step(gs, p, STAYING_OPINION)
 	var opts := [{"key": "own_up", "label": "Tell %s it was your idea" % who, "effects": [
-			_does("gain", "respect", "%s Respect" % _signed(OWN_UP_RESPECT), "Your Respect rises by %d, because you told him the truth." % OWN_UP_RESPECT),
+			_does("gain", "respect", "%s Respect" % _signed(OWN_UP_RESPECT), "Your Respect rises by %d, because you told %s the truth." % [OWN_UP_RESPECT, who]),
 			_does("cost", "opinion", "%s opinion" % _signed(own), _opinion_line(p, own))]}]
 	if not lm.is_empty():
 		var boss := str(lm["name"])
 		var lost := int(round(float(Opinion.def("took_the_blame").get("v", 0))))
 		var caught := _opinion_step(gs, p, FOUND_OUT_OPINION)
 		opts.append({"key": "blame", "label": "Tell %s it was %s idea" % [who, CopyRules.possessive(boss)], "effects": [
-				_does("gain", "opinion", "He believes you", "%s believes you, and doesn't blame you." % who, "%d%% chance" % (100 - FOUND_OUT)),
+				_does("gain", "opinion", "%s believes you" % who, "%s believes you, and doesn't blame you." % who, "%d%% chance" % (100 - FOUND_OUT)),
 				_does("cost", "loyalty", "%s loyalty" % _signed(lost), "%s loyalty to you falls by %d out of 100." % [CopyRules.possessive(boss), absi(lost)], boss),
 				_does("cost", "opinion", "%s opinion, for good" % _signed(caught),
 						"%s finds out that you lied. %s" % [who, _opinion_line(p, caught, true)], "%d%% chance" % FOUND_OUT)]})
@@ -237,7 +237,7 @@ static func shopped_card(gs, p: Dictionary) -> Dictionary:
 static func _answer_shopped(gs, card: Dictionary, key: String) -> String:
 	var p: Dictionary = gs.list_player(str(card["player_id"]))
 	if p.is_empty():
-		return "He has already left the club."
+		return "The player has already left our club."
 	var who := _name(p)
 	match key:
 		"own_up":
@@ -327,7 +327,7 @@ static func star_card(gs, p: Dictionary, club: String) -> Dictionary:
 			"%s is %s, and he's fallen out with his coach. %s don't want to lose him, so they're asking double: %s. You could ring %s, who manages %s, without telling %s." % [
 			who, kind, them, double, boss, who, them],
 			[{"key": "ring", "label": "Ring %s on the quiet" % boss, "effects": [
-				_does("gain", "money", "He asks to join us, for half the price",
+				_does("gain", "money", "%s asks to join us, for half the price" % who,
 						"%s asks for a trade to us, and %s price for him drops to %s." % [who, CopyRules.possessive(them), fair], "%d%% chance" % RING),
 				_does("cost", "leaves", "%s won't trade with us" % them,
 						"%s find out you rang %s. They won't trade with us again this off-season." % [them, boss], "%d%% chance" % (100 - RING))]},
@@ -343,7 +343,7 @@ static func _answer_star(gs, card: Dictionary, key: String) -> String:
 	var id := str(card["star_id"])
 	var p: Dictionary = gs._find_player(id)
 	if not gs.offseason_open() or p.is_empty() or not (gs.season.lists[club] as Array).has(p) or gs._traded_this_year().has(id):
-		return "It's too late to ring him now."
+		return "It's too late to ring the player's manager now."
 	var who := _name(p)
 	if key == "leave":
 		return "You leave %s alone. %s don't know you thought about it." % [who, them]
@@ -631,7 +631,7 @@ static func _answer_replacement(gs, card: Dictionary, key: String) -> String:
 	var p: Dictionary = gs.list_player(str(card["player_id"]))
 	var kid: Dictionary = gs.draft._pool_player(str(card["kid_id"])) if gs.draft != null else gs.list_player(str(card["kid_id"]))
 	if p.is_empty() or kid.is_empty():
-		return "He has already left the club."
+		return "The player has already left our club."
 	var who := _name(p)
 	var young := _name(kid)
 	gs.bonds = Bonds.ensure(gs.bonds)
