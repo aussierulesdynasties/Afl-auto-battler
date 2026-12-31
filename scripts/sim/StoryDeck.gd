@@ -172,8 +172,8 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# Injured in the pre-season: the Round 1 weeks the physio's plan costs him.
 		"pre_miss_rounds",
 		# The star you passed on to draft him (PassedOn.gd): in the papers since last season,
-		# who, what he did, the draft's year, your pick, his pick and the club that took him.
-		"passed_new", "passed_star", "passed_did", "passed_year", "passed_pick", "passed_at", "passed_club",
+		# his name and surname, what he did and the draft's year.
+		"passed_new", "passed_star", "passed_star_last", "passed_did", "passed_year",
 		# International prospects (international.json): who he is, and where he is in his career.
 		"intl", "intl_region", "from", "demonym", "home_club", "seasons_listed", "goals",
 		# The extension card: what waiting for the off-season can cost (ClubLife.wait_words).

@@ -98,23 +98,22 @@ func _test_words() -> void:
 	var s := {"year": 2027, "did": "all_australian", "star": _row("s", 24, "BRL", {"name": "Leon Scott"}),
 			"man": _row("m", 20, "FRE", {"name": "Dominic Cross"})}
 	var w := PassedOn.words(s, "missed", "FRE")
-	_check(w["headline"] == "Fremantle could have drafted Leon Scott", w["headline"])
-	_check(w["standfirst"] == "Gary Haddon, The Siren: \"Leon Scott was named in the All-Australian team this year. "
-			+ "Fremantle had the chance to draft Leon Scott in 2027, but they took Dominic Cross with pick 20. "
-			+ "%s took Leon Scott with pick 24. Dominic Cross has played 31 AFL games. " % PassedOn._cap(PassedOn.paper("BRL"))
-			+ "Fremantle fans would love to have that pick back.\"", w["standfirst"])
-	s = {"year": 2027, "did": "coleman", "star": _row("s", 34, "FRE", {"name": "Khaled El Souki"}),
+	_check(w["headline"] == "Fremantle could have had Leon Scott", w["headline"])
+	_check(w["standfirst"] == "Gary Haddon, The Siren: \"Leon Scott made the All-Australian team this year. "
+			+ "Fremantle took Dominic Cross ahead of him with pick 20 in the 2027 draft, and %s grabbed Scott four picks later. " % PassedOn.paper("BRL")
+			+ "Cross has played 31 games.\"", w["standfirst"])
+	s = {"year": 2027, "did": "coleman", "star": _row("s", 31, "FRE", {"name": "Khaled El Souki"}),
 			"man": _row("m", 30, "WBD", {"name": "Caleb Cooke", "games": 0})}
 	w = PassedOn.words(s, "found", "FRE")
-	_check(w["headline"] == "The Bulldogs could have drafted Khaled El Souki", w["headline"])
-	_check(w["standfirst"] == "Kev Pollard, Outer Wing Radio: \"Khaled El Souki won the Coleman Medal this year. "
-			+ "The Bulldogs had the chance to draft Khaled El Souki in 2027, but they took Caleb Cooke with pick 30. "
-			+ "Fremantle took Khaled El Souki with pick 34. Caleb Cooke hasn't played an AFL game yet. "
-			+ "Bulldogs fans will be filthy about it.\"", w["standfirst"])
-	for t in [[{"games": 1}, "M has played one AFL game."], [{"games": 9, "on": "GEE"}, "M has played nine AFL games and now plays for Geelong."],
-			[{"games": 9, "on": ""}, "M played nine AFL games and is no longer in the AFL."], [{"games": 0, "on": ""}, "M never played an AFL game."],
-			[{"games": 0, "on": "GWS"}, "M hasn't played an AFL game yet and now plays for the Giants."]]:
-		var said := PassedOn.games_line(_row("m", 20, "FRE", t[0]))
+	_check(w["headline"] == "The Bulldogs could have had Khaled El Souki", w["headline"])
+	_check(w["standfirst"] == "Kev Pollard, Outer Wing Radio: \"Fremantle can thank the Bulldogs for Khaled El Souki. "
+			+ "The Bulldogs took Caleb Cooke with pick 30 in the 2027 draft, and Fremantle grabbed El Souki with the very next pick. "
+			+ "El Souki won the Coleman this year. Cooke is yet to play a game.\"", w["standfirst"])
+	_check(PassedOn.last("Leon Scott", "Tom Scott") == "Leon Scott", "Two of one surname keep their full names")
+	for t in [[{"games": 1}, "Cross has played one game."], [{"games": 9, "on": "GEE"}, "Cross is now at Geelong and has played nine games."],
+			[{"games": 9, "on": ""}, "Cross played nine games and is no longer in the AFL."], [{"games": 0, "on": ""}, "Cross never played a game."],
+			[{"games": 0, "on": "GWS"}, "Cross is now at the Giants and is yet to play a game."]]:
+		var said := PassedOn.games_line(_row("m", 20, "FRE", t[0]), "Cross")
 		_check(said == t[1], said)
 	for by in PassedOn.WRITER.values():
 		_check(MediaConference.JOURNALISTS.has(by), "%s is one of the journalists" % by)
@@ -205,7 +204,7 @@ func _test_missed_told_once() -> void:
 	PassedOn.season_end(GameState)
 	_check(_papers().size() == 1, "The papers have it")
 	var item: Dictionary = _papers()[0]
-	_check(str(item["headline"]) == "Fremantle could have drafted %s" % s["star"]["name"] and item["by"] == "muckraker", str(item))
+	_check(str(item["headline"]) == "Fremantle could have had %s" % s["star"]["name"] and item["by"] == "muckraker", str(item))
 	var st := NewsFront.story(item, "FRE")
 	_check(st["mine"] and st["headline"] == item["headline"] and st["standfirst"] == item["standfirst"] and int(st["weight"]) == 82,
 			"The news page shows it as yours: %s" % st)
@@ -252,8 +251,8 @@ func _test_card_comes_once() -> void:
 	var card := _dealt()
 	_check(not card.is_empty(), "It comes the first week of the next season, after a save and a load")
 	_check(card["title"] == "%s asks if you'd pick him again" % s["man"]["name"], str(card["title"]))
-	_check(str(card["text"]).begins_with("%s was named in the All-Australian team last season. We could have drafted %s in %d, but we took %s with pick %d." % [
-			s["star"]["name"], s["star"]["name"], int(s["year"]), s["man"]["name"], int(s["man"]["pick"])]) and not str(card["text"]).contains("{"), str(card["text"]))
+	_check(str(card["text"]) == "%s made the All-Australian team last season. We could have drafted him in %d, but we took %s instead. %s has seen the papers, and he wants to know if you'd still pick him." % [
+			s["star"]["name"], int(s["year"]), s["man"]["name"], str(s["man"]["name"]).get_slice(" ", 0)], str(card["text"]))
 	StoryEngine.record_choice(GameState.story, card, 0, int(card["week"]))
 	_check(_dealt("regular", 2).is_empty(), "Answered, it is over")
 	_next_season()
@@ -299,7 +298,7 @@ func _test_found() -> void:
 	var s := _pick_star("found")
 	_check(not s.is_empty() and str(s["star"]["club"]) == "FRE" and str(s["man"]["club"]) != "FRE", "A real pick of ours after a real pick of theirs: %s" % s)
 	PassedOn.season_end(GameState)
-	_check(_papers().size() == 1 and _papers()[0]["by"] == "bogan" and str(_papers()[0]["headline"]).ends_with("could have drafted %s" % s["star"]["name"]),
+	_check(_papers().size() == 1 and _papers()[0]["by"] == "bogan" and str(_papers()[0]["headline"]).ends_with("could have had %s" % s["star"]["name"]),
 			"The papers have a go at the other club: %s" % [_papers()])
 	_check(not GameState.my_list.any(func(p): return p.has(PassedOn.KEY)), "Nobody at your club has anything to ask")
 

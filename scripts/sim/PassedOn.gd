@@ -21,10 +21,10 @@ const WITHIN := 18
 const REST := 3
 ## The honours that make a star, the biggest first, as a sentence tells them.
 const HONOURS := {
-	"brownlow": "won the Brownlow Medal",
-	"norm_smith": "won the Norm Smith Medal",
-	"coleman": "won the Coleman Medal",
-	"all_australian": "was named in the All-Australian team",
+	"brownlow": "won the Brownlow",
+	"norm_smith": "won the Norm Smith",
+	"coleman": "won the Coleman",
+	"all_australian": "made the All-Australian team",
 }
 ## Who writes each side of it (MediaConference.JOURNALISTS).
 const WRITER := {"missed": "muckraker", "found": "bogan"}
@@ -165,31 +165,38 @@ static func bigger(a: Dictionary, b: Dictionary) -> bool:
 static func words(s: Dictionary, side: String, mine: String) -> Dictionary:
 	var star: Dictionary = s["star"]
 	var man: Dictionary = s["man"]
-	var f := {"star": star["name"], "man": man["name"], "did": HONOURS[s["did"]], "year": s["year"], "at": star["pick"],
-			"pick": man["pick"], "us": paper(mine), "them": paper(str(star["club"] if side == "missed" else man["club"])),
-			"games": games_line(man)}
-	f["our"] = str(f["us"]).trim_prefix("the ")
-	f["their"] = str(f["them"]).trim_prefix("the ")
-	var head := "{us} could have drafted {star}"
-	var said := "{star} {did} this year. {us} had the chance to draft {star} in {year}, but they took {man} with pick {pick}. " \
-			+ "{them} took {star} with pick {at}. {games} {our} fans would love to have that pick back."
+	var gap := int(star["pick"]) - int(man["pick"])
+	var f := {"star": star["name"], "star_last": last(star["name"], man["name"]), "man": man["name"], "did": HONOURS[s["did"]],
+			"year": s["year"], "pick": man["pick"], "us": paper(mine), "them": paper(str(star["club"] if side == "missed" else man["club"])),
+			"later": "with the very next pick" if gap == 1 else "%s picks later" % MatchNotes.count_word(gap),
+			"games": games_line(man, last(man["name"], star["name"]))}
+	var head := "{us} could have had {star}"
+	var said := "{star} {did} this year. {us} took {man} ahead of him with pick {pick} in the {year} draft, " \
+			+ "and {them} grabbed {star_last} {later}. {games}"
 	if side == "found":
-		head = "{them} could have drafted {star}"
-		said = "{star} {did} this year. {them} had the chance to draft {star} in {year}, but they took {man} with pick {pick}. " \
-				+ "{us} took {star} with pick {at}. {games} {their} fans will be filthy about it."
+		head = "{them} could have had {star}"
+		said = "{us} can thank {them} for {star}. {them} took {man} with pick {pick} in the {year} draft, " \
+				+ "and {us} grabbed {star_last} {later}. {star_last} {did} this year. {games}"
 	return {"headline": _cap(head.format(f)), "standfirst": "%s: \"%s\"" % [MediaConference.byline(WRITER[side]),
 			_sentences(said.format(f))]}
 
 
-## What the player taken instead has done, in one sentence of its own.
-static func games_line(man: Dictionary) -> String:
+## What the player taken instead has done, in one sentence. `who`: what the story calls him by then.
+static func games_line(man: Dictionary, who: String) -> String:
 	var n := int(man["games"])
-	var count := "one AFL game" if n == 1 else "%s AFL games" % MatchNotes.count_word(n)
+	var count := "one game" if n == 1 else "%s games" % MatchNotes.count_word(n)
 	var on := str(man["on"])
 	if on == "":
-		return "%s never played an AFL game." % man["name"] if n == 0 else "%s played %s and is no longer in the AFL." % [man["name"], count]
-	var moved := "" if on == str(man["club"]) else " and now plays for %s" % paper(on)
-	return "%s %s%s." % [man["name"], "hasn't played an AFL game yet" if n == 0 else "has played " + count, moved]
+		return "%s never played a game." % who if n == 0 else "%s played %s and is no longer in the AFL." % [who, count]
+	if on != str(man["club"]):
+		return "%s is now at %s and %s." % [who, paper(on), "is yet to play a game" if n == 0 else "has played " + count]
+	return "%s %s." % [who, "is yet to play a game" if n == 0 else "has played " + count]
+
+
+## His surname, once the story has given his full name; the full name again when `other` shares it.
+static func last(name: String, other: String) -> String:
+	var own := TradeVerdicts._last(name)
+	return name if own == TradeVerdicts._last(other) else own
 
 
 ## A club as the papers say it inside a sentence: "the Bulldogs", "Fremantle".
@@ -210,10 +217,10 @@ static func _sentences(s: String) -> String:
 # ---------------------------------------------------------------------------
 # His card
 # ---------------------------------------------------------------------------
-## What the player you took keeps until his card: the star, the honour, both picks and the year it was in the papers.
+## What the player you took keeps until his card: the star, the honour, the draft and the year it was in the papers.
 static func note(s: Dictionary, year: int, club: String) -> Dictionary:
-	return {"y": year, "at": club, "draft": int(s["year"]), "did": str(s["did"]), "pick": int(s["man"]["pick"]),
-			"star": str(s["star"]["name"]), "star_pick": int(s["star"]["pick"]), "star_club": str(s["star"]["club"])}
+	return {"y": year, "at": club, "draft": int(s["year"]), "did": str(s["did"]), "star": str(s["star"]["name"]),
+			"star_last": last(str(s["star"]["name"]), str(s["man"]["name"]))}
 
 
 ## The facts his card reads (StoryDeck.PLAYER_FACTS). `passed_new` holds for the season after the papers
@@ -221,6 +228,5 @@ static func note(s: Dictionary, year: int, club: String) -> Dictionary:
 static func facts(p: Dictionary, year: int, club: String) -> Dictionary:
 	var n: Dictionary = p.get(KEY, {}) if p.get(KEY) is Dictionary else {}
 	return {"passed_new": not n.is_empty() and int(n.get("y", 0)) == year - 1 and str(n.get("at", "")) == club,
-			"passed_star": str(n.get("star", "")), "passed_did": str(HONOURS.get(str(n.get("did", "")), "")),
-			"passed_year": int(n.get("draft", 0)), "passed_pick": int(n.get("pick", 0)), "passed_at": int(n.get("star_pick", 0)),
-			"passed_club": paper(str(n.get("star_club", ""))) if n.has("star_club") else ""}
+			"passed_star": str(n.get("star", "")), "passed_star_last": str(n.get("star_last", "")),
+			"passed_did": str(HONOURS.get(str(n.get("did", "")), "")), "passed_year": int(n.get("draft", 0))}
