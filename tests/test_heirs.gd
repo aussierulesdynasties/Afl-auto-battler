@@ -197,7 +197,22 @@ func _test_carries_on() -> void:
 	var b := str(GameState.my_list[1]["id"])
 	var son := Heirs.son(GameState).duplicate()
 	var job := str(Heirs.son_coach(GameState)["job"])
+	# What Sam did: a player he traded, a manager he upset and a prospect whose dad he delisted.
+	var cid := str(son["cid"])
+	Departures.add(GameState.career_facts, "TRADED_BY_SAM", _year() - 1, "", CLUB, "traded", "GEE",
+			{"coach": Departures.YOU, "view": {"o": 30, "you": true}})
+	Departures.add(GameState.career_facts, "CUT_BY_THE_SON", _year() - 1, "", "GEE", "delisted", "", {"coach": cid, "view": {"o": 30}})
+	GameState.relations[PlayerManagers.key("tully", Departures.YOU)] = {"t": -40, "log": []}
+	var kid: Dictionary = GameState.draftee_pool[0]
+	kid["son"] = {"dad": "TRADED_BY_SAM", "start": 30}
+	GameState.relations[Opinion.player_key(str(kid["id"]))] = {"t": -40, "log": []}
 	_check(Heirs.take(GameState, "son", CLUB), "The son takes his dad's club")
+	_check(str(Departures.all(GameState.career_facts, "TRADED_BY_SAM")[0]["coach"]) == "was_you_0", "Sam's trade is still Sam's")
+	_check(Sons.dad_left(GameState, "TRADED_BY_SAM", Departures.YOU).is_empty(), "You never had the man Sam traded")
+	_check(Comebacks.owed(GameState.career_facts, "TRADED_BY_SAM", Departures.YOU).is_empty(), "He isn't hurt with you if he comes back")
+	_check(str(Departures.all(GameState.career_facts, "CUT_BY_THE_SON")[0]["coach"]) == Departures.YOU, "What the son did as a coach is yours")
+	_check(not GameState.relations.has(PlayerManagers.key("tully", Departures.YOU)), "The managers start fresh with him")
+	_check(not kid.has("son") and not GameState.relations.has(Opinion.player_key(str(kid["id"]))), "The prospect has nothing against him")
 	_check(GameState.coach_name == str(son["name"]) and str(GameState.my_club) == CLUB and not GameState.is_sacked(), "You are the son now")
 	_check(not GameState.coaches.has(str(son["cid"])), "And no longer one of the coaches")
 	_check(GameState.staff_vacancies.any(func(v): return str(v["job"]) == job), "His old job is open (%s)" % [GameState.staff_vacancies])

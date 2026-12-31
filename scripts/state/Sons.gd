@@ -126,12 +126,15 @@ static func dad_left(gs, dad: String, coach: String) -> Dictionary:
 		if view.is_empty() and coach == Departures.YOU:
 			view = _old_view(gs, dad)
 		return {"how": how, "year": int(r["y"]), "to": str(r["to"]), "club": str(r["club"]), "view": view}
-	if coach == Departures.YOU and (gs.relations.get(Opinion.player_key(dad), {}) as Dictionary).has("t"):
+	if coach == Departures.YOU and Heirs.since(gs) == 0 and (gs.relations.get(Opinion.player_key(dad), {}) as Dictionary).has("t"):
 		return {"how": "", "year": 0, "to": "", "club": "", "view": _old_view(gs, dad)}
 	return {}
 
 
+## A coach who took over from another (Heirs) has no such record: that opinion was made by the man before him.
 static func _old_view(gs, dad: String) -> Dictionary:
+	if Heirs.since(gs) > 0:
+		return {"o": 50, "you": true}
 	var out := {"o": Opinion.opinion(Opinion.base(gs.relations, Opinion.player_key(dad))), "you": true}
 	var marks := marks_of(gs.relations, dad)
 	if not marks.is_empty():

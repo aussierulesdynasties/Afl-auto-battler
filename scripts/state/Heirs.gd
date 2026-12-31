@@ -779,6 +779,7 @@ static func take(gs, id: String, to: String) -> bool:
 	else:
 		gs.my_list = gs.season.lists.get(to, [])
 		gs.open_offseason()
+	Sons.nominate(gs, gs.draftee_pool)
 	gs.mark_dirty()
 	return true
 
@@ -800,6 +801,7 @@ static func _hand_over(gs, who: Dictionary) -> void:
 			"story": _story_of(CoachTale.tell(CoachTale.context()), old)})
 	var rel := str(who["rel"])
 	var felt := _pass_on(gs, rel, old)
+	_not_you(gs, "was_you_%d" % int(l["n"]), str(son(gs).get("cid", "")) if rel == "son" else str(who["id"]))
 	for e in gs.coach_of_year:
 		if bool((e as Dictionary).get("you", false)):
 			e["you"] = false
@@ -878,6 +880,39 @@ static func _pass_on(gs, rel: String, old: String) -> Dictionary:
 			e["log"] = [{"y": year, "w": "Off-season", "d": now, "o": now / Opinion.PER_POINT,
 					"why": "He %s %s" % ["liked" if now > 0 else "didn't get on with", who]}]
 	return felt
+
+
+## What the old coach did stops being what you did: his name goes on the record of who left (Departures),
+## the player managers forget him, and no son of a man he coached has his mind made up about you (Sons).
+## What the heir did as a senior coach himself (`cid`) is what you did from now on.
+static func _not_you(gs, old: String, cid: String) -> void:
+	var now := {Departures.YOU: old}
+	if cid != "":
+		now[cid] = Departures.YOU
+	for id in gs.career_facts:
+		for r in gs.career_facts[id]:
+			if str(r[CareerFacts.K]) != Departures.KIND or (r as Array).size() <= CareerFacts.MORE:
+				continue
+			var more: Dictionary = r[CareerFacts.MORE]
+			if more.get("view") is Dictionary:
+				(more["view"] as Dictionary).erase("you")
+			for k in ["coach", "buyer"]:
+				if now.has(str(more.get(k, ""))):
+					more[k] = now[str(more[k])]
+	for mid in PlayerManagers.ALL:
+		var yours := PlayerManagers.key(str(mid), Departures.YOU)
+		var his := PlayerManagers.key(str(mid), cid)
+		gs.relations.erase(yours)
+		if cid != "" and gs.relations.has(his):
+			gs.relations[yours] = gs.relations[his]
+			gs.relations.erase(his)
+	for p in gs.draftee_pool + GameDB.draftees + GameDB.late_draftees:
+		if p.get("son") is Dictionary:
+			gs.relations.erase(Opinion.player_key(str(p["id"])))
+			p.erase("son")
+	for group in gs.season.lists.values() + gs.league_lists.values() + [gs.free_agents]:
+		for p in group:
+			p.erase("son")
 
 
 ## His strongest feeling's own reason: the biggest mark against the old coach that says what he did.
