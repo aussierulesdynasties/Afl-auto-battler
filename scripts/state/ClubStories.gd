@@ -1431,7 +1431,7 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 		"extend_early":
 			return _extend(gs, p, name)
 		"recruit":
-			return _recruit(gs, p, str(e.get("do", "")), facts)
+			return _recruit(gs, p, str(e.get("do", "")))
 		"new_club_keep":
 			return ExpansionBuild.keep(gs, p)
 		"new_club_go":
@@ -1521,7 +1521,7 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 
 ## What you do about the promise `p` signed on (RecruitPromises): he plays until he
 ## has his games, he takes the captaincy or shares it, or you break your word.
-static func _recruit(gs, p: Dictionary, how: String, facts: Dictionary) -> String:
+static func _recruit(gs, p: Dictionary, how: String) -> String:
 	if p.is_empty() or RecruitPromises.owed(p, str(gs.my_club)).is_empty():
 		return "This has already been decided."
 	match how:
