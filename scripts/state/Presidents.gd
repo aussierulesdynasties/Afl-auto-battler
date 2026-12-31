@@ -41,7 +41,7 @@ const OFFSEASON := ["name", "loyal"]
 ## Debuts by players MediaConference.is_young in a season.
 const DEBUTS := 3
 ## The rating of a big name.
-const STAR := 85
+const STAR := 82
 ## Games for the club that make a man one of its own.
 const SERVED := 150
 ## The board's confidence when he gets what he wants, and when he doesn't.
