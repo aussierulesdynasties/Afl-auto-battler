@@ -11,7 +11,7 @@ extends RefCounted
 ##                to MOST_OLD coaches who worked for you (choices). One of them becomes you (take)
 ##   carries on   the league and every record; the old coach's story, kept in `past`; and a share of
 ##                what each player thought of him
-##   starts fresh the job, the coaching style, the board, the second chance and every arc
+##   starts fresh the job, the coaching style, the board, the second chance and every arc, his nemesis included
 ## A real person never gets an invented son: his heirs are the coaches who worked for him.
 ##
 ## gs.coach_arcs.line: {"born" (your coach's birth year), "n" (coaches before him), "plan" (the season
@@ -841,7 +841,10 @@ static func about(text: String, name: String) -> String:
 	var out := text
 	for v in ["gave", "sacked", "handed", "got", "put", "without"]:
 		out = out.replace("%s you" % v, "%s him" % v)
+	out = out.replace("became your", "became %s" % CopyRules.possessive(who))
 	var re := RegEx.new()
+	re.compile("\\byour ((?:only |\\w+ )?games? against each other)")
+	out = re.sub(out, "their $1", true)
 	re.compile("\\byou were\\b")
 	out = re.sub(out, who + " was", true)
 	re.compile("\\bYou were\\b")
@@ -906,6 +909,10 @@ static func _not_you(gs, old: String, cid: String) -> void:
 		if cid != "" and gs.relations.has(his):
 			gs.relations[yours] = gs.relations[his]
 			gs.relations.erase(his)
+	# The man who wanted the old coach's job (Nemesis) has nothing to do with you: you get your own.
+	for c in gs.coaches.values():
+		c.erase("shuns")
+		c.erase("you_met")
 	for p in gs.draftee_pool + GameDB.draftees + GameDB.late_draftees:
 		if p.get("son") is Dictionary:
 			gs.relations.erase(Opinion.player_key(str(p["id"])))

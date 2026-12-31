@@ -274,6 +274,34 @@
 		"flag_bare": {
 			"slots": ["club", "year"],
 			"coach": ["You won {club} the flag in {year}."]
+		},
+		"nem_over": {
+			"slots": ["club", "name"],
+			"coach": ["{name} wanted the {club} job too, and he became your rival when {club} chose you."]
+		},
+		"nem_yours_first": {
+			"slots": ["club", "name", "year"],
+			"coach": ["{club} then gave your old job to {name}, who had missed out on it in {year}."]
+		},
+		"nem_yours": {
+			"slots": ["club", "name", "year"],
+			"coach": ["{club} then gave your old job to {name}."]
+		},
+		"nem_settled": {
+			"slots": ["name"],
+			"coach": ["{name} rang you after he lost his job, and the two of you made peace."]
+		},
+		"nem_count_yours": {
+			"slots": ["name", "count"],
+			"coach": ["You beat {name} {count}."]
+		},
+		"nem_count_his": {
+			"slots": ["name", "count"],
+			"coach": ["{name} beat you {count}."]
+		},
+		"nem_count_level": {
+			"slots": ["name", "count"],
+			"coach": ["You and {name} beat each other the same number of times."]
 		}
 	}
 }

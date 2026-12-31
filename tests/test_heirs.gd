@@ -206,7 +206,16 @@ func _test_carries_on() -> void:
 	var kid: Dictionary = GameState.draftee_pool[0]
 	kid["son"] = {"dad": "TRADED_BY_SAM", "start": 30}
 	GameState.relations[Opinion.player_key(str(kid["id"]))] = {"t": -40, "log": []}
+	var foe := str(Nemesis.rec(GameState).get("cid", ""))
+	if foe == "":
+		for c in GameState.coaches.values():
+			if str(c.get("status", "")) == "club" and str(c.get("club", "")) != CLUB:
+				foe = str(c["cid"])
+				GameState.coach_arcs["nemesis"] = {"cid": foe, "name": "Foe", "over": CLUB, "year": _year(), "sc": "", "ever": false, "state": "on", "log": []}
+				break
+	GameState.coaches[foe]["shuns"] = CLUB
 	_check(Heirs.take(GameState, "son", CLUB), "The son takes his dad's club")
+	_check(Nemesis.rec(GameState).is_empty() and not GameState.coaches.get(foe, {}).has("shuns"), "Sam's nemesis is not his son's")
 	_check(str(Departures.all(GameState.career_facts, "TRADED_BY_SAM")[0]["coach"]) == "was_you_0", "Sam's trade is still Sam's")
 	_check(Sons.dad_left(GameState, "TRADED_BY_SAM", Departures.YOU).is_empty(), "You never had the man Sam traded")
 	_check(Comebacks.owed(GameState.career_facts, "TRADED_BY_SAM", Departures.YOU).is_empty(), "He isn't hurt with you if he comes back")
@@ -267,6 +276,7 @@ func _test_next_season() -> void:
 	else:
 		GameState.start_next_season()
 	_check(str(GameState.my_club) == CLUB and GameState.season.round_index == 0, "The next season starts under him")
+	_check(str(Nemesis.rec(GameState).get("over", "")) == CLUB and int(Nemesis.rec(GameState).get("year", 0)) == _year(), "And with his own nemesis (%s)" % [Nemesis.rec(GameState)])
 	_check(int(ClubArcs._st(GameState)["coach"]["start"]) == _year() and int(ClubArcs._st(GameState)["coach"]["seasons"]) == 0, "His first")
 	_check(_news("Your son, ") <= 1, "A baby makes no news")
 	_close()
@@ -331,6 +341,8 @@ func _test_senior_coach() -> void:
 
 func _test_story_words() -> void:
 	_check(Heirs.about("You finished 12th, and they sacked you.", "Sam Doyle") == "Sam finished 12th, and they sacked him.", "The sack")
+	_check(Heirs.about("You beat Tim Clarke in five of your eight games against each other.", "Sam Doyle") == "Sam beat Tim Clarke in five of their eight games against each other.", "The count")
+	_check(Heirs.about("Tim Clarke wanted the job too, and he became your rival when Carlton chose you.", "Sam Doyle") == "Tim Clarke wanted the job too, and he became Sam's rival when Carlton chose Sam.", "The nemesis")
 	_check(Heirs.about("Carlton gave you your first job in 2027.", "Sam Doyle") == "Carlton gave him his first job in 2027.", "The first job")
 	_check(Heirs.about("After 2051 you gave it away, on your own terms.", "Sam Doyle") == "After 2051 Sam gave it away, on his own terms.", "The end")
 	for angle in CoachTale.bank()["angles"]:
