@@ -450,16 +450,16 @@ static func _rival_answers(gs, club: String, who: Dictionary, other: Dictionary)
 		_make_peace(gs, str(who["id"]), str(other["id"]))
 		return
 	if TradePrice.points(other) >= TradePrice.points(who) or not _can_go(gs, other):
-		_wants_out(gs, who, other, "asked", int(gs.season_year))
+		_wants_out(who, other, "asked", int(gs.season_year))
 	else:
-		_wants_out(gs, other, who, "told", int(gs.season_year))
+		_wants_out(other, who, "told", int(gs.season_year))
 
 
 static func _hit(gs, who: Dictionary, odds: int) -> bool:
 	return StoryEngine.risk_hit(int(gs.career_seed), int(gs.season_year), 0, "feud_peace|" + str(who["id"]), odds)
 
 
-static func _wants_out(gs, p: Dictionary, other: Dictionary, how: String, year: int, shut := false) -> void:
+static func _wants_out(p: Dictionary, other: Dictionary, how: String, year: int, shut := false) -> void:
 	p["feud_out"] = {"y": year, "with": str(other["id"]), "how": how, "shut": shut}
 
 
@@ -540,7 +540,7 @@ static func _opinion_does(gs, p: Dictionary, called: String, d: int) -> Dictiona
 
 
 ## What he says he will do.
-static func _threat(who: Dictionary, year_out: bool) -> String:
+static func _threat(year_out: bool) -> String:
 	return "I won't sign another contract" if year_out else "I'll ask for a trade myself"
 
 
@@ -585,7 +585,7 @@ static func _card(gs, who: Dictionary, other: Dictionary) -> Dictionary:
 			"player_id": str(who["id"]), "player_b_id": str(other["id"]), "facts": {}, "resolved": false,
 			"title": "%s won't play with %s again" % [_name(who), _name(other)],
 			"text": "%s walks into your office and shuts the door. \"I'm not playing another season with %s. %s %s, or %s.\"" % [
-					w, _name(other), complaint(gs, who, other), "Let him go when his contract ends" if up else "Trade him", _threat(who, done)],
+					w, _name(other), complaint(gs, who, other), "Let him go when his contract ends" if up else "Trade him", _threat(done)],
 			"unanswered": {"hint": "If you haven't answered when trades close, %s makes up his mind to leave, and you can't talk him out of it. The whole team is less united." % w},
 			"options": [
 				{"key": "promise", "label": "Promise %s you'll %s" % [w, way], "effects": promise},
@@ -650,7 +650,7 @@ static func _goes(gs, who: Dictionary, other: Dictionary) -> String:
 	if _unsigned(who):
 		_walks(gs, who, other)
 		return _wont_sign(w, surname(other, who))
-	_wants_out(gs, who, other, "asked", int(gs.season_year))
+	_wants_out(who, other, "asked", int(gs.season_year))
 	var ask: Dictionary = gs.ask_out_now(str(who["id"]))
 	if ask.is_empty():
 		return "%s wants to leave, but no other club would have him." % w
@@ -716,7 +716,7 @@ static func _goes_later(gs, who: Dictionary, other: Dictionary) -> void:
 	if _unsigned(who):
 		_walks(gs, who, other)
 		return
-	_wants_out(gs, who, other, "asked", int(gs.season_year) + 1, true)
+	_wants_out(who, other, "asked", int(gs.season_year) + 1, true)
 	gs.add_news("club", "%s says he'll ask for a trade after next season if %s is still here." % [_name(who), _name(other)])
 
 

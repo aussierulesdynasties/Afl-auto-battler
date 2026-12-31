@@ -377,7 +377,7 @@ func _test_next_year() -> void:
 	_season_over()
 	var men := _mine()
 	_feud(men[4], men[5])
-	_f._wants_out(_gs, men[4], men[5], "asked", _gs.season_year, true)
+	_f._wants_out(men[4], men[5], "asked", _gs.season_year, true)
 	_gs.offseason_year = _gs.season_year
 	_gs._collect_trade_requests()
 	var ask: Dictionary = _gs.trade_requests.get(_id(men[4]), {})
@@ -385,9 +385,9 @@ func _test_next_year() -> void:
 	_check(not _gs.can_ask_to_stay(_id(men[4])) and _gs.request_stay_chance(_id(men[4])) == 0, "and won't be talked out of it")
 	_season_over()
 	men = _mine()
-	_f._wants_out(_gs, men[4], (_gs.season.lists[RIVAL] as Array)[0], "asked", _gs.season_year, true)
+	_f._wants_out(men[4], (_gs.season.lists[RIVAL] as Array)[0], "asked", _gs.season_year, true)
 	_check(_f.out_of(_gs, CLUB, men[4]).is_empty(), "unless the other man has gone")
-	_f._wants_out(_gs, men[4], men[5], "asked", _gs.season_year, true)
+	_f._wants_out(men[4], men[5], "asked", _gs.season_year, true)
 	men[4]["contract_years"] = 1
 	_f.season_end(_gs)
 	_check(bool((men[4].get("talks", {}) as Dictionary).get("walked", false)), "and with his contract up he just won't sign")
@@ -416,13 +416,13 @@ func _test_rivals() -> void:
 	_check(how.has("asked") and how.has("told"), "it goes by the player, not by who spoke (%s)" % [how.keys()])
 	_season_over()
 	var m := _regulars(RIVAL)
-	_f._wants_out(_gs, m[9], m[1], "asked", _gs.season_year)
+	_f._wants_out(m[9], m[1], "asked", _gs.season_year)
 	_gs.feuds["last"] = {RIVAL: _gs.season_year}
 	_gs._collect_trade_requests()
 	_check(str((_gs.trade_requests.get(_id(m[9]), {}) as Dictionary).get("why", "")) == "feud", "he asks for a trade like anyone else")
 	_check(_gs.news.any(func(n): return str(n.get("text", "")).contains(_nm(m[9])) and str(n.get("text", "")).contains(_nm(m[1]))), "and the news says who he can't stand")
 	# On the record, one who wouldn't play with a teammate asked to go; one told to go didn't.
-	_f._wants_out(_gs, m[8], m[1], "told", _gs.season_year)
+	_f._wants_out(m[8], m[1], "told", _gs.season_year)
 	_gs._collect_trade_requests()
 	for x in [[m[9], "feud"], [m[8], ""]]:
 		_check(_gs.trade_requests.has(_id(x[0])), "both are on the market")
