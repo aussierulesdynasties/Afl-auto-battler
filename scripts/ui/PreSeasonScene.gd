@@ -335,7 +335,7 @@ func _hero(stop: String) -> String:
 		"papers":
 			return "The papers"
 		"story":
-			return "Team bonding, week %d" % GameState.preseason_week()
+			return "Team bonding, week %d" % GameState.preseason_week() if GameState.preseason_week() > 0 else "Before the first week"
 	return "Week %d of %d" % [mini(PreSeason.weeks(), GameState.preseason_week() + 1), PreSeason.weeks()]
 
 
@@ -358,6 +358,8 @@ func _hero_sub(stop: String) -> String:
 		"papers":
 			return PAPERS_WEEK + " The papers have printed their ladder. This is what they want to know."
 		"story":
+			if GameState.preseason_week() == 0:
+				return "One thing before the player meetings."
 			return "This week's card. Pick how it goes." if _story_open() else "This week's card, and how it went."
 	var w := GameState.preseason_week() + 1
 	if w <= 3:
@@ -1952,6 +1954,8 @@ func _running_line(fs := UiKit.BODY) -> HBoxContainer:
 	var need := int(entry.get("need", 0))
 	var done := mini(int(entry.get("run", 0)), need)
 	var h := UiKit.hbox(UiKit.Space.ROOM)
+	# Before the first week the plan isn't set: no running is owed yet.
+	h.visible = GameState.preseason_stop() != "story" or GameState.preseason_week() > 0
 	var words := UiKit.line(("Running: %d of %d weeks" if UiParts.one_column() else "Running: %d of %d weeks done") % [done, need], fs, UiKit.TEXT, true)
 	words.name = "PreSeasonRunDone"
 	h.add_child(words)
@@ -2604,7 +2608,7 @@ func _actions(stop: String) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "PreSeasonActions"
 	var setup := stop == "practice" and not GameState.practice_played()
-	var label := "Back to training"
+	var label := "Back to training" if GameState.preseason_week() > 0 else "On to the player meetings"
 	var on_press: Callable = _on_go
 	match stop:
 		"meetings":

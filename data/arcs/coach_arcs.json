@@ -3539,5 +3539,417 @@
     "line": "You never answered {journalist} about {old_name}."
    }
   }
+ },
+ {
+  "id": "nemesis",
+  "name": "The coach who missed out on your job",
+  "catalogue": 15,
+  "kind": "club",
+  "trigger": {
+   "kind": "nemesis"
+  },
+  "max_seasons": 1,
+  "cooldown_seasons": 1,
+  "beside": true,
+  "start_line": [
+   {
+    "when": {
+     "nem_scene": "call"
+    },
+    "text": "{old_name} is out of a job at {nem_from}, and your phone's going."
+   },
+   "{old_name} has a senior job at last, and your name came up at his first press conference."
+  ],
+  "beats": [
+   {
+    "id": "arc_nemesis_news",
+    "category": "rivals",
+    "gap": 0,
+    "phase": [
+     "preseason",
+     "regular"
+    ],
+    "title": [
+     {
+      "when": {
+       "nem_scene": "call"
+      },
+      "text": "{old_name} is ringing you"
+     },
+     "{old_name} gets his chance"
+    ],
+    "text": [
+     {
+      "when": {
+       "nem_scene": "call",
+       "nem_sacked": true
+      },
+      "text": "{nem_from} have sacked {old_name}. It's the night before pre-season, your phone's going, and it's him. He's never rung you before."
+     },
+     {
+      "when": {
+       "nem_scene": "call"
+      },
+      "text": "{nem_from} haven't kept {old_name} on. It's the night before pre-season, your phone's going, and it's him. He's never rung you before."
+     },
+     "{old_name} has the senior job at {nem_club}. He went for yours at {nem_over} in {nem_year}, and the first thing they asked him about was you. {journalist} wants to know what you've got to say back."
+    ],
+    "choices": [
+     {
+      "key": "bite",
+      "label": "Bite back",
+      "when": {
+       "nem_scene": "job"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You bit back at {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -8,
+        "said": "bit",
+        "why": "You bit back when he got the {nem_club} job"
+       }
+      ],
+      "result": "You tell {journalist} he can talk when he's won something. It's on the back page by morning.",
+      "arc": {
+       "end": "bit"
+      }
+     },
+     {
+      "key": "wish",
+      "label": "Wish him well",
+      "when": {
+       "nem_scene": "job"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 8,
+        "said": "wished",
+        "why": "You wished him well at {nem_club}"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell {journalist} he's earned it, and you mean it. The board would rather you'd stuck up for {club}.",
+      "arc": {
+       "end": "wished"
+      }
+     },
+     {
+      "key": "pick_up",
+      "label": "Pick up",
+      "when": {
+       "nem_scene": "call"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 10,
+        "said": "picked_up",
+        "why": "You picked up when he rang"
+       },
+       {
+        "op": "standing",
+        "r": 1,
+        "a": -1,
+        "why": "You picked up when {old_name} rang"
+       }
+      ],
+      "result": "You're on the phone for an hour. He says you're the only one who'd know what it's like. You leave it there, the pair of you.",
+      "arc": {
+       "end": "settled"
+      }
+     },
+     {
+      "key": "let_ring",
+      "label": "Let it ring",
+      "when": {
+       "nem_scene": "call"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "r": -1,
+        "a": 1,
+        "why": "You let {old_name} ring out"
+       },
+       {
+        "op": "old_coach",
+        "d": -10,
+        "said": "let_ring",
+        "why": "You let it ring the night he lost his job"
+       }
+      ],
+      "result": "It rings out. He doesn't leave a message.",
+      "arc": {
+       "end": "rang"
+      }
+     }
+    ]
+   }
+  ],
+  "close": [
+   {
+    "when": {
+     "arc_flag": "silent_0"
+    },
+    "ending": "quiet"
+   },
+   {
+    "when": {},
+    "ending": "passed"
+   }
+  ],
+  "endings": {
+   "bit": {
+    "line": "You had a crack back at {old_name}, and he'll have read it."
+   },
+   "wished": {
+    "line": "You wished {old_name} well, which he won't have seen coming."
+   },
+   "settled": {
+    "line": "You and {old_name} have made your peace."
+   },
+   "rang": {
+    "line": "{old_name} rang you, and you let it ring."
+   },
+   "quiet": {
+    "line": "{old_name} never heard back from you."
+   },
+   "passed": {
+    "line": "{old_name} kept quiet about you, for once."
+   }
+  }
+ },
+ {
+  "id": "nemesis_week",
+  "name": "The week you play your nemesis",
+  "catalogue": 15,
+  "kind": "club",
+  "trigger": {
+   "kind": "nemesis_week"
+  },
+  "max_seasons": 1,
+  "cooldown_seasons": 1,
+  "beside": true,
+  "start_line": [
+   {
+    "when": {
+     "nem_scene": "final"
+    },
+    "text": "{club} against {nem_club} in a final, and {old_name} is in the other box."
+   },
+   "{club} against {nem_club}, and {old_name} is in the other box."
+  ],
+  "beats": [
+   {
+    "id": "arc_nemesis_meets",
+    "category": "rivals",
+    "gap": 0,
+    "phase": [
+     "regular",
+     "finals"
+    ],
+    "when": {
+     "nem_here": true
+    },
+    "title": [
+     {
+      "when": {
+       "nem_scene": "final"
+      },
+      "text": "{old_name} in a final"
+     },
+     {
+      "when": {
+       "nem_stand": "first"
+      },
+      "text": "{old_name} at last"
+     },
+     "{old_name} again"
+    ],
+    "text": [
+     {
+      "when": {
+       "nem_scene": "final",
+       "nem_stand": "first"
+      },
+      "text": "It's a final, it's {nem_club}, and it's the first time you've ever coached against {old_name}. Nobody's asking about the players."
+     },
+     {
+      "when": {
+       "nem_scene": "final",
+       "nem_stand": "his"
+      },
+      "text": "It's a final against {nem_club}, and {old_name} has beaten you {nem_count}. If he gets you in this one he'll never shut up about it."
+     },
+     {
+      "when": {
+       "nem_scene": "final",
+       "nem_stand": "yours"
+      },
+      "text": "It's a final against {nem_club}. You've beaten {old_name} {nem_count}, and he'd give the lot back to win this one."
+     },
+     {
+      "when": {
+       "nem_scene": "final",
+       "nem_final_loss": true
+      },
+      "text": "It's a final against {nem_club}. {old_name} has already knocked you off in one of these."
+     },
+     {
+      "when": {
+       "nem_scene": "final"
+      },
+      "text": "It's a final against {nem_club}. {old_name} has waited since {nem_year} to get you in one of these."
+     },
+     {
+      "when": {
+       "old_said": "let_ring",
+       "nem_stand": "his"
+      },
+      "text": "{old_name} has {nem_club} this week, and he's beaten you {nem_count}. {journalist} asked him if he'd spoken to you lately. He said he'd tried that once."
+     },
+     {
+      "when": {
+       "old_said": "let_ring"
+      },
+      "text": "{old_name} has {nem_club} this week. {journalist} asked him if he'd spoken to you lately. He said he'd tried that once."
+     },
+     {
+      "when": {
+       "nem_stand": "first",
+       "old_said": "bit"
+      },
+      "text": "You play {nem_club} this week, your first against {old_name}. He's still got what you said about him up on the whiteboard."
+     },
+     {
+      "when": {
+       "nem_stand": "first",
+       "old_said": "wished"
+      },
+      "text": "You play {nem_club} this week, your first against {old_name}. You wished him well when he got the job. He says he never asked you to."
+     },
+     {
+      "when": {
+       "nem_stand": "first"
+      },
+      "text": "You play {nem_club} this week, your first against {old_name}. He's told {journalist} it's just another game. Nobody believes him."
+     },
+     {
+      "when": {
+       "nem_stand": "one_his"
+      },
+      "text": "{old_name} has {nem_club} this week. He beat you the only time you've met, and he's brought it up twice since Monday."
+     },
+     {
+      "when": {
+       "nem_stand": "one_yours"
+      },
+      "text": "{old_name} has {nem_club} this week. You beat him the only time you've met, and he's told {journalist} it won't happen again."
+     },
+     {
+      "when": {
+       "nem_stand": "his"
+      },
+      "text": "{old_name} has {nem_club} this week, and he's beaten you {nem_count}. He's given {journalist} the number himself."
+     },
+     {
+      "when": {
+       "nem_stand": "yours"
+      },
+      "text": "{old_name} has {nem_club} this week. You've beaten him {nem_count}, and he's told {journalist} he's sick of hearing about it."
+     },
+     "{old_name} has {nem_club} this week. There's nothing in it between you, {nem_wins}, and he's told {journalist} that ends on the weekend."
+    ],
+    "choices": [
+     {
+      "key": "crack",
+      "label": "Have a crack at him",
+      "effects": [
+       {
+        "op": "morale",
+        "who": "side",
+        "d": 3
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "crack",
+        "why": "You had a crack at him before the game"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You give {journalist} the lot. The boys love it, and the board wishes you hadn't.",
+      "arc": {
+       "end": "crack"
+      }
+     },
+     {
+      "key": "footy",
+      "label": "Let the footy talk",
+      "effects": [
+       {
+        "op": "culture",
+        "strand": "standards",
+        "d": 1,
+        "why": "You kept {old_name} out of it"
+       },
+       {
+        "op": "old_coach",
+        "d": 2,
+        "said": "footy",
+        "why": "You left him out of it before the game"
+       },
+       {
+        "op": "standing",
+        "a": -1,
+        "why": "You let {old_name} have the last word"
+       }
+      ],
+      "result": "You tell {journalist} you're playing {nem_club}, not him. He gets the last word, for now.",
+      "arc": {
+       "end": "footy"
+      }
+     }
+    ]
+   }
+  ],
+  "close": [
+   {
+    "when": {
+     "arc_flag": "silent_0"
+    },
+    "ending": "quiet"
+   },
+   {
+    "when": {},
+    "ending": "passed"
+   }
+  ],
+  "endings": {
+   "crack": {
+    "line": "You had a crack at {old_name} before the game."
+   },
+   "footy": {
+    "line": "You wouldn't bite on {old_name} before the game."
+   },
+   "quiet": {
+    "line": "{old_name} had his say before the game, and you never answered."
+   },
+   "passed": {
+    "line": "{old_name} kept quiet about you, for once."
+   }
+  }
  }
 ]

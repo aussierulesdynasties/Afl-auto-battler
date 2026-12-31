@@ -340,6 +340,7 @@ One record per coach in `GameState.coaches`, keyed by `cid` (`Coaches.gd` header
 | `stints` | Array `[[club, job, from, to], ...]` | `to` 0 means still there | | |
 | `left_you` | Array `[{club, year, how}, ...]` | Absent until he leaves your staff (`OldAssistants.gone`) | | How his time as your coach ended |
 | `you_met` | Dictionary `{n, said, year}` | Absent until you're asked about him (`OldAssistants.said`) | | What you last said about him |
+| `shuns` | String | Only on your nemesis while the feud runs (`Nemesis.gd`) | | The club he won't work for: yours |
 
 `coach_archive` keeps slim records of notable coaches who have left (`CoachMarket`).
 

@@ -2719,6 +2719,7 @@ Every open question from chapters 1 to 9 is collected here once. Each carries it
   - The league re-scale goes ("didnt we already decide that?").
   - League Draft (asked whether a building club may take Max Gawn, 35, in round one now that the comeback fix lowered twenty kids' value): "Let Port take him". The draft AI is not changed; the test allows it.
   - Standing order: "if you ever create a system that i didnt explicitly fucking okay again" - no system, formula or mechanic he has not explicitly approved.
+- **Your nemesis (2026-12-31).** Shown a draft of a coach who missed out on your job and follows your whole career, with the choice of an invented man or a real one: "Build him, invented" (`Nemesis.gd`). So he is never a real coach and no words are made up for one. As drafted: he gets jobs by the coach market's own rules, he touches no trade or match, and he turns up a handful of times in a long career. The older "no scripted rivals, fictional feuds" line (5.158) is about clubs and stands for clubs. Every line and size is the agent's, his to change.
 - **First new dilemmas (2026-12-31, row 214, by interview).** Four built from his answers (`PlayerCalls.gd`, `CultureCrisis.gd`):
   - A dropped player's best mate: "Implores you to reconsider. You can say no and risk a faction being born and damage relationships, or say yes and make everyone happy but get less say over the team you pick".
   - A player and a coach on the bench: "You back the player or the coach or stay out of it".

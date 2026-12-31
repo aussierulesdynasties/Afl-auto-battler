@@ -87,7 +87,7 @@ static func _standing(c: Dictionary) -> Control:
 		if str(x["id"]) == str(c.get("cid", "")) and str(x["id"]) != "":
 			m = x
 	if m.is_empty():
-		return _once_ours(c)
+		return _nemesis(c) if Nemesis.is_him(GameState, c) else _once_ours(c)
 	var loyal := Council.loyalty(GameState, m)
 	var p := UiKit.panel(UiKit.PANEL_ALT, UiKit.Space.ROOM, 4)
 	p.name = "CoachLoyalty"
@@ -130,12 +130,34 @@ static func _once_ours(c: Dictionary) -> Control:
 	var said := _wrapped("His opinion of you: %d out of 100. %s" % [think, OldAssistants.feeling(think)])
 	said.name = "OldOpinion"
 	v.add_child(said)
+	_why(v, c)
+	return v
+
+
+## Your nemesis (Nemesis.gd): the job he missed, the count between you, what he thinks of you and why.
+static func _nemesis(c: Dictionary) -> Control:
+	var n := Nemesis.rec(GameState)
+	var v := _part("Your nemesis")
+	v.name = "CoachNemesis"
+	v.add_child(_wrapped("%s picked you over him in %d." % [GameDB.club_name(str(n["over"])), int(n["year"])]))
+	var count := _wrapped(Nemesis.count_line(n))
+	count.name = "NemesisCount"
+	v.add_child(count)
+	if str(n["state"]) == "settled":
+		v.add_child(_wrapped("You've made your peace."))
+	var think := OldAssistants.opinion(GameState, c)
+	v.add_child(_wrapped("His opinion of you: %d out of 100. %s" % [think, OldAssistants.feeling(think)]))
+	_why(v, c)
+	return v
+
+
+## Each reason behind a coach's opinion of you, once he isn't one of yours.
+static func _why(v: Control, c: Dictionary) -> void:
 	for r in Opinion.reasons(GameState.relations, OldAssistants.key(str(c.get("cid", "")))):
 		var up := int(r.get("o", 0)) > 0
 		var l := UiKit.lbl(Opinion.reason_text(r), UiKit.SECONDARY, UiKit.TEXT)
 		l.name = "OldOpinionWhy"
 		v.add_child(UiParts.point(l, UiKit.stake_ink("Gain" if up else "Consequence")))
-	return v
 
 
 ## What kind of coach he is: each skill's grade drawn and said with what it does (`beside` it, or
