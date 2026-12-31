@@ -923,6 +923,13 @@ static func _not_you(gs, old: String, cid: String) -> void:
 			for m in e["mods"]:
 				if cid != "" and str(m.get("src", "")) == cid:
 					m["src"] = Departures.YOU
+	# What each club thinks of the trades is about the coach who made them (ClubTies).
+	for club in gs.club_ties.get("of", {}):
+		var of: Dictionary = gs.club_ties["of"][club]
+		of.erase(ClubTies.YOU)
+		if cid != "" and of.has(cid):
+			of[ClubTies.YOU] = of[cid]
+			of.erase(cid)
 	for mid in PlayerManagers.ALL:
 		var yours := PlayerManagers.key(str(mid), Departures.YOU)
 		var his := PlayerManagers.key(str(mid), cid)
@@ -944,6 +951,8 @@ static func _not_you(gs, old: String, cid: String) -> void:
 			# A change in him that you haven't heard about was the old coach's doing (TemperTurns).
 			p.erase(TemperTurns.CARD)
 			p.erase(TemperTurns.TRY)
+			# Nor did you take him ahead of anyone (PassedOn).
+			p.erase(PassedOn.KEY)
 
 
 ## His strongest feeling's own reason: the biggest mark against the old coach that says what he did.

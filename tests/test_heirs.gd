@@ -214,6 +214,8 @@ func _test_carries_on() -> void:
 	var changed: Array = [_year(), "Round 5", TemperTurns.KIND, CLUB, "clubman", "mercenary", {"why": "word", "coach": TemperTurns.YOU}]
 	GameState.career_facts["CHANGED"] = [changed]
 	GameState.my_list[2][TemperTurns.CARD] = {"x": 1}
+	GameState.my_list[2][PassedOn.KEY] = {"x": 1}
+	GameState.club_ties = {"of": {"GEE": {ClubTies.YOU: [{"k": "left", "y": _year(), "v": -60.0}]}, "ESS": {cid: [{"k": "gift", "y": _year(), "v": 45.0}]}}, "office": {}}
 	var foe := str(Nemesis.rec(GameState).get("cid", ""))
 	if foe == "":
 		for c in GameState.coaches.values():
@@ -226,6 +228,8 @@ func _test_carries_on() -> void:
 	_check(Opinion.value(GameState.relations, c_key) == 20 and not (GameState.relations[c_key] as Dictionary).get("mods", []).any(func(m): return str(m["k"]) == GoodYears.SEASONS),
 			"Half of what his good years with Sam were worth (%s)" % [GameState.relations[c_key]])
 	_check(str(changed[CareerFacts.MORE]["coach"]) == "was_you_0" and not GameState.my_list.any(func(p): return p.has(TemperTurns.CARD)), "The man Sam changed is Sam's doing")
+	_check(ClubTies.score(GameState, "GEE", ClubTies.YOU) == 0.0 and ClubTies.score(GameState, "ESS", ClubTies.YOU) > 0.0, "A club angry with Sam isn't angry with him, and what he did himself counts")
+	_check(not GameState.my_list.any(func(p): return p.has(PassedOn.KEY)) and not PassedOn.yours(GameState, _year() - 1), "He passed on nobody in Sam's drafts")
 	var n := Nemesis.rec(GameState)
 	_check(str(n.get("cid", "")) == foe and str(n["heir"]["of"]) == "Sam Doyle" and Nemesis.whom(n) == "your dad", "Sam's nemesis comes after his son (%s)" % [n])
 	_check(Nemesis.stand(n) == "first" and str(GameState.coaches[foe].get("shuns", "")) == CLUB, "Their count starts again, and he won't work for him")

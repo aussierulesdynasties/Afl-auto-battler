@@ -99,6 +99,9 @@ static func yours(gs, year: int) -> bool:
 	# A career on today's lists opens with the real 2026 draft already held.
 	if bool(gs.real_after_draft) and year == GameDB.DATA_SEASON:
 		return false
+	# Nor was one before you took over from another coach (Heirs), who takes over ahead of that season's draft.
+	if year < Heirs.since(gs) - 1:
+		return false
 	var pick := {"drafted_club": str(gs.my_club), "drafted_year": year, "drafted_pick": 1, "drafted_type": "national"}
 	return not CoachLedger.your_draft(pick, gs.honour_roll, str(gs.my_club), int(gs.season_year),
 			int(gs.my_first_season), str(gs.start_mode)).is_empty()
