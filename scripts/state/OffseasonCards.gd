@@ -141,9 +141,9 @@ static func _broken(gs, p: Dictionary) -> Array:
 
 static func _promise_does(gs, p: Dictionary) -> Dictionary:
 	var b := _broken(gs, p)
-	return _does("cost", "promise", "Your promise: %s is here next season" % _name(p),
+	return _does("cost", "promise", "A promise to keep",
 			"If you trade or delist %s before next season ends, you've broken your promise. His opinion of you falls by %d out of 100, and your Respect falls by %d." % [
-			_name(p), absi(int(b[0])), absi(int(b[1]))])
+			_name(p), absi(int(b[0])), absi(int(b[1]))], "%s is here next season" % _name(p))
 
 
 ## He leaves our list by our choice while we owe him the promise that he is staying: it breaks now,
