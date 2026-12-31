@@ -740,6 +740,13 @@ static func _off_field(v: VBoxContainer, p: Dictionary, host: Control) -> Contro
 	var family := FamilyLine.make(p, host)
 	if family != null:
 		box.add_child(family)
+	# A son of a man you coached, not on your list yet: what he makes of you (once he is, _trust says it).
+	var son := Sons.line(GameState, p) if str(p.get("club", "")) != GameState.my_club else ""
+	if son != "":
+		var sl := UiKit.lbl(son, UiKit.SMALL, UiKit.TEXT)
+		sl.name = "ProfileSon"
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(sl)
 	var later := _identity(box, p)
 	_trust(box, p)
 	if box.get_child_count() == 0:
