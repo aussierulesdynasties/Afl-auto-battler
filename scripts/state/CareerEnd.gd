@@ -100,7 +100,7 @@ static func _resign_option(gs, p: Dictionary) -> Dictionary:
 	var who := _who(p)
 	return {"label": "Re-sign him for a year", "effects": [],
 		"rule": "%s stays one season at his asking price, %s. After that his career runs on his form like anyone's." % [
-			who, Contracts.money(Contracts.asking_salary(p, gs.resign_off(str(gs.my_club))))],
+			who, Contracts.money(Contracts.asking_salary(p, gs.resign_off(str(gs.my_club), p)))],
 		"result": ""}
 
 
