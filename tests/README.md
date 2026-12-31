@@ -175,6 +175,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | Suite | Covers |
 |---|---|
 | `access_matrix` | The access matrix in docs/security/authorization.md, one row per cell (local player, sacked, career-over), plus object, field, transition and blocking-state rows, a ratchet over autoloads, main scenes, screen keys and boundary hooks, and current plus expected-fail rows for F-060 and F-061 |
+| `club_eras` | The named eras of every club (ClubEras.gd): great, terrible and near-miss years start and end by one rule at every club, no terrible one is named after a person, no name twice, who made each, its news, save and older saves, the club page and the almanac |
 | `draft_classes` | Draft classes by name: named from what the room could see and never from the class's hidden strength, careers kept after retirement, the lasting name, the look back, save and old save |
 | `lifetime_kid` | The once-in-a-lifetime kid (LifetimeKid.gd): when he comes, a nameless piece a season from 15, every clue true of him and two more, nothing on him to see before draft night, named and 99 after it, his draft's picks, his price and ask, the question at 25, save and old save |
 | `almanac` | The club almanac: a season's page written from the real results, kept across save and load, older saves |

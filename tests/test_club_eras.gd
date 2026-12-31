@@ -113,7 +113,7 @@ func _test_one_flag() -> void:
 	_play("FRE", ["4"], 2030)
 	var era: Dictionary = _eras("FRE")[0]
 	_check(era["kind"] == "great" and era["from"] == 2027, "a flag and four top fours are: %s" % era)
-	_check(_said(era).contains("2029 flag") and _said(era).contains("four seasons in a row, from 2027 to 2030."), "told: %s" % _said(era))
+	_check(_said(era).contains("2029 flag") and _said(era).contains("in the top four in every season from 2027 to 2030."), "told: %s" % _said(era))
 
 
 func _test_great_ends() -> void:
@@ -144,7 +144,7 @@ func _test_terrible() -> void:
 	_play("CAR", ["16", "17", "16", "14", "13"])
 	era = _eras("CAR")[0]
 	_check(era["over"] == 2031 and era["how"] == "clear" and era["to"] == 2029, "so do two seasons out of the bottom four: %s" % era)
-	_check(str(era["name"]) == "The bottom four years", "never last: %s" % era["name"])
+	_check(str(era["name"]) == "The dark years", "never last: %s" % era["name"])
 	_play("CAR", ["17", "17"], 2032)
 	_check(_eras("CAR").size() == 1, "the old seasons don't count for the next one")
 	_play("CAR", ["17"], 2034)
@@ -156,8 +156,9 @@ func _test_near() -> void:
 	_play("STK", ["4", "gf", "6", "gf"])
 	var era: Dictionary = _eras("STK")[0]
 	_check(era["kind"] == "near" and era["name"] == "The nearly years" and era["from"] == 2027, "two lost Grand Finals: %s" % era)
-	_check(_said(era).contains("St Kilda lost the 2028 Grand Final to ") and _said(era).contains(" and the 2030 Grand Final to "), "told: %s" % _said(era))
+	_check(_said(era).contains("St Kilda lost the 2028 and 2030 Grand Finals to Hawthorn."), "told: %s" % _said(era))
 	_play("STK", ["gf"], 2031)
+	_check(_said(era).contains("the 2028 Grand Final to Hawthorn, the 2030 Grand Final to Hawthorn and the 2031 Grand Final to Sydney."), "to more than one: %s" % _said(era))
 	_check(era["name"] == "The heartbreak years", "a third earns a stronger name: %s" % era["name"])
 	_play("STK", ["flag"], 2032)
 	_check(era["over"] == 2032 and era["how"] == "flag" and era["to"] == 2031, "a flag ends it: %s" % era)
@@ -194,6 +195,11 @@ func _test_names() -> void:
 	_check(was != "The three-peat years" and _eras("FRE")[0]["name"] == "The three-peat years", "a third flag in a row renames it: %s, then %s" % [was, _eras("FRE")[0]["name"]])
 	_play("FRE", ["3", "flag"], 2030)
 	_check(_eras("FRE")[0]["name"] == "The three-peat years", "and it keeps that name")
+	_start()
+	_play("FRE", ["flag", "flag", "flag", "flag", "flag", "gf"])
+	_check(_eras("FRE")[0]["name"] == "The five-in-a-row years", "five in a row: %s" % _eras("FRE")[0]["name"])
+	_check(_said(_eras("FRE")[0]).contains(" five flags in a row, in ") and _said(_eras("FRE")[0]).contains("Fremantle also lost the 2032 Grand Final to "),
+			"told: %s" % _said(_eras("FRE")[0]))
 
 
 func _test_no_name_twice() -> void:
@@ -222,7 +228,7 @@ func _test_your_era() -> void:
 	_check(_eras(MINE)[0]["name"] == "The glory years", "without a name of yours it takes the next: %s" % _eras(MINE)[0]["name"])
 	_start()
 	_play(MINE, ["18", "18", "18"])
-	_check(_said(_eras(MINE)[0]).contains("You coached Geelong through all of it."), "your bad years say so: %s" % _said(_eras(MINE)[0]))
+	_check(_said(_eras(MINE)[0]).contains("You coached Geelong in all three of those seasons."), "your bad years say so: %s" % _said(_eras(MINE)[0]))
 	GameState.club_eras["years"]["2029"][MINE]["sacked"] = true
 	_play(MINE, ["18"], 2030)
 	_check(_said(_eras(MINE)[0]).contains("Geelong sacked you after the 2029 season.") or not bool(ClubEras.coaches_of(ClubEras.seasons(GameState.club_eras, MINE))[0]["sacked"]),
@@ -243,7 +249,13 @@ func _test_who_made_it() -> void:
 	_check(era["name"] == "The %s years" % DraftClasses.surname(called), "named for the man with two Brownlows: %s" % era["name"])
 	_check(_said(era).contains("%s, the kid Fremantle drafted at pick 2 in 2026, won two Brownlow Medals in those years." % called), "who is told: %s" % _said(era))
 	_check(_said(era).contains("Eighteen men played in both of those Grand Finals."), "and the men in both sides: %s" % _said(era))
+	var told: Dictionary = GameState.news.filter(func(n): return n["kind"] == "club_era" and n["club"] == "FRE")[0]
+	_check(str(told["standfirst"]).contains("flags") and str(told["standfirst"]).ends_with("won two Brownlow Medals in those years."), "the news says why it has his name: %s" % told)
 	_check(not _said(era).contains(GameDB.player_display_name(men[1])), "a medal won at another club is not his here")
+	var later := [{"id": str(men[2]["id"]), "club": "FRE"}]
+	_play("FRE", ["2", "2", "2"], 2030, {2030: {"brownlow": later}, 2031: {"brownlow": later}, 2032: {"brownlow": later}})
+	_check(_said(era).contains(called) and _said(era).contains("%s won three Brownlow Medals" % GameDB.player_display_name(men[2])),
+			"the man it is named after is told beside one who won more later: %s" % _said(era))
 	_check(_said(era).contains(" coached Fremantle to two flags"), "and the coach: %s" % _said(era))
 	# Coaches sacked in the bad years.
 	_start()

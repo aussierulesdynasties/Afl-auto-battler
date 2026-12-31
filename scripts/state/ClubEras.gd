@@ -12,7 +12,7 @@ extends RefCounted
 ##              the Grand Final), "cid" ("you", a coach's id or ""), "coach" (his name),
 ##              "sacked": true once he was, "bf": {"id", "name"}}}},
 ##    "eras": {code: [{"kind", "name", "from", "to" (the last season that belongs to it so far),
-##              "named" (the season it got its name), "over" (the season that ended it, 0 while it
+##              "who" (the id of the player it is named after), "named" (the season it got its name), "over" (the season that ended it, 0 while it
 ##              goes on), "how", "lines": [String]}]}}
 ## The lines are written at each season's end while the men in them can still be named, so an era
 ## reads the same after they have all gone.
@@ -176,7 +176,7 @@ static func _move_on(gs, year: int, tell: bool) -> void:
 				_write(gs, code, found, rows)
 				if tell:
 					_tell(gs, code, "Fans are calling these %s at %s" % [DraftClasses.in_a_sentence(str(found["name"])), said(code)],
-							str(found["lines"][0]), 72)
+							_first_told(found), 72)
 		if mine.is_empty():
 			eras.erase(code)
 
@@ -271,12 +271,22 @@ static func _go_on(gs, code: String, era: Dictionary, rows: Array, tell: bool) -
 		_write(gs, code, era, rows)
 		if tell and was != str(era["name"]):
 			_tell(gs, code, "%s at %s are now called %s" % [was, said(code), DraftClasses.in_a_sentence(str(era["name"]))],
-					str(era["lines"][0]), 60)
+					_first_told(era), 60)
 		return
 	era.merge({"to": over["to"], "how": over["how"], "over": int(rows[-1]["year"])}, true)
 	_write(gs, code, era, rows)
 	if tell:
 		_tell(gs, code, "%s are over at %s" % [era["name"], said(code)], str(era["lines"][-1]), 66)
+
+
+## What the news says under an era's new name: its first line, and the line about the player it is named after.
+static func _first_told(era: Dictionary) -> String:
+	var who := str(era["name"]).trim_prefix("The ").trim_suffix(" years")
+	for i in range(1, era["lines"].size()):
+		var line := str(era["lines"][i])
+		if era.has("who") and line.contains(who) and line.contains(" won "):
+			return "%s %s" % [era["lines"][0], line]
+	return str(era["lines"][0])
 
 
 static func _tell(gs, code: String, headline: String, under: String, news_weight: int) -> void:
@@ -294,12 +304,16 @@ static func _name(gs, code: String, era: Dictionary, rows: Array) -> void:
 	for e in gs.club_eras["eras"][code]:
 		if e != era:
 			used[str(e["name"])] = true
-	var could := names_for(era, _its(era, rows), honours(gs, code, era, rows))
+	var men := honours(gs, code, era, rows)
+	var could := names_for(era, _its(era, rows), men)
 	for n in could:
 		if str(n) == str(era["name"]):
 			return
 		if not used.has(n) and (str(era["name"]) == "" or STRONGER.has(n)):
 			era["name"] = n
+			era.erase("who")
+			if n == _his(men):
+				era["who"] = str(men[0]["id"])
 			return
 	if str(era["name"]) == "":
 		for word in ["second", "third", "fourth", "fifth", "sixth"]:
@@ -311,7 +325,7 @@ static func _name(gs, code: String, era: Dictionary, rows: Array) -> void:
 
 
 ## The names an era may still take after it has one: what it is best known for only happened later.
-const STRONGER := ["The four-in-a-row years", "The three-peat years", "The wooden spoon years", "The heartbreak years"]
+const STRONGER := ["The six-in-a-row years", "The five-in-a-row years", "The four-in-a-row years", "The three-peat years", "The wooden spoon years", "The heartbreak years"]
 
 
 ## Every name true of the era, the strongest first. `its` are its seasons, `men` as honours() has them.
@@ -321,20 +335,20 @@ static func names_for(era: Dictionary, its: Array, men: Array) -> Array:
 		var out := []
 		if its.filter(_was_last).size() >= 2:
 			out.append("The wooden spoon years")
-		return out + ["The bottom four years", "The lean years", "The dark years"]
+		return out + ["The dark years", "The lean years", "The hard years"]
 	if kind == "near":
 		var out := []
 		if its.filter(func(r): return str(r["end"]) == "gf").size() >= 3:
 			out.append("The heartbreak years")
-		return out + ["The nearly years", "The so close years"]
+		return out + ["The nearly years", "The so-close years"]
 	var names := []
 	var running := longest_run(its)
-	if running >= 4:
-		names.append("The four-in-a-row years")
+	for n in range(mini(running, 6), 3, -1):
+		names.append("The %s-in-a-row years" % DraftClasses.count_word(n))
 	if running >= 3:
 		names.append("The three-peat years")
-	if not men.is_empty() and int(men[0]["league"]) >= HIS_MEDALS:
-		names.append("The %s years" % DraftClasses.surname(str(men[0]["name"])))
+	if _his(men) != "":
+		names.append(_his(men))
 	var boss := coaches_of(its)
 	if boss.size() == 1 and str(boss[0]["name"]) != "":
 		names.append("The %s years" % DraftClasses.surname(str(boss[0]["name"])))
@@ -342,6 +356,11 @@ static func names_for(era: Dictionary, its: Array, men: Array) -> Array:
 		names.append("The back-to-back years")
 	names.append("The glory years")
 	return names
+
+
+## The name a great era takes from the man who won the most in it, "" when nobody won enough.
+static func _his(men: Array) -> String:
+	return "The %s years" % DraftClasses.surname(str(men[0]["name"])) if not men.is_empty() and int(men[0]["league"]) >= HIS_MEDALS else ""
 
 
 ## The most flags won in seasons running.
@@ -426,11 +445,9 @@ static func _write(gs, code: String, era: Dictionary, rows: Array) -> void:
 	var lines := []
 	match str(era["kind"]):
 		"great":
-			lines = _great(gs, code, its)
-			lines.append(_man(gs, code, era, men[0] if not men.is_empty() else {}))
+			lines = _great(gs, code, its) + _men(gs, code, era, men)
 		"near":
-			lines = _near(code, its)
-			lines.append(_man(gs, code, era, men[0] if not men.is_empty() else {}))
+			lines = _near(code, its) + _men(gs, code, era, men)
 		"terrible":
 			lines = _terrible(code, its)
 			var loyal := men.filter(func(m): return int(m.get("bf", 0)) >= 2 or int(m["league"]) > 0)
@@ -454,6 +471,9 @@ static func _great(gs, code: String, its: Array) -> Array:
 	else:
 		out.append("%s the %d flag." % [lead, years[0]])
 		out.append(_tops(code, its))
+	var lost := its.filter(func(r): return str(r["end"]) == "gf")
+	if not lost.is_empty():
+		out.append("%s also lost %s." % [said(code, true), _losses(lost)])
 	if one == "":
 		out.append(_coaches(code, boss))
 	if years.size() >= 2:
@@ -478,16 +498,17 @@ static func _tops(code: String, its: Array) -> String:
 static func _share(n: int, its: Array) -> String:
 	var from := int(its[0]["year"])
 	var to := int(its[-1]["year"])
+	if n == its.size() and n == 2:
+		return "in both %d and %d" % [from, to]
 	if n == its.size():
-		return "%s seasons in a row, from %d to %d" % [DraftClasses.count_word(n), from, to]
+		return "in every season from %d to %d" % [from, to]
 	return "in %s of the %s seasons from %d to %d" % [DraftClasses.count_word(n), DraftClasses.count_word(its.size()), from, to]
 
 
 ## The Grand Finals lost, and who coached in them.
 static func _near(code: String, its: Array) -> Array:
 	var lost := its.filter(func(r): return str(r["end"]) == "gf")
-	var bits := lost.map(func(r): return "the %d Grand Final to %s" % [int(r["year"]), said(str(r["opp"]))])
-	var out := ["%s lost %s." % [said(code, true), DraftClasses._and(bits)],
+	var out := ["%s lost %s." % [said(code, true), _losses(lost)],
 			_tops(code, its).trim_suffix(".") + ", and never won the flag."]
 	var boss := coaches_of(its)
 	if boss.size() == 1 and _who(boss[0], true) != "":
@@ -495,6 +516,13 @@ static func _near(code: String, its: Array) -> Array:
 	else:
 		out.append(_coaches(code, boss))
 	return out
+
+
+## "the 2035 Grand Final to Geelong and the 2037 Grand Final to Brisbane", "the 2035 and 2037 Grand Finals to Geelong".
+static func _losses(lost: Array) -> String:
+	if lost.size() > 1 and lost.all(func(r): return str(r["opp"]) == str(lost[0]["opp"])):
+		return "the %s Grand Finals to %s" % [DraftClasses._and(lost.map(func(r): return int(r["year"]))), said(str(lost[0]["opp"]))]
+	return DraftClasses._and(lost.map(func(r): return "the %d Grand Final to %s" % [int(r["year"]), said(str(r["opp"]))]))
 
 
 ## Where the club finished, and what became of its coaches.
@@ -514,7 +542,7 @@ static func _terrible(code: String, its: Array) -> Array:
 	var gone := boss.filter(func(c): return bool(c["sacked"]))
 	if gone.is_empty():
 		if boss.size() == 1 and _who(boss[0], true) != "":
-			out.append("%s coached %s through all of it." % [_who(boss[0], true), said(code)])
+			out.append("%s coached %s in all %s of those seasons." % [_who(boss[0], true), said(code), DraftClasses.count_word(its.size())])
 		else:
 			out.append(_coaches(code, boss))
 	elif gone.size() == 1:
@@ -543,7 +571,16 @@ static func _who(c: Dictionary, first := false) -> String:
 	return str(c["name"])
 
 
-## The man who won the most: "Samuel Moore, the kid Fremantle drafted at pick 2 in 2027, won two Brownlow Medals in those years."
+## The two men who won the most, a line to each: the one it is named after first, the other only with a league medal.
+static func _men(gs, code: String, era: Dictionary, men: Array) -> Array:
+	var first := men.filter(func(m): return str(m["id"]) == str(era.get("who", "")))
+	var told := (first + men.filter(func(m): return not first.has(m) and int(m["league"]) > 0)).slice(0, 2)
+	if told.is_empty():
+		told = men.slice(0, 1)
+	return told.map(func(m): return _man(gs, code, era, m))
+
+
+## A man and what he won: "Samuel Moore, the kid Fremantle drafted at pick 2 in 2027, won two Brownlow Medals in those years."
 static func _man(gs, code: String, era: Dictionary, m: Dictionary) -> String:
 	if m.is_empty():
 		return ""
