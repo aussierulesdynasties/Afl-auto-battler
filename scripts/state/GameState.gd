@@ -202,6 +202,8 @@ var honour_boards := {}
 ## Every National Draft class by its own name, and what became of its men
 ## (DraftClasses.gd): draft year (string) -> class. Saved.
 var draft_classes := {}
+## Every club's named eras, great, terrible and near misses (ClubEras.gd): {"years", "eras"}. Saved.
+var club_eras := {}
 ## Every coach in the game, once: cid -> record (Coaches.gd). A club's staff
 ## is read from the records, never stored beside them.
 var coaches := {}
@@ -1253,6 +1255,7 @@ func _save_state() -> Dictionary:
 		"honour_board": honour_board,
 		"honour_boards": honour_boards,
 		"draft_classes": draft_classes,
+		"club_eras": club_eras,
 		"records": records,
 		"rivalry_history": rivalry_history,
 		"finals_counted_since": finals_counted_since,
@@ -1792,6 +1795,9 @@ func _restore_career(state: Dictionary) -> bool:
 	draft_classes = state.get("draft_classes", {}) if state.get("draft_classes") is Dictionary else {}
 	if not state.has("draft_classes"):
 		DraftClasses.backfill(self)
+	club_eras = state.get("club_eras", {}) if state.get("club_eras") is Dictionary else {}
+	if not state.has("club_eras"):
+		ClubEras.backfill(self)
 	# The honour board (row 122): an older save had none, so it is built once
 	# from what the career recorded; never guessed.
 	Season.beat()
@@ -2497,6 +2503,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	almanac = []
 	honour_board = {}
 	draft_classes = {}
+	club_eras = {}
 	honour_boards = {}
 	records = {}
 	rivalry_history = {}
@@ -9398,6 +9405,7 @@ func _close_season_awards() -> void:
 	honour_roll[-1]["my_drafted"] = CoachLedger.snapshot(honour_roll[-1], _any_player, honour_roll,
 			my_club, season_year, my_first_season, start_mode)
 	DraftClasses.season_end(self)
+	ClubEras.season_end(self)
 	LifetimeKid.season_end(self)
 	# Your club annual starts with your first season: the years played
 	# without you (sim_ahead) are on the honour roll, not in your annual.
