@@ -20337,7 +20337,7 @@ func captaincy_preview(new_slots: Array) -> Dictionary:
 			if Captaincy.ids(rec, "captain").has(pid) and not new_slots.any(func(s): return str(s["id"]) == pid and str(s["role"]) == "captain"):
 				var risk := TemperTurns.risk_line(self, p, "captaincy")
 				if risk != "":
-					(pv["lines"] as Array).append("%s without the captaincy: %s" % [_captain_name(pid, roster), risk])
+					(pv["lines"] as Array).append(risk)
 		for id in Captaincy.ids(rec, "captain"):
 			var stays := new_slots.any(func(s): return str((s as Dictionary)["id"]) == str(id) and str((s as Dictionary)["role"]) == "captain")
 			if stays or not Promises.owes(self, str(id), "armband"):

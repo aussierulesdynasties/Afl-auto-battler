@@ -17,45 +17,45 @@
 			"pick": "random"
 		},
 		"title": [
-			"{name} isn't the same bloke"
+			"{name} is upset that you broke your promise"
 		],
 		"text": [
-			"{turn_why}. He used to be first in and last out. Now he trains, showers and goes home. {turn_change}"
+			"{turn_why} {first} used to stay at the club after training to help out. Now he goes straight home as soon as training finishes. {turn_change}"
 		],
 		"choices": [
 			{
 				"key": "own",
-				"label": "Tell him you let him down",
+				"label": "Say sorry to {first}",
 				"effects": [
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You owned up to breaking your word"
+						"why": "You said sorry for breaking your promise to him"
 					},
 					{
 						"op": "standing",
 						"a": -2,
-						"why": "You told {first} you'd let him down"
+						"why": "You said sorry to {first} for breaking a promise"
 					}
 				],
-				"result": "{first} hears you out. He says it's a job now, and he'll do it properly."
+				"result": "You say sorry to {first} for breaking your promise. He thanks you, but he tells you that footy is just a job to him now."
 			},
 			{
 				"key": "leave",
-				"label": "Leave him to it",
+				"label": "Don't say sorry to {first}",
 				"effects": [
 					{
 						"op": "standing",
 						"a": 1,
-						"why": "You moved on from a broken promise"
+						"why": "You didn't say sorry to {first} for breaking a promise"
 					},
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You never said sorry for breaking your word"
+						"why": "You never said sorry for breaking your promise to him"
 					}
 				],
-				"result": "You say nothing, and neither does he."
+				"result": "You don't say sorry to {first}, and he doesn't talk to you about the broken promise."
 			}
 		]
 	},
@@ -77,45 +77,45 @@
 			"pick": "random"
 		},
 		"title": [
-			"{name} has stopped believing you"
+			"{name} no longer trusts what you tell him"
 		],
 		"text": [
-			"{turn_why}. It isn't the first time. He still does every session, but he used to stay back for the kids, and now he doesn't. {turn_change}"
+			"{turn_why} This isn't the first promise you have broken to {first}. He used to stay back after training to help the younger players. Now he goes home when training finishes. {turn_change}"
 		],
 		"choices": [
 			{
 				"key": "own",
-				"label": "Admit you've let him down",
+				"label": "Admit to {first} that you let him down",
 				"effects": [
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You owned up to breaking your word"
+						"why": "You admitted that you had let him down"
 					},
 					{
 						"op": "standing",
 						"a": -2,
-						"why": "You told {first} you'd let him down"
+						"why": "You admitted to {first} that you had let him down"
 					}
 				],
-				"result": "{first} nods. He says he'd rather have heard it the first time."
+				"result": "You admit to {first} that you let him down. He says he wishes you had admitted it the first time you broke a promise to him."
 			},
 			{
 				"key": "footy",
-				"label": "Tell him that's footy",
+				"label": "Tell {first} that plans change in footy",
 				"effects": [
 					{
 						"op": "standing",
 						"a": 1,
-						"why": "You told {first} plans change"
+						"why": "You told {first} that plans change in footy"
 					},
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You shrugged off a broken promise"
+						"why": "You broke a promise to him, then told him that plans change"
 					}
 				],
-				"result": "{first} says fair enough, and that he'll look after himself from here."
+				"result": "You tell {first} that plans change in footy. He tells you that he will look after himself from now on."
 			}
 		]
 	},
@@ -137,46 +137,46 @@
 			"pick": "random"
 		},
 		"title": [
-			"{name} has had enough of keeping quiet"
+			"{name} had a go at you in front of the team"
 		],
 		"text": [
-			"{turn_why}. He never used to say a word about anything. This week he said plenty, in front of the whole group. {turn_change}"
+			"{turn_why} {first} hardly ever complains. This week he stood up in a team meeting and told you how angry he was about missing that final. {turn_change}"
 		],
 		"choices": [
 			{
 				"key": "hear",
-				"label": "Let him have his say",
+				"label": "Let {first} finish what he is saying",
 				"effects": [
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You let him say his piece"
+						"why": "You let him tell you why he was angry"
 					},
 					{
 						"op": "standing",
 						"a": -2,
-						"why": "You let {first} have a go at you in front of the group"
+						"why": "You let {first} have a go at you in front of the team"
 					}
 				],
-				"result": "It takes ten minutes. {first} looks better for it, and everyone heard it."
+				"result": "You let {first} finish. He feels better for saying it, but the whole team has just watched a player have a go at the coach."
 			},
 			{
 				"key": "pull",
-				"label": "Pull him up on the spot",
+				"label": "Tell {first} to sit down",
 				"effects": [
 					{
 						"op": "standing",
 						"a": 2,
-						"why": "You pulled {first} up in front of the group"
+						"why": "You told {first} to sit down in front of the team"
 					},
 					{
 						"op": "trust",
 						"d": -6,
-						"why": "You pulled him up in front of the group",
+						"why": "You told him to sit down in front of the team",
 						"temper": "discipline"
 					}
 				],
-				"result": "{first} stops talking. He doesn't look sorry."
+				"result": "You tell {first} to sit down. He sits down, but he is still angry with you."
 			}
 		]
 	},
@@ -198,46 +198,46 @@
 			"pick": "random"
 		},
 		"title": [
-			"{name} isn't settling anyone down now"
+			"{name} is angry about losing the captaincy"
 		],
 		"text": [
-			"{turn_why}. He used to calm the young blokes down when they blew up. Now he's the one blowing up. {turn_change}"
+			"{turn_why} {first} used to calm his teammates down when they got angry at training. Now {first} is the one getting angry. {turn_change}"
 		],
 		"choices": [
 			{
 				"key": "sit",
-				"label": "Sit down with him",
+				"label": "Talk to {first} about the captaincy",
 				"effects": [
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You sat down with him after the captaincy"
+						"why": "You talked to him about why he lost the captaincy"
 					},
 					{
 						"op": "standing",
 						"a": -2,
-						"why": "You went back over the captaincy with {first}"
+						"why": "You explained to {first} why he lost the captaincy"
 					}
 				],
-				"result": "{first} says his piece about the captaincy. You let him finish."
+				"result": "You explain to {first} why you took the captaincy off him. He doesn't agree with you, but he thanks you for telling him."
 			},
 			{
 				"key": "head",
-				"label": "Tell him to pull his head in",
+				"label": "Tell {first} to control his temper",
 				"effects": [
 					{
 						"op": "standing",
 						"a": 2,
-						"why": "You told {first} to pull his head in"
+						"why": "You told {first} to control his temper"
 					},
 					{
 						"op": "trust",
 						"d": -6,
-						"why": "You told him to pull his head in",
+						"why": "You told him to control his temper",
 						"temper": "discipline"
 					}
 				],
-				"result": "{first} says he used to be the one telling people that."
+				"result": "You tell {first} to control his temper. He walks away without answering you."
 			}
 		]
 	},
@@ -259,20 +259,20 @@
 			"pick": "random"
 		},
 		"title": [
-			"Nobody knows which {name} will turn up"
+			"{name} has become unreliable at training"
 		],
 		"text": [
-			"{turn_why}. One day he's the best player on the track. The next he can't be bothered. {turn_change}"
+			"{turn_why} On some days {first} is the best player at training. On other days he hardly tries. {turn_change}"
 		],
 		"choices": [
 			{
 				"key": "back",
-				"label": "Tell him you still rate him",
+				"label": "Tell {first} that you believe in him",
 				"effects": [
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You told him you still rate him",
+						"why": "You told him that you believe in him",
 						"temper": "backed"
 					},
 					{
@@ -281,25 +281,25 @@
 						"who": "others"
 					}
 				],
-				"result": "{first} trains the house down that afternoon. The rest of the group noticed who got the chat."
+				"result": "You tell {first} that you believe in him, and he trains hard for the rest of the day. Some of {first}'s teammates are annoyed that you only talked to him."
 			},
 			{
 				"key": "earn",
-				"label": "Tell him to earn it",
+				"label": "Tell {first} to train harder",
 				"effects": [
 					{
 						"op": "standing",
 						"a": 2,
-						"why": "You told {first} to earn what he wants"
+						"why": "You told {first} to train harder"
 					},
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You told him to earn it",
+						"why": "You told him to train harder",
 						"temper": "praised"
 					}
 				],
-				"result": "{first} shrugs. You'll find out on the weekend what that means."
+				"result": "You tell {first} to train harder. He shrugs and walks away."
 			}
 		]
 	},
@@ -321,47 +321,47 @@
 			"pick": "random"
 		},
 		"title": [
-			"{name} has found a home"
+			"{name} has grown to love the club"
 		],
 		"text": [
-			"{turn_why}. He used to ask about his next deal. This week he asked if he could present a first-gamer with his jumper. {turn_change}"
+			"{turn_why} {first} used to talk to you only about his next contract. This week he asked to present the jumper to a teammate who is about to play his first game. {turn_change}"
 		],
 		"choices": [
 			{
 				"key": "let",
-				"label": "Let him do it",
+				"label": "Let {first} present the jumper",
 				"effects": [
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You let him present a jumper",
+						"why": "You let him present a jumper to a teammate",
 						"temper": "praised"
 					},
 					{
 						"op": "standing",
 						"a": -1,
-						"why": "You gave {first} a job the coach usually does"
+						"why": "You let {first} present a jumper, which is usually the coach's job"
 					}
 				],
-				"result": "{first} talks for two minutes, and he means every word."
+				"result": "{first} presents the jumper and tells the team how much the club means to him."
 			},
 			{
 				"key": "keep",
-				"label": "Keep that job yourself",
+				"label": "Present the jumper yourself",
 				"effects": [
 					{
 						"op": "standing",
 						"a": 1,
-						"why": "You kept the jumper presentation for yourself"
+						"why": "You presented a teammate's first jumper yourself"
 					},
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You knocked him back on presenting a jumper",
+						"why": "You wouldn't let him present a jumper to a teammate",
 						"temper": "praised"
 					}
 				],
-				"result": "{first} says no worries, and asks to be kept in mind."
+				"result": "You present the jumper yourself. {first} is disappointed that you said no to him."
 			}
 		]
 	},
@@ -383,46 +383,46 @@
 			"pick": "random"
 		},
 		"title": [
-			"{name} breaks up a blue"
+			"{name} stopped a fight at training"
 		],
 		"text": [
-			"{turn_why}. He's still got the temper. But this week two of the young blokes had a blue at training, and he sorted it out before you got there. {turn_change}"
+			"{turn_why} {first} still gets angry sometimes. But this week two of his teammates started fighting at training, and {first} pulled them apart before you got there. {turn_change}"
 		],
 		"choices": [
 			{
 				"key": "his",
-				"label": "Leave the group to him",
+				"label": "Let {first} talk to the two players",
 				"effects": [
 					{
 						"op": "culture",
 						"strand": "together",
 						"d": 1,
-						"why": "{first} sorted out a blue at training"
+						"why": "{first} stopped a fight at training and talked to both players"
 					},
 					{
 						"op": "standing",
 						"a": -1,
-						"why": "You let {first} handle the group"
+						"why": "You let {first} deal with a fight at training"
 					}
 				],
-				"result": "{first} has a quiet word with both of them. It stays between the three of them."
+				"result": "{first} talks to the two players, and they shake hands."
 			},
 			{
 				"key": "mine",
-				"label": "Thank him and take it from here",
+				"label": "Talk to the two players yourself",
 				"effects": [
 					{
 						"op": "standing",
 						"a": 1,
-						"why": "You dealt with a blue at training yourself"
+						"why": "You dealt with a fight at training yourself"
 					},
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You took over when he had it sorted"
+						"why": "He stopped a fight at training, then you took over from him"
 					}
 				],
-				"result": "You speak to both players. {first} goes back to the drill."
+				"result": "You thank {first} for stopping the fight. Then you talk to the two players yourself."
 			}
 		]
 	},
@@ -444,21 +444,21 @@
 			"pick": "random"
 		},
 		"title": [
-			"{name} is first on the track"
+			"{name} now trains hard every day"
 		],
 		"text": [
-			"{turn_why}. He used to play a blinder one week and go missing the next. Now he's first out there every day. {turn_change}"
+			"{turn_why} {first} used to play very well one week and badly the next. Now he is the first player to arrive at training every day. {turn_change}"
 		],
 		"choices": [
 			{
 				"key": "show",
-				"label": "Hold him up to the group",
+				"label": "Praise {first} in front of the team",
 				"effects": [
 					{
 						"op": "culture",
 						"strand": "standards",
 						"d": 1,
-						"why": "You held {first} up as the standard at training"
+						"why": "You told the team to train as hard as {first} does"
 					},
 					{
 						"op": "morale",
@@ -466,26 +466,26 @@
 						"who": "others"
 					}
 				],
-				"result": "{first} goes red. A few of the others have heard enough about him by Thursday."
+				"result": "You tell the team to train as hard as {first} does. Some of {first}'s teammates don't like being compared with him."
 			},
 			{
 				"key": "tell",
-				"label": "Tell him in private",
+				"label": "Praise {first} in private",
 				"effects": [
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You told him you'd noticed the work",
+						"why": "You told him in private that he is training well",
 						"temper": "praised"
 					},
 					{
 						"op": "culture",
 						"strand": "standards",
 						"d": -1,
-						"why": "You kept {first}'s work to yourself"
+						"why": "You didn't tell the team how hard {first} is training"
 					}
 				],
-				"result": "{first} says thanks, and asks what time you're opening the gym tomorrow."
+				"result": "You tell {first} in private that he is training well. The rest of the team doesn't hear about it."
 			}
 		]
 	}

@@ -1120,7 +1120,7 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			block.add_child(dl)
 	# What he was before a coach changed him, any club's man (TemperTurns).
-	for was in TemperTurns.history(GameState.career_facts, id):
+	for was in TemperTurns.history(GameState.career_facts, id, GameDB.player_display_name(p)):
 		var hl := UiKit.lbl(str(was), UiKit.SMALL, UiKit.TEXT)
 		hl.name = "TemperamentWas"
 		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1169,7 +1169,7 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 	# What breaking it could make of him (TemperTurns).
 	var risk := TemperTurns.risk_line(GameState, p, "word") if not words.is_empty() else ""
 	if risk != "":
-		var rl := UiKit.lbl("If you break your word: " + risk, UiKit.SMALL, UiKit.TEXT)
+		var rl := UiKit.lbl(risk, UiKit.SMALL, UiKit.TEXT)
 		rl.name = "PromiseTurn"
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		block.add_child(rl)
@@ -1220,7 +1220,7 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	_lines(list, "OpinionMemory", "He remembers", o["reasons"])
 	if not temps.is_empty():
 		_weighs(list, p)
-	_lines(list, "TemperamentTurns", "What could change him", TemperTurns.warnings(GameState, p))
+	_lines(list, "TemperamentTurns", "What could change his temperament", TemperTurns.warnings(GameState, p))
 	block.add_child(list)
 	why.pressed.connect(func():
 		list.visible = not list.visible

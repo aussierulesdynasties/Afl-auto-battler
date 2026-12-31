@@ -144,12 +144,12 @@ func _test_cards() -> void:
 		var p := _man(CLUB, [from])
 		p[_turns.CARD] = from
 		_gs.career_facts = {}
-		_turns._turn(_gs, p, CLUB, from, "You left him out of a final", "Round 6")
+		_turns._turn(_gs, p, CLUB, from, "You left {name} out of a final when he was fit to play.", "Round 6")
 		var got: Array = _turns.take_card(_gs)
 		_check(got.size() == 3 and str(got[1]) == str(t["id"]), "%s: his card is next" % from)
 		var card: Dictionary = _stories.card_for(_gs, str(got[1]), got[0], got[2])
 		var said := str(card["title"]) + " " + str(card["text"])
-		_check(not said.contains("{") and said.contains(_turns.change_text(from, str(_turns.rule(from)["to"]))), "%s: %s" % [from, said])
+		_check(not said.contains("{") and said.contains("temperament has changed from %s to " % _temper.label(from)), "%s: %s" % [from, said])
 		for c in card["options"]:
 			_check(CopyRules.check((said + " " + str(c["label"])).replace("_", " ")).is_empty(), "%s keeps the copy rules" % from)
 			var lines := "\n".join(_engine.stakes_lines(c["effects"], card["facts"]))
@@ -195,8 +195,8 @@ func _test_broken_word() -> void:
 	_check(_temper.of(p) == ["mercenary", "competitor"], "a Clubman you broke your word to turns Mercenary (%s)" % [_temper.of(p)])
 	_check(_temper.of(other) == ["quiet_achiever"], "a Quiet achiever does not turn over it")
 	var t := _last(p)
-	_check(str(t["why"]) == "You promised him a senior game and it didn't come" and str(t["at"]) == "Round 6" and str(t["coach"]) == "you", "it is on his record (%s)" % [t])
-	_check(_gs.news.any(func(n): return str(n["text"]).contains("He was a Clubman. He's a Mercenary now.")), "and in the news")
+	_check(_turns.why_text(t, "Sam Day") == "You promised Sam Day a senior game, and he never got to play it." and str(t["at"]) == "Round 6" and str(t["coach"]) == "you", "it is on his record (%s)" % [t])
+	_check(_gs.news.any(func(n): return str(n["text"]).contains("temperament has changed from Clubman to Mercenary.")), "and in the news")
 	var cards: Array = _stories.pick(_gs)
 	_check(not cards.is_empty() and str(cards[0]["tid"]) == "turn_clubman" and str(cards[0]["player_id"]) == str(p["id"]), "his card is the week's first")
 	_check(not _stories.pick(_gs).any(func(c): return str(c["tid"]) == "turn_clubman"), "and comes once")
@@ -232,14 +232,14 @@ func _test_captaincy() -> void:
 			break
 	var slots := [{"id": to, "role": "captain"}, {"id": cap, "role": "vice"}]
 	var pv: Dictionary = _gs.captaincy_preview(slots)
-	_check((pv["lines"] as Array).any(func(l): return str(l).ends_with("without the captaincy: 1 in 1 he turns Fiery.")), "the page says so first (%s)" % [pv["lines"]])
+	_check((pv["lines"] as Array).any(func(l): return str(l) == "If you take the captaincy off %s, there is a 1 in 1 chance that his temperament changes to Fiery." % _db.player_display_name(p)), "the page says so first (%s)" % [pv["lines"]])
 	_gs.set_captaincy(slots)
 	_check(_temper.of(p) == ["fiery", "clubman"], "a Leader who loses the captaincy turns Fiery (%s)" % [_temper.of(p)])
-	_check(str(_last(p)["why"]) == "You took the captaincy off him", "for that reason")
+	_check(str(_last(p)["why"]) == "You took the captaincy off {name}.", "for that reason")
 	# A rival's captain, by the same rule.
 	var them: Dictionary = _man(RIVAL, ["leader"])
 	_turns.lost_captaincy(_gs, them, RIVAL, "Round 6")
-	_check(_temper.of(them) == ["fiery"] and str(_last(them)["why"]) == "He lost the captaincy", "a rival's too")
+	_check(_temper.of(them) == ["fiery"] and _turns.why_text(_last(them), "Sam Day") == "Geelong took the captaincy off Sam Day.", "a rival's too")
 	_check(not them.has(_turns.CARD), "with no card for you")
 
 
@@ -257,7 +257,7 @@ func _test_final() -> void:
 		_gs._opinion_after_round([{"home": CLUB, "away": RIVAL, "tag": "SF", "score": [80, 70], "roster": [[], []]}])
 		_check(_temper.of(regular) == ["fiery"], "%s: a regular left out of a final turns Fiery (%s)" % [club, _temper.of(regular)])
 		_check(_temper.of(never) == ["quiet_achiever"], "%s: a man who was never going to play does not" % club)
-		_check(_turns.history(_gs.career_facts, str(regular["id"]))[0].begins_with("Was a Quiet achiever until the %d finals." % int(_gs.season_year)), "%s: %s" % [club, _turns.history(_gs.career_facts, str(regular["id"]))])
+		_check(_turns.history(_gs.career_facts, str(regular["id"]), "Sam Day")[0].begins_with("Sam Day's temperament changed from Quiet achiever to Fiery in the %d finals. " % int(_gs.season_year)), "%s: %s" % [club, _turns.history(_gs.career_facts, str(regular["id"]), "Sam Day")])
 
 
 func _test_soured_twice() -> void:
@@ -357,37 +357,55 @@ func _test_once_in_three_seasons() -> void:
 	_gs.season_year = year + 3
 	_turns.lost_captaincy(_gs, p, CLUB, "Round 6")
 	_check(_temper.of(p) == ["mercenary", "fiery"], "three seasons on something can")
-	_check(_turns.history(_gs.career_facts, str(p["id"])).size() == 2, "and his sheet says both")
+	_check(_turns.history(_gs.career_facts, str(p["id"]), "Sam Day").size() == 2, "and his sheet says both")
 	_gs.season_year = year
 
 
 func _test_previews() -> void:
 	_fresh(false)
 	var p := _man(CLUB, ["clubman"])
-	_check(_turns.warnings(_gs, p) == ["If you break your word to him: 1 in 6 he turns Mercenary."], "his sheet warns you (%s)" % [_turns.warnings(_gs, p)])
+	_check(_turns.warnings(_gs, p) == ["If you break a promise to %s, there is a 1 in 6 chance that his temperament changes to Mercenary." % _db.player_display_name(p)], "his sheet warns you (%s)" % [_turns.warnings(_gs, p)])
 	p["age"] = 20.0
-	_check(_turns.risk_line(_gs, p, "word") == "1 in 3 he turns Mercenary.", "a kid is likelier")
+	_check(_turns.risk_line(_gs, p, "word") == "If you break your promise to %s, there is a 1 in 3 chance that his temperament changes to Mercenary." % _db.player_display_name(p), "a kid is likelier")
 	p["temperament"] = ["professional"]
 	_check(_turns.risk_line(_gs, p, "word") == "", "a first broken word risks nothing with a Professional")
 	_break_word(p)
 	_turns.week(_gs)
-	_check(_turns.risk_line(_gs, p, "word") == "1 in 3 he turns Mercenary.", "a second does")
-	_check(str(_turns.warnings(_gs, p)[0]).begins_with("If you break your word to him again:"), "and his sheet says again")
+	_check(_turns.risk_line(_gs, p, "word") == "If you break your promise to %s, there is a 1 in 3 chance that his temperament changes to Mercenary." % _db.player_display_name(p), "a second does")
+	_check(str(_turns.warnings(_gs, p)[0]).begins_with("If you break another promise to %s, " % _db.player_display_name(p)), "and his sheet says again")
 	p["temperament"] = ["quiet_achiever"]
 	_check(_turns.risk_line(_gs, p, "final") == "", "a final risks nothing with a man who hasn't been playing")
 	_gs.season_tally[str(p["id"])] = {"club": CLUB, "games": 12}
 	var rv = load("res://scripts/ui/RelationsView.gd")
-	_check(rv.drop_preview(_gs, p, _gs.relations, true)["turns"] == {"final": "1 in 3 he turns Fiery."}, "the drop preview says it in a final")
+	_check(rv.drop_preview(_gs, p, _gs.relations, true)["turns"] == {"final": "If you leave %s out of this final, there is a 1 in 3 chance that his temperament changes to Fiery." % _db.player_display_name(p)}, "the drop preview says it in a final")
 	_check((rv.drop_preview(_gs, p, _gs.relations, false)["turns"] as Dictionary).is_empty(), "and not in a home and away game")
 
 
+## Every line this can put in front of the coach is whole sentences with every name and
+## number filled in, and never opens on a bare "he" (director 2026-12-31: "Every single
+## sentence must make sense in context").
 func _test_words() -> void:
+	_fresh(false)
+	var lines := []
+	for b in _turns.cfg()["broken"]:
+		lines.append(_turns.said(str(b["say"]), {}, "Sam Day"))
 	for from in _temper.keys():
-		var to := str(_turns.rule(from)["to"])
-		for club in ["", "Geelong"]:
-			var said: String = _turns.news_text("Sam Day", club, from, to, str(_turns.rule(from).get("why_theirs", "You broke your word on his run of games")))
-			_check(CopyRules.check(said).is_empty() and not said.contains(".."), "the news reads clean: %s" % said)
-		_check(CopyRules.check(str(_turns.rule(from)["warn"])).is_empty(), "%s: the warning reads clean" % from)
+		var r: Dictionary = _turns.rule(from)
+		lines.append(_turns.change_text(from, str(r["to"]), "Sam Day"))
+		for k in ["why", "why_theirs"]:
+			if r.has(k):
+				lines.append(_turns.said(str(r[k]), r, "Sam Day", "Geelong"))
+		for k in ["warn", "warn_near"]:
+			if r.has(k):
+				lines.append(_turns.said(str(r[k]), r, "Sam Day") + ", " + _turns.odds_text({"age": 20}, str(r["to"])))
+	for l in lines:
+		_check(CopyRules.check(l).is_empty() and not l.contains("{") and not l.contains("..") and l.ends_with(".") and l.contains("Sam Day") \
+				and not l.begins_with("He ") and not l.begins_with("His "), l)
+	# Every reason the promise ledger can give has its own sentence, a senior game and a new contract named.
+	for reason in ["You promised him a game and left him out", "You broke your word on his run of games",
+			"You promised him games in his new position and left him out", "You promised him a senior game and it didn't come",
+			"You promised him a new deal and it didn't come", "You took the armband you'd promised him"]:
+		_check(_turns.broken_text(reason) != "" and _turns.broken_text(reason) != "You broke a promise to {name}.", "%s: %s" % [reason, _turns.broken_text(reason)])
 
 
 ## The off-season the game really opens, on a finished season with made up results:

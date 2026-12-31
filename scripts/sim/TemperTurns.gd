@@ -41,6 +41,9 @@ const CARD_PREFIX := "turn_"
 const YOU := "you"
 ## When a turn at the season's close happened, as the record says it.
 const OFFSEASON := "Off-season"
+## How the sentence before a risky call opens, by what it risks.
+const RISKS := {"word": "If you break your promise to %s", "final": "If you leave %s out of this final",
+		"captaincy": "If you take the captaincy off %s"}
 ## How a broken word reads in his opinion's reasons (GameState, Promises).
 const WORD_OPENS := ["You promised him ", "You broke your word on his ", "You took the armband you'd promised him"]
 
@@ -73,8 +76,6 @@ static func check_file(c: Dictionary) -> Array:
 			bad.append("%s must be above 0" % k)
 	var turns: Dictionary = c.get("turns", {})
 	for t in Temperament.keys():
-		if str((c.get("as", {}) as Dictionary).get(t, "")) == "":
-			bad.append("%s: no words for what he was" % t)
 		if not turns.has(t):
 			bad.append("%s: no turn" % t)
 	for from in turns:
@@ -83,6 +84,8 @@ static func check_file(c: Dictionary) -> Array:
 			bad.append("%s: turns into '%s'" % [from, r.get("to", "")])
 		if not CAUSES.has(str(r.get("cause", ""))):
 			bad.append("%s: unknown cause '%s'" % [from, r.get("cause", "")])
+		if ["now", "now_theirs"].any(func(k): return str((c.get(k, {}) as Dictionary).get(str(r.get("to", "")), "")) == ""):
+			bad.append("%s: nothing says what he is now" % from)
 		if str(r.get("warn", "")) == "":
 			bad.append("%s: no warning" % from)
 		if str(r.get("cause", "")) != "word" and (str(r.get("why", "")) == "" or str(r.get("why_theirs", "")) == ""):
@@ -203,7 +206,7 @@ static func _judge_word(gs, p: Dictionary, club: String, when: String) -> void:
 	if int(w["n"]) < int(rule(from).get("times", 1)):
 		return
 	if hits(p, int(gs.season_year), "word", str(w["n"]), int(gs.career_seed)):
-		_turn(gs, p, club, from, str(w["last"]), when)
+		_turn(gs, p, club, from, broken_text(str(w["last"])), when)
 
 
 ## A fit man left out of a final (GameState._opinion_after_round, every club): a
@@ -319,41 +322,58 @@ static func _turn(gs, p: Dictionary, club: String, from: String, why: String, wh
 	if mine:
 		p[CARD] = from
 	if mine or int(Rating.ovr(p, 0)) >= int(cfg().get("news_ovr", 80)):
-		gs.add_news("club", news_text(GameDB.player_display_name(p), "" if mine else GameDB.club_name(club), from, to, why))
+		gs.add_news("club", "%s %s" % [why_text(all(gs.career_facts, id).back(), GameDB.player_display_name(p)), change_text(from, to, GameDB.player_display_name(p), mine)])
 
 
 # ---------------------------------------------------------------------------
 # Words
 # ---------------------------------------------------------------------------
 
-## "a Clubman" / "Fiery".
-static func as_words(key: String) -> String:
-	return str((cfg().get("as", {}) as Dictionary).get(key, ""))
+## A sentence of the rules file with its names and sizes filled in: {name} and
+## {club}, and any size of the rule `r` or of the file ({years}, {opinion}).
+static func said(text: String, r: Dictionary, name := "", club := "") -> String:
+	var out := text.replace("{name}", name).replace("{club}", club)
+	for from in [r, cfg()]:
+		for k in from:
+			if from[k] is float or from[k] is int:
+				var n := int(from[k])
+				out = out.replace("{%s}" % k, MatchNotes.count_word(n) if n < 10 else str(n))
+	return out
 
 
-## "He was a Clubman. He's a Mercenary now."
-static func change_text(from: String, to: String) -> String:
-	return "He was %s. He's %s now." % [as_words(from), as_words(to)]
+## The sentence for a broken promise, from the reason the promise ledger keeps.
+static func broken_text(reason: String) -> String:
+	for b in cfg().get("broken", []):
+		if reason.begins_with(str(b["reason"])):
+			return str(b["say"])
+	return ""
 
 
-## The news: "Sam Day isn't the player he was. ..." `club`: a rival's name, "" for yours.
-static func news_text(who: String, club: String, from: String, to: String, why: String) -> String:
-	var name := who if club == "" else "%s of %s" % [who, club]
-	var head := "%s has come good." % name if bool(rule(from).get("good", false)) else "%s has changed." % name
-	return "%s %s. %s" % [head, why, change_text(from, to)]
+## "Sam Day's temperament has changed from Clubman to Mercenary. He now cares more about
+## his next contract than about the club."
+static func change_text(from: String, to: String, name: String, mine := true) -> String:
+	return "%s temperament has changed from %s to %s. %s" % [CopyRules.possessive(name), Temperament.label(from), Temperament.label(to),
+			str((cfg().get("now" if mine else "now_theirs", {}) as Dictionary).get(to, ""))]
 
 
-## His sheet's lines, newest first: "Was a Clubman until Round 5, 2028. You broke
-## your word on his run of games."
-static func history(store: Dictionary, id: String) -> Array:
+## Why he turned, as a full sentence that names him.
+static func why_text(t: Dictionary, name: String) -> String:
+	return said(str(t["why"]), rule(str(t["from"])), name, GameDB.club_name(str(t["club"])))
+
+
+## His sheet's lines, newest first: "Sam Day's temperament changed from Clubman to
+## Mercenary in Round 5, 2028. You promised Sam Day a new contract, and you never gave him one."
+static func history(store: Dictionary, id: String, name: String) -> Array:
 	var out := []
 	for t in all(store, id):
-		out.push_front("Was %s until %s. %s." % [as_words(str(t["from"])), Grudges.when_words(str(t["at"]), int(t["y"])), str(t["why"])])
+		out.push_front("%s temperament changed from %s to %s in %s. %s" % [CopyRules.possessive(name), Temperament.label(str(t["from"])),
+				Temperament.label(str(t["to"])), Grudges.when_words(str(t["at"]), int(t["y"])), why_text(t, name)])
 	return out
 
 
 ## What could change your player, and the odds each time, a line for each of his
-## temperaments: "If you break your word to him: 1 in 3 he turns Mercenary."
+## temperaments: "If you break a promise to him, there is a 1 in 3 chance that his
+## temperament changes to Mercenary."
 static func warnings(gs, p: Dictionary) -> Array:
 	var out := []
 	var id := str(p.get("id", ""))
@@ -369,18 +389,19 @@ static func warnings(gs, p: Dictionary) -> Array:
 			continue
 		var near := (cause == "word" and int(words_broken(gs.relations, id)["n"]) >= int(r.get("times", 1)) - 1) \
 				or (cause == "soured" and int(p.get(SOURED, 0)) == year - 1)
-		out.append("%s: %s" % [str(r.get("warn_near", r["warn"])) if near else str(r["warn"]), odds_text(p, str(r["to"]))])
+		out.append("%s, %s" % [said(str(r.get("warn_near", r["warn"])) if near else str(r["warn"]), r, GameDB.player_display_name(p)), odds_text(p, str(r["to"]))])
 	return out
 
 
-## "1 in 3 he turns Mercenary."
+## "there is a 1 in 3 chance that his temperament changes to Mercenary."
 static func odds_text(p: Dictionary, to: String) -> String:
-	return "1 in %d he turns %s." % [one_in(p), Temperament.label(to)]
+	return "there is a 1 in %d chance that his temperament changes to %s." % [one_in(p), Temperament.label(to)]
 
 
 ## What leaving him out this week, or taking the captaincy off him, risks: the
-## line his preview shows, or "". `cause`: "word", "final" or "captaincy".
+## sentence shown before you do it, or "". `cause`: "word", "final" or "captaincy".
 static func risk_line(gs, p: Dictionary, cause: String) -> String:
+	var name := GameDB.player_display_name(p)
 	var from := open_to(gs.career_facts, p, cause, int(gs.season_year))
 	if from == "":
 		return ""
@@ -388,7 +409,7 @@ static func risk_line(gs, p: Dictionary, cause: String) -> String:
 		return ""
 	if cause == "final" and int(gs.season_games(str(p["id"]))) < int(cfg().get("final_games", 10)):
 		return ""
-	return odds_text(p, str(rule(from)["to"]))
+	return "%s, %s" % [str(RISKS[cause]) % name, odds_text(p, str(rule(from)["to"]))]
 
 
 # ---------------------------------------------------------------------------
@@ -407,5 +428,5 @@ static func take_card(gs) -> Array:
 		if had.is_empty() or str(had.back()["from"]) != from:
 			continue
 		var t: Dictionary = had.back()
-		return [p, CARD_PREFIX + from, {"turn_why": str(t["why"]), "turn_change": change_text(from, str(t["to"]))}]
+		return [p, CARD_PREFIX + from, {"turn_why": why_text(t, GameDB.player_display_name(p)), "turn_change": change_text(from, str(t["to"]), str(p.get("first", "")) if str(p.get("first", "")) != "" else GameDB.player_display_name(p))}]
 	return []
