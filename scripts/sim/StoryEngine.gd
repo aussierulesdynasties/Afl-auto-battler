@@ -1264,6 +1264,8 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			return [["opinion", _signed(-PlayerCalls.LIE_COST, ""), "if it was a lie"]]
 		"asks_out":
 			return [["leaves", "", "another player" if bool(e.get("next", false)) else ""]]
+		"president":
+			return Presidents.effect_chips(facts, str(e.get("do", "")))
 		"crisis_goal":
 			return [["board", "You know the target" if bool(e.get("ask", false)) else "No target given"]]
 		"morale":
@@ -1566,6 +1568,8 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 			if bool(e.get("next", false)):
 				return [["cost", "Another player who doesn't like you asks for a trade when this season ends."]]
 			return [["cost", "He asks for a trade when this season ends."]]
+		"president":
+			return Presidents.effect_parts(facts, str(e.get("do", "")))
 		"crisis_goal":
 			return [["gain", "You find out what it takes to keep your job."]] if bool(e.get("ask", false)) \
 					else [["cost", "You still don't know what it takes to keep your job."]]
