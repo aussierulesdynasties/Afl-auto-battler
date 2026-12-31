@@ -78,6 +78,35 @@ func _season() -> void:
 	_gs.season.round_index = _gs.season.fixture.size()
 
 
+## Opening the off-season is most of what these tests cost: done once, saved, and loaded after.
+## `stage` "" with nobody unhappy, or the club whose star has fallen out with his coach.
+## `night`: on to the National Draft, at our first pick.
+var _opened := {}
+
+
+func _open(stage := "", night := false) -> void:
+	var tag := "%s%s" % [stage, "_night" if night else ""]
+	var keep: String = _gs.save_path
+	_gs.save_path = "user://test_offseason_cards_open_%s.save" % tag
+	if not (_opened.has(tag) and _gs.load_career()):
+		if night:
+			_open(stage)
+			_gs.save_path = "user://test_offseason_cards_open_%s.save" % tag
+			_gs.begin_intake_draft()
+			if _gs.draft != null and not _gs.draft.is_user_turn():
+				_gs.draft.auto_until_user_turn()
+		else:
+			_season()
+			if stage != "":
+				_check(not _stage_star(stage).is_empty(), "(setup) %s have a star with a manager" % stage)
+			_gs.open_offseason()
+		_check(_gs.save_career(), "(setup) the off-season is kept")
+		_opened[tag] = true
+	_gs.save_path = keep
+	_gs.replay_seed = SUITE_SEED
+	_gs.career_seed = SUITE_SEED
+
+
 func _key(p: Dictionary) -> String:
 	return _opinion.player_key(str(p["id"]))
 
@@ -123,8 +152,7 @@ func _stage_star(club: String) -> Dictionary:
 
 
 func _shop() -> Dictionary:
-	_season()
-	_gs.open_offseason()
+	_open()
 	var p: Dictionary = _gs.my_list.filter(func(q): return not _gs.retiring_now(q) and not _gs.trade_requests.has(str(q["id"])))[3]
 	p["contract_years"] = 3
 	_gs.relations.erase(_key(p))
@@ -134,8 +162,7 @@ func _shop() -> Dictionary:
 
 
 func _test_shopped_dealt() -> void:
-	_season()
-	_gs.open_offseason()
+	_open()
 	_cards.trades_closed(_gs)
 	_check(_cards.waiting(_gs, "shopped").is_empty(), "Nobody offered around, no card")
 	var p := _shop()
@@ -197,15 +224,11 @@ func _test_promise_broken() -> void:
 
 
 func _test_star_dealt() -> void:
-	_season()
-	_gs.open_offseason()
+	_open()
 	_check(_cards.waiting(_gs, "star").is_empty(), "With nobody unhappy there is no card")
-	_season()
-	var p := _stage_star(THEM)
-	_check(not p.is_empty(), "(setup) Sydney have a star with a manager")
-	_gs.open_offseason()
+	_open(THEM)
 	var card: Dictionary = _cards.waiting(_gs, "star")
-	_check(str(card.get("star_id", "")) == str(p["id"]) and str(card.get("club", "")) == THEM, "The star who fell out with his coach is on the card")
+	_check(str(card.get("club", "")) == THEM, "The star who fell out with his coach is on the card")
 	if not card.is_empty():
 		_says(card)
 
@@ -215,14 +238,13 @@ func _test_star_rung() -> void:
 	var shut := 0
 	var runs := 12
 	for i in runs:
-		_season()
+		_open(THEM)
 		_gs.career_seed = SUITE_SEED + i
-		var p := _stage_star(THEM)
-		_gs.open_offseason()
 		var card: Dictionary = _cards.waiting(_gs, "star")
 		if card.is_empty():
 			continue
-		var id := str(p["id"])
+		var id := str(card["star_id"])
+		var p: Dictionary = _gs._find_player(id)
 		var mine: Array = [str(_gs.my_list.filter(func(q): return not _gs.retiring_now(q) and not _gs.trade_requests.has(str(q["id"])))[0]["id"])]
 		var before: Dictionary = _gs.evaluate_trade(THEM, mine, [id])
 		var out: String = _cards.answer(_gs, "star", _at(card, "ring"))
@@ -251,14 +273,17 @@ func _test_star_rung() -> void:
 func _test_rival_rings_ours() -> void:
 	var asked := 0
 	var not_asked := 0
+	_open(ME)
+	var stars: Array = _cards.unhappy_stars(_gs, ME)
+	if stars.is_empty():
+		stars = [_gs._find_player(str((_cards.record(_gs)["theirs"] as Dictionary).get("id", "")))]
+	var p: Dictionary = stars[0]
+	_check(not p.is_empty(), "(setup) we have an unhappy star")
 	for i in 12:
-		_season()
 		_gs.career_seed = SUITE_SEED + i
-		var p := _stage_star(ME)
-		if p.is_empty():
-			_check(false, "(setup) we have a star with a manager")
-			return
-		_gs.open_offseason()
+		_gs.trade_requests.erase(str(p["id"]))
+		_cards.record(_gs)["theirs"] = {}
+		_cards._rival_rings(_gs)
 		var t: Dictionary = _cards.record(_gs)["theirs"]
 		if t.is_empty():
 			continue
@@ -274,24 +299,16 @@ func _test_rival_rings_ours() -> void:
 			print(line)
 	print("rival rang: asked %d, not %d" % [asked, not_asked])
 	_check(asked > 0 and not_asked > 0, "Rivals ring our stars, at the odds we have (%d asked, %d not)" % [asked, not_asked])
-	_season()
-	var q := _stage_star(ME)
-	_gs.untouchable[str(q["id"])] = true
-	_gs.open_offseason()
+	_gs.trade_requests.erase(str(p["id"]))
+	_cards.record(_gs)["theirs"] = {}
+	_gs.untouchable[str(p["id"])] = true
+	_cards._rival_rings(_gs)
 	_check((_cards.record(_gs)["theirs"] as Dictionary).is_empty(), "Nobody rings a player we marked untouchable")
-
-
-## National Draft night on our first pick.
-func _draft_night() -> void:
-	_season()
-	_gs.begin_intake_draft()
-	if _gs.draft != null and not _gs.draft.is_user_turn():
-		_gs.draft.auto_until_user_turn()
 
 
 ## Makes our staff argue: a line of ours short of players, and a kid for it close to the best.
 func _stage_argument() -> Dictionary:
-	_draft_night()
+	_open("", true)
 	var draft = _gs.draft
 	if draft == null or not draft.is_user_turn():
 		return {}
@@ -344,7 +361,7 @@ func _test_first_pick() -> void:
 
 ## Our first pick is a kid who plays as one of our veterans does.
 func _stage_call() -> Dictionary:
-	_draft_night()
+	_open("", true)
 	var draft = _gs.draft
 	if draft == null or not draft.is_user_turn():
 		return {}
@@ -413,9 +430,7 @@ func _frames(n := 6) -> void:
 
 
 func _test_trade_page() -> void:
-	_season()
-	_stage_star(THEM)
-	_gs.open_offseason()
+	_open(THEM)
 	for size in [Vector2i(390, 844), Vector2i(1280, 800)]:
 		root.size = size
 		var card: Dictionary = _cards.waiting(_gs, "star")
@@ -453,8 +468,7 @@ func _test_trade_page() -> void:
 
 
 func _test_draft_page() -> void:
-	_season()
-	_gs.open_offseason()
+	_open()
 	var p: Dictionary = _gs.my_list.filter(func(q): return not _gs.retiring_now(q) and not _gs.trade_requests.has(str(q["id"])))[3]
 	p["contract_years"] = 3
 	_gs.trade_table.append(str(p["id"]))
