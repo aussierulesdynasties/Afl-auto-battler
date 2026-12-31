@@ -2645,7 +2645,7 @@ func _actions(stop: String) -> Control:
 	var quiet := UiKit.hbox(UiKit.Space.CLOSE)
 	quiet.name = "PreSeasonNav"
 	if stop == "number" and GreatNumbers.can_wait(GreatNumbers.waiting(GameState)):
-		var wait := UiKit.btn("Leave it for a year", UiKit.BODY)
+		var wait := UiKit.btn("Let nobody wear number %d this season" % int(GreatNumbers.waiting(GameState)["num"]), UiKit.BODY)
 		wait.name = "NumberPutOff"
 		wait.custom_minimum_size = Vector2(0, 44)
 		wait.pressed.connect(func():

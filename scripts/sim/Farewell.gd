@@ -106,7 +106,8 @@ static func tell(p: Dictionary, club: String, ctx: Dictionary) -> Dictionary:
 	# A great's number he was given as a kid (GreatNumbers), and is a great in himself.
 	var worn := GreatNumbers.wears(p)
 	if not worn.is_empty() and str(worn["club"]) == club and str(ctx.get("number_from", "")) != "":
-		first.append(_line("number", id, {"num": int(worn["num"]), "great": str(ctx["number_from"])}))
+		first.append(_line("number", id, {"num": int(worn["num"]), "great": str(ctx["number_from"]),
+				"name": name, "year": int(worn["year"])}))
 	var second := _flag_lines(id, flags, marks, back_flag, ctx)
 	if won != "":
 		second.append(_line("won", id, {"won": won}))
@@ -295,7 +296,8 @@ static func _marks(id: String, ctx: Dictionary) -> Array:
 		var m: Dictionary = (log[i] as Dictionary).duplicate()
 		var why := str(m.get("why", "")).strip_edges().trim_suffix(".")
 		m["d"] = signi(int(m.get("d", 0))) * maxi(absi(int(m.get("d", 0))), int(STORY.get(why, 0)))
-		if absi(int(m["d"])) < MARK or not why.begins_with("You ") or why.begins_with(GreatNumbers.GAVE):
+		if absi(int(m["d"])) < MARK or not why.begins_with("You ") \
+				or (why.begins_with(GreatNumbers.GAVE) and why.contains(" old number ")):
 			continue
 		m["why"] = str(SAID.get(why, why))
 		m["at"] = -i   # the log is newest first

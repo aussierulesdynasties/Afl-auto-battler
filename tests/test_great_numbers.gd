@@ -191,12 +191,12 @@ func _test_his_choice() -> void:
 		_check(roundi(Opinion.live(GameState.relations, Opinion.player_key(str(c["p"]["id"])))) == -3, "The others feel it")
 	_check(GameState.preseason_stop() == "meetings", "The meetings come next")
 	var page: Array = (GameState.almanac[-1]["legends"] as Array).filter(func(l): return str(l["id"]) == _great)
-	_check(str(page[0]["number"]).ends_with("the kid he'd have picked."), "His page: %s" % [page[0].get("number")])
-	_check(_news("Pendlebury's 10. He's who").size() == 1, "The fans have their say")
-	var st := NewsFront.story(_news("Pendlebury's 10")[0], "COL")
-	_check(str(st["headline"]).ends_with("gets Scott Pendlebury's 10") and bool(st.get("mine", false)), "The headline: %s" % st)
+	_check(str(page[0]["number"]).ends_with("now wears Scott Pendlebury's old number 10 jumper, which is what Pendlebury wanted."), "His page: %s" % [page[0].get("number")])
+	_check(_news("and Collingwood fans love the choice.").size() == 1, "The fans have their say")
+	var st := NewsFront.story(_news("Pendlebury's old number 10")[0], "COL")
+	_check(str(st["headline"]).ends_with("will wear Scott Pendlebury's old number 10 jumper") and bool(st.get("mine", false)), "The headline: %s" % st)
 	_check(not GreatNumbers.give(GameState, r, str(could[-1]["p"]["id"])), "It can't be given twice")
-	_check(GreatNumbers.profile_line(GameState, _p(_protege)).begins_with("Wears the 10 after Scott Pendlebury."), "His profile says so")
+	_check(GreatNumbers.profile_line(GameState, _p(_protege)).contains(" wears Scott Pendlebury's old number 10 jumper. Leaving "), "His profile says so")
 	GameState.save_path = OTHER
 	_check(GameState.save_career() and GameState.load_career() and not GreatNumbers.wears(_p(_protege)).is_empty(), "Kept by a save")
 
@@ -209,8 +209,8 @@ func _test_against_him() -> void:
 	var id := str(could[1]["p"]["id"])
 	_check(GreatNumbers.give(GameState, r, id), "Another kid gets it")
 	var page: Array = (GameState.almanac[-1]["legends"] as Array).filter(func(l): return str(l["id"]) == _great)
-	_check(str(page[0]["number"]).contains("He'd have picked " + GameDB.player_display_name(_p(_protege))), "His page: %s" % page[0]["number"])
-	_check(_news("The great man would have given it to").size() == 1, "The news says whose choice it wasn't")
+	_check(str(page[0]["number"]).ends_with("Pendlebury wanted %s to have the jumper." % GameDB.player_display_name(_p(_protege))), "His page: %s" % page[0]["number"])
+	_check(_news("Scott Pendlebury wanted %s to have the jumper" % GameDB.player_display_name(_p(_protege))).size() == 1, "The news says whose choice it wasn't")
 
 
 func _test_put_off() -> void:
@@ -252,18 +252,19 @@ func _test_he_goes() -> void:
 	GameState._join("CAR", p)
 	(GameState.season.lists["CAR"] as Array).append(p)
 	_check(int(p["num"]) != 10 and GreatNumbers.wears(p).is_empty(), "At Carlton he has a number like anyone's")
-	_check(_news("is off to Carlton").size() == 1, "The news: %s" % [_news("").map(func(n): return n["text"])])
+	_check(_news("before moving to Carlton").size() == 1, "The news: %s" % [_news("").map(func(n): return n["text"])])
 	_check(int(_row().get("num", 0)) == 10, "It is on the peg, and yours to give again")
 	var next := str(GreatNumbers.candidates(GameState, _row())[0]["p"]["id"])
 	GreatNumbers.give(GameState, _row(), next)
 	var page: Array = (GameState.almanac[-1]["legends"] as Array).filter(func(l): return str(l["id"]) == _great)
-	_check(str(page[0]["number"]).contains("Then it went to"), "His page keeps both: %s" % page[0]["number"])
+	_check(str(page[0]["number"]).begins_with(GameDB.player_display_name(_p(next)) + " now wears"), "His page keeps up: %s" % page[0]["number"])
 	# One let go is missed when the next pre-season opens.
 	GameState.free_agents.append(_p(next))
 	(GameState.season.lists["COL"] as Array).erase(_p(next))
 	GameState.season_year += 1
 	GreatNumbers.open(GameState)
-	_check(int(_row().get("num", 0)) == 10 and _news("isn't on the list").size() == 1, "And again when he is let go:")
+	_check(int(_row().get("num", 0)) == 10 and _news("is no longer on Collingwood's list").size() == 1, "And again when he is let go")
+	_check(str(page[0]["number"]).begins_with("Nobody at Collingwood wears"), "His page says so: %s" % page[0]["number"])
 	GameState.season_year -= 1
 
 
@@ -275,7 +276,7 @@ func _test_a_great_himself() -> void:
 		Career.add_season(p, y, "COL", 22, 5, {"games": 22, "s": {}})
 	var ctx := Farewell.context(p)
 	var said := " ".join(PackedStringArray(Farewell.tell(p, "COL", ctx).get("paras", [])))
-	_check(said.contains("He wore the 10 after Scott Pendlebury, and made it his own.") and not said.contains("You gave him the number"),
+	_check(said.contains("wore the number 10 jumper that used to be Scott Pendlebury's.") and not said.contains("You gave him Scott"),
 			"His goodbye: %s" % said)
 	GreatNumbers.leave(GameState, p, "retired")
 	var rows: Array = GameState.great_numbers.filter(func(r): return str(r["club"]) == "COL" and int(r["num"]) == 10)
@@ -284,6 +285,8 @@ func _test_a_great_himself() -> void:
 	GreatNumbers.give(GameState, _row(), _protege)
 	GreatNumbers.leave(GameState, _p(_protege), "retired")
 	_check(not GreatNumbers.held(GameState, "COL").has(10), "One who never became a great frees it")
+	for n in _news(""):
+		_check(not str(n["text"]).contains("the 10") and CopyRules.check(str(n["text"])).is_empty(), "Every line says what the number is: %s" % n["text"])
 
 
 func _test_hands_off() -> void:
@@ -320,7 +323,7 @@ func _test_the_page() -> void:
 	var words := []
 	for l in _tree.root.find_child("PreSeasonScene", true, false).find_children("*", "Label", true, false):
 		words.append((l as Label).text)
-	_check(words.has("Who gets the 10?") and words.all(func(w): return CopyRules.check(str(w)).is_empty()), "Its words: %s" % [words])
+	_check(words.has("Who gets Pendlebury's number 10 jumper?") and words.all(func(w): return CopyRules.check(str(w)).is_empty()), "Its words: %s" % [words])
 	var give := _tree.root.find_child("GiveNumber_" + _protege, true, false) as Button
 	_check(give != null, "Each kid has his button")
 	if give != null:

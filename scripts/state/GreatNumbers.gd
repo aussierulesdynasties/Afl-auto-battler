@@ -34,8 +34,8 @@ const HEAVY := 1.5
 const HEAVY_YEARS := 2
 ## The mark the other kids carry (data/relations/modifiers.json).
 const PASSED := "number_passed"
-## How the kid's reason opens, before the great's name.
-const GAVE := "You gave him the number of "
+## How the kid's reason opens, and what it says of the jumper (jumper()).
+const GAVE := "You gave him "
 
 
 # ---------------------------------------------------------------------------
@@ -50,7 +50,11 @@ static func leave(gs, p: Dictionary, how: String) -> void:
 	if club == "" or num <= 0 or not how in ["retired", "medical"]:
 		return
 	var great := not Almanac.legend_marks(p, club).is_empty()
-	if great or str(_row(gs, club, num).get("kid", "")) == str(p.get("id", "")):
+	var row := _row(gs, club, num)
+	if not row.is_empty() and str(row["kid"]) == str(p.get("id", "")):
+		_page(gs, str(row["id"]), "%s wore %s until %s retired." % [name_of(gs, str(p["id"])), jumper(gs, row),
+				DraftClasses.surname(name_of(gs, str(p["id"])))])
+	if great or str(row.get("kid", "")) == str(p.get("id", "")):
 		_drop(gs, club, num)
 	if great:
 		gs.great_numbers.append({"club": club, "num": num, "id": str(p["id"]),
@@ -99,10 +103,8 @@ static func open(gs) -> void:
 				told = r
 	# The league's biggest name makes the news; the others are on the kids' profiles.
 	if not told.is_empty():
-		var kid := name_of(gs, str(told["kid"]))
-		_say(gs, str(told["club"]), "%s gets %s's %d" % [kid, name_of(gs, str(told["id"])), int(told["num"])],
-				"%s played %d games for %s." % [name_of(gs, str(told["id"])), int(told["games"]),
-				GameDB.club_name(str(told["club"]))], 32)
+		_say(gs, str(told["club"]), _given(gs, told), "%s has retired after %d games for %s." % [
+				name_of(gs, str(told["id"])), int(told["games"]), GameDB.club_name(str(told["club"]))], 32)
 
 
 ## The number of yours waiting to be given this pre-season, {} for none.
@@ -127,8 +129,8 @@ static func put_off(gs, r: Dictionary) -> bool:
 	if not can_wait(r) or str(r["kid"]) != "":
 		return false
 	r["put_off"] = int(gs.season_year)
-	_say(gs, str(r["club"]), "Nobody's wearing %s's %d this year" % [name_of(gs, str(r["id"])), int(r["num"])],
-			"It stays on the peg until next pre-season. Then somebody gets it.", 40)
+	_say(gs, str(r["club"]), "Nobody will wear %s this season" % jumper(gs, r),
+			"%s will give the jumper to a young player before next season." % GameDB.club_name(str(r["club"])), 40)
 	return true
 
 
@@ -183,21 +185,34 @@ static func candidates(gs, r: Dictionary) -> Array:
 	return out
 
 
-## Why a kid is one of the three, in a line under his name.
+## The jumper in full, so any line with it stands by itself: "Scott Pendlebury's old number 10 jumper".
+static func jumper(gs, r: Dictionary) -> String:
+	return "%s old number %d jumper" % [CopyRules.possessive(name_of(gs, str(r["id"]))), int(r["num"])]
+
+
+## What men of each line are called.
+const LINE_MEN := {"RUCK": "rucks", "MID": "midfielders", "DEF": "defenders", "FWD": "forwards"}
+
+
+## Why a kid is one of the three, in a line under his name. Every line names both men: it is read by
+## itself (director, 2026-12-31: "Every single sentence must make sense in context").
 static func why_line(gs, r: Dictionary, c: Dictionary) -> String:
 	var great := name_of(gs, str(r["id"]))
+	var kid := GameDB.player_display_name(c["p"])
+	var wants := "%s wants %s to have the jumper" % [great, kid]
 	match str(c["why"]):
 		"mentor":
-			return "%s took him under his wing, and would pick him." % great
+			return "%s, because %s mentored %s." % [wants, DraftClasses.surname(great), DraftClasses.surname(kid)]
 		"position":
-			return "%s would pick him. They play the same position." % great
+			return "%s, because they are both %s." % [wants, str(LINE_MEN.get(str(r["role"]), "footballers"))]
 		"best":
-			return "%s would pick him." % great
+			return "%s." % wants
 		"son":
-			return "It was his dad's number."
+			return "%s is %s son." % [kid, CopyRules.possessive(great)]
 		"fan":
-			return "He grew up barracking for us."
-	return "Pick %d in the %d draft." % [_pick(c["p"]), int((c["p"] as Dictionary).get("drafted_year", 0))]
+			return "%s barracked for %s when he was growing up." % [kid, GameDB.club_name(str(r["club"]))]
+	return "%s was taken with pick %d in the %d national draft." % [kid, _pick(c["p"]),
+			int((c["p"] as Dictionary).get("drafted_year", 0))]
 
 
 ## Whether he is `id`'s son.
@@ -243,44 +258,45 @@ static func give(gs, r: Dictionary, id: String) -> bool:
 	r["put_off"] = 0
 	for c in could:
 		if str(c["p"]["id"]) != id:
-			Opinion.add(gs.relations, Opinion.player_key(str(c["p"]["id"])), PASSED, year, "Pre-season", club)
+			Opinion.add(gs.relations, Opinion.player_key(str(c["p"]["id"])), PASSED, year, "Pre-season", club,
+					1.0, "", 1.0, "You gave %s to %s instead" % [jumper(gs, r), GameDB.player_display_name(p)])
 	if club != str(gs.my_club):
 		return true
-	Opinion.change(gs.relations, Opinion.player_key(id), RATES * Opinion.PER_POINT, GAVE + name_of(gs, str(r["id"])),
-			year, "Pre-season")
-	_on_his_page(gs, r, could[0]["p"])
-	_say(gs, club, "%s gets %s's %d" % [name_of(gs, id), name_of(gs, str(r["id"])), int(r["num"])],
-			_fans(gs, r, got[0], could[0]), 66)
+	Opinion.change(gs.relations, Opinion.player_key(id), RATES * Opinion.PER_POINT,
+			GAVE + jumper(gs, r), year, "Pre-season")
+	var great := name_of(gs, str(r["id"]))
+	var line := "%s now wears %s" % [name_of(gs, id), jumper(gs, r)]
+	if str(could[0]["p"]["id"]) == id:
+		line += ", which is what %s wanted." % DraftClasses.surname(great)
+	else:
+		line += ". %s wanted %s to have the jumper." % [DraftClasses.surname(great), name_of(gs, str(could[0]["p"]["id"]))]
+	_page(gs, str(r["id"]), line)
+	_say(gs, club, _given(gs, r), _fans(gs, r, got[0], could[0]), 66)
 	return true
 
 
-## What the fans make of it: the news line under the headline.
+## The headline when a kid has it.
+static func _given(gs, r: Dictionary) -> String:
+	return "%s will wear %s" % [name_of(gs, str(r["kid"])), jumper(gs, r)]
+
+
+## What the great wanted and what the fans make of it: the news line under the headline.
 static func _fans(gs, r: Dictionary, got: Dictionary, his: Dictionary) -> String:
+	var fans := "%s fans" % GameDB.club_name(str(r["club"]))
+	var wanted := "%s wanted %s to have the jumper" % [name_of(gs, str(r["id"])), name_of(gs, str(his["p"]["id"]))]
 	if str(got["p"]["id"]) == str(his["p"]["id"]):
-		return "He's who the great man would have picked, and the fans are rapt."
-	var other := "The great man would have given it to %s" % name_of(gs, str(his["p"]["id"]))
-	match str(got["why"]):
-		"son":
-			return "It was his dad's, and the fans are rapt."
-		"fan":
-			return "He grew up barracking for %s, so the fans have one of their own in it. %s." % [
-					GameDB.club_name(str(r["club"])), other]
-	return "%s, and the fans are split." % other
+		return "%s, and %s love the choice." % [wanted, fans]
+	if str(got["why"]) in ["son", "fan"]:
+		return "%s %s love the choice. %s." % [why_line(gs, r, got), fans, wanted]
+	return "%s, and %s are arguing about the choice." % [wanted, fans]
 
 
-## The great's farewell page says who got it, and whether he would have picked him.
-static func _on_his_page(gs, r: Dictionary, his: Dictionary) -> void:
+## The great's farewell page says who wears his number: `line`, in place of the last one.
+static func _page(gs, great: String, line: String) -> void:
 	for page in gs.almanac:
 		for lg in (page as Dictionary).get("legends", []):
-			if str(lg.get("id", "")) != str(r["id"]):
-				continue
-			var kid := name_of(gs, str(r["kid"]))
-			if str(lg.get("number", "")) != "":
-				lg["number"] = "%s Then it went to %s." % [lg["number"], kid]
-			elif str(his["id"]) == str(r["kid"]):
-				lg["number"] = "His %d went to %s, the kid he'd have picked." % [int(r["num"]), kid]
-			else:
-				lg["number"] = "His %d went to %s. He'd have picked %s." % [int(r["num"]), kid, name_of(gs, str(his["id"]))]
+			if str(lg.get("id", "")) == great:
+				lg["number"] = line
 
 
 # ---------------------------------------------------------------------------
@@ -304,9 +320,11 @@ static func profile_line(gs, p: Dictionary) -> String:
 	var g := wears(p)
 	if g.is_empty():
 		return ""
-	var line := "Wears the %d after %s." % [int(g["num"]), name_of(gs, str(g["id"]))]
+	var name := GameDB.player_display_name(p)
+	var line := "%s wears %s." % [name, jumper(gs, g)]
 	if heavy(p, int(gs.season_year)) > 1.0:
-		line += " Until the end of %d, being left out hurts him half as much again." % (int(g["year"]) + HEAVY_YEARS - 1)
+		line += " Leaving %s out of the team upsets him 50%% more than usual until the end of the %d season." % [
+				name, int(g["year"]) + HEAVY_YEARS - 1]
 	return line
 
 
@@ -324,10 +342,13 @@ static func _back_on_the_peg(gs, r: Dictionary, to: String) -> void:
 	r["kid"] = ""
 	r["from"] = int(gs.season_year) + (1 if to != "" and not _in_time(gs) else 0)
 	r["kids"] = []
+	var ours := GameDB.club_name(str(r["club"]))
+	var wore := "%s wore the jumper" % (kid if kid != "" else "A young player")
+	_page(gs, str(r["id"]), "Nobody at %s wears %s now. %s before leaving the club." % [ours, jumper(gs, r), wore])
 	if str(r["club"]) == str(gs.my_club):
-		var where := "is off to %s" % GameDB.club_name(to) if to != "" else "isn't on the list any more"
-		_say(gs, str(r["club"]), "%s's %d is back on the peg" % [name_of(gs, str(r["id"])), int(r["num"])],
-				"%s %s, so somebody else gets the number." % [kid if kid != "" else "The kid who had it", where], 45)
+		var gone := "before moving to %s" % GameDB.club_name(to) if to != "" else "but is no longer on %s list" % CopyRules.possessive(ours)
+		_say(gs, str(r["club"]), "%s will choose another player to wear %s" % [ours, jumper(gs, r)],
+				"%s %s. Another young player will get the jumper in the pre-season." % [wore, gone], 45)
 
 
 ## Whether this season's pre-season still has its choices to make.

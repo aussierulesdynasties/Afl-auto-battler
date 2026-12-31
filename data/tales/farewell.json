@@ -174,10 +174,12 @@
 		"number": {
 			"slots": [
 				"num",
-				"great"
+				"great",
+				"name",
+				"year"
 			],
 			"coach": [
-				"He wore the {num} after {great}, and made it his own."
+				"From {year}, {name} wore the number {num} jumper that used to be {great}'s."
 			]
 		},
 		"flags_here": {

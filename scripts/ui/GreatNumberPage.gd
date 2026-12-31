@@ -8,15 +8,22 @@ extends RefCounted
 
 ## The stop's heading.
 static func hero(r: Dictionary) -> String:
-	return "Who gets the %d?" % int(r["num"])
+	return "Who gets %s number %d jumper?" % [
+			CopyRules.possessive(DraftClasses.surname(GameState.season_player_name(str(r["id"])))), int(r["num"])]
 
 
-## The line under it: whose it was, and what is left to do with it.
+## The line under it: whose it was, that he has finished, and what you are choosing.
 static func sub(r: Dictionary) -> String:
 	var great := GameState.season_player_name(str(r["id"]))
+	var jumper := GreatNumbers.jumper(GameState, r)
+	var ours := GameDB.club_name(str(r["club"]))
+	if int(r.get("year", 0)) > 0:
+		return "The last player to wear %s has left %s. Choose which young player will wear the jumper next." % [jumper, ours]
 	if not GreatNumbers.can_wait(r):
-		return "%s's %d has had its year on the peg, so somebody gets it now." % [great, int(r["num"])]
-	return "%s finished in it after %d games for us." % [great, int(r["games"])]
+		return "Nobody has worn %s since %s retired. Choose which young player will wear the jumper now." % [jumper,
+				DraftClasses.surname(great)]
+	return "%s has retired after %d games for %s. Choose which young player will wear %s old jumper." % [great,
+			int(r["games"]), ours, CopyRules.possessive(DraftClasses.surname(great))]
 
 
 ## The kids, the great's own choice first (side by side on a PC), over what the number does to whoever
@@ -30,12 +37,13 @@ static func build(host: Control, r: Dictionary, wide: bool, done: Callable) -> C
 	v.add_child(cards)
 	for c in could:
 		cards.add_child(_card(host, r, c, done))
-	v.add_child(UiKit.subhead("Whoever gets it"))
-	var cost := [["opinion-", "Being left out hurts him half as much again", "For two seasons"]]
+	v.add_child(UiKit.subhead("What happens after you choose"))
+	var cost := [["opinion-", "Leaving the chosen player out of the team upsets him 50% more than usual", "This lasts for two seasons."]]
 	if could.size() > 1:
-		cost.append(["opinion-", "−3 opinion of you from %s" % ("the other one" if could.size() == 2 else "the other two"),
-				"Fades over a few weeks"])
-	var does := UiParts.stakes([["opinion", "+%d opinion of you" % GreatNumbers.RATES, "For good"]], cost, true)
+		cost.append(["opinion-", "The other %s opinion of you drops by 3" % ("player's" if could.size() == 2 else "two players'"),
+				"The drop fades over a few weeks."])
+	var does := UiParts.stakes([["opinion", "The chosen player's opinion of you goes up by %d" % GreatNumbers.RATES,
+			"The rise is permanent."]], cost, true)
 	does.name = "NumberDoes"
 	v.add_child(does)
 	return v
@@ -44,7 +52,7 @@ static func build(host: Control, r: Dictionary, wide: bool, done: Callable) -> C
 static func _card(host: Control, r: Dictionary, c: Dictionary, done: Callable) -> Control:
 	var p: Dictionary = c["p"]
 	var id := str(p["id"])
-	var b := UiParts.answer_button("Give %s the %d" % [GameDB.player_display_name(p), int(r["num"])])
+	var b := UiParts.answer_button("Give %s the number %d jumper" % [GameDB.player_display_name(p), int(r["num"])])
 	b.name = "GiveNumber_" + id
 	b.pressed.connect(func():
 		if GreatNumbers.give(GameState, r, id):
