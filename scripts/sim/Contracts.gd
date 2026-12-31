@@ -387,6 +387,8 @@ static func market_price(ovr: int) -> int:
 ## passed in, never written onto him.
 static func asking_at(p: Dictionary, ovr: int) -> int:
 	var price := pay(market_price(ovr))
+	# The once-in-a-lifetime kid who made it asks for more than anyone is on (LifetimeKid).
+	price = maxi(price, int(p.get("top_ask", 0)))
 	# An unhappy player wants paying to stay.
 	if ClubLife.morale(p) < 40:
 		price = ceili(price * 1.25)
@@ -587,14 +589,14 @@ const ROLE_RANK := {"ground": 2, "bench": 1, "depth": 0}
 ## plus security (0.4 a year, up to the term he wants), role and club context.
 ## This keeps the pre-conversion bargaining balance intact. It adds the offer's
 ## `amb` (the club culture's pull on free agents) and up to 0.8 for a club
-## that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon), and
-## `tie` for the club his brother or best mate plays at (MateMoves.PULL).
+## that finished high last year (`finish_t`: 0 premiers, 1 wooden spoon).
 ## Never shown as a number; `offer_view` puts it in words.
 static func offer_score(p: Dictionary, o: Dictionary) -> float:
 	var wanted := int(wants(p)["years"])
-	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) + float(o.get("tie", 0.0)) \
+	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) \
 			+ float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) \
-			+ 0.8 * (1.0 - clampf(float(o.get("finish_t", 0.5)), 0.0, 1.0))
+			+ 0.8 * (1.0 - clampf(float(o.get("finish_t", 0.5)), 0.0, 1.0)) \
+			+ float(o.get("tie", 0.0))  # his brother or best mate plays there (MateMoves.PULL)
 
 
 ## Does he prefer offer `a` to `b`? Ties go to more money, then the longer
@@ -641,13 +643,13 @@ static func score_edge(p: Dictionary, win: Dictionary, lose: Dictionary) -> Stri
 		"fa_role": float(ROLE_WEIGHT.get(str(win.get("role", "depth")), 0.0)) - float(ROLE_WEIGHT.get(str(lose.get("role", "depth")), 0.0)),
 		"fa_club": 0.8 * (clampf(float(lose.get("finish_t", 0.5)), 0.0, 1.0) - clampf(float(win.get("finish_t", 0.5)), 0.0, 1.0)),
 		"fa_push": float(win.get("amb", 0.0)) - float(lose.get("amb", 0.0)),
-		"fa_tie": float(win.get("tie", 0.0)) - float(lose.get("tie", 0.0)),
 	}
 	var top := "fa_money"
-	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_tie"]:
+	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push"]:
 		if float(gaps[k]) > float(gaps[top]):
 			top = k
-	return top
+	# Playing with his brother or best mate (MateMoves) settles it only when it counts for more than all of these.
+	return "fa_tie" if float(win.get("tie", 0.0)) - float(lose.get("tie", 0.0)) > float(gaps[top]) else top
 
 
 ## The offer he prefers among `offers` (standing ones only), or {}.
@@ -728,12 +730,14 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 		"role": float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) - float(ROLE_WEIGHT.get(str(other.get("role", "depth")), 0.0)),
 		"club": 0.8 * (float(other.get("finish_t", 0.5)) - float(o.get("finish_t", 0.5))),
 		"push": float(o.get("amb", 0.0)) - float(other.get("amb", 0.0)),
-		"tie": float(o.get("tie", 0.0)) - float(other.get("tie", 0.0)),
 	}
 	var top := ""
-	for k in ["money", "role", "security", "club", "push", "tie"]:
+	for k in ["money", "role", "security", "club", "push"]:
 		if float(gaps[k]) > 0.0 and (top == "" or float(gaps[k]) > float(gaps[top])):
 			top = k
+	var tie := float(o.get("tie", 0.0)) - float(other.get("tie", 0.0))
+	if tie > (0.0 if top == "" else float(gaps[top])):
+		top = "tie"
 	match top:
 		"money":
 			return "The most money."
@@ -1158,7 +1162,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	var prospects: Dictionary = ctx.get("prospects", {})
 	for pk in take_picks:
 		in_values.append(TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - int(ctx.get("year", pk["year"]))))
+				int(pk["year"]) - int(ctx.get("year", pk["year"]))) * TradePrice.talk(pk))
 	var in_value := TradeValue.package(in_values)
 	var out_value := 0.0
 	var cornerstone := ""
@@ -1178,7 +1182,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 			cornerstone = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))
 	for pk in give_picks:
 		out_value += TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
-				int(pk["year"]) - int(ctx.get("year", pk["year"])))
+				int(pk["year"]) - int(ctx.get("year", pk["year"]))) * TradePrice.talk(pk)
 	# Picks for picks: the price list's own points on both sides (TradePrice;
 	# director 2026-12-30, "Hold picks to it"), a contender counting a later
 	# draft's for less, as pick_value does. Example: pick 6 (1,769 points) is

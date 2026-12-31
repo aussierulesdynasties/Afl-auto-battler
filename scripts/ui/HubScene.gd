@@ -320,6 +320,10 @@ func _show_season_wrap() -> void:
 	var gone := Almanac.goodbyes(GameState.almanac, int(w.get("year", GameState.season_year)), GameState.my_club)
 	if not gone.is_empty():
 		v.add_child(_wrap_goodbyes(gone, wide))
+	# The once-in-a-lifetime kid, named at the draft just held (LifetimeKid).
+	var kid := LifetimeKid.named(GameState, int(w.get("year", GameState.season_year)))
+	if not kid.is_empty():
+		v.add_child(_wrap_kid(kid))
 	# The words' width: the sheet's, less its own sides and a phone's scroll bar.
 	var room := minf(max_w, UiKit.view_width(self) - UiKit.Space.GUTTER) - UiKit.Space.BROAD - (0.0 if wide else SCROLL_LANE)
 	var ours := _wrap_ours(w, wide)
@@ -368,6 +372,19 @@ func _wrap_goodbyes(gone: Array, wide: bool) -> Container:
 		card.add_child(UiParts.goodbye(lg))
 		row.add_child(card)
 	return row
+
+
+## The kid the papers wouldn't name, now that they have: on his club's colour, his name in it.
+func _wrap_kid(m: Dictionary) -> Control:
+	var club := str(m["club"])
+	var card := UiKit.card(UiKit.club_ink(club, UiKit.PANEL_ALT) if club != "" else Color.TRANSPARENT, UiKit.Space.ROOM)
+	card.name = "WrapKid"
+	var lines := UiKit.vbox(UiKit.Space.CLOSE)
+	card.add_child(lines)
+	var names := {str(m["name"]): club, "#" + str(m["name"]): str(m["id"]), GameDB.club_name(club): club} if club != "" else {}
+	lines.add_child(NameInk.label(str(m["headline"]), names, UiKit.NAME, UiKit.TEXT, true))
+	lines.add_child(NameInk.label(str(m["line"]), names, UiKit.BODY, UiKit.TEXT))
+	return card
 
 
 ## A fact said large under the words for it ("The board's goal" over "Make the finals"). The
@@ -1033,14 +1050,16 @@ func _board_at_risk() -> Control:
 	var warned := bool(GameState.board.get("warned", false))
 	# The warning fires under ClubLife.POOR_LINE on every board type.
 	var warning := GameState.board_warning()
-	if not warned and warning == "":
+	# A president who has turned can sack him with the goal met, so that says so too.
+	var turned := Presidents.warning(GameState)
+	if not warned and warning == "" and turned == "":
 		return null
 	var card := UiKit.card(UiKit.BAD, UiKit.Space.PAD)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	card.add_child(v)
 	for says in [["BoardLine", "Board: %s  ·  %s%s" % [GameState.board_state(), GameState.board_goal_text(),
 			"  (final warning)" if warned else ""]], ["BoardWarning", warning],
-			["ReprieveLine", ClubMoves.reprieve_line(GameState)]]:
+			["PresidentWarning", turned], ["ReprieveLine", ClubMoves.reprieve_line(GameState)]]:
 		if str(says[1]) == "":
 			continue
 		var l := UiKit.lbl(str(says[1]), UiKit.BODY, UiKit.BAD if v.get_child_count() == 0 else UiKit.TEXT,
@@ -1370,6 +1389,8 @@ func _close_rule() -> void:
 static func _sack_reason() -> String:
 	if bool(GameState.board.get("crisis_sack", false)):
 		return "You lost the players, and the board acted."
+	if str(GameState.board.get("president_sack", "")) != "" and str(GameState.board.get("verdict", "")) == Presidents.sack_verdict(GameState):
+		return str(GameState.board["president_sack"])
 	var n := int(GameState.board.get("poor_seasons", 0))
 	if ClubStories.RUN_WORDS.has(n):
 		return "%s poor seasons and the board ran out of patience." % str(ClubStories.RUN_WORDS[n])
@@ -1577,6 +1598,11 @@ func _job_facts(v: VBoxContainer, o: Dictionary, goal: String, node_name := "") 
 		v.add_child(UiKit.lbl(said, UiKit.BODY, UiKit.TEXT))
 	v.add_child(UiKit.spacer(UiKit.Space.HAIR))
 	v.add_child(_large_fact(goal, str(o["goal"])))
+	# Who he would work for (Presidents). A state league club has none.
+	if not o.has("league"):
+		var him := UiKit.lbl(Presidents.offer_line(GameState, str(o["code"])), UiKit.BODY, UiKit.TEXT)
+		him.name = "JobPresident"
+		v.add_child(him)
 
 
 ## Your coaching record: the seasons and games as figures, the flags and finals in words, then

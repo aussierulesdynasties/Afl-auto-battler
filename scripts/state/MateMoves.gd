@@ -1,7 +1,7 @@
 class_name MateMoves
 extends RefCounted
 ## Brothers and best mates move clubs together (director, 2026-12-31: "Build it", on the draft in
-## docs/DIRECTOR_BIBLE.md 54h). Only brothers (twins too) and one best mate each (a close mate at
+## docs/DIRECTOR_BIBLE.md 54i). Only brothers (twins too) and one best mate each (a close mate at
 ## full strength, Bonds). Every club by the same rule. Three things:
 ##   he follows     a contracted player asks for a trade to the one club where his brother plays, or
 ##                  where his best mate went the off-season before (ask_all). It is a trade request
