@@ -32,6 +32,7 @@
 		"broken_word": {
 			"label": "Players who have lost faith in your word",
 			"group_word": "a group of players who say you broke your word",
+			"rival_word": "a group of players",
 			"grievance": "promise",
 			"who": "Players who saw you break a promise, to them or to a teammate.",
 			"demand": "you to front the group and own it",
