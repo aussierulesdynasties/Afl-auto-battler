@@ -83,6 +83,9 @@ static func open(host: Control, code: String) -> Control:
 	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_child(about)
 	about.add_child(_facts(code, mine, type))
+	var rivalry := _rivalry(code, type)
+	if rivalry != null:
+		about.add_child(rivalry)
 	var view := null if mine else _view(code, type)
 	if view != null:
 		about.add_child(view)
@@ -128,6 +131,11 @@ static func _type(host: Control, code: String, lines: Array, games: Array, cross
 	var facts := ceili((2 + _leaders(code).size()) * 0.5)
 	var left := facts * (one + small + UiKit.LINE_AIR + UiKit.Space.ROOM) + heading
 	left += maxf(56.0, one + StatsSide.wrapped_tall("No premierships on record", w * 0.3, big[1]) + 2.0 * UiKit.GAP) + 2.0 * UiKit.Space.PAD
+	var told := ClubRivals.story(GameState, code)
+	if not told.is_empty():
+		left += small + UiKit.Space.PAD
+		for words in told:
+			left += StatsSide.wrapped_tall(words, w, big[0])
 	if code == GameState.my_club and not ClubEras.of(GameState, code).is_empty():
 		left += 56.0 + UiKit.Space.PAD
 	if code != GameState.my_club:
@@ -227,6 +235,18 @@ static func _facts(code: String, mine: bool, type: Array) -> Control:
 	for f in _leaders(code):
 		grid.add_child(_fact(str(f[0]), str(f[1]), str(f[2]), type))
 	return grid
+
+
+## A rival of ours: since when and why in bold, then the newest of what has happened between the
+## two clubs, a line each (ClubRivals.story). Null for any other club.
+static func _rivalry(code: String, type: Array) -> Control:
+	var told := ClubRivals.story(GameState, code)
+	if told.is_empty():
+		return null
+	var r := _fact("Our rival", _esc(told[0]), "ClubRivalry", type) as RichTextLabel
+	for words in told.slice(1):
+		r.text += "\n" + _esc(words)
+	return r
 
 
 ## What the club thinks of you and why (ClubTies): null when it has no view of you.

@@ -279,7 +279,7 @@ static func _of_trade(gs, club: String, other: String, gives: Array, gets: Array
 
 ## You walk out on `from` to coach `to` (ClubMoves.apply_move): not after a sacking.
 static func walked_out(gs, from: String, to: String) -> void:
-	var rival: bool = str((gs.rivalry_context(from, to) as Dictionary).get("state", "")) in ["established", "rivals"]
+	var rival := ClubRivals.rivals(gs, from, to)
 	_add(gs, from, YOU, {"k": "left", "y": int(gs.season_year), "v": LEFT_RIVAL if rival else LEFT, "club": from, "to": to})
 	gs.add_news("club", "%s are furious with you for leaving to coach %s." % [GameDB.club_name(from), GameDB.club_name(to)])
 

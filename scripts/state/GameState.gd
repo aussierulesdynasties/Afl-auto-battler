@@ -230,8 +230,8 @@ var _last_finish := {}           # club -> last season\'s ladder position, for t
 var draft_meeting_year := 0     # the National Draft the recruiting panel last met before
 ## League records across the career. Saved.
 var records := {}                # league records across the career
-## Evidence of rivalries that grew in play, by club pair. Saved.
-var rivalry_history := {}        # canonical club pair -> emergent rivalry evidence
+## What each pair of clubs has done to each other, and since when they are rivals (Rivalries.gd). Saved.
+var rivalry_history := {}
 ## The first season whose finals are counted per player (p["finals_games"]). 0 for a
 ## career begun with the count; an older save counts from its next finals.
 var finals_counted_since := 0
@@ -1613,7 +1613,7 @@ func _restore_career(state: Dictionary) -> bool:
 	honour_roll = state.get("honour_roll", [])
 	almanac = state.get("almanac", [])  # older saves: none; the page falls back to the honour roll
 	records = state.get("records", {})
-	rivalry_history = state.get("rivalry_history", {})
+	rivalry_history = Rivalries.upgraded(state.get("rivalry_history", {}), honour_roll)
 	# An older save has played finals nobody counted: its count starts with the next ones.
 	finals_counted_since = int(state.get("finals_counted_since",
 			int(state.get("season_year", 0)) + (1 if season != null and not season.finals.is_empty() else 0)))
@@ -4219,8 +4219,6 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	_flag_list_cut()
 	if my_first_season == 0 and my_club != "" and not sim_ahead:
 		my_first_season = season_year
-	# Dynamic rivalries cool once a season when two clubs stop meeting.
-	Rivalries.age(rivalry_history, season_year)
 	season_log = []
 	last_training_report = {}
 	_xp_grant_key = ""
@@ -7197,26 +7195,14 @@ func _preseason_clear_legs() -> void:
 			p.erase("fresh")
 
 
-## Feed completed league matches into the long-save rivalry history.
+## A week's results go to the clubs' rivalries: a final can make two clubs rivals (ClubRivals).
 func _record_rivalries(results: Array) -> void:
-	for res in results:
-		if res is Dictionary:
-			Rivalries.record_match(rivalry_history, res, season_year)
+	ClubRivals.played(self, results)
 
 
-## How two clubs stand as rivals: {"state", "title", "detail"} for an established or growing rivalry, else {}.
+## What to say of two clubs who are rivals: {"title", "detail"}, else {}.
 func rivalry_context(a: String, b: String) -> Dictionary:
-	var fixed := Rivalries.established(a, b)
-	if not fixed.is_empty():
-		return {"state": "established", "title": str(fixed["name"]), "detail": ""}
-	var state := Rivalries.state(rivalry_history, a, b)
-	if state == "":
-		return {}
-	return {
-		"state": state,
-		"title": "Rivals" if state == "rivals" else "Rivalry brewing",
-		"detail": Rivalries.context(rivalry_history, a, b),
-	}
+	return ClubRivals.context(self, a, b)
 
 
 ## Whether your club is home or away in res.
@@ -11282,6 +11268,7 @@ func note_left(code: String, p: Dictionary, how: String, to := "", got := [], wi
 	OffseasonCards.left(self, code, p, how)
 	var id := str(p.get("id", ""))
 	Presidents.left(self, code, p, how)
+	ClubRivals.left(self, code, p, how, to)
 	var why := "refused" if how == "free_agent" and (p.get("talks", {}) as Dictionary).has("refused") else ""
 	# Told to go over a feud with a teammate (Feuds.gd), he never asked for it himself.
 	var ask: Dictionary = trade_requests.get(id, {})
@@ -12485,6 +12472,7 @@ func _join(code: String, p: Dictionary) -> void:
 	clear_market_marks(p)
 	Comebacks.joins(self, code, p)
 	Departures.joined(career_facts, str(p.get("id", "")), code, season_year)
+	ClubRivals.joined(self, code, p)
 	if str(p.get("club", "")) != code:
 		Presidents.came(self, code, p)
 		p["joined"] = season_year
@@ -13429,7 +13417,9 @@ func make_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 	var outgoing: Array = _trade_assets(mine, my_club)["assets"]
 	var night := draft_night_open()
 	var at: int = int(draft.pick_index) + 1 if night else 0
+	var stars := [] if _list_left_alone else ClubRivals.sold_to(self, club, mine)
 	_execute_trade(my_club, club, outgoing, incoming)
+	var angry := ClubRivals.sold(self, club, stars)
 	var said := "%s get %s from %s for %s." % [GameDB.club_name(my_club),
 			_names(incoming), GameDB.club_name(club), _names(outgoing)]
 	var row := {"kind": "trade", "club": club, "in": theirs.duplicate(), "out": mine.duplicate()}
@@ -13441,7 +13431,7 @@ func make_trade(club: String, mine: Array, theirs: Array) -> Dictionary:
 	Raids.got(self, theirs)
 	add_news("trade", ("Draft night trade: " if night else "Trade: ") + said)
 	mark_dirty()
-	return {"ok": true, "reason": "Trade done." + ClubTies.after_trade(self, club)}
+	return {"ok": true, "reason": ("Trade done.%s %s" % [ClubTies.after_trade(self, club), angry]).strip_edges()}
 
 
 ## What went the other way in a trade, kept with the pick: [{"id", "name"}].
@@ -17976,6 +17966,10 @@ func _board_after_round(results: Array) -> void:
 		Promises.settle(self, {}, "win", "kept" if margin > 0 else "broken")
 		board["why"] = ("You promised the board a win over %s, and delivered." if margin > 0
 				else "You promised the board a win over %s, and did not deliver.") % GameDB.club_name(opp)
+	var more := ClubRivals.match_board(self, opp, margin)
+	if int(more[0]) != 0:
+		conf = clampi(conf + int(more[0]), 0, 100)
+		board["why"] = "%s %s" % [board_why(), more[1]]
 	board["confidence"] = conf
 	var played := {}
 	var roster: Array = res.get("roster", [[], []])

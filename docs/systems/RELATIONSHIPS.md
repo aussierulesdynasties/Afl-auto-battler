@@ -25,6 +25,8 @@ Every club runs on the same rules.
 | scripts/sim/StoryEngine.gd | Picks the week's cards; story memory (cooldowns, flags, arcs). |
 | scripts/sim/StoryDeck.gd | Loads and validates the decks; caps every effect. |
 | scripts/state/ClubStories.gd | Facts a card reads, and choices applied. |
+| scripts/core/Rivalries.gd | Clubs, not players: the fixed rivalries and those a career makes, what each pair has done to the other, and the sentences that tell it. |
+| scripts/state/ClubRivals.gd | What a rivalry does: the news, your board, the trade page's warning, the Hub and the club page. |
 | scripts/core/PlayerRelations.gd | Sourced family ties of real players. Not saved. |
 | scripts/core/FamilyTree.gd | Footy families, real and made up, worked out when shown (almanac and profile: scripts/ui/FamilyPage.gd). |
 | scripts/ui/RelationsView.gd | Read-only data for profile and drop preview. |

@@ -2340,6 +2340,10 @@ func _trade_foot() -> PanelContainer:
 		# A rule stops it, whatever they think of it.
 		answer.set_meta("code", str(verdict.get("code", "")))
 		v.add_child(UiParts.point(answer, Deal.mark(yes)))
+	# One of your stars to a rival: your board won't like it (ClubRivals).
+	var angry := ClubRivals.warning(GameState, _trade_club, _mine)
+	if angry != "":
+		_say_under_deal(_rival_words(angry, UiKit.SECONDARY if close else UiKit.BODY), v)
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", UiKit.GAP)
 	row.add_theme_constant_override("v_separation", UiKit.GAP)
@@ -2405,6 +2409,13 @@ func _trade_foot() -> PanelContainer:
 	if not one_row:
 		v.add_child(go)
 	return foot
+
+
+## What it will cost you with your board to send a star to a rival.
+func _rival_words(said: String, size: int) -> Control:
+	var words := _para(said, size, UiKit.TEXT)
+	words.name = "RivalWarning"
+	return words
 
 
 ## Puts `words` about the deal under it on a phone's page, or in the `foot` on a PC.
@@ -2594,6 +2605,9 @@ func _offer_card(i: int, on_sheet: bool) -> PanelContainer:
 		card.add_theme_stylebox_override("panel", sb)
 	var v := card.get_node("Words") as VBoxContainer
 	v.add_child(_deal(o["take"], o["give"], club, false))
+	var angry := ClubRivals.warning(GameState, club, o["take"])
+	if angry != "":
+		v.add_child(_rival_words(angry, UiKit.BODY))
 	var row := UiKit.hbox(UiKit.GAP)
 	v.add_child(row)
 	# A story's offer can't be turned down: none taken, the best goes through when trades close
