@@ -193,7 +193,10 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# seasons ago (0 for nothing), what it was, when, and its year.
 		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
 		"old_captaincy_ago", "old_captaincy_did", "old_captaincy_when", "old_captaincy_year",
-		"old_final_ago", "old_final_did", "old_final_when", "old_final_year"]
+		"old_final_ago", "old_final_did", "old_final_when", "old_final_year",
+		# A son of a man you coached (Sons.facts): "grateful", "bitter" or "", what you did for his
+		# dad or to him, and whether you've just drafted him.
+		"son_side", "son_did", "son_came"]
 ## Facts about the club and the week (GameState._story_club_facts).
 const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "winning_run", "ladder",
 		"board", "fit_count", "run_games", "finals_week", "captain_name", "vice_name", "vice_id",
@@ -238,6 +241,8 @@ const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_seas
 const INTERNATIONAL_FILE := "res://data/stories/international.json"
 ## The cards where a player brings up what you did to him seasons ago (Grudges.gd).
 const GRUDGES_FILE := "res://data/stories/grudges.json"
+## The cards for a son whose dad you coached (Sons.gd).
+const SONS_FILE := "res://data/stories/sons.json"
 
 static var _cache: Array = []
 
@@ -248,6 +253,7 @@ static func all() -> Array:
 		_cache = load_dir(DIR)
 		_cache.append_array(load_file(INTERNATIONAL_FILE))
 		_cache.append_array(load_file(GRUDGES_FILE))
+		_cache.append_array(load_file(SONS_FILE))
 		_cache.append_array(club_decks())
 	return _cache
 

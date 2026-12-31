@@ -853,6 +853,8 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	out["faction_demand"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("demand", ""))
 	# What you did to him in an earlier season (Grudges.gd), for the cards that bring it up.
 	out.merge(Grudges.facts(gs.relations, id, int(gs.season_year)))
+	# How you treated his dad (Sons.gd).
+	out.merge(Sons.facts(gs, p))
 	# International prospects' cards: where he comes from and how far into his career he is.
 	var country: Dictionary = InternationalProspects.country(str(p.get("intl", "")))
 	var career := Career.of(p)

@@ -2671,12 +2671,15 @@ func _first_class(year: int) -> Array:
 	if LegacyRollover.has_class(year):
 		var real := LegacyRollover.real_class(year)
 		GameDB.register_draftees(real)
+		Sons.class_in(self, real)
 		return Prospects.age_pool(real, year, {})
 	var generated := Prospects.generate_class(year, career_seed)
 	class_tiers[str(year)] = Prospects.class_tier(career_seed, year)
 	var entries := _family_entries(GameDB.players, 0.0, year)
 	FamilyTies.assign(generated, year, career_seed, entries)
 	FamilyTies.assign_fs(generated, year, career_seed, entries, GameDB.active_clubs(year))
+	FamilyTies.count_sons(generated, departed_names)
+	Sons.class_in(self, generated)
 	GameDB.register_draftees(generated)
 	return Prospects.age_pool(generated, year, {})
 
@@ -2694,6 +2697,11 @@ func _family_entries(listed: Array, age_shift: float, year: int) -> Array:
 		var c: Dictionary = departed_names[id] if departed_names[id] is Dictionary else {}
 		if str(c.get("dob", "")) != "":
 			have[PastFathers.key(str(c.get("first", "")), str(c.get("last", "")), str(c["dob"]))] = true
+	# A man with real sons in the AFL is given no made-up ones (director, 2026-12-20), whether he retired
+	# before this career or in it.
+	entries = entries.filter(func(e):
+		var c: Variant = departed_names.get(str(e["id"]))
+		return not (c is Dictionary) or not PastFathers.has_real_sons(str(c.get("first", "")), str(c.get("last", "")), str(c.get("dob", ""))))
 	entries.append_array(PastFathers.entries(year, GameDB.DATA_SEASON, have))
 	return entries
 
@@ -2707,6 +2715,7 @@ func _assign_family_ties(cls: Array, year: int) -> void:
 	var entries := _family_entries(everyone, float(year - season_year), year)
 	FamilyTies.assign(cls, year, career_seed, entries)
 	FamilyTies.assign_fs(cls, year, career_seed, entries, GameDB.active_clubs(year))
+	FamilyTies.count_sons(cls, departed_names)
 
 
 ## The seed for a new draft or season: the clock, or with `replay_seed` set,
@@ -3581,6 +3590,8 @@ func begin_intake_draft() -> bool:
 	if available.is_empty():
 		return false
 
+	# A son bitter about how his dad was treated won't nominate his dad's club.
+	Sons.draft_night(self, available)
 	intake_assignments = []
 	var open_pool := []
 	# Father-son and academy prospects open to bids: id -> {"club", "kind"}.
@@ -3773,6 +3784,7 @@ func finish_intake_draft() -> bool:
 				_wrap_picks.append([id, int(entry.get("pick", 0))])
 			arr.append(p)
 			drafted_draftees[id] = code
+			Sons.drafted(self, code, p)
 	if not (opening_draft and real_after_draft):
 		OwnProspect.check(self, season_year)
 	DraftClasses.draft_night(self, season_year)
@@ -3996,6 +4008,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	GameDB.register_draftees(generated)
 	for p in generated:
 		draftee_pool.append(p)
+	Sons.class_in(self, generated)
 
 	Season.beat()
 	# Free agents are on no list until a rival signs them, so heal after
@@ -11143,7 +11156,7 @@ func note_left(code: String, p: Dictionary, how: String, to := "", got := [], wi
 			"asked": str((trade_requests.get(id, {}) as Dictionary).get("why", "")), "why": why,
 			"got": got.map(Departures.asset), "with": with.map(Departures.asset),
 			"buyer": Departures.YOU if how == "traded" and coach_of_record(to) == Departures.YOU else "",
-			"then": numbers_now(p)})
+			"then": numbers_now(p), "view": Sons.parting(self, code, p)})
 
 
 ## A player's numbers today as his departure keeps them (Departures.THEN), this season's games included.
@@ -18458,6 +18471,7 @@ func _next_week_event() -> void:
 	if season == null or is_sacked() or not stories_on or my_club == "":
 		return
 	PlayerCalls.week(self)
+	Sons.week(self)
 	week_events = ClubStories.pick(self)
 	# A council member may back one choice on a card, in his own words.
 	Council.pitch_cards(self, week_events)
@@ -19454,7 +19468,7 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	HonourBoard.leave(self, p, how)
 	GreatNumbers.leave(self, p, how)
 	Departures.ended(career_facts, gone_id, season_year, _left_when(), str(p.get("club", "")), how,
-			coach_of_record(str(p.get("club", ""))), numbers_now(p))
+			coach_of_record(str(p.get("club", ""))), numbers_now(p), Sons.parting(self, str(p.get("club", "")), p))
 	if gone_id != "" and not departed_names.has(gone_id):
 		departed_names[gone_id] = _departed_card(p)
 	DraftClasses.leave(self, p)

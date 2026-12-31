@@ -65,8 +65,25 @@ static func retired_entries(cards: Dictionary, year: int) -> Array:
 				"club": str(c.get("club", "")), "retired": true,
 				"generic": str(c.get("generic_name", "")), "real": _real_last(c),
 				"basketball": int(c.get("basketball", 0)), "fs": c.get("fs_clubs", []),
-				"dna": (c.get("dna", []) as Array).duplicate()})
+				"dna": (c.get("dna", []) as Array).duplicate(), "career": true, "sons": int(c.get("sons", 0))})
 	return out
+
+
+## A man whose career ended in this one comes ahead of the past greats until he has had a son in a
+## draft (director, 2026-12-31: "sons sooner"), so the sons who turn up are the sons of men you saw
+## play. After his first he waits in the pool with everyone. Every club alike; the same number of sons.
+static func first_up(cands: Array) -> Array:
+	var due := cands.filter(func(e): return bool(e.get("career", false)) and int(e.get("sons", 0)) == 0)
+	return cands if due.is_empty() else due
+
+
+## Counts this class's sons on their dads' cards (GameState.departed_names), for first_up.
+static func count_sons(cls: Array, cards: Dictionary) -> void:
+	for p in cls:
+		for t in p.get("family", []):
+			if str(t.get("relation", "")) == "son of" and cards.get(str(t.get("id", ""))) is Dictionary:
+				var c: Dictionary = cards[str(t["id"])]
+				c["sons"] = int(c.get("sons", 0)) + 1
 
 
 ## The clubs a man played at least FS_GAMES senior games for (his Career
@@ -141,6 +158,8 @@ static func assign(cls: Array, year: int, career_seed: int, entries: Array) -> i
 					cands.append(e)
 		if relation == "" or cands.is_empty():
 			continue
+		if relation == "son of":
+			cands = first_up(cands)
 		var other: Dictionary = cands[int(pick * cands.size()) % cands.size()]
 		used[other["id"]] = true
 		_relate(p, relation, other)
@@ -244,6 +263,7 @@ static func assign_fs(cls: Array, year: int, career_seed: int, entries: Array, a
 		var cands := fathers.filter(func(f): return not used.has(f["id"]) and can_father(f, age))
 		if cands.is_empty():
 			continue
+		cands = first_up(cands)
 		var father: Dictionary = cands[int(pick * cands.size()) % cands.size()]
 		used[father["id"]] = true
 		_relate(p, "son of", father)

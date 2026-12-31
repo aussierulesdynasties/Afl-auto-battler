@@ -26,6 +26,7 @@ extends RefCounted
 ##   buyer  YOU when you made the trade that brought him to `to`, else ""
 ##   then   his numbers that day, in THEN's order: a later look back takes them
 ##          from what he has now, or had when he next left (TradeVerdicts)
+##   view   what he thought of that coach the day he left, for his sons (Sons.parting)
 ##
 ## A save from before this has no rows: an older move stays unknown, never
 ## guessed.
@@ -45,7 +46,7 @@ const THEN := ["ovr", "games", "goals", "aa", "bf"]
 const NAMED := 2
 
 
-## Keep one departure. `more`: any of coach, asked, why, got, with, buyer, then.
+## Keep one departure. `more`: any of coach, asked, why, got, with, buyer, then, view.
 static func add(store: Dictionary, id: String, year: int, at: String, club: String, how: String,
 		to := "", more := {}) -> void:
 	if club == "":
@@ -53,7 +54,8 @@ static func add(store: Dictionary, id: String, year: int, at: String, club: Stri
 	var r := CareerFacts.row(year, at, KIND, club, how, to)
 	var kept := {}
 	for k in more:
-		if not (more[k] is String and more[k] == "") and not (more[k] is Array and (more[k] as Array).is_empty()):
+		if not (more[k] is String and more[k] == "") and not (more[k] is Array and (more[k] as Array).is_empty()) \
+				and not (more[k] is Dictionary and (more[k] as Dictionary).is_empty()):
 			kept[k] = more[k]
 	r.append(kept)
 	CareerFacts.add(store, id, r)
@@ -71,7 +73,8 @@ static func all(store: Dictionary, id: String, club := "") -> Array:
 				"how": str(r[CareerFacts.D]), "to": str(r[CareerFacts.OUT]), "coach": str(more.get("coach", "")),
 				"asked": str(more.get("asked", "")), "why": str(more.get("why", "")),
 				"got": more.get("got", []), "with": more.get("with", []),
-				"buyer": str(more.get("buyer", "")), "then": more.get("then", [])})
+				"buyer": str(more.get("buyer", "")), "then": more.get("then", []),
+				"view": more.get("view", {})})
 	return out
 
 
@@ -109,12 +112,12 @@ static func joined(store: Dictionary, id: String, code: String, year: int) -> vo
 ## His career is over. A man let go whom nobody signed keeps how he was let go;
 ## one who retires while out of contract this year retired.
 static func ended(store: Dictionary, id: String, year: int, at: String, club: String, how: String,
-		coach := "", then := []) -> void:
+		coach := "", then := [], view := {}) -> void:
 	var r := _open(store, id)
 	if r.is_empty():
 		var rows := all(store, id)
 		if rows.is_empty() or not str(rows[-1]["how"]) in ["retired", "medical"]:
-			add(store, id, year, at, club, how, "", {"coach": coach, "then": then})
+			add(store, id, year, at, club, how, "", {"coach": coach, "then": then, "view": view})
 	elif how in ["retired", "medical"] and int(r[CareerFacts.Y]) == year:
 		r[CareerFacts.D] = how
 

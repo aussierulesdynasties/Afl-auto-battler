@@ -15,6 +15,7 @@ extends RefCounted
 static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callable, names := {}, bare := false,
 		event := {}, answer := Callable()) -> Control:
 	var e: Dictionary = event if not event.is_empty() else GameState.week_events[index]
+	names = Sons.hold_dad(GameState, str(e.get("player_id", "")), names)
 	var open := not bool(e.get("resolved", false))
 	var card: Control = UiKit.vbox(0) if bare else _panel(open)
 	card.name = "WeekEvent" if index == 0 else "WeekEvent_%d" % index

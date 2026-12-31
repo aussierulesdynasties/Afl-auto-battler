@@ -4510,6 +4510,12 @@ func _background(into: VBoxContainer, p: Dictionary, prefix: String, fs: int) ->
 	var family := FamilyLine.make(p, self) if prefix == "Detail" else null
 	if family != null:
 		into.add_child(family)
+	# What he makes of you for how you treated his dad, and whether he nominated his dad's club.
+	var son := Sons.line(GameState, p) if prefix == "Detail" else ""
+	if son != "":
+		var son_l := Parts.sentence(son, UiKit.SECONDARY, UiKit.TEXT)
+		son_l.name = "DetailSon"
+		into.add_child(son_l)
 	var own := OwnProspect.tag(p)
 	if own != "":
 		var own_l := UiKit.lbl(own, fs, UiKit.TEXT, true)
