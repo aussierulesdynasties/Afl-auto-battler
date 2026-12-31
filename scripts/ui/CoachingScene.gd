@@ -597,7 +597,34 @@ func _board() -> VBoxContainer:
 		var why := UiKit.lbl(GameState.board_why(), UiKit.BODY, UiKit.TEXT)
 		why.name = "BoardWhy"
 		v.add_child(UiParts.point(why))
+	_president(v)
 	return v
+
+
+## The president under his board: who he is, the one thing he wants on top of its goal, how that
+## is going, and what the next miss means once he has had one (Presidents).
+func _president(v: VBoxContainer) -> void:
+	var club := GameState.my_club
+	v.add_child(UiKit.spacer(UiKit.Space.HAIR))
+	var him := UiKit.vbox(0)
+	him.name = "President"
+	him.add_child(UiKit.line("%s, the president, wants" % Presidents.name_of(GameState, club), UiKit.SECONDARY, UiKit.MUTED))
+	var wants := Presidents.short(Presidents.of(GameState, club))
+	him.add_child(UiKit.lbl(wants.left(1).to_upper() + wants.substr(1), UiKit.SECTION_HEAD, UiKit.TEXT, true))
+	v.add_child(him)
+	var ask := UiKit.lbl(Presidents.ask(GameState, club) + ".", UiKit.BODY if _low else UiKit.SECONDARY, UiKit.TEXT)
+	ask.name = "PresidentAsk"
+	v.add_child(ask)
+	var going := Presidents.progress(GameState)
+	if going != "":
+		var l := UiKit.lbl(going, UiKit.BODY, UiKit.TEXT)
+		l.name = "PresidentProgress"
+		v.add_child(UiParts.point(l))
+	var stands := Presidents.standing(GameState)
+	if stands != "":
+		var l := UiKit.lbl(stands, UiKit.BODY, UiKit.BAD if Presidents.at_risk(GameState) else UiKit.TEXT, Presidents.at_risk(GameState))
+		l.name = "PresidentStanding"
+		v.add_child(UiParts.point(l))
 
 
 # ---------------------------------------------------------------------------

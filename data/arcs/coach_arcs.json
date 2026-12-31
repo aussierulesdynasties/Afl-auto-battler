@@ -343,7 +343,7 @@
      "{chairman} sets the line"
     ],
     "text": [
-     "The chairman wants it on the table before another game is played: this is the season you keep your job or lose it. The board's goal for the year is the line."
+     "The president wants it on the table before another game is played: this is the season you keep your job or lose it. The board's goal for the year is the line."
     ],
     "choices": [
      {
@@ -714,7 +714,7 @@
      "A board election"
     ],
     "text": [
-     "A challenger is running against {chairman}. Both camps want to know where you stand."
+     "{challenger} is running against {chairman}. Both camps want to know where you stand."
     ],
     "choices": [
      {
@@ -783,7 +783,7 @@
   ],
   "endings": {
    "won_over": {
-    "line": "The challenger won the vote. The new board is your board.",
+    "line": "{challenger} won the vote. The new board is your board.",
     "board_to": 60
    },
    "lost_feud": {
@@ -2881,7 +2881,7 @@
      "The offer from {suitor}"
     ],
     "text": [
-     "{suitor} put it in writing: a bigger list budget, a longer deal, and the senior job from next season."
+     "{suitor} put it in writing: a bigger list budget, a longer deal, and the senior job from next season. The president there wants {suitor_wants}. {suitor_ask}."
     ],
     "choices": [
      {
@@ -3537,6 +3537,166 @@
    },
    "quiet": {
     "line": "You never answered {journalist} about {old_name}."
+   }
+  }
+ },
+ {
+  "id": "president_meets",
+  "name": "A new president",
+  "catalogue": 16,
+  "kind": "club",
+  "trigger": {
+   "kind": "president_meets"
+  },
+  "max_seasons": 1,
+  "cooldown_seasons": 1,
+  "start_line": "{chairman} is settling in as president, and he wants to see you.",
+  "beats": [
+   {
+    "id": "arc_president_meets_word",
+    "category": "board",
+    "gap": 0,
+    "phase": [
+     "preseason",
+     "regular"
+    ],
+    "title": [
+     "{chairman} wants a word"
+    ],
+    "text": [
+     {
+      "when": {
+       "president_backed": true
+      },
+      "text": "\"I know who stood by me,\" {chairman} says. \"Now I need something from you. {president_says}\""
+     },
+     "\"I didn't hire you,\" {chairman} says. \"{president_says}\""
+    ],
+    "choices": [
+     {
+      "key": "promise",
+      "label": "Promise him",
+      "effects": [
+       {
+        "op": "board",
+        "d": 3
+       },
+       {
+        "op": "president",
+        "do": "promise"
+       }
+      ],
+      "result": "You give {chairman} your word.",
+      "arc": {
+       "end": "promised"
+      }
+     },
+     {
+      "key": "no",
+      "label": "{president_no}",
+      "effects": [
+       {
+        "op": "board",
+        "d": -3
+       },
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You told the new president the footy was yours"
+       }
+      ],
+      "result": "{chairman} says he'll be watching.",
+      "arc": {
+       "end": "refused"
+      }
+     }
+    ]
+   }
+  ],
+  "close": [
+   {
+    "when": {},
+    "ending": "missed"
+   }
+  ],
+  "endings": {
+   "promised": {
+    "line": "You've promised {chairman} he'll get what he wants: {president_short}."
+   },
+   "refused": {
+    "line": "You've told {chairman} the footy is yours to run."
+   },
+   "missed": {
+    "line": "{chairman} never got his talk with you."
+   }
+  }
+ },
+ {
+  "id": "president_vote",
+  "name": "The vote for president",
+  "catalogue": 17,
+  "kind": "club",
+  "trigger": {
+   "kind": "president_vote"
+  },
+  "max_seasons": 1,
+  "cooldown_seasons": 1,
+  "start_line": "{challenger} is running against {chairman} for president of {club}.",
+  "beats": [
+   {
+    "id": "arc_president_vote_call",
+    "category": "board",
+    "gap": 0,
+    "title": [
+     "{challenger} wants you beside him"
+    ],
+    "text": [
+     "{challenger} is running against {chairman} and wants you beside him. The members vote on Thursday. If {challenger} loses, {chairman} knows who you backed."
+    ],
+    "choices": [
+     {
+      "key": "back",
+      "label": "Back {challenger}",
+      "effects": [
+       {
+        "op": "president",
+        "do": "back"
+       }
+      ],
+      "result": "You put your name to it.",
+      "arc": {
+       "end": "backed"
+      }
+     },
+     {
+      "key": "out",
+      "label": "Stay out of it",
+      "effects": [
+       {
+        "op": "president",
+        "do": "out"
+       }
+      ],
+      "result": "You tell both camps your job is the footy.",
+      "arc": {
+       "end": "out"
+      }
+     }
+    ]
+   }
+  ],
+  "close": [
+   {
+    "when": {},
+    "ending": "out"
+   }
+  ],
+  "endings": {
+   "backed": {
+    "line": "You backed {challenger} for president, and the whole club knows it."
+   },
+   "out": {
+    "line": "You stayed out of the vote for president."
    }
   }
  }
