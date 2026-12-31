@@ -31,6 +31,7 @@ extends RefCounted
 ##           mem {remembered names}, flags {arc flag: week}}}
 ##   done    {arc id: {ending, year, times}}
 ##   counts  this season's counters: year, refusals, statements
+##   nemesis your nemesis, {} until there is one (Nemesis.gd)
 ##   log     [[year, week label, arc id, line]], oldest first
 
 ## The arcs file.
@@ -55,6 +56,9 @@ const ARC_FACTS := ["chairman", "journalist", "rival_club", "father", "seasons_c
 		"challenger", "president_backed", "president_says", "president_wants", "president_no",
 		"president_odds", "president_odds_backed",
 		"old_name", "old_job", "old_from", "old_year", "old_how", "old_side", "old_until", "old_said",
+		# Your nemesis (Nemesis.facts, Nemesis.live).
+		"nem_scene", "nem_club", "nem_over", "nem_year", "nem_stand", "nem_count", "nem_level", "nem_final_loss",
+		"nem_from", "nem_sacked", "nem_here",
 		# From the match stories (plan step 1b; MatchStory.arc_facts), this season:
 		"hero_streak", "hero_count", "last_hero_mine", "hero_is_arc_player", "close_losses", "turned_against"]
 ## Facts a closing rule reads at a season's start (ClubArcs.close_facts).
@@ -91,7 +95,7 @@ static func new_state() -> Dictionary:
 	return {"coach": {"seasons": 0, "games": 0, "flags": 0, "last_flag": 0, "start": 0, "seen": 0, "coached": {},
 			"club": "", "clubs": [], "sackings": 0, "moved": {}, "reprieves": 1, "retired": 0},
 			"people": {}, "active": {}, "done": {}, "counts": {"year": 0, "refusals": 0, "statements": 0}, "log": [], "move": {},
-			"offers": [], "state_offers": [], "sack": {}, "letter": {}}
+			"offers": [], "state_offers": [], "sack": {}, "letter": {}, "nemesis": {}}
 
 
 ## An older or partial state: every key present.
@@ -130,11 +134,14 @@ static func migrate_calendar(st: Dictionary) -> void:
 				fl[k] = StoryEngine.from_old_week(int(fl[k]))
 
 
-## Can this arc start now? Not while it runs, not when MAX_ACTIVE run, and
+## Can this arc start now? Not while it runs, not when MAX_ACTIVE run (unless it
+## is a single card that runs beside them: "beside"), and
 ## after it ended only once its cooldown (in seasons) has passed.
 static func can_start(def: Dictionary, st: Dictionary, year: int) -> bool:
 	var id := str(def["id"])
-	if (st["active"] as Dictionary).has(id) or (st["active"] as Dictionary).size() >= MAX_ACTIVE:
+	if (st["active"] as Dictionary).has(id):
+		return false
+	if (st["active"] as Dictionary).size() >= MAX_ACTIVE and not bool(def.get("beside", false)):
 		return false
 	return cooled(def, st, year)
 

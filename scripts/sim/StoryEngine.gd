@@ -1587,7 +1587,7 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 					CopyRules.possessive(str(facts.get("old_name", "the coach"))), "up" if d > 0 else "down", absi(d)]]]
 		"faction":
 			return Factions.effect_parts(str(e.get("do", "")), int(facts.get("faction_size", 0)),
-					str(facts.get("faction_state", "")) == "ultimatum")
+					str(facts.get("faction_state", "")) == "ultimatum", bool(facts.get("faction_turned", false)))
 		"delegate":
 			# Left to the captain: where the group stands now, then what each
 			# outcome does, each under its own gain or cost.

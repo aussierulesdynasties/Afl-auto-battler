@@ -43,6 +43,7 @@ func run(tree: SceneTree) -> Array:
 	_t("_test_out_of_contract")
 	_t("_test_next_year")
 	_t("_test_rivals")
+	_t("_test_raids")
 	_t("_test_quiet_after")
 	_t("_test_save")
 	_t("_test_old_save")
@@ -429,6 +430,23 @@ func _test_rivals() -> void:
 		_gs.note_left(RIVAL, x[0], "traded", CLUB)
 		var left: Array = Departures.all(_gs.career_facts, _id(x[0]))
 		_check(str(left[-1]["asked"]) == x[1], "his record says whether he asked: %s" % [left[-1]["asked"]])
+
+
+## A raid (Raids.gd) and an ultimatum in one off-season.
+func _test_raids() -> void:
+	var got := _head()
+	var ids := _mine().slice(0, 12).map(func(p): return _id(p))
+	for p in _mine().slice(0, 12):
+		p["contract_years"] = 3
+	_gs.raids["groups"] = {CLUB: {"y": _gs.season_year, "k": "leaders", "leader": ids[11], "ids": ids, "you": true}}
+	var open := Raids.men(_gs, CLUB).map(func(p): return _id(p))
+	_check(not open.is_empty() and not open.has(_id(got[0])) and not open.has(_id(got[1])), "no club rings either of them while he waits for your answer")
+	# You rang one of RIVAL's players behind its back: it won't trade with you.
+	_gs.raids["yours"] = {"y": _gs.season_year, "by": CLUB, "club": RIVAL, "id": "x", "how": "quiet", "stays": false}
+	_f.answer(_gs, _choice(got[2], "refuse"))
+	var ask: Dictionary = _gs.trade_requests.get(_id(got[0]), {})
+	_check(not ask.is_empty() and not (ask["to"] as Array).has(RIVAL), "he never asks for a club that won't trade with you: %s" % [ask.get("to", [])])
+	_gs.raids = {}
 
 
 func _test_quiet_after() -> void:

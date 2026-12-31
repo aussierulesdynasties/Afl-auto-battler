@@ -29,6 +29,7 @@ Every club runs on the same rules.
 | scripts/ui/RelationsView.gd | Read-only data for profile and drop preview. |
 | data/relations/modifiers.json | Every opinion mark: size, fade, tag, words. |
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
+| scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
 | scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
@@ -136,12 +137,29 @@ stints and your own clubs when nothing was kept. It feeds the news when he becom
 senior coach (`top_jobs`), the arc `old_assistant` the week you play him (once a season, twice a
 coach) and his profile. It reaches no match, trade or coach market.
 
+**Your nemesis** (director, 2026-12-31: "Build him, invented"). One invented coach who missed out on
+your job, kept in `coach_arcs["nemesis"]` (`Nemesis.gd` header has the fields) and picked at the
+season's start when there is none. He moves by the coach market's own rules; `Nemesis.sync` reads
+where he is after the market and after your own moves, and tells the news. Two arcs carry his cards:
+`nemesis` (his first senior job, the night he rings) and `nemesis_week` (the week you play him). He can
+win the job you leave on the market's hiring score (`for_your_job`), he won't work for you (`shuns`),
+and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` entry like theirs. Never a real coach. It reaches no match or trade.
+
 **Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
 `{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.
 `Factions.round_tick` builds pressure; for your club a demand or ultimatum becomes a story event
 (`StoryEngine.note_event`: `faction_demand`, `faction_ultimatum`); a rival answers by
 `Factions.ai_answer`. `GameState::faction_answer` applies `Factions.answer`.
 `GameState::_factions_season_end` breaks any group still on an ultimatum, then clears all.
+
+**Raids** (director, 2026-12-31). When a group of the kinds in `Factions.TURNED` gives up on its
+coach or is broken up, `GameState::faction_answer` keeps it (`Raids.note`, `GameState.raids`).
+In the off-season you can go after one of a rival's group (`Raids.go`: quiet or through his club),
+and one rival rings one of yours (`Raids.on_you`, from `GameState::open_offseason`). Rivals ring
+each other's the same way (`Raids.rivals`; `Raids.not_talking`, read by `_trade_ban_breaks`, keeps
+the two clubs from any other deal). All end as an
+ordinary trade request; `Raids.refusal` and `Raids.outbid` are read by `GameState::evaluate_trade`,
+`Raids.close` when trades close.
 
 **Ambitions.** On the player as `p["ambition"] = {"k", "y", "state", "have", "need", "target",
 "c0"}`. `Ambitions.ensure` picks them (`Ambitions.pick`), `Ambitions.after_round` moves them,
