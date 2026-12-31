@@ -25,6 +25,7 @@ extends RefCounted
 ##   roll       the honour roll (every season, yours and the ones without you)
 ##   verdicts   the board's history: [{year, verdict, met, ...}]
 ##   left       Departures' store
+##   nemesis    the coach who missed out on your job and what came of it (Nemesis.tale), {} for none
 ##   state      your state league seasons: [{year, club, league, premier, ...}]
 ##   year       the season now
 ##   over       your coaching career is over
@@ -53,7 +54,7 @@ const AWARDS := [["brownlow", "the Brownlow", 9.0], ["norm_smith", "the Norm Smi
 ## How much each angle matters when there is more to say than room.
 const WEIGHT := {"open": 20.0, "end": 20.0, "flag": 10.0, "gf_lost": 7.0, "flag_without_you": 8.5,
 		"spoon": 5.5, "climb": 5.0, "slide": 5.0, "missed": 5.5, "warned": 6.0, "coty": 5.0, "made_it": 7.0,
-		"got_away": 7.0, "asked_out": 5.5, "best": 4.0}
+		"got_away": 7.0, "asked_out": 5.5, "best": 4.0, "nem_over": 5.2, "nem_yours": 8.0, "nem_settled": 6.5, "nem_count": 7.2}
 
 ## The final a season ended in, by its tag.
 const OUT := {"WC": "a wildcard final", "EF": "an elimination final", "QF": "a qualifying final",
@@ -84,7 +85,7 @@ static func context() -> Dictionary:
 		clubs.append({"code": str(rec[i]["code"]), "from": int(rec[i]["from"]), "to": int(rec[i]["to"]),
 				"came": came, "left": str(rec[i]["why"])})
 	return {"clubs": clubs, "roll": gs.honour_roll, "verdicts": gs.board.get("history", []),
-			"left": gs.career_facts, "state": gs.state_job.get("history", []), "year": int(gs.season_year), "over": ClubMoves.career_over(gs),
+			"nemesis": Nemesis.tale(gs), "left": gs.career_facts, "state": gs.state_job.get("history", []), "year": int(gs.season_year), "over": ClubMoves.career_over(gs),
 			"retired": int(st["coach"]["retired"]), "coty": gs.my_coach_of_year_years(),
 			"drafted": _your_draft, "player": func(id): return gs.season_player_name(str(id)),
 			"club_name": func(code): return _said(str(code))}
@@ -280,6 +281,7 @@ static func _facts(ch: Dictionary, ctx: Dictionary, used: Dictionary) -> Array:
 	_board(beats, ch, ctx, base)
 	_players(beats, ch, ctx, used)
 	_old_clubs(beats, ch, ctx)
+	_nemesis(beats, ch, ctx)
 	for y in ctx.get("coty", []):
 		if ss.any(func(s): return int(s["y"]) == int(y)):
 			beats.append(_beat("coty", int(y), {"year": int(y)}))
@@ -458,7 +460,7 @@ static func _players(beats: Array, ch: Dictionary, ctx: Dictionary, used: Dictio
 				continue
 			var way := str(r["how"])
 			if way == "traded" and str(r["asked"]) != "":
-				way = "asked" if str(r["asked"]) == "story" else str(r["asked"])
+				way = "asked" if str(r["asked"]) in ["story", "brother", "mate"] else str(r["asked"])
 			var f := {"name": name, "to": str(named.call(r["to"])), "year": int(r["y"])}
 			var later := _best(ctx, str(id), str(r["to"]), int(r["y"]) + 1, int(ctx["year"]))
 			if not later.is_empty() and float(later["weight"]) >= 4.0:
@@ -586,6 +588,33 @@ static func _old_clubs(beats: Array, ch: Dictionary, ctx: Dictionary) -> void:
 			return
 
 
+## The coach who missed out on your job: where it began, when he got your old one, the night you
+## made peace, and once your career is over how the two of you finished.
+static func _nemesis(beats: Array, ch: Dictionary, ctx: Dictionary) -> void:
+	var n: Dictionary = ctx.get("nemesis", {})
+	if n.is_empty():
+		return
+	var named: Callable = ctx["club_name"]
+	var name := str(n["name"])
+	var from := int(ch["from"])
+	var to := int(ch["to"]) if int(ch["to"]) > 0 else 9999
+	if str(n["over"]) == str(ch["code"]) and int(n["year"]) == from:
+		beats.append(_beat("nem_over", from, {"club": str(named.call(ch["code"])), "name": name}))
+	for e in n["log"]:
+		var y := int(e["y"])
+		if y < from or y > to:
+			continue
+		if str(e["k"]) == "yours" and str(e["club"]) == str(ch["code"]):
+			var first := str(n["over"]) == str(ch["code"])
+			beats.append(_beat("nem_yours", y, {"club": str(named.call(ch["code"])), "name": name, "year": int(n["year"])},
+					"nem_yours_first" if first else "nem_yours"))
+		elif str(e["k"]) == "settled":
+			beats.append(_beat("nem_settled", y, {"name": name}))
+	if bool(ch["last"]) and bool(ctx["over"]) and ch["code"] == ctx["clubs"][-1]["code"] and str(n["stand"]) != "first":
+		var how: String = {"level": "nem_count_level", "yours": "nem_count_yours", "one_yours": "nem_count_yours"}.get(str(n["stand"]), "nem_count_his")
+		beats.append(_beat("nem_count", int(ch["to"]), {"name": name, "count": str(n["count"])}, how))
+
+
 ## How the spell ended.
 static func _ending(beats: Array, ch: Dictionary, ctx: Dictionary, club: String) -> void:
 	var ss: Array = ch["seasons"]
@@ -668,7 +697,7 @@ static func _choose(beats: Array) -> Array:
 	for b in kept:
 		if (one or kinds.has("slide")) and str(b["phrase"]) in ["end_sacked", "end_over"]:
 			b["phrase"] += "_bare"
-	var rank := {"open": 0, "end": 2}
+	var rank := {"open": 0, "end": 2, "nem_yours": 3, "nem_count": 3}
 	kept.sort_custom(func(a, b):
 		var ra := int(rank.get(a["angle"], 1))
 		var rb := int(rank.get(b["angle"], 1))

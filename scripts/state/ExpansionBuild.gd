@@ -757,11 +757,13 @@ static func forced_trade(gs, code: String, picks: Array, pick_no: int, given := 
 		var in_side := {}
 		for s in (side["ground"] as Array) + (side["bench"] as Array):
 			in_side[str(s["id"])] = true
+		var stay: Dictionary = gs.mates_held(str(club))   # he won't go alone (MateMoves)
 		for q in list:
 			if not in_side.has(str(q["id"])):
 				continue
 			if float(q.get("age", 0.0)) < Expansion.SENIOR_AGE or float(q.get("age", 0.0)) >= Expansion.TARGET_MAX_AGE \
-					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])) or moved.has(str(q["id"])):
+					or gs.retiring_now(q) or gs.trade_requests.has(str(q["id"])) or moved.has(str(q["id"])) \
+					or stay.has(str(q["id"])):
 				continue
 			if TradePrice.points(q, held.has(str(q["id"]))) > price:
 				continue
