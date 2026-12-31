@@ -168,6 +168,9 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		"new_here", "trial_place", "injury_kind", "injury_word",
 		# Injured in the pre-season: the Round 1 weeks the physio's plan costs him.
 		"pre_miss_rounds",
+		# The star you passed on to draft him (PassedOn.gd): in the papers since last season,
+		# who, what he did, the draft's year, your pick, his pick and the club that took him.
+		"passed_new", "passed_star", "passed_did", "passed_year", "passed_pick", "passed_at", "passed_club",
 		# International prospects (international.json): who he is, and where he is in his career.
 		"intl", "intl_region", "from", "demonym", "home_club", "seasons_listed", "goals",
 		# The extension card: what waiting for the off-season can cost (ClubLife.wait_words).
@@ -181,9 +184,6 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# is (forming, demanding, ultimatum), whether he leads it, how many stand
 		# with it, what it is called and what it wants.
 		"faction", "faction_state", "faction_leader", "faction_size", "faction_group", "faction_demand",
-		# The star you passed on to draft him (PassedOn.gd): in the papers since last season,
-		# who, what he did, the draft's year, your pick, his pick and the club that took him.
-		"passed_new", "passed_star", "passed_did", "passed_year", "passed_pick", "passed_at", "passed_club",
 		# The bench and the veteran (PlayerCalls.facts): he played your last game, the
 		# coach of his line, what your state-league side plays in, whether he has asked to
 		# go this season, is on his first deal, or has been told he will play in the twos.
