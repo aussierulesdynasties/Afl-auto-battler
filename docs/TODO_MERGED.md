@@ -480,3 +480,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 235: Merged #2857: Rival trades: picks and stars cost their price, and nobody is traded twice in one off-season (row 235).
 - 191: Merged #2860: List managers and heads of high performance join the coach market (row 191).
 - 164: Merged #2868: No list goes past 44 through a paused draft or a must-trade pick (row 164).
+- 214: Merged #2869: Players bring up what you did to them seasons ago: three grudge cards (row 214).
