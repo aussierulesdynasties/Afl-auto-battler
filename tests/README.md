@@ -276,6 +276,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `remembered` | People remembered: the selection drop says what the club remembers about the player left out |
 | `old_grudges` | A player brings up what you did to him in an earlier season (Grudges.gd, data/stories/grudges.json): the three cards read only real marks, name the right year, come once and never for a player with nothing on the record |
 | `new_dilemmas` | The first new dilemmas (PlayerCalls.gd, CultureCrisis.gd): a dropped man's mate, a blue on the bench, a veteran told about the twos and what he decides, the culture crisis from spark to verdict; no match is played |
+| `feuds` | Two teammates who can't stand each other (Feuds.gd): how it starts, grows and ends, the "him or me" card and its answers, rival clubs, trades closing on a promise, saves; no match is played |
 | `rival_read` | The rival coach read (RivalRead.gd): the Assistant's report and break sheet match what his calls do |
 | `rowgap` | A number sits next to the name it belongs to |
 | `save_release` | Release engineering for saves: a frozen fixture for every save version written |

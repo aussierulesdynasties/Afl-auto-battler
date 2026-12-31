@@ -9,7 +9,7 @@ extends RefCounted
 ##   {"v": 1, "year": <last refreshed season>,
 ##    "by": {<player id>: {<other id>: {"k": kind, "s": 1..3, "y": since, "rel": family word}}}}
 ## by[A][B]["k"] is what B is TO A ("mentor": B is A's mentor). Every tie is
-## kept on both sides (mate/mate, rival/rival, ally/ally, family/family,
+## kept on both sides (mate/mate, rival/rival, feud/feud (Feuds.gd), ally/ally, family/family,
 ## mentor/protege), so either man's ties are one lookup.
 ##
 ## What it does: nothing on its own. fallout() says what a call on one player
@@ -28,14 +28,14 @@ const PATH := "res://data/relations/bonds.json"
 ## The version written into the saved state.
 const VERSION := 1
 ## What each kind is from the other man's side (a mentor's protege, a mate's mate).
-const MIRROR := {"mate": "mate", "rival": "rival", "mentor": "protege", "protege": "mentor",
+const MIRROR := {"mate": "mate", "rival": "rival", "feud": "feud", "mentor": "protege", "protege": "mentor",
 		"ally": "ally", "family": "family"}
 ## The calls on one player that fallout() answers.
 const ACTIONS := ["drop", "trade", "delist", "back"]
 ## Each call as it opens a reason ("You dropped").
 const VERB := {"drop": "You dropped", "trade": "You traded", "delist": "You delisted", "back": "You backed"}
 ## What a kind reads as in a reason, from his side: "his close mate".
-const WHAT := {"mate": "close mate", "rival": "rival for the spot", "mentor": "mentor",
+const WHAT := {"mate": "close mate", "rival": "rival for the spot", "feud": "bitter rival", "mentor": "mentor",
 		"protege": "young teammate he mentors", "ally": "fellow leader", "family": "family"}
 ## PlayerRelations' relation (row says "I am <relation> other") -> what the other is to me.
 const FAMILY_WORD := {

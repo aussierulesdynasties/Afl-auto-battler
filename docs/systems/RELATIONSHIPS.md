@@ -76,6 +76,16 @@ the tied men; `GameState::bond_fallout_moves` applies them through `Opinion.add`
 `_opinion_after_round` (drop), `_execute_trade`, `_release`, `_start_backing`. Cards can also
 form ties (ClubStories ops `bond`, `bond_seed`).
 
+**Feuds.** `scripts/state/Feuds.gd`: two teammates who are rivals carry a heat on their tie (`"h"`,
+with `"g"`, `"why"`, `"told"`); `Feuds.after_round` (from `_opinion_after_round`) warms or cools it,
+as do `Feuds.backed`, `Feuds.captain_named` and `Feuds.card_rivals` (card op `bond`, kind `rival`).
+At `FEUD_AT` the tie's kind becomes `feud`. `Feuds.season_end` (from `open_offseason`, before any
+club settles its contracts) brings each club's worst to a head: yours waits as a card in
+`GameState.feuds["card"]` (`FeudSheet.gd` on the off-season page), a rival's coach answers his own.
+A man who goes carries `p["feud_out"]`, read by `_collect_trade_requests` and `_settle_expiring`;
+one of yours who asks after trades open goes through `GameState::ask_out_now`. `Feuds.close` (from
+`_close_free_agency`) settles a promise or an unanswered card.
+
 **Promises.** Promise state stays where it was (`p["backed"]`, `p["expects_game"]`,
 `p["dev_talk"]`, `gs.board["promise"]`); `Promises.made` and `Promises.settle` are the one door.
 `GameState.coach_word` = `{"made", "kept", "broken", "lapsed", "log", "open"}`; `"open"` holds
@@ -129,7 +139,7 @@ including `trust` (via `Opinion.card_move`), `council`, `standing`, `faction`, `
 and `StoryDeck.CAPS` bounds each effect.
 
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
-`club_standing`, `bonds`, `council`, `factions`, `story`. `GameState::_restore_career` reads
+`club_standing`, `bonds`, `council`, `factions`, `feuds`, `story`. `GameState::_restore_career` reads
 each with an empty default, runs `Bonds.ensure`, migrates an old story calendar
 (`StoryEngine.is_old_calendar`, `migrate_calendar`), then `StoryEngine.ensure`, `Council.ensure`
 and `Ambitions.ensure`. Temperament and ambition save with the player dictionary.
@@ -157,6 +167,7 @@ and `Ambitions.ensure`. Temperament and ambition save with the player dictionary
 | run_opinion_tests | Permanent part, fading marks, old saves, round marks, morale drift (tests/opinion_body.gd). |
 | run_temperament_tests | test_temperament.gd: data, one or two with no clash, same each start, levers, save. |
 | run_bonds_tests | Seeding, both sides, cap, fallout, season turn, save, match dice untouched. |
+| run_feuds_tests | test_feuds.gd: how a feud starts, grows and ends, the card and each answer, rivals, trades closing on a promise, save. |
 | run_promises_tests | test_promises.gd: one door, coach_word, Respect and Authority at every club. |
 | run_council_tests | Seats, loyalty, pitches, side reading, walk-outs, sway, save, a real tap, dice untouched. |
 | run_factions_tests | test_factions.gd: pressure, demands, ultimatums, answers, cards, morale, trade ask, save. |

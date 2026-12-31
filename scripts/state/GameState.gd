@@ -421,6 +421,10 @@ var council := {}
 ## Groups of unhappy players at every club, and when each kind last ended
 ## (Factions.gd). Saved; a save without it has none.
 var factions := {}
+## Teammates who can't stand each other: each club's last ultimatum, your card and
+## what you promised (Feuds.gd; the feuds themselves are ties in bonds). Saved; a
+## save without it has none.
+var feuds := {}
 ## What the stories remember (StoryEngine.new_state): cooldowns, flags, arcs.
 var story := {}
 ## Off only in tests and audits that measure the game without the cards.
@@ -1300,6 +1304,7 @@ func _save_state() -> Dictionary:
 		"bonds": bonds,
 		"council": council,
 		"factions": factions,
+		"feuds": feuds,
 		"story": story,
 		"media_conference": media_conference,
 		"backing_talk": backing_talk,
@@ -1643,6 +1648,7 @@ func _restore_career(state: Dictionary) -> bool:
 	bonds = Bonds.ensure(state.get("bonds", {}))
 	council = state.get("council", {}) if state.get("council") is Dictionary else {}
 	factions = state.get("factions", {}) if state.get("factions") is Dictionary else {}
+	feuds = state.get("feuds", {}) if state.get("feuds") is Dictionary else {}
 	var raw_story: Variant = state.get("story", {})
 	var old_calendar := StoryEngine.is_old_calendar(raw_story)
 	if old_calendar:
@@ -2553,6 +2559,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	bonds = {}
 	council = {}
 	factions = {}
+	feuds = {}
 	story = StoryEngine.new_state()
 	media_conference = {}
 	match_stories = []
@@ -10479,6 +10486,8 @@ func open_offseason(keep_staff := false) -> void:
 	LegacyRollover.canon_offseason(self)
 	# A new club's approaches are settled first: it had first call.
 	ExpansionBuild.resolve(self)
+	# Two teammates who can't stand each other: one says "him or me" (Feuds.gd).
+	Feuds.season_end(self)
 	# No rating or injury moves while rivals re-sign: each list's best 22 only
 	# needs working out again when the list itself changes.
 	TradeValue.remember_bars(true)
@@ -10544,6 +10553,12 @@ func _settle_expiring(code: String, testing: Array, testers: Dictionary) -> void
 			continue  # he retires at the rollover: no contract, no free agency
 		if not list.has(p):
 			continue   # already delisted to make cap room for a better player
+		# He won't sign on beside a teammate he can't stand, or his club chose the other man (Feuds.gd).
+		if not Feuds.out_of(self, code, p).is_empty():
+			_release(code, p, true, false)
+			if code == my_club:
+				HonourBoard.leave(self, p, "free_agent")
+			continue
 		var why := ai_release_reason(code, p)
 		# His real club delisted him now (_real_delistings): so does this one,
 		# even from a short list (the draft fills it).
@@ -13985,11 +14000,15 @@ func _collect_trade_requests() -> void:
 			if TradeRequests.first_contract(p, season_year):
 				continue
 			var id := str(p["id"])
+			if str(code) == my_club and Feuds.held(self, id):
+				continue   # you owe him an answer first
 			var starts := []
 			# Told he can go when his group broke up (Factions), or his ambition
 			# for the season went sour and he has had enough (Ambitions): he asks out.
 			var unsettled := int(p.get("faction_out", 0)) == season_year or Ambitions.asks_out(p, season_year)
-			if not side.has(id) or unsettled:
+			# He and a teammate can't stand each other, and one of them has to go (Feuds.gd).
+			var feud := Feuds.out_of(self, str(code), p)
+			if not side.has(id) or unsettled or not feud.is_empty():
 				var keen := []
 				for other in bars:
 					var f := TradeValue.fit(p, bars[other])
@@ -14001,7 +14020,13 @@ func _collect_trade_requests() -> void:
 					return str(a[0]) < str(b[0]))
 				starts = keen.map(func(k): return str(k[0]))
 			var games := int((season_tally.get(id, {}) as Dictionary).get("games", 0))
-			var ask := TradeRequests.asks(p, str(code), season_year, states, starts, side.has(id), games)
+			var ask := {}
+			if not feud.is_empty():
+				ask = TradeRequests.unsettled(p, starts, bars.keys().filter(func(c): return str(c) != str(code)), season_year)
+				if not ask.is_empty():
+					ask.merge({"why": "feud", "with": feud["with"], "how": feud["how"], "shut": feud["shut"]}, true)
+			if ask.is_empty():
+				ask = TradeRequests.asks(p, str(code), season_year, states, starts, side.has(id), games)
 			if ask.is_empty() and unsettled:
 				ask = TradeRequests.unsettled(p, starts, bars.keys().filter(func(c): return str(c) != str(code)), season_year)
 			if ask.is_empty():
@@ -14009,8 +14034,46 @@ func _collect_trade_requests() -> void:
 			ask["club"] = str(code)
 			trade_requests[id] = ask
 			_captain_asked(str(code), id)
-			if str(code) == my_club or (ask["to"] as Array).has(my_club):
+			if str(code) == my_club or (ask["to"] as Array).has(my_club) or str(ask["why"]) == "feud":
 				add_news("trade", _request_line(p, ask))
+
+
+## One of yours asks for a trade while trades are open (Feuds): to the clubs that would
+## start him, keenest first, and each that can makes its offer at once, as they do for
+## one who asked when the season ended. Returns the request, {} with nowhere to go.
+func ask_out_now(id: String) -> Dictionary:
+	var p := list_player(id)
+	if p.is_empty() or not offseason_open() or trade_requests.has(id):
+		return trade_requests.get(id, {})
+	var keen := []
+	var others := []
+	for code in season.lists:
+		if str(code) == my_club:
+			continue
+		others.append(str(code))
+		var f := TradeValue.fit(p, TradeValue.selection_bars(season.lists[code]))
+		if f >= 1.0:
+			keen.append([str(code), f])
+	keen.sort_custom(func(a, b): return float(a[1]) > float(b[1]) if float(a[1]) != float(b[1]) else str(a[0]) < str(b[0]))
+	var ask := TradeRequests.unsettled(p, keen.map(func(k): return str(k[0])), others, season_year)
+	if ask.is_empty():
+		return {}
+	var feud := Feuds.out_of(self, my_club, p)
+	if not feud.is_empty():
+		ask.merge({"why": "feud", "with": feud["with"], "how": feud["how"], "shut": feud["shut"]}, true)
+	ask["club"] = my_club
+	trade_requests[id] = ask
+	_captain_asked(my_club, id)
+	add_news("trade", _request_line(p, ask))
+	# An offer already on the table from a club he didn't name is off.
+	for o in trade_offers:
+		if str(o["status"]) == "open" and (o["take"] as Array).has(id) and not (ask["to"] as Array).has(str(o["club"])):
+			o["status"] = "withdrawn"
+	_freeze_league(true)
+	_offers_for_request(id, {})
+	_freeze_league(false)
+	mark_dirty()
+	return ask
 
 
 ## A captain who asks out (director 2026-12-13): "he can go, if you can find a
@@ -14056,6 +14119,8 @@ func _request_line(p: Dictionary, ask: Dictionary) -> String:
 	var at := GameDB.club_name(str(ask["club"]))
 	var names: Array = (ask["to"] as Array).map(func(c): return GameDB.club_name(str(c)))
 	var to := str(names[-1]) if names.size() < 2 else ", ".join(names.slice(0, -1)) + " or " + str(names[-1])
+	if str(ask["why"]) == "feud":
+		return Feuds.request_line(self, p, ask, at, to)
 	if str(ask["why"]) == "home":
 		return "%s (%s) has asked to be traded home: %s." % [who, at, to]
 	if str(ask["why"]) == "unsettled":
@@ -14082,6 +14147,8 @@ func request_stay_chance(id: String) -> int:
 	if not trade_requests.has(id):
 		return 0
 	var ask: Dictionary = trade_requests[id]
+	if bool(ask.get("shut", false)) or str(ask.get("how", "")) == "told":
+		return 0   # nobody talks him round, or his club has told him to go (Feuds.gd)
 	return TradeRequests.stay_chance(str(ask["why"]),
 			Opinion.coach_opinion(relations, Opinion.player_key(id), str(ask["club"]) == my_club))
 
@@ -14108,7 +14175,8 @@ func _ask_to_stay(id: String) -> bool:
 ## Can you still try to talk your player who asked out into staying?
 func can_ask_to_stay(id: String) -> bool:
 	return offseason_open() and trade_requests.has(id) and str(trade_requests[id]["club"]) == my_club \
-			and str(trade_requests[id]["why"]) != "story" and not bool(trade_requests[id].get("talked", false))
+			and str(trade_requests[id]["why"]) != "story" and not bool(trade_requests[id].get("talked", false)) \
+			and not bool(trade_requests[id].get("shut", false))
 
 
 ## You try to talk your player who asked out into staying, once an
@@ -14395,21 +14463,8 @@ func _make_trade_offers(prospects: Dictionary) -> void:
 	for id in ids:
 		if not trade_requests.has(id) or asked.has(str(id)):
 			continue
-		var ask: Dictionary = trade_requests[id]
-		var p := _find_player(str(id))
-		if str(ask["club"]) != my_club or p.is_empty():
-			continue
-		for club in ask["to"]:
-			var key := "%s|%s" % [str(club), str(id)]
-			if not season.lists.has(str(club)) or (trade_declined.has(key) and int(trade_declined[key]) >= season_year - 1):
-				continue
-			var pkg := _bid(str(club), p, _worth_to(str(club), p, prospects, true), 1.0, prospects)
-			if pkg.is_empty():
-				continue
-			trade_offers.append({"club": str(club), "give": pkg.map(func(a): return str(a["id"])),
-					"take": [str(id)], "status": "open", "request": true})
+		if _offers_for_request(str(id), prospects):
 			asked[str(id)] = true
-			add_news("trade", "%s have made an offer for %s." % [GameDB.club_name(str(club)), _names([p])])
 	var made := 0
 	for club in _club_order("offers"):
 		if made >= MAX_OFFERS:
@@ -14430,6 +14485,28 @@ func _make_trade_offers(prospects: Dictionary) -> void:
 		asked[str(target["id"])] = true
 		made += 1
 		add_news("trade", "%s have made an offer for %s." % [GameDB.club_name(club), _names([target])])
+
+
+## Your player `id` has asked out: every club he named that can puts its offer to you.
+## True when any did.
+func _offers_for_request(id: String, prospects: Dictionary) -> bool:
+	var ask: Dictionary = trade_requests[id]
+	var p := _find_player(id)
+	if str(ask["club"]) != my_club or p.is_empty():
+		return false
+	var any := false
+	for club in ask["to"]:
+		var key := "%s|%s" % [str(club), id]
+		if not season.lists.has(str(club)) or (trade_declined.has(key) and int(trade_declined[key]) >= season_year - 1):
+			continue
+		var pkg := _bid(str(club), p, _worth_to(str(club), p, prospects, true), 1.0, prospects)
+		if pkg.is_empty():
+			continue
+		trade_offers.append({"club": str(club), "give": pkg.map(func(a): return str(a["id"])),
+				"take": [id], "status": "open", "request": true})
+		any = true
+		add_news("trade", "%s have made an offer for %s." % [GameDB.club_name(str(club)), _names([p])])
+	return any
 
 
 ## What a player or pick is worth to `club`, by the trade model: a pick as
@@ -15099,6 +15176,7 @@ func _close_free_agency() -> void:
 	var alone := coach_left_list_alone()
 	fa_closed_year = season_year
 	_list_left_alone = alone
+	Feuds.close(self)
 	if alone:
 		_ask_veterans_like_a_rival()
 	else:
@@ -17661,6 +17739,8 @@ func _opinion_after_round(results: Array) -> void:
 						PlayerCalls.left_out(self, p)
 					# The men tied to him take it too (Bonds.fallout).
 					apply_bond_fallout(id, "drop", club_of)
+	# Teammates who are rivals: a week apart or a win together (Feuds.gd).
+	Feuds.after_round(self, results)
 	_round_no_room = {}
 	_players_now = {}
 	_factions_after_round()
@@ -18736,6 +18816,7 @@ func _start_backing(p: Dictionary) -> String:
 	Backing.start(p, season_year, round_no, games_played(p))
 	Promises.made(self, p, "run")
 	apply_bond_fallout(str(p["id"]), "back")
+	Feuds.backed(self, str(p["id"]))
 	ClubLife.add_morale(p, Backing.THRILL)
 	p["expects_game"] = Backing.STING
 	mark_dirty()
@@ -20116,6 +20197,7 @@ func _bonds_refresh() -> void:
 		if not rec.is_empty():
 			leaders[code] = Captaincy.ids(rec, "captain") + Captaincy.ids(rec, "vice")
 	Bonds.refresh(bonds, season.lists, season_year, career_seed, leaders, free_agents)
+	Feuds.new_season(self)
 
 
 ## Each listed player's club code, for the bond readers.
@@ -20398,6 +20480,8 @@ func set_captaincy(new_slots: Array) -> Dictionary:
 	rec["since"] = season_year
 	Captaincy.add_log(rec, season_year, when, ", ".join(names) if not names.is_empty() else "No one named")
 	captaincy[my_club] = rec
+	var named := Captaincy.ids(rec, "captain")
+	Feuds.captain_named(self, str(named[0]) if not named.is_empty() else "", pv["passed"])
 	mark_dirty()
 	return pv
 
