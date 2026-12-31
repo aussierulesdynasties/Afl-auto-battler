@@ -710,7 +710,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 			c["protect_to"] = year + PREMIER_PROTECTION
 		var protected := int(c.get("protect_to", 0)) > year
 		var fails := int(c["fail_streak"])
-		if not protected and not first and (fails >= 2 or (fails >= 1 and bool(r.get("severe", false))
+		if not protected and not first and (str(r.get("president", "")) != "" or fails >= 2 or (fails >= 1 and bool(r.get("severe", false))
 				and year - int(c.get("sc_since", year)) >= 2)):
 			sack_list.append([fails + (1 if bool(r.get("severe", false)) else 0), cid])
 		elif int(c.get("contract_to", year + 1)) <= year:
@@ -748,7 +748,9 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 		c["rep"] = maxi(20, int(c.get("rep", 50)) - 8)
 		_leave_job(c, year)
 		log["sackings"] += 1
-		news.append([2, "%s have sacked senior coach %s." % [GameDB.club_name(club), _name(c)]])
+		# His president's doing, when it was (Presidents.sack_reason).
+		var why := str((results.get(club, {}) as Dictionary).get("president", ""))
+		news.append([2, "%s have sacked senior coach %s.%s" % [GameDB.club_name(club), _name(c), "" if why == "" else " %s." % why]])
 
 	# Coaches you released are already free; nothing else to do for them.
 

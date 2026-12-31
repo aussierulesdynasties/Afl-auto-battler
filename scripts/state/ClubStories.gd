@@ -1383,6 +1383,8 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 				var other := CultureCrisis.follow(gs, str(p["id"]))
 				return "%s wants to go too." % other if other != "" else ""
 			CultureCrisis.ask_out(gs, p)
+		"president":
+			return Presidents.act(gs, str(e.get("do", "")))
 		"crisis_goal":
 			if bool(e.get("ask", false)):
 				return CultureCrisis.told(gs)

@@ -217,6 +217,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
 | `combine_screen` | The Combine screen: reached by real taps from the draft room, each test's class best first, search |
 | `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |
+| `presidents` | The club presidents (Presidents.gd): one at every club by the same rules, each of the six wants judged on what happened, two misses and he turns, a third sacks you with the goal met, a flag protects you, promises, the vote and the first meeting do what their cards say, a rival coach sacked the same way, an older save, and the coach page and hub. Seasons are staged: no match engine |
 | `old_assistants` | Coaches who worked under you and moved on (OldAssistants.gd): how each exit is kept and what it does to his opinion of you, the news when one becomes a rival's senior coach, the card the week you play him (every way it ended, both answers, a second meeting, no third), his profile, an older save, a save and load |
 | `nemesis` | Your nemesis (Nemesis.gd): always invented and never yours, day one, an older save, his senior job and its card, the week you play him (every count, how often, a final), the night he rings, your old job and his, his end, his profile, your coaching story, a save and a load |
 | `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
