@@ -170,6 +170,8 @@ func _build() -> void:
 				UiKit.SECONDARY, UiKit.TEXT), UiKit.MUTED))
 	if _asked_id != "" and not is_instance_valid(_info_overlay):
 		_show_asked.call_deferred()
+	_feud_row()
+	_feud_news.call_deferred()
 	if _tab == "trade" and not _choosing_club:
 		_star_news.call_deferred()
 	if wide and _tab == "trade" and not _choosing_club:
@@ -212,6 +214,37 @@ func _build() -> void:
 		# A PC opens Contracts on the first man out of contract already.
 		if not wide:
 			_scroll_to_expiring.call_deferred(_scroll_box, body)
+
+
+## Two of ours can't stand each other and one has said "him or me" (Feuds): a row over every tab
+## that opens his card, until it is answered.
+func _feud_row() -> void:
+	var card := Feuds.waiting(GameState)
+	if card.is_empty():
+		return
+	var b := UiParts.link_row(str(card["title"]), "You have until trades close to answer", "", UiKit.label_ink())
+	b.name = "FeudRow"
+	b.pressed.connect(_open_feud)
+	_root.add_child(b)
+
+
+## His card, over the page. It can be left until trades close.
+func _open_feud() -> void:
+	if not FeudSheet.is_open(self):
+		FeudSheet.open(self, not _wide(), func() -> void:
+			_prune_trade()
+			_build())
+
+
+## The first time the off-season opens, his card is on the page, behind nothing else.
+func _feud_news() -> void:
+	if not is_inside_tree() or not GameState.event_sheets or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self) \
+			or OffseasonCardSheet.is_open(self):
+		return
+	var card := Feuds.waiting(GameState)
+	if not card.is_empty() and not bool(card.get("seen", false)):
+		card["seen"] = true
+		_open_feud()
 
 
 ## The tabs: across a phone, sized to their words on a PC, which has our whole list as one
@@ -766,7 +799,7 @@ func _close_release() -> void:
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):
 		return true
-	if OffseasonCardSheet.back(self):
+	if FeudSheet.back(self) or OffseasonCardSheet.back(self):
 		return true
 	if is_instance_valid(_info_overlay):
 		_close_info()
@@ -1847,7 +1880,8 @@ func _open_star() -> void:
 
 ## The first time the Trade tab opens this off-season: a rival's star's card.
 func _star_news() -> void:
-	if not is_inside_tree() or not GameState.event_sheets or _tab != "trade" or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self):
+	if not is_inside_tree() or not GameState.event_sheets or _tab != "trade" or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self) \
+			or FeudSheet.is_open(self):
 		return
 	var card := OffseasonCards.waiting(GameState, "star")
 	if not card.is_empty() and not bool(card.get("seen", false)):
