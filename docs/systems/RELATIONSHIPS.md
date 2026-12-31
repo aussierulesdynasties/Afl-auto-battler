@@ -33,16 +33,18 @@ Every club runs on the same rules.
 | data/relations/temperaments.json | Temperaments, weights, lever multipliers. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
+| scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
 | data/relations/agendas.json | Council agendas. |
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
+| scripts/state/Sons.gd | Sons of men you coached: where their opinion of you starts, who won't nominate, their cards. |
 | data/stories/bonding.json | Pre-season Team bonding deck (eight cards). |
 | data/player_relations.csv | Sourced family rows, one direction per row. |
 
 ## How it works
 
 **Opinion.** `GameState.relations` holds entries keyed `"p:<id>"` (players), `"s:<id>"`
-(Council loyalty), `"x:<cid>"` (a coach who used to work for you) and `"k:<club>:<strand>"` (Culture). An entry is `{"t", "log", "mods"}`.
+(Council loyalty), `"x:<cid>"` (a coach who used to work for you) `"m:<manager>:<coach>"` (a player manager) and `"k:<club>:<strand>"` (Culture). An entry is `{"t", "log", "mods"}`.
 `Opinion.change` moves the permanent `t` (clamped by `STEP_MAX`, range `LOWEST`..`HIGHEST`)
 and keeps a reason. `Opinion.add` adds a mark from modifiers.json by key, scaled by the
 caller; the same mark from the same source renews rather than stacks; at most `MODS_KEEP`
@@ -52,6 +54,14 @@ rival club's player 50 plus his live marks only. `Opinion.fade_round` fades ever
 round; a mark with fade 0 stays. `Opinion.drop_other_clubs` clears marks left at a former
 club. A story card's trust op goes through `Opinion.card_move`: a fading mark at
 `CARD_FADE`, or a permanent change if the card marks it a scar.
+
+**A player you let go** (`Comebacks.gd`, director 2026-12-31: "a very mild relationship hit, more hurt feelings
+than actually angry"). A player his coach traded or delisted, who had not asked to go, takes the `let_go` mark when he
+next joins a club that coach is in charge of: `GameState::_join`, and the rollover for a drafted one. Every club by the
+same rule, read from `Departures`. The size is the same for every temperament and he is over it within weeks. It is
+felt once for each time he is let go (`back` on the departure), it goes when the coach does, a coach who takes over
+his club starts level with him (`Comebacks.new_coaches`), and an undone signing takes
+it back. Yours is in the news, and his page says so before you bring him back.
 
 **After every round** (`GameState::_after_round` -> `GameState::_opinion_after_round`), at
 every club: marks fade; a fit man left out takes `Opinion.drop_mark` (`dropped`,
@@ -101,6 +111,16 @@ carry `"office": "LM"` or `"HP"` and are hired, paid and poached on the coach ma
 `Council.staff_gone` marks the players attached to a lost coach. `Council.faction_sway` feeds
 faction pressure. `Council.ensure` runs at season start, next season, load and off-season.
 
+**Player managers** (director, 2026-12-31: "All players"). The five best players on every list
+have one of six managers (`PlayerManagers.ensure`), for good. Each remembers how a senior coach
+deals, yours or a rival's, and it goes with the coach (`PlayerManagers.note`): full price paid
+with no haggling and no other bidder to a player who would have taken less, a kept or broken promise, a low offer,
+talks that broke down, a trade to a club he asked for and, for one of them, games for kids. On
+good terms (`GOOD`) his players ask `PRICE` less and he puts the club on a list of clubs a player
+asks to be traded to; on bad terms (`BAD`) `PRICE` more, and he leaves it off
+(`TradeRequests.choose`). He only brings up what the save records, never a made-up call or
+quote. The contract talks sheet shows it. It reaches no match. Sizes are proposals.
+
 **Old assistants** (director, 2026-12-31). `OldAssistants.gone` keeps how a coach of yours left
 (`left_you` on his record) and his opinion of you (`"x:<cid>"`, permanent, his own) before his
 loyalty is wiped. `OldAssistants.spell` reads where he worked for you and how it ended, from his
@@ -129,6 +149,14 @@ and broken-promise scale. `GameState::resolve_card` -> `ClubStories.apply_choice
 including `trust` (via `Opinion.card_move`), `council`, `standing`, `faction`, `promise`,
 `bond`, `bond_seed`; then `StoryEngine.record_choice`. `StoryDeck.validate` checks every card
 and `StoryDeck.CAPS` bounds each effect.
+
+**Sons** (director, 2026-12-31). `Sons.parting` keeps what a man thought of his coach the day he left
+(`Departures` row, `view`). When a class is made, and again on draft night, `Sons.class_in` starts
+each son of a man you coached at 50 plus half his dad's gap from 50 (15 at most) and 5 for how he
+left, as the lasting part of his opinion (`p["son"]`). At 40 or under he won't nominate a club you
+coach (`p["no_nomination"]`): he is in the open draft with no tie. A rival's coach is judged the same
+way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks a dad from this
+career ahead of the past greats until he has had one son.
 
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
 `club_standing`, `bonds`, `council`, `factions`, `story`. `GameState::_restore_career` reads
