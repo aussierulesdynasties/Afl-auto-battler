@@ -148,7 +148,7 @@ static func drop_preview(gs: Object, p: Dictionary, rel: Dictionary, final := fa
 
 ## The order ties are listed in, and each kind's heading.
 const TIE_HEADS := {"family": "Family", "ally": "Leadership allies", "mentor": "Mentors", "mate": "Close mates",
-		"rival": "Rivals for a spot"}
+		"feud": "Bitter rivals", "rival": "Rivals for a spot"}
 
 
 ## Your groups of unhappy players: [{"k", "label", "state", "word" (where it stands, short),

@@ -287,6 +287,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `old_grudges` | A player brings up what you did to him in an earlier season (Grudges.gd, data/stories/grudges.json): the three cards read only real marks, name the right year, come once and never for a player with nothing on the record |
 | `temper_turns` | Good years with a coach lasting (GoodYears.gd), and how a coach changes who a player is (TemperTurns.gd, data/relations/turns.json, data/stories/turns.json): each of the eight turns at your club and a rival's, the odds, once in three seasons, room for a Leader, the previews, the eight cards, a real season's close, a save and a load; no match is played |
 | `new_dilemmas` | The first new dilemmas (PlayerCalls.gd, CultureCrisis.gd): a dropped man's mate, a blue on the bench, a veteran told about the twos and what he decides, the culture crisis from spark to verdict; no match is played |
+| `feuds` | Two teammates who can't stand each other (Feuds.gd): how it starts, grows and ends, the "him or me" card and its answers, rival clubs, trades closing on a promise, saves; no match is played |
 | `sons` | Sons who remember how you treated their dads (Sons.gd): what is kept when a dad leaves, where his son starts, who won't nominate, the two cards, dads of this career first, a real draft, an older save |
 | `rival_read` | The rival coach read (RivalRead.gd): the Assistant's report and break sheet match what his calls do |
 | `rowgap` | A number sits next to the name it belongs to |

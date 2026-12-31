@@ -894,6 +894,7 @@ const STATE_TYPES := {
 	"dead_cap": TYPE_DICTIONARY, "departed_names": TYPE_DICTIONARY, "department_budget": TYPE_DICTIONARY,
 	"department_budget_year": NUMBER, "draft_classes": TYPE_DICTIONARY, "draft_meeting_year": NUMBER, "drafted_draftees": TYPE_DICTIONARY,
 	"draftee_pool": TYPE_ARRAY, "expansion_from": NUMBER, "fa_closed_year": NUMBER,
+	"feuds": TYPE_DICTIONARY,
 	"finals_counted_since": NUMBER, "first_offseason": NUMBER, "form_log": TYPE_DICTIONARY,
 	"free_agents": TYPE_ARRAY, "ha_awards": TYPE_DICTIONARY, "honour_roll": TYPE_ARRAY, "intake_assignments": TYPE_ARRAY,
 	"intake_summary": TYPE_DICTIONARY, "interview_due": NUMBER, "last_injuries": TYPE_ARRAY,

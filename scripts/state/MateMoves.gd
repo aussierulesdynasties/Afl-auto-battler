@@ -103,7 +103,8 @@ static func holds(gs, list: Array) -> Dictionary:
 	var out := {}
 	for q in (side["ground"] as Array) + (side["bench"] as Array):
 		var id := str(q["id"])
-		if Bonds.of(gs.bonds, id).is_empty():
+		# You promised a teammate he would go (Feuds): he goes, as one a rival has told to go does.
+		if Bonds.of(gs.bonds, id).is_empty() or Feuds.promised_out(gs, id):
 			continue
 		var with := brothers(gs.bonds, id).filter(func(o): return here.has(o))
 		var mate := best_mate(gs.bonds, id)
@@ -186,7 +187,8 @@ static func _ask(gs, p: Dictionary, club: String, men: Dictionary, bars: Diction
 	var age := float(p.get("age", 25.0))
 	if gs.trade_requests.has(id) or Bonds.of(gs.bonds, id).is_empty() or age < TradeRequests.MIN_AGE \
 			or age > TradeRequests.MAX_AGE or int(p.get("contract_years", 1)) <= 1 \
-			or gs.retiring_now(p) or TradeRequests.first_contract(p, year):
+			or gs.retiring_now(p) or TradeRequests.first_contract(p, year) \
+			or (club == str(gs.my_club) and Feuds.held(gs, id)):
 		return {}
 	for o in brothers(gs.bonds, id):
 		if _roll(gs, id, "brother " + str(o)) < BROTHER_ASKS and _would_have_him(gs, p, club, men.get(o, {}), bars):

@@ -1464,7 +1464,10 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			var bid := str(facts.get("kid_id" if str(e.get("with", "b")) == "kid" else "b_id", ""))
 			if bid != "" and not p.is_empty() and gs.has_method("bond_actor"):
 				gs.bonds = Bonds.ensure(gs.bonds)
-				Bonds.form(gs.bonds, str(p["id"]), bid, str(e.get("kind", "mate")), int(e.get("s", 1)), int(gs.season_year))
+				if str(e.get("kind", "mate")) == "rival":
+					Feuds.card_rivals(gs, str(p["id"]), bid, int(e.get("s", 1)), str(facts.get("_tid", "")))
+				else:
+					Bonds.form(gs.bonds, str(p["id"]), bid, str(e.get("kind", "mate")), int(e.get("s", 1)), int(gs.season_year))
 		"bond_seed":
 			# A club card where new mates are made (the away camp): `n` pairs of
 			# fit teammates close in age who have no tie yet become mates.

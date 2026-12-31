@@ -80,8 +80,9 @@ static func group(gs, club: String) -> Dictionary:
 
 
 ## Those of the group who can be got at: still there, under contract past this
-## season, off their first deal (row 225), and not already asking to go. Never the
-## leader, whom every club knows about. Best first.
+## season, off their first deal (row 225), and not already asking to go or waiting
+## on your answer about a teammate (Feuds). Never the leader, whom every club knows
+## about. Best first.
 static func men(gs, club: String) -> Array:
 	var g := group(gs, club)
 	if g.is_empty() or gs.season == null or not gs.season.lists.has(club):
@@ -93,7 +94,8 @@ static func men(gs, club: String) -> Array:
 		var id := str(p["id"])
 		return (g["ids"] as Array).has(id) and id != str(g["leader"]) and int(p.get("contract_years", 1)) > 1 \
 				and not bool(p.get("resigned", false)) and not TradeRequests.first_contract(p, int(gs.season_year)) \
-				and not gs.retiring_now(p) and not gs.trade_requests.has(id) and not moved.has(id))
+				and not gs.retiring_now(p) and not gs.trade_requests.has(id) and not moved.has(id) \
+				and not (club == str(gs.my_club) and Feuds.held(gs, id)))
 	out.sort_custom(func(a, b):
 		if int(Rating.ovr(a)) != int(Rating.ovr(b)):
 			return int(Rating.ovr(a)) > int(Rating.ovr(b))
