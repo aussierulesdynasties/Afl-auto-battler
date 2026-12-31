@@ -768,7 +768,7 @@ static func take(gs, id: String, to: String) -> bool:
 	if state:
 		_start_state(gs, to)
 	else:
-		_start_afl(gs, who, from, to, senior)
+		_start_afl(gs, from, to, senior)
 	var old := str(line(gs)["heir"]["of"])
 	gs.add_news(ClubArcs.NEWS_KIND, "%s is the new senior coach of %s. %s" % [str(who["name"]), GameDB.club_name(to),
 			"He is the son of %s." % old if str(who["rel"]) == "son" else "He used to be %s assistant." % CopyRules.possessive(old)])
@@ -912,7 +912,7 @@ static func _fill(gs, club: String, job: String) -> void:
 
 ## His first AFL club, as ClubMoves.apply_move makes a move: its coach makes way, and the board, the
 ## office and the honour board are its own.
-static func _start_afl(gs, who: Dictionary, from: String, to: String, senior: bool) -> void:
+static func _start_afl(gs, from: String, to: String, senior: bool) -> void:
 	var st := _st(gs)
 	var year := int(gs.season_year)
 	if from != to:
