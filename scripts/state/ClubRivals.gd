@@ -15,10 +15,11 @@ extends RefCounted
 const KIND := "rivalry"
 ## A star is one of his club's best this many, by the rating everyone can see.
 const TOP := 3
-## A star has to be younger than this for losing him to start a rivalry. In 80 test seasons eight
-## stars a year changed clubs in free agency, most of them 30 or older, and with all of them
-## counted two new pairs of clubs became rivals every season. With this it is about three in
-## five seasons. Between rivals a star of any age counts.
+## A star has to be younger than this for losing him to start a rivalry. Free agency opens to a
+## club's best from 28 (GameState.TEST_MARKET_AGE), so about eight stars a year leave that way by
+## design, most of them 30 or older: over 80 test seasons, counting them all made two new pairs
+## of rivals every season. With this it is about three in five seasons (110 seasons). Between
+## rivals a star of any age counts.
 const PRIME := 29.0
 ## What your board's confidence moves by on top of the result, up for a win over a rival and
 ## down for a loss to one.
