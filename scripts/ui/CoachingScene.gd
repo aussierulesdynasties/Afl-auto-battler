@@ -605,24 +605,23 @@ func _board() -> VBoxContainer:
 ## is going, and what the next miss means once he has had one (Presidents).
 func _president(v: VBoxContainer) -> void:
 	var club := GameState.my_club
-	v.add_child(UiKit.spacer(UiKit.Space.HAIR))
+	if not _wide:
+		v.add_child(UiKit.spacer(UiKit.Space.HAIR))
 	var him := UiKit.vbox(0)
 	him.name = "President"
-	him.add_child(UiKit.line("%s, the president, wants" % Presidents.name_of(GameState, club), UiKit.SECONDARY, UiKit.MUTED))
-	var wants := Presidents.short(Presidents.of(GameState, club))
-	him.add_child(UiKit.lbl(wants.left(1).to_upper() + wants.substr(1), UiKit.SECTION_HEAD, UiKit.TEXT, true))
+	him.add_child(UiKit.lbl("President %s's goal" % Presidents.name_of(GameState, club), UiKit.SECONDARY, UiKit.MUTED))
 	v.add_child(him)
-	var ask := UiKit.lbl(Presidents.ask(GameState, club) + ".", UiKit.BODY if _low else UiKit.SECONDARY, UiKit.TEXT)
+	var ask := UiKit.lbl(Presidents.ask(GameState, club), UiKit.BODY if not _full() else UiKit.SECONDARY, UiKit.TEXT)
 	ask.name = "PresidentAsk"
-	v.add_child(ask)
+	him.add_child(ask)
 	var going := Presidents.progress(GameState)
 	if going != "":
-		var l := UiKit.lbl(going, UiKit.BODY, UiKit.TEXT)
+		var l := UiKit.lbl(going, UiKit.BODY if not _full() else UiKit.SECONDARY, UiKit.TEXT)
 		l.name = "PresidentProgress"
 		v.add_child(UiParts.point(l))
 	var stands := Presidents.standing(GameState)
 	if stands != "":
-		var l := UiKit.lbl(stands, UiKit.BODY, UiKit.BAD if Presidents.at_risk(GameState) else UiKit.TEXT, Presidents.at_risk(GameState))
+		var l := UiKit.lbl(stands, UiKit.BODY if not _full() else UiKit.SECONDARY, UiKit.BAD if Presidents.at_risk(GameState) else UiKit.TEXT, Presidents.at_risk(GameState))
 		l.name = "PresidentStanding"
 		v.add_child(UiParts.point(l))
 

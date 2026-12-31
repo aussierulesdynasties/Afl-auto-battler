@@ -217,7 +217,7 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		# A president, yours or a rival's (Presidents): the first sentence is the headline.
 		var told := text.split(". ", true, 1)
 		s.merge({"headline": str(told[0]).trim_suffix("."), "standfirst": str(told[1]) if told.size() > 1 else ""}, true)
-		if text.begins_with("New presidents: ") or text.begins_with("A new president: "):
+		if Presidents.is_rivals_news(text):
 			s["weight"] = 35
 			return s
 		s.merge({"group": _YOURS, "club": my_club, "weight": 76, "mine": true}, true)

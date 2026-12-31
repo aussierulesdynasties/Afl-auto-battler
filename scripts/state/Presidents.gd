@@ -261,9 +261,9 @@ static func season_end(gs) -> void:
 		r["in"] = []
 		r["out"] = []
 		if club != str(gs.my_club) and str(r["president"]) != before:
-			changed.append("%s at %s" % [str(r["president"]), GameDB.club_name(club)])
+			changed.append([str(r["president"]), GameDB.club_name(club)])
 	if not changed.is_empty():
-		gs.add_news(KIND, "%s: %s." % ["A new president" if changed.size() == 1 else "New presidents", _listed(changed)])
+		gs.add_news(KIND, _rivals_news(changed))
 
 
 ## One season of `club`'s president: got it or not, the board's confidence, and what it does to the coach.
@@ -273,55 +273,71 @@ static func _judge(gs, club: String, r: Dictionary, place: int, wins: int, clubs
 	var got := _got(gs, club, r, place, wins, clubs, debuts)
 	var promised := int(r["promise"]) == year
 	var d := MET if got else (MISSED_PROMISE if promised else MISSED)
-	var moved := _move_board(gs, club, d)
+	_move_board(gs, club, d)
 	if promised:
 		r["promise"] = 0
 	var line := ""
 	if got:
-		line = "%s wanted %s, and he got it." % [str(r["president"]), short(r)]
-		if moved > 0:
-			line += " The board's confidence in you goes up %d%%." % moved
-		if int(r["misses"]) >= TURNS:
-			line += " He's back in your corner."
+		line = _met_line(gs, club, r, debuts) if mine else ""
 		r["misses"] = 0
 		r["got"] = []
 	else:
 		r["misses"] = int(r["misses"]) + 1
 		(r["got"] as Array).append(debuts)
-		line = _missed_line(r, promised, -moved)
+		line = _missed_line(gs, club, r, debuts, promised) if mine else ""
 	r["said"] = line
 	if mine:
 		gs.add_news(KIND, line)
-	if int(r["misses"]) >= SACKS and (not mine or not gs.is_sacked()):
-		if _flag_until(gs, club) >= year:
-			if mine:
-				r["said"] = line + " He'd have sacked you, but the flag protects you."
-				gs.news[0]["text"] = r["said"]
-		else:
-			r["sack"] = year
+	if int(r["misses"]) >= SACKS and (not mine or not gs.is_sacked()) and _flag_until(gs, club) < year:
+		r["sack"] = year
 
 
-## What he says of a season he missed out in.
-static func _missed_line(r: Dictionary, promised: bool, cost: int) -> String:
+## Why he hasn't sacked you when he would have. No year is named: the club, not a rule, is what stops him.
+const SAVED := " He wants to sack you, but the club won't let him so soon after a premiership."
+
+
+## The season just over, when he got what he wants. Every line here and below is written to be
+## read cold: whole sentences, and nobody called "he" where two men could be meant, and
+## no numbers but the ones a choice turns on (director, 2026-12-31: "You can't just say 'his 10'",
+## and "You always putting our mechanics in as player facing copy for no reason").
+static func _met_line(gs, club: String, r: Dictionary, debuts: int) -> String:
 	var name := str(r["president"])
-	match int(r["misses"]):
-		1:
-			return "%s wanted %s and didn't get it%s. The board's confidence in you drops %d%%." % [name, short(r),
-					", after you promised him" if promised else "", cost]
-		TURNS:
-			return "%s was asked about you on radio this morning. \"Ask me in September,\" he said. %s" % [name, _two_years(r)]
-	return "%s wanted %s, and he's missed out %s years running." % [name, short(r), MatchNotes.count_word(int(r["misses"]))]
+	var line := "President %s is happy with you. He wanted %s, %s." % [name, wants(gs, club, "this"), _how_it_went(r, true, debuts)]
+	if int(r["misses"]) >= TURNS:
+		line += " %s is no longer planning to sack you." % name
+	return line
 
 
-## Two seasons of asking, and what he got.
-static func _two_years(r: Dictionary) -> String:
-	if str(r["want"]) == "kids":
-		var n := 0
-		for g in r["got"]:
-			n += int(g)
-		return "He's wanted the kids played for two years, and you've given him %s." % (
-				"none" if n == 0 else MatchNotes.count_word(n))
-	return "He's wanted %s for two years, and he hasn't had it once." % short(r)
+## The season just over, when he missed out (`r` already counts it), and what happens next.
+static func _missed_line(gs, club: String, r: Dictionary, debuts: int, promised: bool) -> String:
+	var name := str(r["president"])
+	var n := int(r["misses"])
+	var line := "President %s %s. He wanted %s, %s." % [name, "is unhappy with you" if n < TURNS else "has turned on you",
+			wants(gs, club, "this"), _how_it_went(r, false, debuts)]
+	if promised:
+		line += " You broke your promise to %s." % name
+	if n < TURNS:
+		return line
+	var until := _flag_until(gs, club)
+	line += " We have now let %s down %s seasons running." % [name, MatchNotes.count_word(n)]
+	if n >= SACKS:
+		return line + (SAVED if until >= int(gs.season_year) else "")
+	if until > int(gs.season_year):
+		return line + SAVED
+	return line + " If we let him down again next season, he will sack you."
+
+
+## How the season went for what he wants, after "this season, ": "but only two did".
+static func _how_it_went(r: Dictionary, got: bool, debuts: int) -> String:
+	match str(r["want"]):
+		"kids":
+			if got:
+				return "and %s did" % MatchNotes.count_word(debuts)
+			return "but none did" if debuts == 0 else "but only %s did" % MatchNotes.count_word(debuts)
+		"loyal":
+			return "and none was" if got else "but %s was" % str(r["out"][0]) if (r["out"] as Array).size() == 1 \
+					else "but %s were" % _listed(r["out"])
+	return "and we did" if got else "but we didn't"
 
 
 ## Whether `club`'s president got what he wants this season.
@@ -414,14 +430,18 @@ static func sacks(gs, club: String) -> bool:
 
 ## Why, as the board's verdict on you.
 static func sack_verdict(gs) -> String:
-	return "%s has sacked you." % name_of(gs, str(gs.my_club))
+	return "President %s has sacked you." % name_of(gs, str(gs.my_club))
 
 
 ## Why, as the league's news of a rival's coach. `met`: he met the board's goal all the same.
 static func sack_reason(gs, club: String, met: bool) -> String:
 	var r := of(gs, club)
-	return "%s %s wanted %s and went %s years without it" % ["He met the board's goal, but president" if met else "President",
-			str(r["president"]), short(r), MatchNotes.count_word(int(r["misses"]))]
+	var name := str(r["president"])
+	var years := MatchNotes.count_word(int(r["misses"]))
+	if club == str(gs.my_club):
+		return "President %s wanted %s. We let %s down %s seasons running, so he sacked you" % [name, wants(gs, club, "every"), name, years]
+	return "%s %s wanted %s, and the club let %s down %s seasons running" % [
+			"The coach met the board's goal, but president" if met else "President", name, wants(gs, club, "every"), name, years]
 
 
 # ---------------------------------------------------------------------------
@@ -464,8 +484,8 @@ static func take_over(gs, club: String, backed: bool) -> void:
 	if backed and mine and not gs.board.is_empty():
 		gs.board["confidence"] = maxi(gs.board_confidence(), NEW_BOARD)
 	if mine:
-		gs.add_news(KIND, "%s has lost the vote. %s is the new %s president, and he wants %s." % [
-				old, str(r["president"]), GameDB.club_name(club), short(r)])
+		gs.add_news(KIND, "%s has beaten %s in the vote for president of %s. %s wants %s." % [
+				str(r["president"]), old, GameDB.club_name(club), str(r["president"]), wants(gs, club)])
 
 
 ## A president's time is up: he steps down, or loses a vote when the club missed the finals.
@@ -476,8 +496,8 @@ static func _make_way(gs, club: String, place: int) -> void:
 	var old := name_of(gs, club)
 	var r := _succeed(gs, club, challenger(gs, club))
 	if club == str(gs.my_club):
-		gs.add_news(KIND, "%s has stepped down as %s president. %s takes over, and he wants %s." % [
-				old, GameDB.club_name(club), str(r["president"]), short(r)])
+		gs.add_news(KIND, "%s has stepped down as president of %s. %s is the new president, and wants %s." % [
+				old, GameDB.club_name(club), str(r["president"]), wants(gs, club)])
 
 
 ## A new president of `club`, who judges from next season.
@@ -518,29 +538,32 @@ static func facts(gs) -> Dictionary:
 		return {}
 	var r := of(gs, club)
 	return {"challenger": challenger(gs, club), "president_backed": bool(r["backed"]), "president_says": _says(gs, r),
-			"president_short": short(r), "president_no": str(NO[r["want"]]),
+			"president_wants": wants(gs, club), "president_no": str(NO[r["want"]]),
 			"president_odds": odds(gs, club), "president_odds_backed": odds(gs, club, true)}
 
 
 ## How you tell him no, by what he wants.
-const NO := {"glory": "The board sets the goal", "kids": "I pick the side", "enemy": "Every week counts the same",
-		"name": "I run the list", "loyal": "I run the list", "books": "I'll spend what we need"}
+const NO := {"glory": "Tell him to be happy with the board's goal", "kids": "Tell him you pick the team",
+		"enemy": "Tell him every game matters the same", "name": "Tell him you decide who we sign",
+		"loyal": "Tell him you decide who we keep", "books": "Tell him you'll spend what we need"}
 
 
 ## What he wants, in his words.
 static func _says(gs, r: Dictionary) -> String:
 	match str(r["want"]):
 		"glory":
-			return "The board will settle for %s. I won't." % ClubLife.goal_phrase(gs.board.get("goal", {}))
+			var goal := _aim(gs.board.get("goal", {}))
+			var more := _aim(target(gs, str(gs.my_club)))
+			return "The board wants us to %s this season. I want us to %s." % [goal, more] if more != goal else "I want us to %s this season." % goal
 		"kids":
-			return "Three debuts this year, that's what I want."
+			return "I want three of our players aged 21 or under to make their AFL debuts this season."
 		"name":
-			return "I want a big name here by this time next year."
+			return "I want us to bring in a star player before next season starts, someone rated %d or better." % STAR
 		"books":
-			return "No tax on the footy department this year. Not a cent."
+			return "I want us to keep our football spending under the soft cap this season, so the club pays no tax."
 		"enemy":
-			return "I want %s beaten this year. I don't care how." % GameDB.club_name(str(r["rival"]))
-	return "Nobody who's given us 150 games gets shown the door."
+			return "I want us to beat %s this season." % GameDB.club_name(str(r["rival"]))
+	return "I don't want us to trade or cut any player who has played %d games for this club." % SERVED
 
 
 ## A card's president effect: you promise him, or the members vote with or without your backing.
@@ -554,31 +577,31 @@ static func act(gs, what: String) -> String:
 	var old := str(r["president"])
 	var ran := challenger(gs, club)
 	if vote(gs, club, what == "back"):
-		return "%s wins the vote%s." % [ran, " and he remembers who backed him" if what == "back" else ""]
-	return "%s loses, and %s knows who you backed." % [ran, old] if what == "back" else "%s loses. %s stays." % [ran, old]
+		return "%s wins the vote and is our new president.%s" % [ran, " %s is grateful for your support." % ran if what == "back" else ""]
+	return "%s loses the vote, and %s stays as president.%s" % [ran, old, " %s is angry that you supported %s." % [old, ran] if what == "back" else ""]
 
 
 ## What each does, as a card's gains and costs, from the card's own facts (facts).
 static func effect_parts(told: Dictionary, what: String) -> Array:
 	if what == "promise":
-		return [["cost", "Don't deliver and the board's confidence drops %d%%, not %d%%." % [-MISSED_PROMISE, -MISSED]]]
+		return [["cost", "If you break this promise, the board's confidence in you drops %d%%. Without a promise, it would drop %d%%." % [-MISSED_PROMISE, -MISSED]]]
 	var ran := str(told.get("challenger", "the challenger"))
 	var him := str(told.get("chairman", "the president"))
 	var backed := what == "back"
 	var win := int(told.get("president_odds_backed" if backed else "president_odds", VOTE))
-	return [["gain", "%d%% chance: %s wins, and %s." % [win, ran,
-			"the board's confidence in you is at least %d%%" % NEW_BOARD if backed else "you start again with a new president"]],
-			["cost", "%d%% chance: %s stays, and %s." % [100 - win, him,
-			"the board's confidence drops %d%%" % -LOST_VOTE if backed else "he's still turned on you"]]]
+	return [["gain", "There is a %d%% chance that %s wins. %s" % [win, ran,
+			"The board's confidence in you would then be at least %d%%." % NEW_BOARD if backed else "You would then have a new president, who has no reason to sack you."]],
+			["cost", "There is a %d%% chance that %s stays as president. %s" % [100 - win, him,
+			"The board's confidence in you would then drop %d%%." % -LOST_VOTE if backed else "He could still sack you after this season."]]]
 
 
 ## The same as chips.
 static func effect_chips(told: Dictionary, what: String) -> Array:
 	if what == "promise":
-		return [["board", "−%d%%" % -MISSED_PROMISE, "if you don't deliver"]]
+		return [["board", "−%d%%" % -MISSED_PROMISE, "if you break the promise"]]
 	var win := int(told.get("president_odds_backed" if what == "back" else "president_odds", VOTE))
 	return [["board", "New president", "%d%% chance" % win],
-			["board", "−%d%%" % -LOST_VOTE if what == "back" else "He stays", "%d%% chance" % (100 - win)]]
+			["board", "−%d%%" % -LOST_VOTE if what == "back" else "Same president", "%d%% chance" % (100 - win)]]
 
 
 ## One of the two cards was settled; `key` is "" when you gave no answer. An unanswered vote goes ahead without you.
@@ -593,47 +616,53 @@ static func answered(gs, arc: String, key: String) -> void:
 # In words
 # ---------------------------------------------------------------------------
 
-## What he wants, after "wants": "the kids played".
-static func short(r: Dictionary) -> String:
-	match str(r["want"]):
-		"glory":
-			return "more than the board's goal"
-		"kids":
-			return "the kids played"
-		"name":
-			return "a big name"
-		"books":
-			return "no tax on football spending"
-		"enemy":
-			return "%s beaten" % GameDB.club_name(str(r["rival"]))
-	return "the old hands looked after"
-
-
-## What that means at `club`: "Three debuts a season from players 21 or under".
-static func ask(gs, club: String) -> String:
+## What `club`'s president wants in full, after "wants": "three of our players aged 21 or under to
+## make their AFL debuts each season". `when`: "each" season, "this" one, just over,
+## or "every" one of several gone by.
+static func wants(gs, club: String, when := "each") -> String:
 	var r := of(gs, club)
+	var mine := club == str(gs.my_club)
+	var us := "us" if mine else "the club"
 	match str(r["want"]):
 		"glory":
-			var t: Dictionary = target(gs, club) if gs.season != null and int(r["from"]) <= int(gs.season_year) else {}
-			var words := str(t.get("text", ""))
-			return "One step above the board's goal" + (": %s" % (words.left(1).to_lower() + words.substr(1)) if words != "" else "")
+			# Before he starts judging there is no goal to be a step above yet, nor at a club you don't coach.
+			if mine and when != "every" and gs.season != null and int(r["from"]) <= int(gs.season_year):
+				var aim := _aim(target(gs, club))
+				var above := when == "each" and aim != _aim(gs.board.get("goal", {}))
+				return "us to %s this season%s" % [aim, ", which is more than the board expects" if above else ""]
+			return "%s to do better than the board expects %s season" % [us, when]
 		"kids":
-			return "%s debuts a season from players 21 or under" % MatchNotes.count_word(DEBUTS).capitalize()
+			return "%s of %s players aged 21 or under to make their AFL debuts %s season" % [MatchNotes.count_word(DEBUTS), "our" if mine else "the club's", when]
 		"name":
-			return "A player rated %d or better brought in each off-season" % STAR
+			return "%s to bring in a star player %s" % [us, "every off-season" if when != "this" else "before this season"]
 		"books":
-			return "Football spending kept under the soft cap"
+			return "%s to keep football spending under the soft cap %s season" % [us, when]
 		"enemy":
-			return "%s beaten at least once a season" % GameDB.club_name(str(r["rival"]))
-	return "Nobody with %d games for the club traded or cut" % SERVED
+			return "%s to beat %s %s" % [us, GameDB.club_name(str(r["rival"])), "at least once a season" if when != "this" else "this season"]
+	return "no player with %d games for the club to be traded or cut" % SERVED
 
 
 ## A job offer's line on who you would work for.
 static func offer_line(gs, club: String) -> String:
-	var r := of(gs, club)
-	# His next goal isn't set yet, so a step above it has no name.
-	var what := "one step above it" if str(r["want"]) == "glory" else _lower(ask(gs, club))
-	return "%s, the president, wants %s: %s." % [str(r["president"]), short(r), what]
+	return "President %s wants %s." % [name_of(gs, club), wants(gs, club)]
+
+
+## The same as an order, for under his name on the coach page: "We must beat Geelong at least once a season."
+static func ask(gs, club: String) -> String:
+	match str(of(gs, club)["want"]):
+		"kids":
+			return "%s of our players aged 21 or under must make their AFL debuts each season." % MatchNotes.count_word(DEBUTS).capitalize()
+		"name":
+			return "We must bring in a star player, rated %d or better, every off-season." % STAR
+		"loyal":
+			return "No player with %d games for the club can be traded or cut." % SERVED
+	return "We must %s." % wants(gs, club).trim_prefix("us to ")
+
+
+## A goal of the board's ladder after "to": "finish in the top four".
+static func _aim(goal: Dictionary) -> String:
+	var text := str(goal.get("text", "meet the board's goal"))
+	return text.left(1).to_lower() + text.substr(1)
 
 
 ## How your president's want is going this season, "" when there is nothing to say yet.
@@ -643,48 +672,64 @@ static func progress(gs) -> String:
 	if gs.season_closed():
 		return ""
 	if int(r["from"]) > int(gs.season_year):
-		return "He starts counting next season."
+		return "%s wants this to start next season." % str(r["president"])
 	match str(r["want"]):
 		"kids":
 			var n := debuts_at(gs, club)
-			return "Done: %s debuts so far." % MatchNotes.count_word(n) if n >= DEBUTS \
-					else ("No debuts yet." if n == 0 else "%s so far." % MatchNotes.count_word(n).capitalize())
+			if n == 0:
+				return "No young player has made his AFL debut yet this season."
+			return "%s young %s so far this season." % [MatchNotes.count_word(n).capitalize(),
+					"player has made his AFL debut" if n == 1 else "players have made their AFL debuts"]
 		"name":
-			return "Done." if not (r["in"] as Array).is_empty() else "Nobody came in the off-season, so he'll miss out this year."
+			return "We brought in a star player before this season." if not (r["in"] as Array).is_empty() \
+					else "We didn't bring in a star player before this season."
 		"loyal":
-			return "Done." if (r["out"] as Array).is_empty() else "%s went in the off-season, so he'll miss out this year." % str(r["out"][0])
+			return "We haven't traded or cut any player with %d games for the club." % SERVED if (r["out"] as Array).is_empty() \
+					else "We traded or cut %s, who had played %d games or more for the club." % [str(r["out"][0]), SERVED]
 		"books":
 			if gs.season.round_index == 0:
-				return "You're over the soft cap as it stands." if int(ClubMoney.book(gs, club, int(gs.season_year))["tax"]) > 0 else "You're under it."
-			return "Over it this year, so he'll miss out." if not _got(gs, club, r, 0, 0, 0, 0) else "Done."
+				return "Our football spending is %s the soft cap right now." % (
+						"over" if int(ClubMoney.book(gs, club, int(gs.season_year))["tax"]) > 0 else "under")
+			return "Our football spending %s the soft cap this season." % ("is under" if _got(gs, club, r, 0, 0, 0, 0) else "went over")
 		"enemy":
+			var other := GameDB.club_name(str(r["rival"]))
 			var where := beat(gs, club, str(r["rival"]))
-			return "Done, in %s." % ("the " + where if where.contains("Final") else where) if where != "" else "Not yet."
+			return "We haven't beaten %s yet this season." % other if where == "" \
+					else "We beat %s in %s." % [other, "the " + where if where.contains("Final") else where]
 	return ""
 
 
-## Where you stand with him, plainly, "" when level: what the next miss means (rule 60).
+## Where you stand with him, "" when level: what the next miss means (rule 60).
 static func standing(gs) -> String:
 	var r := of(gs, str(gs.my_club))
 	if str(r["coach"]) != YOU or gs.is_sacked():
 		return ""
-	if int(r["promise"]) >= int(gs.season_year):
-		var s := "You promised him. Don't deliver and the board's confidence drops %d%%." % -MISSED_PROMISE
-		return s if int(r["misses"]) == 0 else s + " " + _next_miss(gs, r)
-	return _next_miss(gs, r)
+	var next := _next_miss(gs, r)
+	if int(r["promise"]) < int(gs.season_year):
+		return next
+	var name := str(r["president"])
+	return ("You promised to give %s what he wants. %s" % [name, next]).strip_edges()
 
 
 ## What missing out again would do.
 static func _next_miss(gs, r: Dictionary) -> String:
+	var name := str(r["president"])
 	match int(r["misses"]):
 		0:
 			return ""
 		1:
-			return "He missed out last season. If he misses out again he turns on you."
+			return "%s is unhappy with you, because we let him down last season." % name
 	var until := _flag_until(gs, str(gs.my_club))
+	var line := "%s has turned on you, because we have let him down %s seasons running." % [name, MatchNotes.count_word(int(r["misses"]))]
 	if until >= int(gs.season_year) + (1 if gs.season_closed() else 0):
-		return "He's turned on you, but the flag protects you until the end of %d." % until
-	return "He's turned on you. If he misses out again you're sacked, whatever the board's goal."
+		return line + SAVED
+	return line + " If we let him down once more, he will sack you, even if the board is happy with you."
+
+
+## The hub's warning: what he wants and what he will do, with nothing else on the page to explain it.
+static func warning(gs) -> String:
+	var club := str(gs.my_club)
+	return "%s %s" % [offer_line(gs, club), standing(gs)] if at_risk(gs) else ""
 
 
 ## What he made of the season just over, "" when he wasn't judging it.
@@ -698,12 +743,17 @@ static func at_risk(gs) -> bool:
 	return str(r["coach"]) == YOU and int(r["misses"]) >= TURNS and _flag_until(gs, str(gs.my_club)) < int(gs.season_year) + (1 if gs.season_closed() else 0)
 
 
-## `s` with a small first letter, unless it opens on a club's name.
-static func _lower(s: String) -> String:
-	for code in GameDB.club_order:
-		if s.begins_with(GameDB.club_name(str(code))):
-			return s
-	return s.left(1).to_lower() + s.substr(1)
+## The news of rivals' new presidents, each [name, club].
+static func _rivals_news(changed: Array) -> String:
+	if changed.size() == 1:
+		return "%s have a new president: %s." % [str(changed[0][1]), str(changed[0][0])]
+	return "There are new presidents at %s clubs: %s." % [MatchNotes.count_word(changed.size()),
+			_listed(changed.map(func(c): return "%s at %s" % c))]
+
+
+## Whether `text` is that news.
+static func is_rivals_news(text: String) -> bool:
+	return text.contains(" have a new president: ") or text.begins_with("There are new presidents at ")
 
 
 ## "A, B and C".

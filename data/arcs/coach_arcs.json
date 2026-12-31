@@ -740,7 +740,7 @@
      },
      {
       "key": "out",
-      "label": "Stay out of it",
+      "label": "Stay out of the vote",
       "effects": [
        {
         "op": "culture",
@@ -783,7 +783,7 @@
   ],
   "endings": {
    "won_over": {
-    "line": "{challenger} won the vote. The new board is your board.",
+    "line": "{challenger} won the vote with your support and is our new president.",
     "board_to": 60
    },
    "lost_feud": {
@@ -2881,7 +2881,7 @@
      "The offer from {suitor}"
     ],
     "text": [
-     "{suitor} put it in writing: a bigger list budget, a longer deal, and the senior job from next season. The president there wants {suitor_wants}. {suitor_ask}."
+     "{suitor} put it in writing: a bigger list budget, a longer deal, and the senior job from next season. {suitor_president}, the president there, wants {suitor_wants}."
     ],
     "choices": [
      {
@@ -3550,7 +3550,7 @@
   },
   "max_seasons": 1,
   "cooldown_seasons": 1,
-  "start_line": "{chairman} is settling in as president, and he wants to see you.",
+  "start_line": "{chairman} is the new president of {club}, and wants to meet you.",
   "beats": [
    {
     "id": "arc_president_meets_word",
@@ -3561,21 +3561,21 @@
      "regular"
     ],
     "title": [
-     "{chairman} wants a word"
+     "The new president wants to meet you"
     ],
     "text": [
      {
       "when": {
        "president_backed": true
       },
-      "text": "\"I know who stood by me,\" {chairman} says. \"Now I need something from you. {president_says}\""
+      "text": "{chairman} is our new president. \"Thank you for supporting me in the vote,\" {chairman} tells you. \"{president_says}\""
      },
-     "\"I didn't hire you,\" {chairman} says. \"{president_says}\""
+     "{chairman} is our new president, and has asked to meet you. He tells you: \"{president_says}\""
     ],
     "choices": [
      {
       "key": "promise",
-      "label": "Promise him",
+      "label": "Promise to give him what he wants",
       "effects": [
        {
         "op": "board",
@@ -3586,7 +3586,7 @@
         "do": "promise"
        }
       ],
-      "result": "You give {chairman} your word.",
+      "result": "You promise to give {chairman} what he wants.",
       "arc": {
        "end": "promised"
       }
@@ -3602,10 +3602,10 @@
        {
         "op": "standing",
         "a": 1,
-        "why": "You told the new president the footy was yours"
+        "why": "You told the new president that football decisions are yours"
        }
       ],
-      "result": "{chairman} says he'll be watching.",
+      "result": "{chairman} is not happy that you said no.",
       "arc": {
        "end": "refused"
       }
@@ -3621,13 +3621,13 @@
   ],
   "endings": {
    "promised": {
-    "line": "You've promised {chairman} he'll get what he wants: {president_short}."
+    "line": "President {chairman} wants {president_wants}. You promised to give {chairman} what he wants."
    },
    "refused": {
-    "line": "You've told {chairman} the footy is yours to run."
+    "line": "President {chairman} wants {president_wants}. You told {chairman} that football decisions are yours."
    },
    "missed": {
-    "line": "{chairman} never got his talk with you."
+    "line": "You never had your first meeting with {chairman}, the new president."
    }
   }
  },
@@ -3641,43 +3641,43 @@
   },
   "max_seasons": 1,
   "cooldown_seasons": 1,
-  "start_line": "{challenger} is running against {chairman} for president of {club}.",
+  "start_line": "{challenger} is running against {chairman} in the vote for president of {club}.",
   "beats": [
    {
     "id": "arc_president_vote_call",
     "category": "board",
     "gap": 0,
     "title": [
-     "{challenger} wants you beside him"
+     "{challenger} asks for your support"
     ],
     "text": [
-     "{challenger} is running against {chairman} and wants you beside him. The members vote on Thursday. If {challenger} loses, {chairman} knows who you backed."
+     "{challenger} wants to replace {chairman} as our president, and asks for your public support. The club's members vote on Thursday. If you support {challenger} and he loses, {chairman} will be angry with you."
     ],
     "choices": [
      {
       "key": "back",
-      "label": "Back {challenger}",
+      "label": "Support {challenger}",
       "effects": [
        {
         "op": "president",
         "do": "back"
        }
       ],
-      "result": "You put your name to it.",
+      "result": "You tell the members that you support {challenger}.",
       "arc": {
        "end": "backed"
       }
      },
      {
       "key": "out",
-      "label": "Stay out of it",
+      "label": "Stay out of the vote",
       "effects": [
        {
         "op": "president",
         "do": "out"
        }
       ],
-      "result": "You tell both camps your job is the footy.",
+      "result": "You tell {challenger} and {chairman} that you won't take a side.",
       "arc": {
        "end": "out"
       }
@@ -3693,10 +3693,10 @@
   ],
   "endings": {
    "backed": {
-    "line": "You backed {challenger} for president, and the whole club knows it."
+    "line": "You supported {challenger} in the vote for president of {club}."
    },
    "out": {
-    "line": "You stayed out of the vote for president."
+    "line": "You didn't take a side in the vote for president of {club}."
    }
   }
  }

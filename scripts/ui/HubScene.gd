@@ -1034,7 +1034,7 @@ func _board_at_risk() -> Control:
 	# The warning fires under ClubLife.POOR_LINE on every board type.
 	var warning := GameState.board_warning()
 	# A president who has turned can sack him with the goal met, so that says so too.
-	var turned := "%s: %s" % [Presidents.name_of(GameState, GameState.my_club), Presidents.standing(GameState)] if Presidents.at_risk(GameState) else ""
+	var turned := Presidents.warning(GameState)
 	if not warned and warning == "" and turned == "":
 		return null
 	var card := UiKit.card(UiKit.BAD, UiKit.Space.PAD)

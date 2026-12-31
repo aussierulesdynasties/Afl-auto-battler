@@ -181,18 +181,18 @@ func _test_turns_and_sacks() -> void:
 	_finish(1)
 	GameState.season.finals["premier"] = "GEE"
 	_judge()
-	_check(Presidents.standing(GameState).contains("turns on you") and not Presidents.at_risk(GameState), "After one miss he says what the next does")
+	_check(Presidents.standing(GameState).contains("is unhappy with you") and not Presidents.at_risk(GameState), "After one miss he says what the next does")
 	_judge()
 	var r := Presidents.of(GameState, CLUB)
-	_check(int(r["misses"]) == Presidents.TURNS and str(GameState.news[0]["text"]).contains("Ask me in September"), "Two misses and he turns, on the radio")
-	_check(Presidents.at_risk(GameState) and Presidents.standing(GameState).contains("you're sacked"), "And you're told where you stand")
+	_check(int(r["misses"]) == Presidents.TURNS and str(GameState.news[0]["text"]).contains("has turned on you") and str(GameState.news[0]["text"]).contains("If we let"), "Two misses and he turns, and the news says what a third does")
+	_check(Presidents.at_risk(GameState) and Presidents.standing(GameState).contains("he will sack you"), "And you're told where you stand")
 	r["vote"] = _year()   # the members have voted and he stayed
 	_judge()
 	_check(Presidents.sacks(GameState, CLUB), "A third and he sacks you")
 	GameState._board_season_end()
 	_check(GameState.is_sacked() and str(GameState.board["verdict"]) == Presidents.sack_verdict(GameState), "The board's verdict is his")
 	_check(bool((GameState.board["history"] as Array)[-1]["met"]), "With the board's goal met")
-	_check(str(load("res://scripts/ui/HubScene.gd")._sack_reason()).contains("went three years without it"), "The sacked page says why")
+	_check(str(load("res://scripts/ui/HubScene.gd")._sack_reason()).contains("down three seasons running, so he sacked you."), "The sacked page says why")
 
 
 func _test_flag_protects() -> void:
@@ -201,9 +201,9 @@ func _test_flag_protects() -> void:
 	var r := _him("name", 2)
 	r["vote"] = _year()
 	GameState.honour_roll = [{"year": _year() - 2, "my_club": CLUB, "premier": CLUB}]
-	_check(not Presidents.at_risk(GameState) and Presidents.standing(GameState).contains(str(_year())), "The flag protects you, and until when")
+	_check(not Presidents.at_risk(GameState) and Presidents.standing(GameState).contains("so soon after a premiership"), "The flag protects you, and he says so")
 	_judge()
-	_check(not Presidents.sacks(GameState, CLUB) and int(r["misses"]) == 3 and str(r["said"]).contains("the flag protects you"), "A flag two years ago saves you")
+	_check(not Presidents.sacks(GameState, CLUB) and int(r["misses"]) == 3 and str(r["said"]).contains("so soon after a premiership"), "A flag two years ago saves you")
 	GameState.honour_roll[0]["year"] = _year() - 3
 	_judge()
 	_check(Presidents.sacks(GameState, CLUB), "One three years ago doesn't")
@@ -272,7 +272,7 @@ func _test_first_meeting() -> void:
 		_check(_card(Presidents.ARC_MEETS, 1).is_empty(), "One who was there before you asks for no meeting")
 		r["new"] = true
 		var card := _card(Presidents.ARC_MEETS, 1)
-		_check(not card.is_empty() and str(card.get("text", "")).contains("I didn't hire you") and str(card["text"]).contains("Three debuts"), "He says what he wants: %s" % str(card.get("text", "")))
+		_check(not card.is_empty() and str(card.get("text", "")).contains("our new president") and str(card["text"]).contains("three of our players aged 21 or under"), "He says what he wants: %s" % str(card.get("text", "")))
 		if card.is_empty():
 			return
 		var before: int = GameState.board_confidence()
@@ -339,8 +339,8 @@ func _test_cards_and_words() -> void:
 	for want in Presidents.WANTS:
 		for m in 4:
 			_him(want, m)
-			for line in [Presidents.progress(GameState), Presidents.standing(GameState), Presidents.ask(GameState, CLUB), Presidents._says(GameState, r)]:
-				_check(not str(line).contains("%") or str(line).contains("0%"), "%s reads right: %s" % [want, line])
+			for line in [Presidents.progress(GameState), Presidents.standing(GameState), Presidents.ask(GameState, CLUB), Presidents._says(GameState, r), Presidents.offer_line(GameState, "GEE"), Presidents.warning(GameState)]:
+				_check(not str(line).contains("%"), "No sums outside a choice: %s" % line)
 
 
 func _test_moves_with_you() -> void:

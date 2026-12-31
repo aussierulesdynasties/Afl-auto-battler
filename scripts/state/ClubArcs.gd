@@ -242,8 +242,7 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	f.merge(rec.get("mem", {}), false)
 	# The club that wants you says who you would work for, before you answer.
 	var suitor := str(rec.get("mem", {}).get("suitor_code", ""))
-	f["suitor_wants"] = Presidents.short(Presidents.of(gs, suitor)) if suitor != "" else ""
-	f["suitor_ask"] = Presidents.ask(gs, suitor) if suitor != "" else ""
+	f["suitor_wants"] = Presidents.wants(gs, suitor) if suitor != "" else ""
 	f["seasons_coached"] = int(c["seasons"]) + 1
 	f["coach_games"] = int(c["games"])
 	f["coach_flags"] = int(c["flags"])
