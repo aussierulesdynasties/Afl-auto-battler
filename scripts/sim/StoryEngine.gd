@@ -1591,7 +1591,7 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 			return [["gain", "No promise to keep."],
 					["cost", "You break your word to {name}: his opinion of you falls %d, for good." % int(facts.get("recruit_drop", 8))],
 					["cost", "Your Respect down %d." % -int(Promises.BROKEN["recruit_games"][0])],
-					["cost", "%s chance he asks for a trade when this season ends." % _pct(roundi(RecruitPromises.ASK_OUT * 100.0))],
+					["cost", "%s chance he asks for a trade after the season." % _pct(roundi(RecruitPromises.ASK_OUT * 100.0))],
 					["cost", "Other recruits count your promises for half for %s off-seasons." % MatchNotes.count_word(RecruitPromises.HALF_SEASONS)]]
 		"crisis_goal":
 			return [["gain", "You find out what it takes to keep your job."]] if bool(e.get("ask", false)) \

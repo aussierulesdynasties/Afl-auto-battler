@@ -544,7 +544,7 @@ static func facts(gs, p: Dictionary) -> Dictionary:
 	var r := owed(p, str(gs.my_club))
 	var mine: bool = not r.is_empty() and int(r["y"]) == int(gs.season_year)
 	var out := {"recruit_owed": str(r["k"]) if mine else "", "recruit_played": "none", "recruit_rounds": "", "recruit_tight": false, "recruit_held": false,
-			"recruit_short": 0, "recruit_drop": 0}
+			"recruit_short": GAMES, "recruit_drop": 8}
 	if not mine or gs.season == null:
 		return out
 	var left := maxi(0, int(gs.season.regular_rounds()) - int(gs.season.round_index))
