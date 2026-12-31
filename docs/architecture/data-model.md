@@ -171,6 +171,7 @@ Core keys in full:
 | `coaches` | Dictionary cid -> coach record | none | | See Coach |
 | `season_stats` | Dictionary (packed book) | none | | See "View models vs stored shapes" |
 | `career_version` | int (`CAREER_VERSION`, 2) | none | | Marks saves whose players carry `p["career"]` |
+| `class_ages` | int (always 1) | below 1 puts made-up draft prospects' ages right once on load (`DraftAges.mend`) | | |
 | `names_real` | int (always 1) | below 1 runs `RealNamesSwap` once on load | | |
 | `sim_ahead`, `sim_ahead_to` | bool, int | not in `_save_state`; only a pre-made history has them (`write_history`) | state | A history stops where Choose your club opens |
 
