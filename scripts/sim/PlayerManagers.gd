@@ -25,24 +25,24 @@ const A_CLUB := 5
 ## The managers. `twice`: the kind of thing that counts double. `wears`: seasons a thing stays on
 ## his mind (0 for good). `kids`: how much likelier he is to take on a player of KID_AGE or under.
 const ALL := {
-	"tully": {"name": "Merv Tully", "style": "Old school. A broken promise counts double.", "twice": "word"},
-	"rakic": {"name": "Dragan Rakic", "style": "All about money. A low offer counts double.", "twice": "low"},
-	"sayers": {"name": "Bron Sayers", "her": true, "style": "A straight talker. Paying full price counts double.", "twice": "full"},
-	"stavrou": {"name": "Con Stavrou", "style": "A dealmaker. Trading his player where he asked to go counts double.", "twice": "sent"},
-	"pruitt": {"name": "Lachie Pruitt", "style": "A short memory. Good and bad both wear off in two years.", "wears": 2},
-	"costigan": {"name": "Faye Costigan", "her": true, "style": "Looks after kids. She remembers who gave them games.", "kids": 4},
+	"tully": {"name": "Merv Tully", "style": "Merv Tully hates broken promises. If you break a promise to one of his players, Merv Tully's opinion of you drops twice as far as another manager's would.", "twice": "word"},
+	"rakic": {"name": "Dragan Rakic", "style": "Dragan Rakic cares most about money. If you insult one of his players with a low offer, Dragan Rakic's opinion of you drops twice as far as another manager's would.", "twice": "low"},
+	"sayers": {"name": "Bron Sayers", "style": "Bron Sayers likes coaches who don't haggle. If you pay one of her players the full asking price, her opinion of you rises twice as far as another manager's would.", "twice": "full"},
+	"stavrou": {"name": "Con Stavrou", "style": "Con Stavrou likes coaches who help his players move clubs. If one of his players asks for a trade and you agree to it, Con Stavrou's opinion of you rises twice as far as another manager's would.", "twice": "sent"},
+	"pruitt": {"name": "Lachie Pruitt", "style": "Lachie Pruitt doesn't hold grudges. He forgets everything you did, good or bad, after two years.", "wears": 2},
+	"costigan": {"name": "Faye Costigan", "style": "Faye Costigan mostly looks after young players. Her opinion of you rises when you pick one of her players, aged {age} or younger, for {games} senior games in a season.", "kids": 4},
 }
 ## What each kind of thing moves, in points of his opinion (out of 100).
 const MOVES := {"full": 5, "kept": 5, "sent": 5, "kids": 10, "low": -6, "broke": -5, "word": -10}
-## Each kind in words: whose deal it was goes in the gap.
+## Each kind in words: the year, then whose deal it was.
 const SAID := {
-	"full": "You paid full price for %s",
-	"kept": "You kept your word to %s",
-	"sent": "You traded %s where he asked to go",
-	"kids": "You gave %s a season of senior games",
-	"low": "You made a low offer for %s",
-	"broke": "Talks broke down over %s",
-	"word": "You broke your word to %s",
+	"full": "In %d you paid %s the full asking price.",
+	"kept": "In %d you kept a promise to %s.",
+	"sent": "In %d you traded %s to a club he had asked to join.",
+	"kids": "In %d you gave %s regular games in the senior side.",
+	"low": "In %d you insulted %s with a low offer.",
+	"broke": "In %d your contract talks with %s broke down.",
+	"word": "In %d you broke a promise to %s.",
 }
 ## The kept promises worth remembering: a game this week is not.
 const KEPT_KINDS := ["run", "dev_games", "deal"]
@@ -71,16 +71,6 @@ static func of(p: Dictionary) -> String:
 ## Where a manager's opinion of `coach` (Departures.YOU or a cid) sits in gs.relations.
 static func key(mid: String, coach: String) -> String:
 	return "%s%s:%s" % [KEY_PREFIX, mid, coach]
-
-
-## "his" or "her".
-static func his(mid: String) -> String:
-	return "her" if bool((ALL[mid] as Dictionary).get("her", false)) else "his"
-
-
-## "him" or "her".
-static func him(mid: String) -> String:
-	return "her" if bool((ALL[mid] as Dictionary).get("her", false)) else "him"
 
 
 # ---------------------------------------------------------------------------
@@ -133,7 +123,7 @@ static func note(gs, code: String, p: Dictionary, kind: String) -> void:
 	var before := int(entry["t"])
 	entry["t"] = clampi(before + size(mid, kind) * Opinion.PER_POINT, -MOST * Opinion.PER_POINT, MOST * Opinion.PER_POINT)
 	log.append({"y": year, "w": "Off-season" if gs.offseason_open() else str(gs.last_label), "d": size(mid, kind) * Opinion.PER_POINT,
-			"o": size(mid, kind), "why": SAID[kind] % GameDB.player_display_name(p), "k": kind, "id": id})
+			"o": size(mid, kind), "why": SAID[kind] % [year, GameDB.player_display_name(p)], "k": kind, "id": id})
 	if log.size() > LOG_KEEP:
 		var least := 0
 		for i in range(log.size()):
@@ -232,7 +222,7 @@ static func terms_all(gs, p: Dictionary, clubs: Array) -> Dictionary:
 # ---------------------------------------------------------------------------
 
 ## What he brings up with you over `p`: the biggest thing on his mind that fits how you stand (the
-## newest when level), "" when there is nothing. "You broke your word to Tom Green in 2028."
+## newest when level), "" when there is nothing. "In 2028 you broke a promise to Tom Green."
 static func brings_up(gs, p: Dictionary) -> String:
 	var mid := of(p)
 	if mid == "":
@@ -244,12 +234,7 @@ static func brings_up(gs, p: Dictionary) -> String:
 		if fits and (best.is_empty() or (side != 0 and absi(int(r["o"])) > absi(int(best["o"])))
 				or ((side == 0 or absi(int(r["o"])) == absi(int(best["o"]))) and int(r["y"]) >= int(best["y"]))):
 			best = r
-	if best.is_empty():
-		return ""
-	var line := str(best["why"])
-	if str(best["id"]) == str(p.get("id", "")):
-		line = str(SAID[str(best["k"])]) % "him"
-	return "%s in %d." % [line, int(best["y"])]
+	return str(best.get("why", ""))
 
 
 ## His manager on the contract talks sheet, {} when he has none. who and style: who it is and how he
@@ -263,28 +248,35 @@ static func talk(gs, p: Dictionary) -> Dictionary:
 	var side := terms(gs, str(gs.my_club), p)
 	var past := brings_up(gs, p)
 	if past == "":
-		past = "You haven't dealt with %s yet." % him(mid)
+		past = "You haven't dealt with %s before." % m["name"]
 	if side != 0:
-		past += " %s players cost us %d%% %s." % [his(mid).capitalize(), roundi(PRICE * 100.0), "less" if side > 0 else "more"]
+		past += " %s players now ask us for %d%% %s money than usual." % [CopyRules.possessive(str(m["name"])), roundi(PRICE * 100.0), "less" if side > 0 else "more"]
 	var want := Contracts.wants(p, off(gs, str(gs.my_club), p))
-	var full := "Full price adds %d. " % size(mid, "full") if not contested(p, str(gs.my_club)) \
+	var name := GameDB.player_display_name(p)
+	var up := "goes up %d points if you pay %s full asking price with your first offer. It " % [size(mid, "full"), CopyRules.possessive(name)] if not contested(p, str(gs.my_club)) \
+			and int((p.get("talks", {}) as Dictionary).get("failed", 0)) == 0 \
 			and Contracts.lowest(p, int(want["years"])) < Contracts.asking_salary(p) else ""
-	return {"who": "%s looks after him" % m["name"], "style": str(m["style"]), "past": past, "side": side,
+	return {"who": "%s is %s player manager." % [m["name"], CopyRules.possessive(name)],
+			"style": str(m["style"]).replace("{age}", str(KID_AGE)).replace("{games}", str(KID_GAMES)), "past": past, "side": side,
 			"opinion": opinion(gs.relations, mid, Departures.YOU, int(gs.season_year)),
-			"opinion_line": "%s opinion of you" % his(mid).capitalize(),
-			"moves": "%sA low offer costs %d, and talks breaking down %d." % [full, -size(mid, "low"), -size(mid, "broke")]}
+			"opinion_line": "%s opinion of you" % CopyRules.possessive(str(m["name"])),
+			"moves": "%s opinion of you %sgoes down %d points if you insult %s with a low offer, and down %d points if these contract talks break down." % [
+				CopyRules.possessive(str(m["name"])), up, -size(mid, "low"), name, -size(mid, "broke")]}
 
 
-## Added to a trade request that names us because of his manager: " Con Stavrou put us on the list."
+## Added to a trade request that names us because of his manager.
 static func put_line(p: Dictionary) -> String:
-	return " %s put us on the list." % ALL[of(p)]["name"] if of(p) != "" else ""
+	return " Our club is one of those choices because %s manager, %s, has a high opinion of you." % [
+			CopyRules.possessive(GameDB.player_display_name(p)), ALL[of(p)]["name"]] if of(p) != "" else ""
 
 
 ## The news when his manager keeps us off a list we would have been on.
 static func cut_line(gs, p: Dictionary, club_name: String) -> String:
 	var past := brings_up(gs, p)
-	return "%s (%s) has asked for a trade. %s left us off the list.%s" % [GameDB.player_display_name(p), club_name,
-			ALL[of(p)]["name"], " " + past if past != "" else ""]
+	var who := GameDB.player_display_name(p)
+	var manager := str(ALL[of(p)]["name"])
+	return "%s (%s) has asked for a trade. %s manager, %s, left our club off the list of clubs %s would join, because %s has a low opinion of you.%s" % [
+			who, club_name, CopyRules.possessive(who), manager, who, manager, " " + past if past != "" else ""]
 
 
 # ---------------------------------------------------------------------------

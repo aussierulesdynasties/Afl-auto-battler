@@ -183,7 +183,7 @@ func _test_requests() -> void:
 	PlayerManagers.note(GameState, CLUB, p, "word")
 	_check(PlayerManagers.terms_all(GameState, p, GameState.season.lists.keys()) == {CLUB: -1}, "Only the clubs he has a view of")
 	var line := PlayerManagers.cut_line(GameState, p, "Geelong")
-	_check(line.ends_with("Merv Tully left us off the list. You broke your word to him in %d." % int(GameState.season_year)), line)
+	_check(line.ends_with("because Merv Tully has a low opinion of you. In %d you broke a promise to %s." % [int(GameState.season_year), GameDB.player_display_name(p)]), line)
 
 
 func _test_promises() -> void:
@@ -220,21 +220,21 @@ func _test_words() -> void:
 	for mid in PlayerManagers.ALL:
 		var p := _mine(mid)
 		var fresh := PlayerManagers.talk(GameState, p)
-		_check(int(fresh["opinion"]) == 50 and str(fresh["past"]).contains("You haven't dealt with %s yet." % PlayerManagers.him(mid)), "%s: %s" % [mid, fresh])
+		_check(int(fresh["opinion"]) == 50 and str(fresh["past"]).contains("You haven't dealt with %s before." % PlayerManagers.ALL[mid]["name"]), "%s: %s" % [mid, fresh])
 	var p := _mine("sayers")
 	PlayerManagers.note(GameState, CLUB, _mine("sayers", 1), "full")
 	var other := GameDB.player_display_name(GameState.my_list[1])
 	var m := PlayerManagers.talk(GameState, p)
 	var said := str(m["past"])
-	_check(str(m["opinion_line"]) == "Her opinion of you" and int(m["opinion"]) == 60, "Where you stand: %s" % m)
-	_check(said == "You paid full price for %s in %d. Her players cost us 5%% less." % [other, int(GameState.season_year)], said)
+	_check(str(m["opinion_line"]) == "Bron Sayers' opinion of you" and int(m["opinion"]) == 60, "Where you stand: %s" % m)
+	_check(said == "In %d you paid %s the full asking price. Bron Sayers' players now ask us for 5%% less money than usual." % [int(GameState.season_year), other], said)
 	_clear()
 	PlayerManagers.note(GameState, CLUB, p, "word")
 	PlayerManagers.note(GameState, CLUB, _mine("sayers", 1), "kept")
 	PlayerManagers.note(GameState, CLUB, _mine("sayers", 2), "word")
 	_check(PlayerManagers.brings_up(GameState, p).contains(GameDB.player_display_name(GameState.my_list[2])), "The newest of the biggest that fit")
 	for kind in PlayerManagers.SAID:
-		_check(CopyRules.check(str(PlayerManagers.SAID[kind]) % "him").is_empty(), "%s reads in the game's voice" % kind)
+		_check(CopyRules.check(str(PlayerManagers.SAID[kind]) % [2028, "Tom Green"]).is_empty(), "%s reads in the game's voice" % kind)
 	var plain: Dictionary = GameState.my_list[30]
 	_check(PlayerManagers.talk(GameState, plain).is_empty(), "Nobody for a player without one")
 
@@ -308,7 +308,7 @@ func _test_free_agent() -> void:
 	_check(_of_you("tully") == 50, "A contested free agent")
 	PlayerManagers.signed(GameState, CLUB, {"id": "x", "manager": "tully", "offers": [{"club": CLUB}]}, 500000, 500000, 450000, 0)
 	_check(_of_you("tully") == 55, "One nobody else wanted")
-	_check(AiReasons.line("fa_manager", {"player": "Tom", "club": "Geelong"}).contains("his manager would sooner deal with them"), "The reason has words")
+	_check(AiReasons.line("fa_manager", {"player": "Tom", "club": "Geelong"}).contains("his manager gets on better with the Geelong coach"), "The reason has words")
 
 
 func _test_trade() -> void:
@@ -321,7 +321,7 @@ func _test_trade() -> void:
 	GameState._execute_trade(CLUB, "GEE", [p], [theirs])
 	_check(_of_you("stavrou") == 60, "He went where he asked to go: %d" % _of_you("stavrou"))
 	var line := GameState._request_line(theirs.merged({PlayerManagers.KEY: "stavrou"}), {"why": "home", "to": [CLUB], "club": "GEE", "put": [CLUB]})
-	_check(line.ends_with("Con Stavrou put us on the list."), line)
+	_check(line.ends_with("manager, Con Stavrou, has a high opinion of you."), line)
 	_clear()
 	var n := _mine("stavrou", 6)
 	GameState._execute_trade(CLUB, "GEE", [n], [GameState.season.lists["GEE"][21]])
@@ -340,7 +340,7 @@ func _test_talks_screen() -> void:
 	await _tree.process_frame
 	var box: Node = scene.find_child("TalkManager", true, false)
 	var words := "" if box == null else " ".join(PackedStringArray(box.find_children("*", "Label", true, false).map(func(l): return l.text)))
-	_check(words.contains("Merv Tully looks after him") and words.contains("His opinion of you: 30 out of 100") and words.contains("5% more"), "On the talks sheet: %s" % words)
+	_check(words.contains("Merv Tully is %s player manager." % CopyRules.possessive(GameDB.player_display_name(p))) and words.contains("Merv Tully's opinion of you: 30 out of 100") and words.contains("5% more money"), "On the talks sheet: %s" % words)
 	scene.queue_free()
 	await _tree.process_frame
 
