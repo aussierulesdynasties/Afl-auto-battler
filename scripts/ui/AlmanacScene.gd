@@ -31,10 +31,13 @@ const LEAGUE_RECORDS := [["highest_score", "Highest score", "{club} v {opp}"], [
 var _root: VBoxContainer
 ## The club whose records the records card shows: your club unless picked.
 var _records_club := ""
-## The part of the almanac a phone shows: "seasons" or "records" (the club records and legends).
+## The part of the almanac a phone shows: "seasons", "drafts" (the draft classes) or "records" (the club records and
+## legends).
 var _view := "seasons"
 ## The seasons whose pages you opened or closed (year -> open); the newest starts open.
 var _opened := {}
+## The draft classes you opened or closed (year -> open); the newest with a story starts open.
+var _classes_opened := {}
 
 
 ## Builds the screen over the club's backdrop, and rebuilds it (keeping scroll places) when the
@@ -75,19 +78,20 @@ func _build() -> void:
 	# A phone's tab says what stands under it, unless both do.
 	var records := _records(wide or not legends.is_empty()) if not GameState.club_records.is_empty() else null
 	var gone := _legends(legends, wide or records != null) if not legends.is_empty() else null
+	var classes := _classes(wide) if not GameState.draft_classes.is_empty() else null
 	if wide:
-		_wide_page(minf(room, PAGE_W), seasons, records, gone)
+		_wide_page(minf(room, PAGE_W), seasons, records, gone, classes)
 	else:
-		_phone_page(room, seasons, records, gone)
+		_phone_page(room, seasons, records, gone, classes)
 
 
 ## A wide page: the years lead, and your record, the club records and the legends stand beside
 ## them. With nothing to stand there the years take the middle.
-func _wide_page(room: float, seasons: Array, records: Control, gone: Control) -> void:
+func _wide_page(room: float, seasons: Array, records: Control, gone: Control, classes: Control) -> void:
 	var page := UiKit.hbox(UiKit.Space.SPREAD)
 	page.name = "AlmanacPage"
 	var coach := _coach(seasons, true)
-	var beside := [coach, records, gone].filter(func(c): return c != null)
+	var beside := [coach, records, gone, classes].filter(func(c): return c != null)
 	var side_w := minf(SIDE_W, room * 0.36) if not beside.is_empty() else 0.0
 	var lead_w := room - side_w - UiKit.Space.SPREAD if not beside.is_empty() else minf(room, WIDE)
 	var lead := _years(seasons, lead_w) if not seasons.is_empty() else _waiting(lead_w, true)
@@ -103,7 +107,7 @@ func _wide_page(room: float, seasons: Array, records: Control, gone: Control) ->
 
 
 ## A phone's page: one part at a time, picked by the tabs over it when there is more than one.
-func _phone_page(room: float, seasons: Array, records: Control, gone: Control) -> void:
+func _phone_page(room: float, seasons: Array, records: Control, gone: Control, classes: Control) -> void:
 	var page := UiKit.vbox(0)
 	page.name = "AlmanacPage"
 	var first := UiKit.vbox(UiKit.Space.COLUMN)
@@ -116,6 +120,9 @@ func _phone_page(room: float, seasons: Array, records: Control, gone: Control) -
 		first.add_child(_years(seasons, room))
 	var parts := {"seasons": first}
 	var tabs := [["seasons", "Seasons"]]
+	if classes != null:
+		parts["drafts"] = classes
+		tabs.append(["drafts", "Drafts"])
 	if records != null or gone != null:
 		var kept := UiKit.vbox(UiKit.Space.COLUMN)
 		for c in [records, gone]:
@@ -405,7 +412,7 @@ func _season_page(e: Dictionary, club: String, room: float) -> Control:
 		w = (w - UiKit.Space.GUTTER) * 0.5
 	var story := _story(e)
 	var facts := _facts(e, club, w)
-	var parts := [story, facts, _record_rows("League records", "Record", _league_set(e)),
+	var parts := [story, _farewells(e), facts, _record_rows("League records", "Record", _league_set(e)),
 			_record_rows("Club records", "ClubRecordBroken", _club_set(e, club))].filter(func(c): return c != null)
 	if not flat:
 		var v := UiKit.vbox(UiKit.Space.PAD)
@@ -419,8 +426,8 @@ func _season_page(e: Dictionary, club: String, room: float) -> Control:
 		var i := 0 if tall[0] <= tall[1] else 1
 		(columns[i] as Control).add_child(c)
 		tall[i] += UiKit.Space.PAD
-		if c == story:
-			for l: Label in c.get_children():
+		if c == story or c.name == &"Farewells":
+			for l: Label in c.find_children("*", "Label", true, false):
 				tall[i] += StatsSide.wrapped_tall(l.text, w, UiKit.BODY) + UiKit.GAP
 		elif c == facts:
 			tall[i] += c.get_child_count() * (UiKit.px(UiKit.BODY) + UiKit.px(UiKit.SECONDARY) + UiKit.Space.LOOSE)
@@ -461,7 +468,7 @@ func _story(e: Dictionary) -> Control:
 
 
 ## Who the season's page keeps, in `room` px: your goal on the season it was met, the men who won
-## something, their counts in a column close after their names, and the legends who left. Null when it
+## something, their counts in a column close after their names. Null when it
 ## keeps none of them.
 func _facts(e: Dictionary, club: String, room: float) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
@@ -498,15 +505,6 @@ func _facts(e: Dictionary, club: String, room: float) -> Control:
 	var gfist: Array = e.get("golden_fist", [])
 	if not gfist.is_empty():
 		v.add_child(_man("GoldenFist", "", Awards.GOLDEN_FIST_SHORT, gfist[0], str(gfist[0].get("club", ""))))
-	var gone: Array = e.get("legends", [])
-	if not gone.is_empty():
-		v.add_child(UiKit.subhead("Farewell"))
-		for lg in gone:
-			var left := UiKit.vbox(0)
-			left.name = "Legend"
-			left.add_child(UiKit.lbl(str(lg.get("name", "")), UiKit.BODY, UiKit.TEXT, true))
-			left.add_child(UiKit.lbl(games_goals(int(lg.get("games", 0)), int(lg.get("goals", 0))), UiKit.SECONDARY))
-			v.add_child(left)
 	if bool(e.get("partial", false)):
 		var p := UiKit.lbl("Played before the almanac was kept: the honour roll's record only.", UiKit.SECONDARY, UiKit.MUTED)
 		p.name = "PartialNote"
@@ -514,6 +512,28 @@ func _facts(e: Dictionary, club: String, room: float) -> Control:
 	if v.get_child_count() == 0:
 		v.free()
 		return null
+	return v
+
+
+## The legends who left after this season: each one's goodbye (Farewell), or his games and goals on a
+## page kept before those were written. Null when nobody did.
+func _farewells(e: Dictionary) -> Control:
+	var gone: Array = e.get("legends", [])
+	if gone.is_empty():
+		return null
+	var v := UiKit.vbox(UiKit.Space.PAD)
+	v.name = "Farewells"
+	v.add_child(UiKit.subhead("Farewell"))
+	for lg in gone:
+		var left: VBoxContainer
+		if lg.has("farewell"):
+			left = UiParts.goodbye(lg)
+		else:
+			left = UiKit.vbox(0)
+			left.add_child(UiKit.lbl(str(lg.get("name", "")), UiKit.BODY, UiKit.TEXT, true))
+			left.add_child(UiKit.lbl(games_goals(int(lg.get("games", 0)), int(lg.get("goals", 0))), UiKit.SECONDARY))
+		left.name = "Legend"
+		v.add_child(left)
 	return v
 
 
@@ -664,6 +684,108 @@ class Fold extends Control:
 		var c := size * 0.5
 		var tip := -4.0 if open else 4.0
 		draw_polyline(PackedVector2Array([c + Vector2(-7, -tip), c + Vector2(0, tip), c + Vector2(7, -tip)]), UiKit.TEXT, 2.5, true)
+
+
+# ---------------------------------------------------------------------------
+# The draft classes
+# ---------------------------------------------------------------------------
+## Every National Draft class by its name, newest first, each a row that opens what became of it. Under a heading
+## when they are `headed`.
+func _classes(headed: bool) -> Control:
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "DraftClasses"
+	if headed:
+		v.add_child(UiKit.section("Draft classes"))
+	var list := UiKit.vbox(UiKit.Space.SLIM)
+	v.add_child(list)
+	var players := DraftClasses.everyone(GameState)
+	var won := DraftClasses.medals(GameState.honour_roll)
+	var years := GameState.draft_classes.keys()
+	years.sort_custom(func(a, b): return int(str(a)) > int(str(b)))
+	var led := false
+	for y in years:
+		var cls: Dictionary = GameState.draft_classes[y]
+		var rows := DraftClasses.standing(GameState, cls, players, won)
+		var told := DraftClasses.story(cls, rows, int(GameState.season_year))
+		if not led and not told.is_empty():
+			led = true
+			if not _classes_opened.has(int(cls["year"])):
+				_classes_opened[int(cls["year"])] = true
+		list.add_child(_class_card(cls, rows, told, list.get_child_count() % 2 == 0))
+	return v
+
+
+## One class: its year and name, and under them, once opened, how it got the name, what became of it and our own picks.
+func _class_card(cls: Dictionary, rows: Array, told: Array, band: bool) -> Control:
+	var year := int(cls["year"])
+	var card := PanelContainer.new()
+	card.name = "DraftClass_%d" % year
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_theme_stylebox_override("panel", StatsSide.row_style("", band))
+	var v := UiKit.vbox(0)
+	card.add_child(v)
+	var fold := Fold.new()
+	var head := UiParts.RowButton.new()
+	head.name = "ClassHead_%d" % year
+	head.dress(Color.TRANSPARENT, Color.TRANSPARENT, UiKit.Space.ROOM)
+	head.inset(UiKit.Space.ROOM, UiKit.GAP, UiKit.Space.ROOM)
+	UiKit.feel(head, "soft")
+	var when := UiKit.figure(str(year), UiKit.NUMBER)
+	when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.row.add_child(when)
+	var called := UiKit.lbl(DraftClasses.shown_name(cls), UiKit.BODY, UiKit.TEXT, true)
+	called.name = "ClassName"
+	called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	called.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.row.add_child(called)
+	head.row.add_child(fold)
+	for c in head.row.find_children("*", "Control", true, false):
+		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+	var page := MarginContainer.new()
+	page.name = "ClassPage"
+	for side in [["left", UiKit.Space.ROOM], ["right", UiKit.Space.ROOM], ["bottom", UiKit.Space.PAD]]:
+		page.add_theme_constant_override("margin_" + str(side[0]), int(side[1]))
+	v.add_child(page)
+	var show := func(open: bool) -> void:
+		_classes_opened[year] = open
+		fold.open = open
+		page.visible = open
+		if open and page.get_child_count() == 0:
+			page.add_child(_class_page(cls, rows, told))
+	show.call(bool(_classes_opened.get(year, false)))
+	head.pressed.connect(func(): show.call(not page.visible))
+	return card
+
+
+## What a class's row opens: how it got its name, its story, and the men we took with their games.
+func _class_page(cls: Dictionary, rows: Array, told: Array) -> Control:
+	var v := UiKit.vbox(UiKit.GAP)
+	var lines := PackedStringArray(DraftClasses.why_lines(cls) + told)
+	if bool(cls.get("part", false)):
+		lines.append("Only the men still in the game were kept from this draft.")
+	for line in lines:
+		var l := UiKit.lbl(line, UiKit.BODY)
+		StatsSide.keep_company(l, UiKit.BODY)
+		v.add_child(l)
+	var ours := rows.filter(func(r): return str(r["club"]) == GameState.my_club)
+	if ours.is_empty():
+		return v
+	v.add_child(UiKit.subhead("Our picks"))
+	var widest := "88" if int(ours[-1]["pick"]) < 100 else "188"
+	for r in ours:
+		var h := UiKit.hbox(UiKit.Space.ROOM)
+		h.name = "OurPick_%d" % int(r["pick"])
+		var pick := UiKit.figure(str(int(r["pick"])), UiKit.HEADING, UiKit.club_ink(GameState.my_club))
+		pick.custom_minimum_size.x = ceilf(UiKit.DISPLAY.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.HEADING)).x)
+		pick.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(pick)
+		var who := UiKit.lbl(str(r["name"]), UiKit.BODY, UiKit.TEXT, true)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(who)
+		h.add_child(UiKit.line("No games" if int(r["games"]) == 0 else DraftClasses.n_games(int(r["games"])), UiKit.SECONDARY))
+		v.add_child(h)
+	return v
 
 
 # ---------------------------------------------------------------------------

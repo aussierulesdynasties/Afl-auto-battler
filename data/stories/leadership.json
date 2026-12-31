@@ -26,6 +26,18 @@
 						"strand": "standards",
 						"d": -1,
 						"why": "Players now sit in on selection"
+					},
+					{
+						"op": "trust",
+						"d": 3,
+						"who": "leaders",
+						"temper": "backed",
+						"why": "You let the leaders in on selection"
+					},
+					{
+						"op": "standing",
+						"a": -1,
+						"why": "You let the players in on selection"
 					}
 				],
 				"result": "The leaders are in the selection meeting."
@@ -44,9 +56,21 @@
 						"strand": "standards",
 						"d": 1,
 						"why": "Selection stayed with the coaches"
+					},
+					{
+						"op": "trust",
+						"d": -2,
+						"who": "leaders",
+						"temper": "authority",
+						"why": "You kept the leaders out of selection"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You kept selection with the coaches"
 					}
 				],
-				"result": "Selection stays with the coaches."
+				"result": "Selection stays with the coaches. The leaders take it on the chin."
 			}
 		]
 	},
@@ -162,6 +186,11 @@
 						"strand": "together",
 						"d": -1,
 						"why": "Two players were made an example of in front of the group"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You made an example of {name} and {player_b}"
 					}
 				],
 				"result": "{first} and {first_b} train on their own on Sunday."
@@ -181,6 +210,11 @@
 						"strand": "standards",
 						"d": -1,
 						"why": "Repeat lateness went unpunished"
+					},
+					{
+						"op": "standing",
+						"r": 1,
+						"why": "You had a quiet word with {name} and {player_b}"
 					}
 				],
 				"result": "A quiet word, and it's done."
@@ -224,7 +258,8 @@
 					{
 						"op": "trust",
 						"d": 8,
-						"why": "You backed him for speaking up in the review"
+						"why": "You backed him for speaking up in the review",
+						"temper": "praised"
 					},
 					{
 						"op": "morale",
@@ -246,7 +281,8 @@
 					{
 						"op": "trust",
 						"d": -6,
-						"why": "You pulled him up for questioning the game plan"
+						"why": "You pulled him up for questioning the game plan",
+						"temper": "discipline"
 					},
 					{
 						"op": "morale",
@@ -258,6 +294,11 @@
 						"strand": "standards",
 						"d": 1,
 						"why": "The game plan isn't argued in front of the group"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You pulled {name} up for arguing the game plan"
 					}
 				],
 				"result": "You have a word with {name} after the meeting."
@@ -276,11 +317,22 @@
 			},
 			"pick": "random"
 		},
+		"actor_b": {
+			"role": "teammate",
+			"where": {
+				"fit": true,
+				"selected": false,
+				"out_of_side": true
+			},
+			"pick": "highest:games",
+			"required": false,
+			"fallback": "One of the boys"
+		},
 		"title": [
 			"{name} wants a word about selection"
 		],
 		"text": [
-			"Some of the boys out of the side want to know why. {name} has come to you with it."
+			"{player_b} wants to know why he's out of the side. {name} has come to you with it."
 		],
 		"choices": [
 			{
@@ -307,6 +359,13 @@
 						"strand": "standards",
 						"d": -1,
 						"why": "Selection calls now get explained through the captain"
+					},
+					{
+						"op": "trust",
+						"d": 3,
+						"who": "b",
+						"temper": "backed",
+						"why": "You told {name} why he was out, and {first} passed it on"
 					}
 				],
 				"result": "{name} takes it back to the group."
@@ -356,6 +415,18 @@
 						"op": "culture",
 						"strand": "standards",
 						"d": 1,
+						"why": "You kept selection the coaches' call"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"who": "b",
+						"temper": "dropped",
+						"why": "{name} asked why he was out, and you wouldn't say"
+					},
+					{
+						"op": "standing",
+						"a": 1,
 						"why": "You kept selection the coaches' call"
 					}
 				],
@@ -1546,9 +1617,13 @@
 					{
 						"op": "flag",
 						"name": "su_start"
+					},
+					{
+						"op": "promise",
+						"kind": "armband"
 					}
 				],
-				"result": "The armband stays with {name}."
+				"result": "You tell {name} the armband's his as long as he wants it."
 			},
 			{
 				"key": "notyet",
@@ -1593,6 +1668,11 @@
 			},
 			"pick": "random"
 		},
+		"actor_b": {
+			"role": "close_mate",
+			"required": false,
+			"fallback": "his mates"
+		},
 		"title": [
 			"Who's next?"
 		],
@@ -1606,6 +1686,13 @@
 				"effects": [
 					{
 						"op": "captaincy_swap"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"who": "b",
+						"temper": "bond",
+						"why": "You took the armband off {name}"
 					}
 				],
 				"result": ""
@@ -2891,5 +2978,102 @@
 				}
 			}
 		}
-	}
+	},
+  {
+    "id": "leadership_bench_clash",
+    "category": "leadership",
+    "when": {
+      "round_min": 3,
+      "losing_run_min": 1
+    },
+    "subject": {
+      "kind": "player",
+      "where": {
+        "temperament_any": [
+          "fiery"
+        ],
+        "played_last": true,
+        "fit": true,
+        "has_line_coach": true
+      },
+      "pick": "random"
+    },
+    "cooldown": 16,
+    "subject_cooldown": 6,
+    "per_season": 1,
+    "weight": 3,
+    "title": [
+      "{name} and {his_coach} went at it on the bench"
+    ],
+    "text": [
+      "{first} came off on the weekend and got into it with {his_coach}, the {his_coach_role}, in front of everyone. The group wants to know what you'll do about it."
+    ],
+    "choices": [
+      {
+        "key": "player",
+        "label": "Back {first}",
+        "effects": [
+          {
+            "op": "trust",
+            "d": 10,
+            "temper": "backed",
+            "why": "You backed him over his coach"
+          },
+          {
+            "op": "mates",
+            "do": "back"
+          },
+          {
+            "op": "his_coach",
+            "do": "bench_crossed"
+          }
+        ],
+        "result": "{first} and his mates love it. {his_coach} says nothing and shuts the office door."
+      },
+      {
+        "key": "coach",
+        "label": "Back {his_coach}",
+        "effects": [
+          {
+            "op": "his_coach",
+            "do": "bench_backed"
+          },
+          {
+            "op": "standing",
+            "a": 2,
+            "why": "You backed a coach over a player"
+          },
+          {
+            "op": "trust",
+            "d": -10,
+            "temper": "discipline",
+            "why": "You took his coach's side against him"
+          }
+        ],
+        "result": "The coaches run the bench, and everyone knows it. {first} is filthy on you."
+      },
+      {
+        "key": "out",
+        "label": "Stay out of it",
+        "effects": [
+          {
+            "op": "culture",
+            "strand": "together",
+            "d": 1,
+            "why": "Nobody had to pick a side after a blue on the bench"
+          },
+          {
+            "op": "trust",
+            "d": -4,
+            "why": "You stayed out of it when he went at it with his coach"
+          },
+          {
+            "op": "his_coach",
+            "do": "bench_left"
+          }
+        ],
+        "result": "They sort it out themselves. Both of them were waiting for you to say something."
+      }
+    ]
+  }
 ]

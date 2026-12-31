@@ -13,8 +13,10 @@ const REVENUE_2025 := {
 	"GEE": 76900000, "GCS": 57480000, "GWS": 60000000, "HAW": 67760000, "MEL": 55200000, "NTH": 58600000,
 	"PAD": 70300000, "RIC": 69000000, "STK": 63080000, "SYD": 76000000, "WCE": 96750000, "WBD": 61410000,
 }
-## The soft cap on football department spending, the same for every club.
-const SOFT_CAP := 8775000
+## The soft cap on football department spending, the same for every club. $8.775m until the list
+## manager and the head of high performance were paid out of it (director, 2026-12-30: lifted to
+## cover both, two Good wages).
+const SOFT_CAP := 9600000
 ## The share of the soft cap the smallest and the largest club may spend.
 const LIMIT_LOW := 0.92
 ## The largest club's share (see the comment above LIMIT_LOW).

@@ -6,7 +6,8 @@ extends Control
 ## his row (step 2), and a rival's coach approached for one (step 3). For a filled job, a sheet
 ## first shows what the coach in it would do, with Go ahead and Cancel (step 4). Every way in
 ## shows what he costs a season and what it leaves us (CoachOffer). A phone has them as cards
-## down the page; a PC as a table that turns its pages. Reached from Staff.
+## down the page; a PC as a table that turns its pages. The list managers and the heads of high
+## performance are on it too, each on a page of their own with their one grade. Reached from Staff.
 
 const Deal := preload("res://scripts/ui/DealParts.gd")
 const Parts := preload("res://scripts/ui/CoachParts.gd")
@@ -33,13 +34,18 @@ const MORE_AT := 1600.0
 ## The widest a key to get him is in the table.
 const WAYS_MOST := 420.0
 
+## Whose market is showing: [key as CoachBoard.entries takes it, the words on its button].
+const TRADES := [["", "Coaches"], ["LM", "List managers"], ["HP", "High performance"]]
+
 ## The page's column.
 var _root: VBoxContainer
 ## The open sheet: a coach's profile, or what it takes to get him.
 var _sheet: Control
 ## The filter showing (CoachBoard.FILTERS key).
 var _filter := "all"
-## What the list runs by: "" his name, or one of Coaches.SKILLS, best first.
+## Whose market is showing (TRADES key).
+var _trade := ""
+## What the list runs by: "" his name, or one of _keys(), best first.
 var _by := ""
 ## The answer to your last approach or signing, shown over the list until you leave.
 var _answer := ""
@@ -81,7 +87,7 @@ func _build() -> void:
 	_size = 0 if high < LOW else 1
 	_root.add_child(UiKit.top_bar("Coach board", true))
 	_root.add_child(_head())
-	var list := _sorted(GameState.coach_board(_filter))
+	var list := _sorted(GameState.coach_board(_filter, _trade))
 	if list.is_empty() and _filter == "watch":
 		var bare := UiParts.nothing_yet("Nobody watched yet", "Tap Watch on a coach to keep him here.", 0.0, "BoardEmpty")
 		bare.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -104,6 +110,11 @@ func _build() -> void:
 			body.add_child(_card(c, room))
 		_root.add_child(UiKit.scroll(body))
 		UiKit.restore_places(_root, places)
+
+
+## The skills those showing are graded on.
+func _keys() -> Array:
+	return Coaches.SKILLS if _trade == "" else [Coaches.OFFICE_SKILL[_trade]]
 
 
 ## The list in the order asked for: as it comes (by name), or the best at one skill first, two
@@ -130,7 +141,7 @@ func _sort_button() -> Button:
 	b.custom_minimum_size = Vector2(0, 36 if _wide else 44)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(func():
-		var orders := [""] + Array(Coaches.SKILLS)
+		var orders := [""] + Array(_keys())
 		_by = str(orders[(orders.find(_by) + 1) % orders.size()])
 		_build())
 	return b
@@ -142,18 +153,25 @@ func _head() -> Control:
 	var words := UiKit.vbox(UiKit.Space.SLIM)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var ctx := UiKit.lbl("Every coach out of work or at another club.", UiKit.SECONDARY, UiKit.TEXT)
+	var ctx := UiKit.lbl("Every %s out of work or at another club." % ("coach" if _trade == "" else Coaches.job_name(_trade)), UiKit.SECONDARY, UiKit.TEXT)
 	ctx.name = "BoardContext"
 	words.add_child(ctx)
-	var window := UiKit.lbl(CoachBoard.window_line(GameState.coach_window_open(), GameState.staff_vacancies.size()),
+	var window := UiKit.lbl(CoachBoard.window_line(GameState.coach_window_open(), _open_here(), _trade),
 			UiKit.SECONDARY, UiKit.TEXT, GameState.coach_window_open())
 	window.name = "BoardWindow"
 	words.add_child(window)
 	var filters := UiKit.choice_grid("BoardFilter", CoachBoard.FILTERS, _filter, 4 if _wide or UiKit.text_scale <= 1.2 else 2, func(key):
 		_filter = str(key)
 		_build())
+	var trades := UiKit.choice_grid("BoardTrade", TRADES, _trade, 3, func(key):
+		_trade = str(key)
+		_by = ""
+		_build())
 	var v := UiKit.vbox(UiKit.GAP)
+	v.add_child(trades)
 	if _wide:
+		trades.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		trades.custom_minimum_size.x = 480 if _size == 1 else 420
 		filters.custom_minimum_size.x = 480 if _size == 1 else 420
 		var h := UiKit.hbox(UiKit.Space.GUTTER)
 		h.add_child(filters)
@@ -171,6 +189,12 @@ func _head() -> Control:
 		said.add_child(ans)
 		v.add_child(said)
 	return v
+
+
+## Our open jobs for those showing.
+func _open_here() -> int:
+	var jobs: Array = Coaches.JOBS if _trade == "" else [_trade]
+	return GameState.staff_vacancies.filter(func(v): return jobs.has(str(v["job"]))).size()
 
 
 # -- A coach ------------------------------------------------------------------------------
@@ -291,12 +315,12 @@ func _card(c: Dictionary, room: float) -> Control:
 ## is too narrow for that.
 func _grades(c: Dictionary, room: float) -> BoxContainer:
 	var need := 2.0 * UiKit.GAP
-	for key in Coaches.SKILLS:
+	for key in _keys():
 		need += _grade_room(key)
 	if need > room:
 		return Parts.grades(c, "", UiKit.label_ink())
 	var h := UiKit.hbox(UiKit.GAP)
-	for key in Coaches.SKILLS:
+	for key in _keys():
 		var cell := UiKit.vbox(UiKit.Space.SLIM)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_child(UiKit.line(str(Coaches.SKILL_LABEL[key]), UiKit.FINE, UiKit.TEXT))
@@ -404,8 +428,8 @@ func _table(list: Array) -> void:
 	inside.add_theme_constant_override("margin_left", UiKit.Space.LOOSE)
 	inside.add_theme_constant_override("margin_right", UiKit.Space.ROOM)
 	inside.add_child(head)
-	head.add_child(_cell(UiKit.line("Coach", UiKit.FINE, UiKit.TEXT), _words_w["who"]))
-	for key in Coaches.SKILLS:
+	head.add_child(_cell(UiKit.line("Coach" if _trade == "" else "Name", UiKit.FINE, UiKit.TEXT), _words_w["who"]))
+	for key in _keys():
 		head.add_child(_cell(UiKit.line(str(Coaches.SKILL_LABEL[key]), UiKit.FINE, UiKit.TEXT), _skill_w(key)))
 	if _words_w.has("Specialty"):
 		head.add_child(_cell(UiKit.line("Specialty", UiKit.FINE, UiKit.TEXT), _words_w["Specialty"]))
@@ -420,7 +444,7 @@ func _table(list: Array) -> void:
 	rows.gap = UiKit.Space.TIGHT
 	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	# What the header, the filters and the heads leave, shared out where the coaches are few.
-	var each := minf((UiKit.view_height(self) - 160.0 * UiKit.text_scale) / list.size() - rows.gap, LINE_MOST)
+	var each := minf((UiKit.view_height(self) - 210.0 * UiKit.text_scale) / list.size() - rows.gap, LINE_MOST)
 	for c in list:
 		var line := _line(c)
 		line.custom_minimum_size.y = maxf(0.0, each)
@@ -459,15 +483,18 @@ func _measure(list: Array) -> void:
 	var cut: Array = COLUMNS[_size]
 	_words_w = {"who": 0.0}
 	if UiKit.view_width(self) >= MORE_AT:
-		_words_w = {"who": 0.0, "Specialty": Parts.words_w("Specialty", UiKit.FINE), "Wage": Parts.words_w("Wage", UiKit.FINE)}
+		_words_w = {"who": 0.0, "Wage": Parts.words_w("Wage", UiKit.FINE)}
+		if _trade == "":
+			_words_w["Specialty"] = Parts.words_w("Specialty", UiKit.FINE)
 	for c in list:
 		_words_w["who"] = maxf(_words_w["who"], maxf(UiKit.mark_w(GameDB.player_display_name(c), UiKit.NAME),
 				UiKit.mark_w(Coaches.whereabouts(c)) + UiKit.Space.TIGHT))
 		if _words_w.has("Wage"):
-			_words_w["Specialty"] = maxf(_words_w["Specialty"], Parts.words_w(Parts.specialty(c), UiKit.SECONDARY))
+			if _trade == "":
+				_words_w["Specialty"] = maxf(_words_w["Specialty"], Parts.words_w(Parts.specialty(c), UiKit.SECONDARY))
 			_words_w["Wage"] = maxf(_words_w["Wage"], Parts.words_w(Parts.wage(c), UiKit.SECONDARY))
 	var room := UiKit.view_width(self) - 24.0 - UiKit.Space.LOOSE - UiKit.Space.ROOM - float(cut[1]) - float(cut[2]) - 6.0 * _between()
-	for key in Coaches.SKILLS:
+	for key in _keys():
 		room -= _skill_w(key)
 	_words_w["who"] = minf(_words_w["who"], floorf(room / (1.0 + float(cut[3]))))
 
@@ -500,7 +527,7 @@ func _line(c: Dictionary) -> Control:
 	b.dress(_edge(c), UiKit.AUTO_COLOUR, UiKit.Space.ROOM)
 	var row := UiKit.hbox(_between())
 	row.add_child(_cell(_who(c, UiKit.SECONDARY, _words_w["who"]), _words_w["who"]))
-	for key in Coaches.SKILLS:
+	for key in _keys():
 		row.add_child(_cell(_grade(c, key), _skill_w(key)))
 	if _words_w.has("Specialty"):
 		row.add_child(_cell(UiKit.line(Parts.specialty(c), UiKit.SECONDARY, UiKit.TEXT), _words_w["Specialty"]))

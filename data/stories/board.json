@@ -213,11 +213,14 @@
 		"subject": {
 			"kind": "club"
 		},
+		"advisors": [
+			"high_performance"
+		],
 		"title": [
 			"The board wants savings"
 		],
 		"text": [
-			"A tight year. They're looking at high performance first."
+			"A tight year. They're looking at high performance first. {high_performance_name} runs it and wants to know where you stand."
 		],
 		"choices": [
 			{
@@ -231,9 +234,15 @@
 					{
 						"op": "heavy_legs",
 						"who": "all"
+					},
+					{
+						"op": "council",
+						"seat": "high_performance",
+						"do": "agenda_crossed",
+						"why": "You cut the recovery staff"
 					}
 				],
-				"result": "The saving goes through."
+				"result": "The saving goes through. {high_performance_name} has to tell the recovery staff."
 			},
 			{
 				"key": "fight",
@@ -248,9 +257,15 @@
 						"strand": "together",
 						"d": 1,
 						"why": "You fought for the staff"
+					},
+					{
+						"op": "council",
+						"seat": "high_performance",
+						"do": "agenda_served",
+						"why": "You fought the board for the recovery staff"
 					}
 				],
-				"result": "You fight for our people."
+				"result": "You fight for our people. {high_performance_name} rings to say thanks."
 			}
 		],
 		"when": {
@@ -263,11 +278,14 @@
 		"subject": {
 			"kind": "club"
 		},
+		"advisors": [
+			"high_performance"
+		],
 		"title": [
 			"The board's asking about the injury list"
 		],
 		"text": [
-			"Too many players in the rehab group. They want to know why."
+			"Too many players in the rehab group. They want to know what {high_performance_name} is doing about it."
 		],
 		"choices": [
 			{
@@ -283,9 +301,15 @@
 						"strand": "together",
 						"d": 1,
 						"why": "You stood by the medical staff"
+					},
+					{
+						"op": "council",
+						"seat": "high_performance",
+						"do": "agenda_served",
+						"why": "You stood by the medical staff"
 					}
 				],
-				"result": "You stand by the medical staff."
+				"result": "You stand by {high_performance_name} and the medical staff."
 			},
 			{
 				"key": "review",
@@ -300,9 +324,15 @@
 						"strand": "together",
 						"d": -1,
 						"why": "You put the medical staff under review"
+					},
+					{
+						"op": "council",
+						"seat": "high_performance",
+						"do": "agenda_crossed",
+						"why": "You put the medical staff under review"
 					}
 				],
-				"result": "You promise a review. The physios aren't happy."
+				"result": "You promise a review. {high_performance_name} isn't happy, and neither are the physios."
 			}
 		],
 		"when": {

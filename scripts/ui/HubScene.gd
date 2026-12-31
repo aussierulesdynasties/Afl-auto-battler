@@ -316,6 +316,10 @@ func _show_season_wrap() -> void:
 		tv.add_child(_large_fact("The board expects", str(w["goal"]), "WrapGoal"))
 		if str(w.get("reason", "")) != "":
 			tv.add_child(UiKit.lbl(str(w["reason"]), UiKit.SECONDARY, UiKit.TEXT))
+	# A great who has finished gets his goodbye before the comings and goings (Farewell).
+	var gone := Almanac.goodbyes(GameState.almanac, int(w.get("year", GameState.season_year)), GameState.my_club)
+	if not gone.is_empty():
+		v.add_child(_wrap_goodbyes(gone, wide))
 	# The words' width: the sheet's, less its own sides and a phone's scroll bar.
 	var room := minf(max_w, UiKit.view_width(self) - UiKit.Space.GUTTER) - UiKit.Space.BROAD - (0.0 if wide else SCROLL_LANE)
 	var ours := _wrap_ours(w, wide)
@@ -350,6 +354,20 @@ func _show_season_wrap() -> void:
 	go.name = "BeginSeason"
 	go.pressed.connect(_begin_from_wrap)
 	UiParts.foot(box["footer"], story, [alm, go], wide)
+
+
+## The goodbyes to our greats, a card each: side by side on a wide screen when two or more
+## finished together.
+func _wrap_goodbyes(gone: Array, wide: bool) -> Container:
+	var row: BoxContainer = UiKit.hbox(UiKit.GAP) if wide else UiKit.vbox(UiKit.GAP)
+	row.name = "WrapGoodbyes"
+	for lg in gone:
+		var card := UiKit.card(UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT), UiKit.Space.ROOM)
+		card.name = "Goodbye_" + str(lg.get("id", ""))
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_child(UiParts.goodbye(lg))
+		row.add_child(card)
+	return row
 
 
 ## A fact said large under the words for it ("The board's goal" over "Make the finals"). The
@@ -1350,6 +1368,8 @@ func _close_rule() -> void:
 ## seasons and the board ran out of patience." (F-049; it said two whatever the
 ## count.) A save with no count gives the reason without one.
 static func _sack_reason() -> String:
+	if bool(GameState.board.get("crisis_sack", false)):
+		return "You lost the players, and the board acted."
 	var n := int(GameState.board.get("poor_seasons", 0))
 	if ClubStories.RUN_WORDS.has(n):
 		return "%s poor seasons and the board ran out of patience." % str(ClubStories.RUN_WORDS[n])
@@ -1411,6 +1431,7 @@ func _career_end() -> Control:
 		why = "Sacked by %s, you chose to retire from coaching." % club
 	head.add_child(UiKit.lbl(why, UiKit.NAME if wide else UiKit.BODY, UiKit.TEXT))
 	_record(v, true)
+	CoachStory.whole(v)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL if wide else Control.SIZE_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1460,7 +1481,8 @@ func _sacked_card() -> Control:
 
 
 ## The clubs with a job open after a sacking: facts only (_job_facts), each with its own
-## button, in ladder order; side by side on a wide screen. Then what the next sacking would mean.
+## button, in ladder order; side by side on a wide screen. Then the state league jobs, one a
+## league, with the way back from them (TODO row 128), and what the next sacking would mean.
 func _job_offers(v: VBoxContainer, jobs: Array, wide: bool) -> void:
 	var head := UiKit.section("Clubs with a job open")
 	head.name = "JobOffersHead"
@@ -1468,30 +1490,22 @@ func _job_offers(v: VBoxContainer, jobs: Array, wide: bool) -> void:
 	var cards := []
 	for o in jobs:
 		var code := str(o["code"])
-		var offer := UiKit.card(UiKit.club_ink(code, UiKit.PANEL_ALT), UiKit.Space.PAD)
-		offer.name = "JobOffer_%s" % code
-		var col := UiKit.vbox(UiKit.Space.ROOM)
-		offer.add_child(col)
-		cards.append(offer)
-		var who := UiKit.hbox(UiKit.Space.ROOM)
-		who.add_child(UiKit.club_marker(code, 56.0))
-		var nm := UiKit.fit_line(PackedStringArray([str(o["name"]), GameDB.club_short(code)]), UiKit.HEADING,
-				UiKit.club_name_colour(UiKit.club_ink(code, UiKit.PANEL_ALT)), true)
-		nm.name = "JobOfferName_%s" % code
-		nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		who.add_child(nm)
-		col.add_child(who)
-		_job_facts(col, o, "The board's goal", "JobOfferFrom_%s" % code)
-		# The buttons of a row of cards stand on one line, whatever each club's facts run to.
-		var gap := Control.new()
-		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(gap)
-		var take := _nav_button("Take the job", func():
-			_move_clubs(code, func(): return ClubMoves.take_job(GameState, code)))
-		take.name = "TakeJob_%s" % code
-		col.add_child(UiKit.edged(take))
+		cards.append(_job_card(o, func():
+			_move_clubs(code, func(): return ClubMoves.take_job(GameState, code))))
 	v.add_child(_card_grid(cards, 3 if wide else 1))
+	var state_jobs := ClubMoves.state_offers(GameState)
+	if not state_jobs.is_empty():
+		var state_head := UiKit.section("State league jobs")
+		state_head.name = "StateJobOffersHead"
+		v.add_child(state_head)
+		var way := UiKit.lbl("The way back: meet the board's goal and play finals there, and an AFL board offers you its senior job.",
+				UiKit.BODY, UiKit.TEXT)
+		way.name = "StateJobWayBack"
+		v.add_child(way)
+		var state_cards := []
+		for o in state_jobs:
+			state_cards.append(_job_card(o, _take_state_job.bind(str(o["code"]))))
+		v.add_child(_card_grid(state_cards, 3 if wide else 1))
 	var left := ClubMoves.reprieves(GameState) - 1
 	var line := "Take a job and it is your last chance: sacked again and your coaching career is over. A premiership earns you another." \
 			if left <= 0 else "Take a job and you still have a second chance left after it."
@@ -1500,17 +1514,58 @@ func _job_offers(v: VBoxContainer, jobs: Array, wide: bool) -> void:
 	v.add_child(UiParts.point(rl, UiKit.BAD))
 
 
+## One club with a job open: its marker and name, the facts and Take the job (`take`).
+func _job_card(o: Dictionary, take: Callable) -> Control:
+	var code := str(o["code"])
+	var offer := UiKit.card(UiKit.club_ink(code, UiKit.PANEL_ALT), UiKit.Space.PAD)
+	offer.name = "JobOffer_%s" % code
+	var col := UiKit.vbox(UiKit.Space.ROOM)
+	offer.add_child(col)
+	var who := UiKit.hbox(UiKit.Space.ROOM)
+	who.add_child(UiKit.club_marker(code, 56.0))
+	var nm := UiKit.fit_line(PackedStringArray([str(o["name"]), GameDB.club_short(code)]), UiKit.HEADING,
+			UiKit.club_name_colour(UiKit.club_ink(code, UiKit.PANEL_ALT)), true)
+	nm.name = "JobOfferName_%s" % code
+	nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	who.add_child(nm)
+	col.add_child(who)
+	_job_facts(col, o, "The board's goal", "JobOfferFrom_%s" % code)
+	# The buttons of a row of cards stand on one line, whatever each club's facts run to.
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(gap)
+	var b := _nav_button("Take the job", take)
+	b.name = "TakeJob_%s" % code
+	col.add_child(UiKit.edged(b))
+	return offer
+
+
+## He takes the state league job at `code`: the off-season plays out behind the cover, the
+## career is saved, and the State Hub is his from here (ClubMoves.take_state_job).
+func _take_state_job(code: String) -> void:
+	ScreenTransition.run(_offseason_line(), func():
+		if ClubMoves.take_state_job(GameState, code):
+			GameState.autosave()
+			Router.replace(GameState.resume_screen())
+			return
+		_build())
+
+
 ## What there is to know of a job: why it is open (named `node_name`), where the club finished
 ## and how its list rates now and in three years as figures, and its board's goal under `goal`.
 func _job_facts(v: VBoxContainer, o: Dictionary, goal: String, node_name := "") -> void:
-	var why := UiKit.lbl(str(o["why_open"]), UiKit.BODY, UiKit.TEXT)
-	if node_name != "":
-		why.name = node_name
-	v.add_child(why)
+	# A state league job says its league and where the club finished in it, no more.
+	if str(o.get("why_open", "")) != "":
+		var why := UiKit.lbl(str(o["why_open"]), UiKit.BODY, UiKit.TEXT)
+		if node_name != "":
+			why.name = node_name
+		v.add_child(why)
 	var figures := []
 	# A club yet to play has no ladder finish.
 	if int(o.get("joins", 0)) <= 0:
-		figures.append([GameState.ordinal(int(o["finish"])), "Ladder, of\u00a0%d" % int(o["clubs"])])
+		figures.append([GameState.ordinal(int(o["finish"])), "%s, of\u00a0%d" % [
+				"%s ladder" % str(o["league"]) if o.has("league") else "Ladder", int(o["clubs"])]])
 	var said := str(o.get("list", ""))
 	var rates := RegEx.create_from_string("^Team rating ([0-9.]+)\\. On this list, ([0-9.]+) in three years\\.$").search(said)
 	if rates != null:
@@ -2828,11 +2883,13 @@ func _footer(season: Season, with_sim := true) -> Control:
 		buttons.append(_nav_button("Season review", func(): Router.go("season_review")))
 		buttons.append(_nav_button("Training", func(): Router.go("training")))
 		buttons.append(_coaching_button())
+		buttons.append(_circle_button())
 		buttons.append(_nav_button("Main menu", func(): Router.to_main_menu()))
 	else:
 		buttons.append(_nav_button("Training", func(): Router.go("training")))
 		buttons.append(_nav_button("My list", func(): Router.go("list")))
 		buttons.append(_coaching_button())
+		buttons.append(_circle_button())
 		if with_sim and not _upcoming_match().is_empty():
 			buttons.append(_sim_round_button())
 	# Four across a 360 px phone: tighter type and padding there, so no
@@ -2859,7 +2916,32 @@ func _footer(season: Season, with_sim := true) -> Control:
 		var fs: int = b.get_theme_font_size("font_size")
 		b.custom_minimum_size.x = ceilf(font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + pad) + 1.0
 		row.add_child(b)
+	if _narrow():
+		_foot_in_two(row, UiKit.view_width(self) - 24.0)
 	return UiKit.nav_bar(row)
+
+
+## The foot's words on two lines where a phone's larger text leaves no room for five side by side:
+## each button then asks only for the wider of its two lines.
+func _foot_in_two(row: HBoxContainer, wide: float) -> void:
+	var need := -float(row.get_theme_constant("separation"))
+	for b: Button in row.get_children():
+		need += b.custom_minimum_size.x + row.get_theme_constant("separation")
+	if need <= wide:
+		return
+	for b: Button in row.get_children():
+		var font := b.get_theme_font("font")
+		var fs := b.get_theme_font_size("font_size")
+		var whole := font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var words := b.text.split(" ")
+		var least := whole
+		for i in range(1, words.size()):
+			least = minf(least, maxf(font.get_string_size(" ".join(words.slice(0, i)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x,
+					font.get_string_size(" ".join(words.slice(i)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x))
+		b.custom_minimum_size.x -= whole - ceilf(least) - 1.0
+		b.clip_text = false
+		b.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD
 
 
 ## A coach has left your staff (retired, or taken a job elsewhere): say who
@@ -2945,7 +3027,8 @@ func _offer_answers(i: int, after: Callable) -> Array[Control]:
 		out.append(_approach_option(i, "promote", "Senior assistant now",
 				"The job is his next season on %s a season. He's on %s now. His %s job opens for you to fill." % [
 					ClubMoney.text(ClubMoney.coach_ask(c, "SA"), year), ClubMoney.text(int(c.get("wage", 0)), year), job_word], after))
-	elif not Coaches.staff(GameState.coaches, GameState.my_club).has("SA") and str(a["from_job"]) != "SA":
+	elif not Coaches.staff(GameState.coaches, GameState.my_club).has("SA") and str(a["from_job"]) != "SA" \
+			and not Coaches.OFFICE_JOBS.has(str(a["from_job"])):
 		var cannot := UiKit.lbl(GameState.approach_promote_block(i), UiKit.BODY, UiKit.TEXT, true)
 		cannot.name = "Approach_%d_short" % i
 		out.append(cannot)
@@ -3203,6 +3286,14 @@ func _coaching_button() -> Button:
 	var jobs := GameState.staff_vacancies.size()
 	var b := _nav_button("Coaching" if jobs == 0 else "Coaching · %d" % jobs, func(): Router.go("coaching"))
 	b.name = "HubCoaching"
+	return b
+
+
+## The Inner Circle: the Council, the groups and the players' ambitions on one screen (the
+## director's pick, 8 Dec 2026: its own button here, one tap).
+func _circle_button() -> Button:
+	var b := _nav_button("Inner Circle", func(): Router.go("inner_circle"))
+	b.name = "HubInnerCircle"
 	return b
 
 

@@ -21,12 +21,12 @@ produce it.
 The baseline below (2026-09-25) predates club-specific draft evaluation and the
 rating rebuild (#2239), so its numbers are historical. For the same harness
 re-run after club-specific evaluation, see
-[league_balance_after_club_eval.md](archive/league_balance_after_club_eval.md) and
+league_balance_after_club_eval.md (removed 31 Dec 2026; in git history) and
 [DRAFT_EVALUATION.md](DRAFT_EVALUATION.md). Pass `--policy ai` explicitly for
 all-AI shards: the default is `board`.
 
 The full generated baseline (every table) is
-[`docs/archive/league_balance_baseline.md`](archive/league_balance_baseline.md).
+`docs/archive/league_balance_baseline.md` (removed 31 Dec 2026; in git history).
 
 ## Tooling
 

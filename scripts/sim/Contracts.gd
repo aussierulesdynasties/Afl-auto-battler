@@ -353,9 +353,12 @@ static func next_size(list: Array) -> int:
 	return n
 
 
-## What re-signing (or signing) this player costs now.
-static func asking_salary(p: Dictionary) -> int:
-	return asking_at(p, clampi(int(round(worth(p))), 1, 99))
+## What re-signing (or signing) this player costs now. `off`: the share his own club's
+## list manager takes off when he re-signs with it (GameState.resign_off), to the
+## nearest $1,000; 0 anywhere else.
+static func asking_salary(p: Dictionary, off := 0.0) -> int:
+	var ask := asking_at(p, clampi(int(round(worth(p))), 1, 99))
+	return ask if off == 0.0 else maxi(senior_min(), int(round(ask * (1.0 - off) / 1000.0)) * 1000)
 
 
 ## What he would ask once his OVR is `lift` points higher (ClubLife.wait_words):
@@ -451,9 +454,9 @@ static func refuse_chance(opinion: int) -> int:
 
 
 ## His opening position: his asking price over the term he would like.
-## Players up to 29 want three years of security; older players two.
-static func wants(p: Dictionary) -> Dictionary:
-	return {"salary": asking_salary(p), "years": 3 if float(p.get("age", 25.0)) < 30.0 else 2}
+## Players up to 29 want three years of security; older players two. `off` as in asking_salary.
+static func wants(p: Dictionary, off := 0.0) -> Dictionary:
+	return {"salary": asking_salary(p, off), "years": 3 if float(p.get("age", 25.0)) < 30.0 else 2}
 
 
 ## How much leverage he has, from 0 (a fringe player glad of a contract) to 1
@@ -492,8 +495,8 @@ const BEND_INSULT := "Offer under %s and he's insulted. It uses up %d of our %d 
 
 
 ## His lowest for this term, less the share your club's culture takes off.
-static func floor_after(p: Dictionary, years: int, floor_share := 0.0) -> int:
-	var low := lowest(p, years)
+static func floor_after(p: Dictionary, years: int, floor_share := 0.0, off := 0.0) -> int:
+	var low := lowest(p, years, off)
 	return low - int(round(float(low) * floor_share))
 
 
@@ -503,28 +506,28 @@ static func insult_line(floor_price: int) -> int:
 
 
 ## How far he would bend, in words: how far under his ask he would sign (or that he won't), what a shorter deal costs when he wants more than one season, and the insult line.
-static func bend_line(p: Dictionary, floor_share := 0.0) -> String:
-	var want := wants(p)
+static func bend_line(p: Dictionary, floor_share := 0.0, off := 0.0) -> String:
+	var want := wants(p, off)
 	var ask := int(want["salary"])
 	var years := int(want["years"])
 	var term := "%d season%s" % [years, "" if years == 1 else "s"]
-	var low := floor_after(p, years, floor_share)
+	var low := floor_after(p, years, floor_share, off)
 	var parts: PackedStringArray = []
 	if low < ask:
 		parts.append(BEND_DOWN % [term, money(low), "%d%%" % roundi(100.0 * float(ask - low) / float(ask))])
 	else:
 		parts.append(BEND_FIRM % term)
 	if years > 1:
-		parts.append(BEND_SHORT % money(floor_after(p, years - 1, floor_share)))
+		parts.append(BEND_SHORT % money(floor_after(p, years - 1, floor_share, off)))
 	parts.append(BEND_INSULT % [money(insult_line(low)), INSULT_STRIKES, MAX_OFFERS, INSULT_MORALE])
 	return " ".join(parts)
 
 
 ## The least he would sign for over `years`. Given the term he wants (or
 ## longer) he gives up to a fifth of his price, less the more leverage he has;
-## a shorter deal costs one normal negotiation step more for anyone.
-static func lowest(p: Dictionary, years: int) -> int:
-	var want := wants(p)
+## a shorter deal costs one normal negotiation step more for anyone. `off` as in asking_salary.
+static func lowest(p: Dictionary, years: int, off := 0.0) -> int:
+	var want := wants(p, off)
 	var price := int(want["salary"])
 	if years < int(want["years"]):
 		return price + salary_step()
@@ -536,8 +539,8 @@ static func lowest(p: Dictionary, years: int) -> int:
 ## "insult": bool}. An offer at or above his lowest is accepted; anything else
 ## gets his lowest for that term as a counter. An offer under two-thirds of
 ## it is an insult and counts as two failures. Run out of offers and he walks.
-static func respond(p: Dictionary, salary: int, years: int, failed := 0, premium := 0) -> Dictionary:
-	var floor_price := lowest(p, years) + premium
+static func respond(p: Dictionary, salary: int, years: int, failed := 0, premium := 0, off := 0.0) -> Dictionary:
+	var floor_price := lowest(p, years, off) + premium
 	if salary >= floor_price:
 		return {"answer": "accept", "salary": salary, "insult": false}
 	var insult := salary * INSULT_DEN < floor_price * INSULT_NUM
@@ -1065,7 +1068,8 @@ static func is_pick(a: Dictionary) -> bool:
 ## with them (TradeValue.pick_value, from ctx "prospects": {year: ranked
 ## class}) and join the package like players. It weighs both sides by TradeValue from its own position: `ctx` =
 ## {"phase": its cycle, "games": {player id: last season's games}, "name":
-## its club name, "names": {player id: display name}}. What it receives is
+## its club name, "names": {player id: display name}, "scouts": what it knows of
+## your players' POT (DraftScouting.eye; unset: the truth)}. What it receives is
 ## judged against its side without the players it gives up, and counted as
 ## a package (its lesser pieces for less); what it gives up is counted in
 ## full. Returns {"ok": bool,
@@ -1117,17 +1121,18 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 			return _verdict(false, "trade_your_room", ctx)
 	var phase := str(ctx.get("phase", "building"))
 	var games: Dictionary = ctx.get("games", {})
+	var scouts: Dictionary = ctx.get("scouts", {})
 	var remaining := ai_list.filter(func(q): return not give.has(q))
 	# Newcomers are fitted one at a time, the most valuable first, each into
 	# the side with the earlier ones already in it: two players for one
 	# gap don't both fill it, and the order you pick them in changes nothing.
 	var ranked := take.duplicate()
 	var standalone := {}
-	var start_bars := TradeValue.selection_bars(remaining)
-	var start_proj := TradeValue.selection_bars(remaining, true)
+	var start_bars := TradeValue.selection_bars(remaining, false, scouts)
+	var start_proj := TradeValue.selection_bars(remaining, true, scouts)
 	for p in ranked:
 		standalone[str(p["id"])] = float(TradeValue.value(p, {"phase": phase, "bars": start_bars, "proj": start_proj,
-				"games": int(games.get(str(p["id"]), -1))})["total"])
+				"games": int(games.get(str(p["id"]), -1)), "scouts": scouts})["total"])
 	ranked.sort_custom(func(a, b):
 		var va := float(standalone[str(a["id"])])
 		var vb := float(standalone[str(b["id"])])
@@ -1138,11 +1143,11 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	var benchwarmer := ""
 	var side := remaining.duplicate()
 	for p in ranked:
-		var bars := TradeValue.selection_bars(side)
-		var v := TradeValue.value(p, {"phase": phase, "bars": bars, "proj": TradeValue.selection_bars(side, true),
-				"games": int(games.get(str(p["id"]), -1))})
+		var bars := TradeValue.selection_bars(side, false, scouts)
+		var v := TradeValue.value(p, {"phase": phase, "bars": bars, "proj": TradeValue.selection_bars(side, true, scouts),
+				"games": int(games.get(str(p["id"]), -1)), "scouts": scouts})
 		in_values.append(float(v["total"]))
-		if TradeValue.fit(p, bars) < 0.5 and benchwarmer == "":
+		if TradeValue.fit(p, bars, scouts) < 0.5 and benchwarmer == "":
 			benchwarmer = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))
 		side.append(p)
 	var prospects: Dictionary = ctx.get("prospects", {})
@@ -1169,12 +1174,19 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	for pk in give_picks:
 		out_value += TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
 				int(pk["year"]) - int(ctx.get("year", pk["year"])))
+	# Picks for picks: the price list's own points on both sides (TradePrice;
+	# director 2026-12-30, "Hold picks to it"), a contender counting a later
+	# draft's for less, as pick_value does. Example: pick 6 (1,769 points) is
+	# worth pick 12 and pick 33 (1,867), not pick 12 and pick 60.
+	if give.is_empty() and take.is_empty() and ctx.has("franchise"):
+		in_value = _pick_points(take_picks, phase, int(ctx.get("year", 0)))
+		out_value = _pick_points(give_picks, phase, int(ctx.get("year", 0)))
 	var out := {}
-	# What the club asks for a player it gives up, before what the trade is
-	# worth to it (TradePrice; director 2026-12-13).
+	# What the club asks for a player or pick it gives up, before what the trade
+	# is worth to it (TradePrice; director 2026-12-13, 2026-12-30).
 	var price := {}
 	if ctx.has("franchise"):
-		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked)
+		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked, TradePrice.seen_by(take, scouts))
 	if not price.is_empty():
 		var who := str(price["player"])
 		out = _verdict(false, str(price["code"]), ctx, {"price": str(price["price"]),
@@ -1195,6 +1207,15 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	out["in"] = in_value
 	out["out"] = out_value
 	return out
+
+
+## The price list's points for `picks` to a club in `phase`, as `year`'s drafts stand.
+static func _pick_points(picks: Array, phase: String, year: int) -> float:
+	var total := 0.0
+	for pk in picks:
+		var far := phase == "contending" and int(pk["year"]) > year
+		total += TradePrice.asset_points(pk) * (TradeValue.CONTENDER_FAR_PICK if far else 1.0)
+	return total
 
 
 ## A trade answer: {"ok", "code", "reason"}, the reason the code's sentence

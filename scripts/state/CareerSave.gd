@@ -892,7 +892,7 @@ const STATE_TYPES := {
 	"conditioning": TYPE_DICTIONARY, "controversies": NUMBER, "custom_club": TYPE_DICTIONARY,
 	"db_alias_next": NUMBER, "db_draftees": TYPE_ARRAY, "db_late_draftees": TYPE_ARRAY,
 	"dead_cap": TYPE_DICTIONARY, "departed_names": TYPE_DICTIONARY, "department_budget": TYPE_DICTIONARY,
-	"department_budget_year": NUMBER, "draft_meeting_year": NUMBER, "drafted_draftees": TYPE_DICTIONARY,
+	"department_budget_year": NUMBER, "draft_classes": TYPE_DICTIONARY, "draft_meeting_year": NUMBER, "drafted_draftees": TYPE_DICTIONARY,
 	"draftee_pool": TYPE_ARRAY, "expansion_from": NUMBER, "fa_closed_year": NUMBER,
 	"finals_counted_since": NUMBER, "first_offseason": NUMBER, "form_log": TYPE_DICTIONARY,
 	"free_agents": TYPE_ARRAY, "ha_awards": TYPE_DICTIONARY, "honour_roll": TYPE_ARRAY, "intake_assignments": TYPE_ARRAY,

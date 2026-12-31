@@ -64,12 +64,14 @@ const ARCH_LEAN := {
 const MADE := [1, 0]
 ## What a kept promise of each kind moves.
 const KEPT := {"run": [4, 0], "game": [2, 0], "dev_games": [4, 0], "win": [0, 2],
-		"senior_game": [2, 0], "deal": [3, 0], "stays": [2, 0], "finals": [0, 3], "wins": [0, 2]}
+		"senior_game": [2, 0], "deal": [3, 0], "stays": [2, 0], "finals": [0, 3], "wins": [0, 2],
+		"finish": [0, 3], "armband": [2, 0]}
 ## Breaking your word costs Respect, and builds no Authority: hard selection
 ## and discipline calls build that, a broken promise only costs (director,
 ## 2026-11-26).
 const BROKEN := {"run": [-6, 0], "game": [-4, 0], "dev_games": [-6, 0], "win": [0, -2],
-		"senior_game": [-4, 0], "deal": [-6, 0], "stays": [-4, 0], "finals": [-2, -3], "wins": [0, -2]}
+		"senior_game": [-4, 0], "deal": [-6, 0], "stays": [-4, 0], "finals": [-2, -3], "wins": [0, -2],
+		"finish": [-2, -3], "armband": [-4, 0]}
 ## Dropping a fit player who played last week: the hard call.
 const DROP := [0, 1]
 ## The most drops that count towards Authority in one round.
@@ -88,7 +90,7 @@ const LOG_KEEP := 12
 ## What a kept or broken promise is called on the profile.
 const KIND_WORDS := {"run": "a run of games", "game": "a game", "dev_games": "games in a new position",
 		"win": "a win", "senior_game": "a senior game", "deal": "a new deal", "stays": "a future at the club",
-		"finals": "finals", "wins": "wins"}
+		"finals": "finals", "wins": "wins", "finish": "the finish you named", "armband": "the captaincy"}
 
 ## A card's promise (card op "promise", Card Pass 1, 2026-11-26): what a choice
 ## says out loud that nothing tracked before. Each sits in gs.coach_word["open"]
@@ -98,16 +100,21 @@ const KIND_WORDS := {"run": "a run of games", "game": "a game", "dev_games": "ga
 ##   "stays"        he is still on your list at the deadline (you did not move him on)
 ##   "finals"       the club plays finals this season, or next ("season": "next")
 ##   "wins"         the side wins `need` of its next `weeks` games
+##   "finish"       the club finishes `rank` or better (the papers' "on record":
+##                  said in public, so no board confidence rides on it)
+##   "armband"      he is captain for as long as he wants it: broken when you take
+##                  it off him or move him on, kept when he retires with it
 ## A player who leaves the list before a player promise settles lapses it,
 ## except "deal" and "stays", which he leaving breaks.
-const CARD_KINDS := ["senior_game", "deal", "stays", "finals", "wins"]
+const CARD_KINDS := ["senior_game", "deal", "stays", "finals", "wins", "finish", "armband"]
 ## The promises made to a player (the rest are made to the board and members).
-const PLAYER_KINDS := ["senior_game", "deal", "stays"]
+const PLAYER_KINDS := ["senior_game", "deal", "stays", "armband"]
 ## How long a card's promise runs when the card does not say, in rounds.
-const CARD_WEEKS := {"senior_game": 4, "deal": 8, "stays": 0, "finals": 0, "wins": 3}
+const CARD_WEEKS := {"senior_game": 4, "deal": 8, "stays": 0, "finals": 0, "wins": 3,
+		"finish": 0, "armband": 0}
 ## A card's broken promise to a player costs his trust, as a card's game does.
 const CARD_BROKEN_TRUST := {"senior_game": StoryEngine.BROKEN_PROMISE_TRUST, "deal": StoryEngine.BROKEN_RUN_TRUST,
-		"stays": StoryEngine.BROKEN_RUN_TRUST}
+		"stays": StoryEngine.BROKEN_RUN_TRUST, "armband": StoryEngine.BROKEN_RUN_TRUST}
 ## A promise to the board, kept or broken, moves its confidence this much.
 const CARD_BOARD := {"finals": 6, "wins": 4}
 
@@ -291,7 +298,8 @@ static func settle(gs, p: Dictionary, kind: String, out: String) -> void:
 	if not (out in ["kept", "broken", "lapsed"]):
 		return
 	_log_word(gs, p, kind, out)
-	var who := GameDB.player_display_name(p) if not p.is_empty() else "the board"
+	# A finish is promised in public, not to the board.
+	var who := GameDB.player_display_name(p) if not p.is_empty() else ("the press" if kind == "finish" else "the board")
 	var what: String = KIND_WORDS.get(kind, "a promise")
 	match out:
 		"kept":
@@ -373,6 +381,8 @@ static func card_made(gs, p: Dictionary, e: Dictionary) -> Dictionary:
 			entry["base"] = int(p.get("contract_years", 1))
 		"finals":
 			entry["season"] = for_season
+		"finish":
+			entry["rank"] = maxi(1, int(e.get("rank", 1)))
 		"wins":
 			entry["need"] = clampi(int(e.get("need", 2)), 1, maxi(1, weeks))
 			entry["got"] = 0
@@ -380,6 +390,46 @@ static func card_made(gs, p: Dictionary, e: Dictionary) -> Dictionary:
 	open(gs).append(entry)
 	made(gs, p if pid != "" else {}, kind)
 	return entry
+
+
+## Whether a man who has gone from your list has left the game (on no club's list).
+static func _retired(gs, id: String) -> bool:
+	if gs.season == null:
+		return false
+	for code in gs.season.lists:
+		for q in gs.season.lists[code]:
+			if str(q.get("id", "")) == id:
+				return false
+	return true
+
+
+## Whether you owe this man ("" for the club's own) an open card promise of `kind`.
+## Read only: it never adds the "open" list to the record.
+static func owes(gs, player_id: String, kind: String) -> bool:
+	var w: Variant = gs.coach_word
+	for o in (w.get("open", []) if w is Dictionary else []):
+		if str(o.get("k", "")) == kind and str(o.get("who", "")) == player_id:
+			return true
+	return false
+
+
+## Breaks an open card promise now (the armband taken off the man it was
+## promised to), at the same price as one that runs out.
+static func break_now(gs, player_id: String, kind: String) -> void:
+	for o in open(gs).duplicate():
+		if str(o.get("k", "")) == kind and str(o.get("who", "")) == player_id:
+			open(gs).erase(o)
+			_card_settle(gs, o, "broken")
+
+
+## You own up to a public promise you can't keep: it comes off the record as
+## broken, and what saying so costs is the card's own (a small step in Respect,
+## not the full price of missing it).
+static func own_up(gs, kind: String) -> void:
+	for o in open(gs).duplicate():
+		if str(o.get("k", "")) == kind and str(o.get("who", "")) == "":
+			open(gs).erase(o)
+			_log_word(gs, {}, kind, "broken")
 
 
 ## After your round: each open card promise its test can settle now. `won`
@@ -409,6 +459,10 @@ static func card_season_end(gs) -> void:
 		if kind == "finals":
 			if int(o.get("season", 0)) <= int(gs.season_year):
 				out = "kept" if finalists.has(str(gs.my_club)) else "broken"
+		elif kind == "finish":
+			out = "kept" if int(gs.my_position()) <= int(o.get("rank", 1)) else "broken"
+		elif kind == "armband":
+			out = _card_test(gs, o, 0, null)   # it runs on while he has it
 		elif int(o.get("by", -1)) < 0:
 			out = _card_test(gs, o, 1 << 30, null)
 			if out == "":
@@ -428,6 +482,8 @@ static func _card_test(gs, o: Dictionary, now: int, won: Variant) -> String:
 	if kind in PLAYER_KINDS:
 		var p: Dictionary = gs.list_player(str(o.get("who", "")))
 		if p.is_empty():
+			if kind == "armband" and _retired(gs, str(o.get("who", ""))):
+				return "kept"
 			return "lapsed" if kind == "senior_game" else "broken"
 		match kind:
 			"senior_game":
@@ -472,7 +528,8 @@ static func _card_settle(gs, o: Dictionary, out: String) -> void:
 	settle(gs, p, kind, out)
 	if out == "broken" and not p.is_empty():
 		Trust.change(gs.relations, Trust.player_key(str(p["id"])), int(CARD_BROKEN_TRUST.get(kind, 0)),
-				"You promised him %s and it didn't come" % KIND_WORDS.get(kind, "something"),
+				"You took the armband you'd promised him" if kind == "armband" \
+						else "You promised him %s and it didn't come" % KIND_WORDS.get(kind, "something"),
 				int(gs.season_year), str(gs.last_label))
 	if CARD_BOARD.has(kind) and not gs.board.is_empty() and out != "lapsed":
 		var d := int(CARD_BOARD[kind]) * (1 if out == "kept" else -1)
@@ -500,6 +557,8 @@ static func _card_of(gs, player_id: String) -> Array:
 				text = "Promised a new deal%s." % (" within %s" % _weeks(left) if left >= 0 else " by season's end")
 			"stays":
 				text = "Promised a future at the club."
+			"armband":
+				text = "Promised the armband for as long as he wants it."
 		out.append({"kind": kind, "weeks_left": left, "text": text})
 	return out
 
@@ -592,6 +651,7 @@ static func after_match(gs, played: Dictionary, unavailable := {}, club := "") -
 	if mine and gs.my_selection().is_empty():
 		last = []
 	var drops := 0
+	var dropped := []
 	for id in last:
 		if played.has(str(id)) or unavailable.has(str(id)) or not by_id.has(str(id)):
 			continue
@@ -599,6 +659,10 @@ static func after_match(gs, played: Dictionary, unavailable := {}, club := "") -
 		if int(q.get("injury_weeks", 0)) > 0 or not Backing.fit(q):
 			continue
 		drops += 1
+		dropped.append(str(id))
+	# Yours, by name: a dropped man's mate may come to see you (PlayerCalls.week).
+	if mine:
+		s["dropped"] = dropped
 	drops = mini(drops, DROP_ROUND_MAX)
 	if drops > 0:
 		move(gs, int(DROP[0]) * drops, int(DROP[1]) * drops,

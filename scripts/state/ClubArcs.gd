@@ -124,6 +124,7 @@ static func week(gs) -> void:
 	_people(gs, st)
 	if int(st["counts"].get("year", 0)) != int(gs.season_year):
 		st["counts"] = {"year": int(gs.season_year), "refusals": 0, "statements": 0}
+	keep_games(gs, st)
 	var defs := CoachArcs.all()
 	var ctx := ClubStories.context(gs)
 	# A player arc whose player has gone ends now, by its own rule for it.
@@ -156,7 +157,11 @@ static func _due_card(gs, st: Dictionary, defs: Array, ctx: Dictionary) -> Dicti
 	var w: int = gs.story_week()
 	var year := int(gs.season_year)
 	var order: Array = (st["active"] as Dictionary).keys()
-	order.sort_custom(func(a, b): return int(st["active"][a]["last_w"]) < int(st["active"][b]["last_w"]))
+	# A culture crisis is the week's story while it runs; the rest wait their turn.
+	order.sort_custom(func(a, b):
+		if (str(a) == CultureCrisis.ID) != (str(b) == CultureCrisis.ID):
+			return str(a) == CultureCrisis.ID
+		return int(st["active"][a]["last_w"]) < int(st["active"][b]["last_w"]))
 	for id in order:
 		var def := CoachArcs.by_id(defs, str(id))
 		var rec: Dictionary = st["active"][id]
@@ -196,6 +201,25 @@ static func _build(gs, st: Dictionary, def: Dictionary, rec: Dictionary, b: Dict
 		if subj.is_empty():
 			return {}
 		t["subject"] = {"kind": "player"}
+	# The beat's second player and the staff it speaks through, bound as the
+	# weekly deck binds them. Nobody for a part it can't do without: no beat yet.
+	var bind := {}
+	if not (t.get("actor_b", {}) as Dictionary).is_empty() and not subj.has("kind"):
+		var two := StoryEngine.actor_b_facts(t, subj, ctx["players"], "", StoryEngine.ensure(gs.story), w)
+		if two.is_empty():
+			return {}
+		subj = subj.duplicate()
+		if two.has("_b_id"):
+			subj["_b_id"] = two["_b_id"]
+		bind.merge(two["_bind"], true)
+	if not (t.get("advisors", []) as Array).is_empty():
+		var staff := StoryEngine.advisor_facts(t, ctx["club"])
+		if staff.is_empty():
+			return {}
+		bind.merge(staff, true)
+	if not bind.is_empty():
+		subj = subj.duplicate()
+		subj["_bind"] = bind
 	var card := StoryEngine.build([], t, subj, club, rng, w)
 	card["coach_arc"] = str(def["id"])
 	card["arc_name"] = str(def.get("name", ""))
@@ -234,7 +258,9 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	f["hero_is_arc_player"] = who != "" and str(hf["last_hero_id"]) == who
 	f["close_losses"] = int(hf["close_losses"])
 	f["turned_against"] = int(hf["turned_against"])
-	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to"]:
+	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to",
+			"crisis_spark", "crisis_goal",
+			"old_name", "old_job", "old_from", "old_how", "old_side", "old_until", "old_said"]:
 		if not f.has(k):
 			f[k] = ""
 	for k in ["flag_year", "flag_years_on"]:
@@ -280,6 +306,11 @@ static func _rollover_pick(gs, st: Dictionary) -> bool:
 static func _try_starts(gs, st: Dictionary, defs: Array, ctx: Dictionary, season_start: bool) -> void:
 	var year := int(gs.season_year)
 	for def in defs:
+		if str(def["id"]) == CultureCrisis.ID and not (st["active"] as Dictionary).has(CultureCrisis.ID) \
+				and not trigger(gs, st, def, ctx, season_start).is_empty() and CoachArcs.cooled(def, st, year):
+			CultureCrisis.clear_way(gs, st)
+		if CultureCrisis.REPLACES.has(str(def["id"])) and CultureCrisis.on(gs):
+			continue
 		if not CoachArcs.can_start(def, st, year):
 			continue
 		var hit := trigger(gs, st, def, ctx, season_start)
@@ -314,6 +345,8 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 	var players: Array = ctx["players"]
 	var c: Dictionary = st["coach"]
 	match str(tr.get("kind", "")):
+		"culture_crisis":
+			return CultureCrisis.trigger(gs, tr, ctx, season_start)
 		"hot_seat":
 			if season_start and bool(gs.board.get("warned", false)):
 				return {"mem": {}}
@@ -378,12 +411,18 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 			var mv: Dictionary = c.get("moved", {})
 			if season_start and str(mv.get("why", "")) == "sacked" and int(mv.get("year", 0)) == int(gs.season_year) - 1:
 				return {"mem": _old_club_mem(gs, st, str(mv.get("from", "")))}
+			# Back in the AFL by way of a state league: the same story, about
+			# the AFL club that sacked him (StateJob._become_afl_coach).
+			if season_start and str(mv.get("sacked_from", "")) != "" and int(mv.get("year", 0)) == int(gs.season_year) - 1:
+				return {"mem": _old_club_mem(gs, st, str(mv["sacked_from"]))}
 		"poached":
 			return ClubMoves.poach_trigger(gs, st, tr, season_start)
 		"reunion":
 			return ClubMoves.reunion_trigger(gs, st, club, ctx, season_start)
 		"assistant":
 			return ClubMoves.assistant_trigger(gs, st, tr, ctx, season_start)
+		"old_assistant":
+			return OldAssistants.trigger(gs, club, ctx, season_start)
 		"legacy":
 			if season_start and (int(c["seasons"]) + 1 >= int(tr.get("seasons_min", 10)) or int(c["games"]) >= int(tr.get("games_min", 250)) \
 					or int(c["flags"]) >= int(tr.get("flags_min", 2))):
@@ -406,6 +445,15 @@ static func _old_club_mem(gs, st: Dictionary, code: String) -> Dictionary:
 static func _player_hit(p: Dictionary) -> Dictionary:
 	return {"who": str(p["id"]), "mem": {"name": GameDB.player_display_name(p), "first": str(p.get("first", "")),
 			"games": int(p.get("games", 0))}}
+
+
+## Each player arc's games, kept up to date while he is on the list: the arc
+## outlives his playing record, and its last line counts his games.
+static func keep_games(gs, st: Dictionary) -> void:
+	for rec in (st["active"] as Dictionary).values():
+		var p: Dictionary = gs.list_player(str(rec.get("who", "")))
+		if not p.is_empty() and (rec.get("mem", {}) as Dictionary).has("games"):
+			rec["mem"]["games"] = int(gs.games_played(p))
 
 
 ## The shown name of the person with id `id`, listed or departed, or "his father" when neither is known.
@@ -449,6 +497,8 @@ static func close_facts(gs, rec: Dictionary) -> Dictionary:
 	if who != "":
 		var p: Dictionary = gs.list_player(who)
 		f["here"] = not p.is_empty()
+		# On another club's list: he left, he did not finish.
+		f["playing"] = p.is_empty() and not gs._find_player(who).is_empty()
 		f["morale"] = ClubLife.morale(p) if not p.is_empty() else 0
 	return f
 

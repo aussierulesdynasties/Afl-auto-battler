@@ -98,13 +98,24 @@
 		"id": "rivals_mouthing_off",
 		"category": "rivals",
 		"subject": {
-			"kind": "club"
+			"kind": "player",
+			"where": {
+				"fit": true,
+				"selected": true
+			},
+			"pick": "random",
+			"prefer": {
+				"temperament_any": [
+					"fiery",
+					"competitor"
+				]
+			}
 		},
 		"title": [
-			"{opp}'s players have been mouthing off"
+			"{opp_man} has been mouthing off about {name}"
 		],
 		"text": [
-			"It's all over social media. The group has seen it."
+			"He reckons {first} will get shown up this week. It's all over social media, and the group has seen it."
 		],
 		"choices": [
 			{
@@ -121,9 +132,15 @@
 						"chance": 20,
 						"d": -4,
 						"who": "side"
+					},
+					{
+						"op": "trust",
+						"d": 3,
+						"temper": "praised",
+						"why": "You stuck up for him when {opp_man} had a crack"
 					}
 				],
-				"result": "It's on the noticeboard. The group has made it personal."
+				"result": "It's on the noticeboard. {first} has made it personal, and so has the group."
 			},
 			{
 				"key": "calm",
@@ -142,7 +159,7 @@
 						"on": "week"
 					}
 				],
-				"result": "You tell the group to ignore it."
+				"result": "You tell {first} and the group to ignore it."
 			}
 		]
 	},

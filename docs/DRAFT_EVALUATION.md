@@ -81,7 +81,7 @@ Narrower shapes with the same mean error fell short.
 - Wider ranges double the elite slides for no gain the season sample can detect.
 - A 24-season first pass could not separate U[0.5, 3] to U[1.5, 6] (all 45–47% ±4–6). The final comparison used 48 seasons each.
 
-Full tables: [draft_evaluation_calibration.md](draft_evaluation_calibration.md).
+Full tables: draft_evaluation_calibration.md (removed 31 Dec 2026; in git history).
 
 ### Recalibrated: [0, 4] (2026-10-04)
 
@@ -124,8 +124,8 @@ while taking about two thirds of the edge away.
 - Drafted leagues: 16 × 3 seasons, all-AI (seeds 101–116) and board (201–216).
 - Career first seasons: 8 each.
 
-Before is [league_balance_baseline.md](archive/league_balance_baseline.md). After is
-[league_balance_after_club_eval.md](archive/league_balance_after_club_eval.md).
+Before is league_balance_baseline.md (removed 31 Dec 2026; in git history). After is
+league_balance_after_club_eval.md (removed 31 Dec 2026; in git history).
 
 | Measure | All-AI before | All-AI after | Board (human) before | Board after | Board, AI clubs only before → after | Target |
 |---|---|---|---|---|---|---|
@@ -158,7 +158,7 @@ An independent 48-season run on other seeds (1–16) gave 53.6% skill share,
 ## Lists stay believable
 
 Evidence from 16 drafts of the shipped draft
-([calibration tables](draft_evaluation_calibration.md)):
+(calibration tables (removed 31 Dec 2026; in git history)):
 
 - **Roles.** RUCK 2–3, MID 14–17, DEF 9–13, FWD 6–9 on every list. No list is outside the range the real 2026 lists span. Before the change: RUCK 2–3, MID 15–17, DEF 10–12, FWD 6–8.
 - **Round one.** It is still the elite:

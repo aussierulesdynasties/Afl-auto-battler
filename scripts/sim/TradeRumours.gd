@@ -31,45 +31,49 @@ const MIN_OVR := 64
 const HURT_WEEKS := 4
 
 ## A home state as the papers write it.
-const STATE_WORDS := {"VIC": "Victoria", "SA": "South Australia", "WA": "WA", "QLD": "Queensland",
+const STATE_WORDS := {"VIC": "Victoria", "SA": "South Australia", "WA": "Western Australia", "QLD": "Queensland",
 		"NSW": "New South Wales", "TAS": "Tasmania"}
 ## What a club gets with him, by the line he plays on.
-const LINE_WORDS := {"MID": "another mid", "DEF": "a defender", "FWD": "a forward", "RUCK": "a ruck"}
+const LINE_WORDS := {"MID": "another midfielder", "DEF": "another defender", "FWD": "another forward",
+		"RUCK": "another ruck"}
 ## Clubs the papers call by nickname.
 const PAPER_NAMES := {"GWS": "the Giants", "WBD": "the Bulldogs"}
 ## Small numbers in words.
 const COUNT := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"]
 
 ## Each journalist's lines, by why the player is in the papers: [headline, words]. {who} his name,
-## {last} his surname, {club} his club, {to} the club named, {state} his home state, {games} his
-## games this season, {deal} what is left of his contract, {line} what the club gets.
+## {last} his surname, {club} his club, {to} the club named, {state} his home state, {games} a
+## sentence on his games this season, {deal} one on his contract
+## ({deal_last} by surname), {line} what the club gets.
+## Every line stands by itself: it names the player, both clubs and who says so, and never says
+## "he", which could be the journalist.
 const LINES := {
 	"muckraker": {
-		"home": [["{who} to {to}?", "The mail is {last} wants to go home to {state}, and {to} are the club. He has {deal}."],
-			["Is {who} going home?", "{club} won't like this. I hear {last} has his eye on {state}, and {to} in particular."]],
-		"games": [["{who} wants out?", "{last} is sick of the twos. {games} this year, and I hear he fancies {to}."],
-			["{who} to {to}?", "{club} keep leaving {last} out. Word is he'd get a game at {to}."]],
-		"unsettled": [["{who} unhappy at {club}", "He's filthy with how his year has gone. {to} are the club I keep hearing."],
-			["{club} could lose {who}", "{last} and {club} aren't seeing eye to eye. Keep {to} in mind."]],
+		"home": [["Will {who} leave {club} for {to}?", "Gary Haddon of The Siren has heard that {who} wants to go home to {state} and play for {to}. {deal_last}"],
+			["Is {who} going home to {state}?", "Gary Haddon of The Siren says {who} is tired of living away from {state}. Haddon expects {last} to ask {club} for a trade to {to}."]],
+		"games": [["Does {who} want to leave {club}?", "{games} Gary Haddon of The Siren has heard that {last} wants a trade to {to} to play more football."],
+			["{who} could leave {club} for {to}", "Gary Haddon of The Siren says {who} is sick of being left out of {club_poss} side. Haddon thinks {last} would play every week for {to}."]],
+		"unsettled": [["{who} is unhappy at {club}", "Gary Haddon of The Siren says {who} is angry about how this season at {club} has gone. Haddon has heard that {last} wants to play for {to}."],
+			["{club} could lose {who}", "Gary Haddon of The Siren says {who} has fallen out with {club}. Haddon expects {last} to ask for a trade to {to}."]],
 	},
 	"bogan": {
-		"home": [["{who} heading home?", "A bloke at the footy reckons {last} is off home to {state}. {to}, he says."],
-			["{who} to {to}, says a caller", "Caller on the line swears {last} is going home to {to}. Sounded sure of himself."]],
-		"games": [["Give {who} a game", "{games} all year. If {club} won't play {last}, the talk is {to} will."],
-			["{who} to {to}?", "{last} is wasted in the twos. My mail is he'll be at {to} next year."]],
-		"unsettled": [["{who} has had a gutful", "That's the word on {last} at {club}, anyway. They reckon he'll land at {to}."],
-			["{who} to {to}?", "{last} has the irrits with {club}. A mate says {to}. He's been wrong before."]],
+		"home": [["Is {who} going home to {state}?", "Kev Pollard of Outer Wing Radio met a bloke at the footy who said {who} is going home to {state}. The bloke told Pollard that {last} will leave {club} and play for {to}."],
+			["Radio caller says {who} is off to {to}", "A caller told Kev Pollard on Outer Wing Radio that {who} is leaving {club} to go home to {state} and play for {to}. Pollard believed every word."]],
+		"games": [["Why won't {club} pick {who}?", "{games} Kev Pollard of Outer Wing Radio reckons {last} will ask {club} for a trade to {to}."],
+			["{who} tipped to join {to}", "Kev Pollard of Outer Wing Radio says {who} is wasted in {club_poss} reserves. Pollard reckons {last} will be playing for {to} next year."]],
+		"unsettled": [["Has {who} had enough of {club}?", "Kev Pollard of Outer Wing Radio says {who} is fed up with {club}. Pollard reckons {last} will be playing for {to} next year."],
+			["Could {who} end up at {to}?", "A mate of Kev Pollard says {who} is filthy on {club} and wants to play for {to}. Pollard told his Outer Wing Radio listeners that his mate has been wrong before."]],
 	},
 	"stats": {
-		"home": [["{who} linked to {to}", "He has {deal} at {club}. I'm told he still wants to get home to {state}."],
-			["{state} calling for {who}", "I'm told {last} may ask about a trade home. {to} are the name I'm given."]],
-		"games": [["{who} linked to {to}", "{games} this season for {club}. He'd walk into {to_poss} side."],
-			["{who} looking for a game", "{games} this year. I'm told {last} would go to {to} to play every week."]],
-		"unsettled": [["{who} weighing up his future", "He has {deal} at {club}, but I'm told he may ask to go. {to} are favourites."],
-			["{who} linked to {to}", "It hasn't been the year {last} wanted at {club}. I'm told he'd listen to {to}."]],
-		"market": [["{who} still unsigned", "{last} is out of contract at {club} and free to look around. {to} could use {line}."],
-			["{who} a free agent soon", "No new deal at {club} yet. He'd walk into {to_poss} side."],
-			["{to} a fit for {who}?", "His deal at {club} is up and nothing is signed. {to} could use {line}."]],
+		"home": [["{who} linked to {to}", "{deal} Dev Mehta of Ladder Watch has been told that {last} still wants to go home to {state} and play for {to}."],
+			["{who} may ask to go home to {state}", "Dev Mehta of Ladder Watch has been told that {who} may ask {club} for a trade home to {state}. Mehta says {last} would like to play for {to}."]],
+		"games": [["{who} linked to {to}", "{games} Dev Mehta of Ladder Watch has been told that {last} may ask for a trade to {to} to play more football."],
+			["{who} may leave {club} to play more football", "Dev Mehta of Ladder Watch says {who} is good enough to play for {to} every week. Mehta has been told that {last} may ask {club} for a trade to {to}."]],
+		"unsettled": [["{who} may ask to leave {club}", "{deal} Dev Mehta of Ladder Watch has been told that {last} may still ask for a trade to {to}."],
+			["{who} linked to {to}", "Dev Mehta of Ladder Watch says {who} is disappointed with this season at {club}. Mehta has been told that {last} would like to play for {to}."]],
+		"market": [["{who} has not signed a new contract", "{who_poss} contract with {club} ends after this season. Dev Mehta of Ladder Watch says {to} could do with {line}, and {last} would fit in well."],
+			["{who} will soon be a free agent", "{who} has not signed a new contract with {club} for next year. Dev Mehta of Ladder Watch says {last} is good enough to play for {to} every week."],
+			["Would {who} suit {to}?", "{who_poss} contract with {club} ends after this season. Dev Mehta of Ladder Watch says {to} could do with {line}, and {last} could join them as a free agent."]],
 	},
 }
 
@@ -278,23 +282,31 @@ static func words(gs, p: Dictionary, r: Dictionary) -> Dictionary:
 			used += 1
 	var pair: Array = sets[(used + int(roll(gs, "words" + str(r["by"]) + str(r["why"])) * sets.size())) % sets.size()]
 	var who := GameDB.player_display_name(p)
-	var games := int(gs.season_games(str(p["id"])))
+	var last := who.substr(who.find(" ") + 1)
+	var club := paper_name(str(r["club"]))
 	var left := int(p.get("contract_years", 1)) - 1
-	var to := paper_name(str(r["to"]))
-	var f := {"who": who, "last": who.substr(who.find(" ") + 1), "club": paper_name(str(r["club"])), "to": to,
-			"to_poss": CopyRules.possessive(to), "line": str(LINE_WORDS.get(str(p.get("role", "")), "him")),
-			"state": str(STATE_WORDS.get(TradeRequests.home_state(p), "home")),
-			"games": "%s game%s" % [COUNT[clampi(games, 0, 8)], "" if games == 1 else "s"],
-			"deal": "%s more year%s on his deal" % [COUNT[clampi(left, 1, 8)], "" if left == 1 else "s"]}
-	var said := (pair[1] as String).format(f)
-	# A sentence can open on a club's nickname or a number.
-	for bit in [". ", "? "]:
-		var parts := said.split(bit)
-		for i in range(parts.size()):
-			parts[i] = parts[i].substr(0, 1).to_upper() + parts[i].substr(1)
-		said = bit.join(parts)
+	var f := {"who": who, "who_poss": CopyRules.possessive(who), "last": last,
+			"club": club, "club_poss": CopyRules.possessive(club), "to": paper_name(str(r["to"])),
+			"line": str(LINE_WORDS.get(str(p.get("role", "")), "another good player")),
+			"state": str(STATE_WORDS.get(TradeRequests.home_state(p), "his home state")),
+			"games": _games_line(who, club, int(gs.season_games(str(p["id"])))),
+			"deal": _deal_line(who, club, left), "deal_last": _deal_line(last, club, left)}
 	var head := (pair[0] as String).format(f)
-	return {"headline": head.substr(0, 1).to_upper() + head.substr(1), "words": said}
+	return {"headline": head.substr(0, 1).to_upper() + head.substr(1), "words": (pair[1] as String).format(f)}
+
+
+## How often he has played this season, as a sentence.
+static func _games_line(who: String, club: String, games: int) -> String:
+	if games <= 0:
+		return "%s has not played a senior game for %s this season." % [who, club]
+	return "%s has played only %s senior game%s for %s this season." % [who, COUNT[mini(games, 8)], "" if games == 1 else "s", club]
+
+
+## How long his contract runs once this season is over, as a sentence.
+static func _deal_line(who: String, club: String, left: int) -> String:
+	if left <= 1:
+		return "%s is under contract with %s until the end of next season." % [who, club]
+	return "%s is under contract with %s for another %s seasons after this one." % [who, club, COUNT[mini(left, 8)]]
 
 
 ## A club as the papers write it.
@@ -302,11 +314,12 @@ static func paper_name(code: String) -> String:
 	return str(PAPER_NAMES.get(code, GameDB.club_name(code)))
 
 
-## He has asked for a trade to `to`: the journalist who said so gets his due. "" when nobody did.
-static func called_it(gs, id: String, to: Array) -> String:
+## `p` has asked for a trade to `to`: the journalist who said so gets his due. "" when nobody did.
+static func called_it(gs, p: Dictionary, to: Array) -> String:
 	for r in of(gs, int(gs.season_year)):
-		if str(r["id"]) == id and to.has(str(r["to"])):
+		if str(r["id"]) == str(p["id"]) and to.has(str(r["to"])):
+			var j: Dictionary = MediaConference.JOURNALISTS[str(r["by"])]
 			var when := str(r["when"])
-			return "%s had it first, %s." % [str(MediaConference.JOURNALISTS[str(r["by"])]["name"]),
-					"in " + when if when.begins_with("Round") else "during the finals"]
+			return "%s of %s was the first to report that %s wanted to leave, %s." % [str(j["name"]), str(j["outlet"]),
+					GameDB.player_display_name(p), "back in " + when if when.begins_with("Round") else "during the finals"]
 	return ""

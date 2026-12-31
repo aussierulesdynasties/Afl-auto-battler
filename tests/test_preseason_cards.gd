@@ -234,6 +234,11 @@ func _test_effects() -> void:
 				elif op == "bond_seed":
 					if int(after["bonds"]) <= int(before["bonds"]):
 						wrong.append("%s/%s made no new mates" % [id, opts[ci]["key"]])
+				elif op == "standing":
+					for s in [["r", "respect"], ["a", "authority"]]:
+						if (int(after[s[1]]) - int(before[s[1]])) * int(e.get(s[0], 0)) < 0 \
+								or (int(e.get(s[0], 0)) != 0 and int(after[s[1]]) == int(before[s[1]])):
+							wrong.append("%s/%s %s did not move %d" % [id, opts[ci]["key"], s[1], int(e.get(s[0], 0))])
 				elif not before.has(k):
 					wrong.append("%s/%s %s not measured" % [id, opts[ci]["key"], k])
 				elif (int(after[k]) - int(before[k])) * d <= 0:
@@ -257,6 +262,7 @@ func _snapshot() -> Dictionary:
 	var out := {"standards": Culture.value(GameState.relations, CLUB, "standards"),
 			"together": Culture.value(GameState.relations, CLUB, "together"),
 			"ambition": Culture.value(GameState.relations, CLUB, "ambition"),
+			"respect": Promises.respect(GameState), "authority": Promises.authority(GameState),
 			"board": GameState.board_confidence(), "morale_all": 0, "morale_rest": 0,
 			"trust_leaders": 0, "trust_indigenous": 0, "sore": 0,
 			"bonds": (Bonds.ensure(GameState.bonds)["by"] as Dictionary).values().reduce(func(n, m): return n + (m as Dictionary).size(), 0)}

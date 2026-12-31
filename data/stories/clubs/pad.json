@@ -138,10 +138,10 @@
 		"text": ["At Port the No. 1 goes to the captain, and it has for generations. {name} has worn his own number since he was drafted and would like to keep it."],
 		"choices": [
 			{"key": "tradition", "label": "He wears the No. 1",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The No. 1 still belongs to the captain"}, {"op": "board", "d": 2, "was": "members"}, {"op": "trust", "d": -3, "why": "You made him give up his number"}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The No. 1 still belongs to the captain"}, {"op": "board", "d": 2, "was": "members"}, {"op": "trust", "d": -3, "why": "You made him give up his number", "temper": "discipline"}, {"op": "standing", "a": 1, "why": "The captain wears the No. 1, and you made sure of it"}],
 			 "result": "{first} pulls on the No. 1. He does it for the club, not for himself."},
 			{"key": "keep", "label": "Let him keep his number",
-			 "effects": [{"op": "trust", "d": 4, "why": "You let him keep his own number"}, {"op": "morale", "d": 4, "who": "subject"}, {"op": "culture", "strand": "standards", "d": -1, "why": "The captain's number went unworn"}, {"op": "board", "d": -2, "was": "members"}],
+			 "effects": [{"op": "trust", "d": 4, "why": "You let him keep his own number", "temper": "backed"}, {"op": "morale", "d": 4, "who": "subject"}, {"op": "culture", "strand": "standards", "d": -1, "why": "The captain's number went unworn"}, {"op": "board", "d": -2, "was": "members"}, {"op": "standing", "r": 1, "why": "You let {name} keep his own number"}],
 			 "result": "{first} is grateful. Some of the old supporters grumble."}
 		]
 	},

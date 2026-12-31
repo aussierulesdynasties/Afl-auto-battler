@@ -340,17 +340,18 @@
 		"category": "contracts",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
+		"advisors": ["list_manager"],
 		"title": ["Taking unders"],
-		"text": ["A star wants to join Geelong, and his manager says he'll take far less than his market value. Rival clubs are already whispering that there must be something else in it."],
+		"text": ["A star wants to join Geelong, and his manager says he'll take far less than he's worth. {list_manager_name} wants it done. Rival clubs are already whispering that there must be something else in it."],
 		"choices": [
 			{"key": "sign", "label": "Sign him on the cut-price deal",
-			 "effects": [{"op": "board", "d": 3}, {"op": "odds", "chance": 15, "hit": [{"op": "board", "d": -6}], "hit_result": "The league opens an investigation into the deal."}],
+			 "effects": [{"op": "board", "d": 3}, {"op": "odds", "chance": 15, "hit": [{"op": "board", "d": -6}], "hit_result": "The league opens an investigation into the deal."}, {"op": "council", "seat": "list_manager", "do": "agenda_served", "why": "You signed a star on unders"}],
 			 "result": "A star at a bargain. The league may take a close look."},
 			{"key": "value", "label": "Pay him what he's worth",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club kept its books clean"}, {"op": "board", "d": -4, "was": "funds"}],
 			 "result": "Clean books and nothing to hide. The cap is squeezed for everyone else."},
 			{"key": "walk", "label": "Walk away",
-			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The list's pay stays fair for everyone"}, {"op": "board", "d": -2, "was": "members"}],
+			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The list's pay stays fair for everyone"}, {"op": "board", "d": -2, "was": "members"}, {"op": "council", "seat": "list_manager", "do": "agenda_crossed", "why": "You walked away from a star on unders"}],
 			 "result": "No risk taken. The supporters wonder why."}
 		]
 	},

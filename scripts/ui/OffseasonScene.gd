@@ -574,7 +574,7 @@ func _contract_card(p: Dictionary) -> PanelContainer:
 
 ## What he is on now and what he wants, as two figures at size `fs`.
 func _pay_pairs(p: Dictionary, fs := UiKit.H2) -> Array:
-	var want := Contracts.wants(p)
+	var want := Contracts.wants(p, GameState.resign_off(GameState.my_club))
 	return [Deal.pay(Contracts.money(int(p.get("salary", 0))), "On now", UiKit.TEXT, fs),
 			Deal.pay(Contracts.money(int(want["salary"])), "Wants, %s" % _seasons(int(want["years"])), UiKit.TEXT, fs)]
 
@@ -781,7 +781,7 @@ func _open_talks(player_id: String, free_agent := false) -> void:
 	var p := _talk_player()
 	if p.is_empty():
 		return
-	var want := Contracts.wants(p)
+	var want := Contracts.wants(p, _talk_off())
 	var talks: Dictionary = p.get("talks", {})
 	_talk_reply = ""
 	_offer_salary = int(talks.get("counter", want["salary"]))
@@ -804,6 +804,11 @@ func _open_talks(player_id: String, free_agent := false) -> void:
 		FirstVisitIntro.show_if_due(self, "contracts")
 
 
+## What our list manager takes off his ask: nothing for a free agent, who isn't re-signing.
+func _talk_off() -> float:
+	return 0.0 if _talk_fa else GameState.resign_off(GameState.my_club)
+
+
 ## The player in the talks.
 func _talk_player() -> Dictionary:
 	return GameState.free_agent(_talk_id) if _talk_fa else GameState.list_player(_talk_id)
@@ -815,7 +820,7 @@ func _talk_player() -> Dictionary:
 ## our offer with what it leaves of our cap at the right.
 func _show_talks() -> void:
 	var p := _talk_player()
-	var want := Contracts.wants(p)
+	var want := Contracts.wants(p, _talk_off())
 	var talks: Dictionary = p.get("talks", {})
 	var terms := GameState.free_agent_terms(_talk_id) if _talk_fa else {}
 	var wide := _wide()
@@ -865,9 +870,9 @@ func _show_talks() -> void:
 		# How far he bends, with the sizes: his lowest, the price of a shorter deal and where
 		# an offer insults him (Contracts.bend_line), under the offer drawn against them, or
 		# under what he asks on a PC.
-		var floor_price := Contracts.lowest(p, _offer_years) - GameState.culture_resign_discount(GameState.my_club, p, _offer_years)
+		var floor_price := Contracts.lowest(p, _offer_years, _talk_off()) - GameState.culture_resign_discount(GameState.my_club, p, _offer_years)
 		ours.add_child(Deal.OfferGauge.new(Contracts.insult_line(floor_price), floor_price, int(want["salary"]), _offer_salary))
-		(his if wide else ours).add_child(_bend_points(Contracts.bend_line(p, GameState.culture_effect(GameState.my_club, "resign_floor"))))
+		(his if wide else ours).add_child(_bend_points(Contracts.bend_line(p, GameState.culture_effect(GameState.my_club, "resign_floor"), _talk_off())))
 	var moves := _offer_stakes(p, int(want["salary"]), left, over if can_breach else 0)
 	if not (moves[0] as Array).is_empty():
 		ours.add_child(Deal.stakes(moves[0], moves[1]))
@@ -1190,7 +1195,7 @@ func _offer_stakes(p: Dictionary, ask: int, left: int, over: int) -> Array:
 		if more != "":
 			cost.append([more, "FaAgain"])
 	else:
-		var floor_price := Contracts.lowest(p, _offer_years) - GameState.culture_resign_discount(GameState.my_club, p, _offer_years)
+		var floor_price := Contracts.lowest(p, _offer_years, _talk_off()) - GameState.culture_resign_discount(GameState.my_club, p, _offer_years)
 		var hl := ListCosts.haggle_lines(_offer_salary, ask, floor_price, left)
 		if not hl.is_empty():
 			gain.append([hl[0], "HaggleGain"])
@@ -2692,7 +2697,7 @@ func _status(e: Dictionary) -> Array:
 	var talks: Dictionary = p.get("talks", {})
 	if bool(talks.get("walked", false)):
 		return ["Talks broke down", UiKit.BAD]
-	var want := Contracts.wants(p)
+	var want := Contracts.wants(p, GameState.resign_off(GameState.my_club))
 	return ["wants %s for %s" % [Contracts.money(int(want["salary"])), _seasons(int(want["years"]))], UiKit.TEXT]
 
 

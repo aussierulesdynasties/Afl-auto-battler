@@ -81,6 +81,7 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `own_prospect` | Row 64: the prospect you create (Alastair McNeil) in the first National Draft in both starts, the news lines of his career, the marks on his draft row and profile |
 | `plays_like` | "Plays like: <real AFL player>" on every draftee: position, height, rating spread and level each decide it on made-up players; 500 generated prospects name 40+ real players of their own position and level, never themselves, the same after the lists age and on reload; two real players with one name are told apart by club; a league with only a players file has a pool and an empty pool shows no line; the line on the scouting list and the National (with My list), League, Rookie and mid-season draft screens on a phone after real taps |
 | `league_news` | Row 76: the premiership item's flag-history sentence (first ever, back-to-back, a 10+ year wait) from the honour roll and the sourced pre-career flags, its front-page standfirst, and a seeded season played through (the sentence true) |
+| `draft_preview` | The draft preview in the finals news (row 165, DraftPreview.gd): filed once after the finals' first week, ten different men of the class, every bio true to the man's own DNA and ratings in the game's words, nothing else moved, kept by a save, drawn whole on the news page at 320, 390 and 1280 wide |
 | `league_stories` | The round's league stories (LeagueStories.gd): comebacks, blown leads, held-on wins, thrashings, close finishes and injuries each fire on the match's facts and stay silent without them; at most four a round, biggest first; the same round reads the same; your own headline is never repeated; results unchanged; a real tap at 390 x 844 opens the front page with the story |
 | `expansion` | Tasmania in 2028 and Canberra in 2030: entry years, the fixture builder at 18 to 21 clubs, one career from 2027 to 2030 (part one of `tests/test_expansion.gd`) |
 | `expansion_2` | Real 2026 lists played without you to the 2029 National Draft, Canberra taken, on into 2031 (part two) |
@@ -143,6 +144,7 @@ Pick the suites for the code you changed and run just those (`tools/run_tests.sh
 | `back_carries` | Back-zone carrying (row 92): the back zone's role weights, the defender leading it |
 | `state_leagues_data` | The VFL, SANFL and WAFL 2026 files in data/state_leagues/ (row 128, step 1): schema, pinned counts, AFL links to real ids, no AFL man as a state man, one side per AFL club, 30 senior men per list, the 2026 ladders and finals |
 | `state_leagues_gamedb` | GameDB loads the state leagues (row 128, step 2): 3 leagues and 42 clubs from the 2026 set, the AFL load exactly as without them, no state leagues for a set without the key, club lookups for state codes, state men shown under their real names, mature-age recruits' VFL clubs from the data |
+| `sacked_state_job` | An AFL coach sacked at the season's close is offered one job in each state league beside the AFL jobs (row 128), none without a second chance; the job taken by a tap; the old club left with a full staff; the rollover and the save; a strong state season's AFL letter, never from a club that sacked him, then the way back story and his whole AFL record. Seasons are finished without the match engine by tests/made_season.gd |
 | `state_seasons` | The state leagues' seasons beside the AFL (row 128): state men rated from real 2026 stats and below the AFL, the real 2026 VFL, SANFL and WAFL draws in their AFL weeks, the quick result model, a whole state season to its Grand Final before the AFL's, a later year's shuffled draw, reserves sides picking the AFL club's men outside its last side, a career's weeks with the AFL lists untouched and the state leagues' share of the week, the save and an older save |
 | `state_career` | A career at a standalone state club (row 128): the start from the Forge with the AFL lists and no club of his, only the 24 standalone clubs taken on, his side's matches played in full and the rest quick, each man's games, the state board's verdict, the AFL letter taken and declined, his men ageing and the lists topped up at the rollover, the lists saved, the sacking with one reprieve and offers from low clubs |
 | `state_screens` | The state league screens (row 128): the start on the year step keeps an old save until Take, Choose your club's three league tabs and the club's sheet (Back and Android Back close only the sheet), Take saves and opens the State Hub, Sim the week, the Ladder, List, News and Club views, Continue and the PC width, the AFL letter taken and declined, the offers after a sacking (the old club's season, the new job, its colours) and Retire to his career's record |
@@ -173,6 +175,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | Suite | Covers |
 |---|---|
 | `access_matrix` | The access matrix in docs/security/authorization.md, one row per cell (local player, sacked, career-over), plus object, field, transition and blocking-state rows, a ratchet over autoloads, main scenes, screen keys and boundary hooks, and current plus expected-fail rows for F-060 and F-061 |
+| `draft_classes` | Draft classes by name: named from what the room could see and never from the class's hidden strength, careers kept after retirement, the lasting name, the look back, save and old save |
 | `almanac` | The club almanac: a season's page written from the real results, kept across save and load, older saves |
 | `archetypes` | The coach's two archetypes (Archetypes.gd): the interview's totals and tie rule, drift, match levers, saves |
 | `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
@@ -197,6 +200,10 @@ More suites, A to Z (one line each from the suite's header comment):
 | `calls` | The match calls: old calls (main ruck, play-through, rotation) load cleanly and are ignored |
 | `career_highs` | Career highs (CareerHighs.gd): a new best said once in the news and once in the match feed |
 | `career_tale` | A player's career story (CareerTale.gd): pinned stories, nothing for a thin career, every number traced |
+| `coach_tale` | Your coaching career in chapters (CoachTale.gd): a pinned career, nothing for a coach with nothing to tell, every number traced, old clubs and state league jobs, and where it is shown |
+| `departures` | How every player left a club, kept for good (Departures.gd): who let him go, for whom and where he went, the words his story and the one who got away say, one real off-season with everyone who left on record, an older save |
+| `trade_verdicts` | Who won your old trades (TradeVerdicts.gd): a trade read back from how its players left, what each did for the club that got him, who won, what isn't judged, the journalists' words, and one real trade judged once, three seasons on, with the board's move |
+| `farewell` | A club great's goodbye (Farewell.gd) and what a real player won before the career (PastHonours.gd): each kind of goodbye, what is said of you and him, nothing claimed that is off the record, one real off-season in which a great finishes, on the wrap and the almanac's page, after a save, and on an older page |
 | `career_ui_2` | Career UI part 2 (LATER_PARTS row 2 of run_career_ui_tests.gd): season awards, Back, finals cards, event cards, then new careers to the interview |
 | `career_ui_3` | Career UI part 3 (LATER_PARTS row 3 of run_career_ui_tests.gd): the year step, PC and phone layouts, contracts, restoring a save, topping up the list |
 | `career_ui_4` | Career UI part 4 (LATER_PARTS row 4 of run_career_ui_tests.gd): every event card fits, the sacked coach's offers, the season review |
@@ -206,10 +213,13 @@ More suites, A to Z (one line each from the suite's header comment):
 | `characterize_features` | Characterization tests (intake): RealFinals venues and finals-data parity, Potential's pure helpers and the 8-games history rule, the Youth challenge's age rule, and the fixed findings F-044 (foundation rookie is Category A), F-049 (sacked card counts the poor seasons), F-052 (Youth challenge at a new club) and F-053 (Best 23 heading) |
 | `clublink` | The club honour board and every club's page |
 | `club_decks` | Each club's own deck of event cards: about 25 a club, each valid, a gain and a cost on every choice |
+| `office_jobs` | The list manager and head of high performance on the coach market: grade, wage, hiring, poaching, old saves, and what each does (recovery, re-signings) |
 | `coach_of_year` | Coach of the Year (CoachOfYear.gd): given when the home-and-away season ends, never changed by finals |
 | `combine_screen` | The Combine screen: reached by real taps from the draft room, each test's class best first, search |
 | `contrast` | The elevation scale and the automatic contrast test (club colours on buttons) |
+| `old_assistants` | Coaches who worked under you and moved on (OldAssistants.gd): how each exit is kept and what it does to his opinion of you, the news when one becomes a rival's senior coach, the card the week you play him (every way it ended, both answers, a second meeting, no third), his profile, an older save, a save and load |
 | `council` | The Council (Council.gd): eight seats at every club, agendas, loyalty, signed pitches |
+| `inner_circle` | The Inner Circle (InnerCircleScene, row 215): its button on the hub by a real tap, the Council, players, groups and ties it lists against the live systems, tabs on a phone and columns on a PC, Back, nothing changed by opening it, and every line inside the screen at the largest text |
 | `crowd` | The crowd knows the score: one seeded match watched to full time on the real match screen |
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
@@ -262,6 +272,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `promises` | Promises.gd: every promise through one door, the coach's record, Respect and Authority for every club |
 | `relations_ui` | The relationship overhaul's Phase 1 screens (RelationsView): temperament, opinion, bonds |
 | `remembered` | People remembered: the selection drop says what the club remembers about the player left out |
+| `old_grudges` | A player brings up what you did to him in an earlier season (Grudges.gd, data/stories/grudges.json): the three cards read only real marks, name the right year, come once and never for a player with nothing on the record |
+| `new_dilemmas` | The first new dilemmas (PlayerCalls.gd, CultureCrisis.gd): a dropped man's mate, a blue on the bench, a veteran told about the twos and what he decides, the culture crisis from spark to verdict; no match is played |
 | `rival_read` | The rival coach read (RivalRead.gd): the Assistant's report and break sheet match what his calls do |
 | `rowgap` | A number sits next to the name it belongs to |
 | `save_release` | Release engineering for saves: a frozen fixture for every save version written |

@@ -20,6 +20,8 @@ const SHAPES := {
 	"chevrons-right": '<path d="m4 20 8-8-8-8" /> <path d="m12 20 8-8-8-8" />',
 	# A whistle: the mouthpiece, the round chamber and the pea (a dot) inside it.
 	"whistle": '<path d="M8.5 7H21a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-6.3A7.5 7.5 0 1 1 8.5 7z" /> <circle cx="8.5" cy="14.5" r=".8" />',
+	# A table from above with the people round it.
+	"table": '<circle cx="12" cy="12" r="4.5" /> <circle cx="12" cy="3" r="1.6" /> <circle cx="19.8" cy="7.5" r="1.6" /> <circle cx="19.8" cy="16.5" r="1.6" /> <circle cx="12" cy="21" r="1.6" /> <circle cx="4.2" cy="16.5" r="1.6" /> <circle cx="4.2" cy="7.5" r="1.6" />',
 }
 
 ## Each word on the foot -> its icon, as the director chose them on 2026-12-06.
@@ -28,6 +30,7 @@ const ICONS := {
 	"Training": "dumbbell",
 	"My list": "user-round",
 	"Coaching": "whistle",
+	"Inner Circle": "table",
 	"Sim": "chevrons-right",
 	"Season review": "trophy",
 	"Main menu": "arrow-left-from-line",

@@ -160,7 +160,11 @@ func _test_words() -> void:
 				var said := TradeRumours.words(GameState, p, {"id": p["id"], "club": "WBD", "to": "GWS", "why": why, "by": by})
 				var line := "%s %s" % [said["headline"], said["words"]]
 				_check(CopyRules.check(line).is_empty() and not line.contains("{") and not line.contains("  "), "Clean copy: %s" % line)
-				_check(str(said["words"]).length() <= 130, "Short enough to read at a glance: %s" % line)
+				var j: Dictionary = MediaConference.JOURNALISTS[by]
+				for named in [GameDB.player_display_name(p), "the Bulldogs", "the Giants", str(j["name"]), str(j["outlet"])]:
+					_check(line.to_lower().contains(str(named).to_lower()), "The line names %s: %s" % [named, line])
+				_check(not (" " + line.to_lower() + " ").contains(" he "), "Nobody is only called \"he\": %s" % line)
+				_check(str(said["words"]).length() <= 230, "Short enough to read at a glance: %s" % line)
 	GameState.career_seed = SUITE_SEED
 
 
@@ -169,7 +173,8 @@ func _test_front_page() -> void:
 	var r := TradeRumours.week(GameState)
 	var st := NewsFront.story(GameState.news[0], CLUB)
 	_check(str(st["headline"]) == str(GameState.news[0]["headline"]), "The rumour leads with its headline")
-	_check(str(st["standfirst"]).ends_with(MediaConference.byline(str(r["by"])) + "."), "It says who wrote it: %s" % str(st["standfirst"]))
+	var j: Dictionary = MediaConference.JOURNALISTS[str(r["by"])]
+	_check(str(st["standfirst"]).contains(str(j["name"])) and str(st["standfirst"]).contains(str(j["outlet"])), "It says who wrote it: %s" % str(st["standfirst"]))
 	_check(int(st["weight"]) >= NewsFront.SECONDARY_MIN, "It is a story, not a brief")
 	var item: Dictionary = GameState.news[0].duplicate()
 	item["club"] = "CAR"
@@ -199,6 +204,6 @@ func _test_called_it() -> void:
 	GameState._collect_trade_requests()
 	var who := GameDB.player_display_name(c["p"])
 	var lines := GameState.news.filter(func(i): return str(i["kind"]) == "trade" and str(i["text"]).begins_with(who))
-	_check(lines.size() == 1 and str(lines[0]["text"]).ends_with("Dev Mehta had it first, in Round 20."), "The papers' man asked out, and the news says who had it")
-	_check(TradeRumours.called_it(GameState, id, ["XXX"]) == "", "No credit for the wrong club")
-	_check(TradeRumours.called_it(GameState, "nobody", c["to"]) == "", "No credit for a man nobody wrote about")
+	_check(lines.size() == 1 and str(lines[0]["text"]).ends_with("Dev Mehta of Ladder Watch was the first to report that %s wanted to leave, back in Round 20." % who), "The papers' man asked out, and the news says who had it")
+	_check(TradeRumours.called_it(GameState, c["p"], ["XXX"]) == "", "No credit for the wrong club")
+	_check(TradeRumours.called_it(GameState, GameState.my_list[0], c["to"]) == "", "No credit for a man nobody wrote about")
