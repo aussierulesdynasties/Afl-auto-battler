@@ -19639,7 +19639,8 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 
 ## A departed man's name card, with what a later generated son needs of him:
 ## his age, the year, his club, his Basketball background, his DNA and the
-## clubs he played 100 games for (a father-son tie, FamilyTies).
+## clubs he played 100 games for (a father-son tie, FamilyTies), and what a family
+## tree says of him: his own ties and his games and goals for each club (FamilyTree).
 func _departed_card(p: Dictionary) -> Dictionary:
 	var card := CareerFacts.name_card(p)
 	card["age"] = float(p.get("age", 0.0))
@@ -19659,6 +19660,13 @@ func _departed_card(p: Dictionary) -> Dictionary:
 	var dna := FamilyTies.dna_names(p)
 	if not dna.is_empty():
 		card["dna"] = dna
+	# His place on a family tree (FamilyTree): whose son or brother he was made, and what he played.
+	if not (p.get("family", []) as Array).is_empty():
+		card["family"] = (p["family"] as Array).duplicate(true)
+	var career := Career.of(p)
+	card["played"] = FamilyTree.by_club(career)
+	if not Career.complete(p):
+		card["unsure"] = true
 	return card
 
 
