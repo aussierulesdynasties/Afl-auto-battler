@@ -179,7 +179,7 @@ static func _make_up_his_mind(gs, p: Dictionary) -> void:
 	var log := []
 	for part in [[_from_dad(left), _why_dad(left, name)], [int(HOW.get(str(left["how"]), 0)), _why_left(left, name)]]:
 		if int(part[0]) != 0:
-			log.append({"y": int(p.get("draft_year", gs.season_year)), "w": "Before his draft",
+			log.append({"y": int(p.get("draft_year", gs.season_year)), "w": "Before the draft",
 					"d": int(part[0]) * Opinion.PER_POINT, "o": int(part[0]), "why": str(part[1])})
 	gs.relations[key] = {"t": (start - 50) * Opinion.PER_POINT, "log": log}
 
@@ -187,8 +187,8 @@ static func _make_up_his_mind(gs, p: Dictionary) -> void:
 ## The profile's two reasons.
 static func _why_dad(left: Dictionary, name: String) -> String:
 	var o := int((left["view"] as Dictionary).get("o", 50))
-	return "His dad, %s, %s you" % [name, "trusted" if o >= GRATEFUL else ("thought well of" if o > 50
-			else ("didn't trust" if o <= BITTER else "had his doubts about"))]
+	return "His dad, %s, %s" % [name, "trusted you" if o >= GRATEFUL else ("liked having you as his coach" if o > 50
+			else ("didn't trust you" if o <= BITTER else "had doubts about you as a coach"))]
 
 
 static func _why_left(left: Dictionary, name: String) -> String:
@@ -197,7 +197,7 @@ static func _why_left(left: Dictionary, name: String) -> String:
 			return "You delisted his dad, %s, in %d" % [name, left["year"]]
 		"traded":
 			return "You traded his dad, %s, in %d" % [name, left["year"]]
-	return "His dad, %s, finished his career with you" % name
+	return "You were still coaching his dad, %s, when his dad's career ended" % name
 
 
 # ---------------------------------------------------------------------------
@@ -249,13 +249,19 @@ static func draft_night(gs, pool: Array) -> void:
 			gs.add_news("draft", no_nomination_line(gs, p))
 
 
-## "Tom Brandt won't nominate us as a father-son. He goes into the open draft." "" when he will.
+## The news on draft night, "" when he will: who he is, why he won't come, and what it means.
 static func no_nomination_line(gs, p: Dictionary) -> String:
 	var club := str(p.get("no_nomination", ""))
 	if club == "":
 		return ""
-	return "%s won't nominate %s as a father-son. He goes into the open draft." % [GameDB.player_display_name(p),
-			"us" if coach_at(gs, club) == Departures.YOU else GameDB.club_name(club)]
+	var name := GameDB.player_display_name(p)
+	var first := name.get_slice(" ", 0)
+	var dad := GameDB.player_display_name_by_id(dad_of(gs, p), "a former player")
+	if coach_at(gs, club) == Departures.YOU:
+		return "%s won't join us under the father-son rule, because of how you treated his dad, %s. Any club can draft %s." % [
+				name, dad, first]
+	return "%s won't join %s under the father-son rule, because of how their coach treated %s dad, %s. Any club can draft %s." % [
+			name, GameDB.club_name(club), CopyRules.possessive(first), dad, first]
 
 
 ## The draft is done: a son who joined a rival whose coach had his dad carries that as a live mark.
@@ -266,90 +272,132 @@ static func drafted(gs, code: String, p: Dictionary) -> void:
 	var gap := start_from(left) - 50
 	if gap != 0:
 		Opinion.add_raw(gs.relations, Opinion.player_key(str(p["id"])), MARK, float(gap), MARK_FADE, "family",
-				"How his coach treated his dad", int(gs.season_year), "National Draft", code)
+				"The coach treated his dad %s" % ("well" if gap > 0 else "badly"), int(gs.season_year), "National Draft", code)
 
 
 # ---------------------------------------------------------------------------
 # Telling it
 # ---------------------------------------------------------------------------
-## A reason on his dad's record with his name in it: "You left him out of a final" and "Col Brandt"
-## make "You left Col Brandt out of a final". "" for one that never says him.
+## What you did to his dad, as a son's card says it, by the reason on the record. The record's own words
+## are for the man himself, on his own page; here they are read years later about someone else.
+## {dad} is his dad's name. A reason that is not here is read back as it was kept (retell).
+const SAID := {
+	"You told him to be there for the birth": "you told {dad} to miss a game and be there when his child was born",
+	"You asked him to play while his dad was in hospital": "you asked {dad} to play while his own dad was in hospital",
+	"You dropped him after the papers pushed": "you dropped {dad} after the papers said you had to",
+	"You ruled him out of a final against his word": "you ruled {dad} out of a final when he said he was fit",
+	"You gave him his chance to play in the Grand Final": "you gave {dad} the chance to play in the Grand Final",
+	"You didn't risk him in the Grand Final": "you left {dad} out of the Grand Final because he was carrying an injury",
+	"You gave him the final he'd missed": "you picked {dad} for a final, after leaving him out of one before",
+	"You told him you got the captaincy wrong": "you told {dad} you had been wrong about the captaincy",
+	"You told him you'd make the same call on the captaincy again": "you told {dad} you had been right about the captaincy",
+	"You sent him back to the twos": "you sent {dad} back to play in the twos",
+	"You held him when he asked to go": "you wouldn't trade {dad} when he asked to leave",
+	"You took the armband off him": "you took the captaincy off {dad}",
+	"You took the armband you'd promised him": "you promised {dad} he would stay captain, then took the captaincy off him",
+	"You passed him over for the captaincy": "you made someone else captain ahead of {dad}",
+	"You called him out in the press": "you criticised {dad} in the media",
+	"You backed him in the press after calling him out": "you backed {dad} in the media after criticising him",
+	"You broke your word on his run of games": "you promised {dad} a run of games, then left him out",
+	"You promised him a game and left him out": "you promised {dad} a game, then left him out",
+	"You promised him games in his new position and left him out": "you promised {dad} games in his new position, then left him out",
+	"You told him he was still valued, and it wasn't true": "you told {dad} you still wanted him in the side, then hardly played him",
+}
+
+
+## A reason on his dad's record with his name in it: "You left him out of a final" and "Col" make
+## "you left Col out of a final". "" for one that never says him.
 static func retell(why: String, who: String) -> String:
+	if SAID.has(why):
+		return str(SAID[why]).replace("{dad}", who)
 	if not why.begins_with("You "):
 		return ""
 	var re := RegEx.create_from_string("\\b(him|his)\\b")
 	var m := re.search(why)
 	if m == null:
 		return ""
-	return why.substr(0, m.get_start()) + (who if m.get_string() == "him" else CopyRules.possessive(who)) \
-			+ why.substr(m.get_end())
+	return "you " + why.substr(4, m.get_start() - 4) + (who if m.get_string() == "him" else CopyRules.possessive(who)) \
+			+ why.substr(m.get_end()).replace(" and it didn't come", ", but it never happened")
 
 
-## That reason dated: "You left Col Brandt out of the 2031 Grand Final", "You dropped ... in 2030".
+## That reason dated, as a sentence with no full stop: "You left Col out of the 2031 Grand Final",
+## "In 2030, you took the captaincy off Col".
 static func _dated(mark: Array, who: String) -> String:
 	var said := retell(str(mark[1]), who)
 	var when := str(mark[3])
 	if when.ends_with("Final"):
 		for one in ["a final", "the final", "the Grand Final"]:
 			if said.ends_with(" " + one):
-				return said.trim_suffix(one) + "the %d %s" % [int(mark[2]), when]
-	return "%s in %d" % [said, int(mark[2])]
+				return "Y" + said.trim_suffix(one).substr(1) + "the %d %s" % [int(mark[2]), when]
+	return "In %d, %s" % [int(mark[2]), said]
 
 
-## The sentence his card opens with: what you did for his dad, or to him. Worded when it is read, so
-## "here" is always the club you coach now.
+## What his card and the profile call his dad once he has been named: his first name, or "his dad" when
+## they share it.
+static func _short(p: Dictionary, dad: String) -> String:
+	var first := dad.get_slice(" ", 0)
+	return first if first != GameDB.player_display_name(p).get_slice(" ", 0) else "his dad"
+
+
+static func _dad_name(p: Dictionary) -> String:
+	return GameDB.player_display_name_by_id(str((p["son"] as Dictionary)["dad"]), "a former player")
+
+
+## What you did for his dad, or to him, in one or two whole sentences. His dad has been named by the
+## sentence before (facts, line).
 static func did(gs, p: Dictionary) -> String:
-	var dad := str((p["son"] as Dictionary)["dad"])
-	var start := int((p["son"] as Dictionary)["start"])
-	var left := dad_left(gs, dad, Departures.YOU)
+	var left := dad_left(gs, str((p["son"] as Dictionary)["dad"]), Departures.YOU)
 	if left.is_empty():
 		return ""
-	var name := GameDB.player_display_name_by_id(dad, "His dad")
+	var who := _short(p, _dad_name(p))
+	var head := who.substr(0, 1).to_upper() + who.substr(1)
 	var view: Dictionary = left["view"]
 	var marks: Array = view.get("marks", [])
 	var how := str(left["how"])
 	var year := int(left["year"])
-	if start < 50:
+	if int((p["son"] as Dictionary)["start"]) < 50:
 		var bad := marks.filter(func(m): return int(m[0]) < 0)
-		var out_verb := "delisted" if how == "delisted" else ("traded" if how == "traded" else "")
+		var let_go := "delisted %s" if how == "delisted" else ("traded %s" + (" to %s" % GameDB.club_name(str(left["to"]))
+				if str(left["to"]) != "" else "") if how == "traded" else "")
 		if bad.is_empty():
-			if out_verb == "":
-				return "%s %s you by the end." % [name, "didn't trust" if int(view.get("o", 50)) <= BITTER else "had his doubts about"]
-			return "You %s %s in %d." % [out_verb, name, year]
-		var said := _dated(bad[0], name)
-		if out_verb == "":
+			if let_go == "":
+				return "%s %s." % [head, "didn't trust you" if int(view.get("o", 50)) <= BITTER else "had doubts about you as a coach"]
+			return "You %s in %d." % [let_go % who, year]
+		var said := _dated(bad[0], who)
+		if let_go == "":
 			return said + "."
-		return "%s, then %s him%s." % [said, out_verb, "" if int(bad[0][2]) == year else " in %d" % year]
-	var stayed := how in ["retired", "medical"]
-	var tail := "" if not stayed else (" and finished here" if str(left["club"]) == str(gs.my_club) else " and finished his career with you")
+		return "%s, and you %s %s." % [said, let_go % "him", "later that year" if int(bad[0][2]) == year else "in %d" % year]
+	var still := ""
+	if how in ["retired", "medical"]:
+		still = " You were still coaching %s when he %s in %d." % [who, "retired" if how == "retired" else "was forced to stop playing", year]
 	var flags: Array = view.get("flags", [])
 	if not flags.is_empty():
-		var won := "the %d flag" % flags[0]
+		var won := "the premiership side you coached in %d" % flags[0]
 		if flags.size() == 2:
-			won = "the %d and %d flags" % flags
+			won = "the premiership sides you coached in %d and %d" % flags
 		elif flags.size() > 2:
-			won = "%s flags" % MatchNotes.count_word(flags.size())
-		return "%s won %s with you%s." % [name, won, tail]
+			won = "%s premiership sides that you coached" % MatchNotes.count_word(flags.size())
+		return "%s played in %s.%s" % [head, won, still]
 	var good := marks.filter(func(m): return int(m[0]) > 0)
 	if not good.is_empty():
-		return _dated(good[0], name) + (", and he finished with you." if stayed else ".")
-	if int(view.get("o", 50)) >= GRATEFUL:
-		return "%s trusted you%s." % [name, tail]
-	return "%s finished %s." % [name, "here" if str(left["club"]) == str(gs.my_club) else "his career with you"] if stayed \
-			else "%s thought well of you." % name
+		return _dated(good[0], who) + "." + still
+	if int(view.get("o", 50)) > 50:
+		return "%s %s.%s" % [head, "trusted you" if int(view["o"]) >= GRATEFUL else "liked having you as his coach", still]
+	return still.strip_edges()
 
 
-## His side of it for the player sheet and the draft: "You delisted Col Brandt in 2031. Tom's
-## opinion of you starts at 40, so he won't nominate us as a father-son. He's in the open draft." "" for a son with nothing on you.
+## His side of it for the player sheet and the draft: who his dad is to you, what you did, what the son
+## thinks of you now and, for a bitter one, that he won't join his dad's club. "" for a son with nothing on you.
 static func line(gs, p: Dictionary) -> String:
 	if not (p.get("son") is Dictionary) or int((p["son"] as Dictionary)["start"]) == 50:
 		return ""
-	var out := "%s %s opinion of you starts at %d" % [did(gs, p),
-			CopyRules.possessive(GameDB.player_display_name(p).get_slice(" ", 0)), int((p["son"] as Dictionary)["start"])]
+	var first := GameDB.player_display_name(p).get_slice(" ", 0)
+	var out := "You used to coach %s dad, %s. %s %s opinion of you is %d out of 100." % [CopyRules.possessive(first), _dad_name(p),
+			did(gs, p), CopyRules.possessive(first), Opinion.opinion(Opinion.base(gs.relations, Opinion.player_key(str(p["id"]))))]
 	var club := str(p.get("no_nomination", ""))
 	if club == "":
-		return out + "."
-	return "%s, so he won't nominate %s as a father-son. He's in the open draft." % [out,
+		return out
+	return "%s %s won't join %s under the father-son rule, but any club can draft him." % [out, first,
 			"us" if coach_at(gs, club) == Departures.YOU else GameDB.club_name(club)]
 
 
@@ -377,7 +425,9 @@ static func facts(gs, p: Dictionary) -> Dictionary:
 	out["son_side"] = "bitter" if start <= CARD_LOW else ("grateful" if start >= CARD_HIGH else "")
 	out["son_did"] = did(gs, p) if out["son_side"] != "" else ""
 	var fresh := int(p.get("drafted_year", 0)) >= int(gs.season_year) - 1 and str(p.get("drafted_club", "")) == str(gs.my_club)
-	out["son_came"] = "You've just drafted his son." if fresh else "His son is on our list."
+	var name := GameDB.player_display_name(p)
+	out["son_came"] = "You've just drafted %s. You used to coach his dad, %s." % [name, _dad_name(p)] if fresh \
+			else "You used to coach %s dad, %s." % [CopyRules.possessive(name), _dad_name(p)]
 	return out
 
 
@@ -388,4 +438,5 @@ static func week(gs) -> void:
 				and not (p["son"] as Dictionary).has("won") \
 				and Opinion.coach_opinion(gs.relations, Opinion.player_key(str(p["id"])), true) >= GRATEFUL:
 			(p["son"] as Dictionary)["won"] = int(gs.season_year)
-			gs.add_news("club", "%s came here with every reason not to trust you. He does now." % GameDB.player_display_name(p))
+			gs.add_news("club", "%s now trusts you. When he was drafted, he was angry about how you treated his dad, %s." % [
+					GameDB.player_display_name(p), _dad_name(p)])

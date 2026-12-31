@@ -73,28 +73,41 @@ func _view(o: int, marks := [], flags := []) -> Dictionary:
 
 
 func _test_words() -> void:
-	for c in [["You left him out of the final", "You left Col Brandt out of the final"],
-			["You broke your word on his first game", "You broke your word on Col Brandt's first game"],
-			["You didn't risk him in the Grand Final", "You didn't risk Col Brandt in the Grand Final"],
-			["You asked him to play the week his first child was born", "You asked Col Brandt to play the week his first child was born"],
+	for c in [["You left him out of the final", "you left Col out of the final"],
+			["You broke your word on his run of games", "you promised Col a run of games, then left him out"],
+			["You promised him a new deal and it didn't come", "you promised Col a new deal, but it never happened"],
+			["You passed him over for the captaincy", "you made someone else captain ahead of Col"],
+			["You asked him to play the week his first child was born", "you asked Col to play the week his first child was born"],
 			["You owned up to a broken promise", ""], ["Our captain asked to leave", ""]]:
-		_check(Sons.retell(c[0], "Col Brandt") == c[1], "Retold: %s" % Sons.retell(c[0], "Col Brandt"))
+		_check(Sons.retell(c[0], "Col") == c[1], "Retold: %s" % Sons.retell(c[0], "Col"))
+	# Every reason worded here is one the game writes, and none breaks the copy rules.
+	var written := ""
+	for path in ["res://scripts/state/GameState.gd", "res://scripts/state/PlayerCalls.gd", "res://scripts/sim/Promises.gd"]:
+		written += FileAccess.get_file_as_string(path)
+	for t in StoryDeck.all():
+		written += JSON.stringify(t)
+	written += FileAccess.get_file_as_string("res://data/arcs/coach_arcs.json")
+	for why in Sons.SAID:
+		_check(written.contains(why), "The game still writes: %s" % why)
+		_check(str(Sons.SAID[why]).contains("{dad}") and CopyRules.check(str(Sons.SAID[why]).replace("{dad}", "Col")).is_empty(), "Worded: %s" % Sons.SAID[why])
 	var hurt := [[-20, "You left him out of the final", 2031, "Grand Final"]]
 	var cases := [
-		["delisted", _view(20, hurt), "", 2031, "You left Col Brandt out of the 2031 Grand Final, then delisted him."],
-		["delisted", _view(20, hurt), "", 2032, "You left Col Brandt out of the 2031 Grand Final, then delisted him in 2032."],
-		["traded", _view(40), "", 2032, "You traded Col Brandt in 2032."],
-		["traded", _view(20), "home", 2032, "Col Brandt didn't trust you by the end."],
-		["traded", _view(44), "home", 2032, "Col Brandt had his doubts about you by the end."],
-		["free_agent", _view(20, [[-8, "You took the armband off him", 2030, "Round 4"]]), "", 2032, "You took the armband off Col Brandt in 2030."],
-		["retired", _view(86, [], [2029]), "", 2032, "Col Brandt won the 2029 flag with you and finished here."],
-		["retired", _view(86, [], [2029, 2031]), "", 2032, "Col Brandt won the 2029 and 2031 flags with you and finished here."],
-		["retired", _view(86, [], [2029, 2030, 2031]), "", 2032, "Col Brandt won three flags with you and finished here."],
-		["traded", _view(90, [], [2029]), "", 2032, "Col Brandt won the 2029 flag with you."],
-		["retired", _view(80, [[16, "You gave him his chance to play in the Grand Final", 2030, "Grand Final"]]), "", 2032,
-				"You gave Col Brandt his chance to play in the 2030 Grand Final, and he finished with you."],
-		["retired", _view(70), "", 2032, "Col Brandt trusted you and finished here."],
-		["free_agent", _view(90), "", 2032, "Col Brandt trusted you."],
+		["delisted", _view(20, hurt), "", 2031, "You left Col out of the 2031 Grand Final, and you delisted him later that year."],
+		["delisted", _view(20, hurt), "", 2032, "You left Col out of the 2031 Grand Final, and you delisted him in 2032."],
+		["delisted", _view(50), "", 2032, "You delisted Col in 2032."],
+		["traded", _view(40), "", 2032, "You traded Col to Geelong in 2032."],
+		["traded", _view(20), "home", 2032, "Col didn't trust you."],
+		["traded", _view(44), "home", 2032, "Col had doubts about you as a coach."],
+		["free_agent", _view(20, [[-8, "You took the armband off him", 2030, "Round 4"]]), "", 2032, "In 2030, you took the captaincy off Col."],
+		["retired", _view(86, [], [2029]), "", 2032, "Col played in the premiership side you coached in 2029. You were still coaching Col when he retired in 2032."],
+		["retired", _view(86, [], [2029, 2031]), "", 2032, "Col played in the premiership sides you coached in 2029 and 2031. You were still coaching Col when he retired in 2032."],
+		["traded", _view(90, [], [2029, 2030, 2031]), "", 2032, "Col played in three premiership sides that you coached."],
+		["free_agent", _view(80, [[16, "You gave him his chance to play in the Grand Final", 2030, "Grand Final"]]), "", 2032,
+				"You gave Col the chance to play in the 2030 Grand Final."],
+		["retired", _view(70), "", 2032, "Col trusted you. You were still coaching Col when he retired in 2032."],
+		["free_agent", _view(58), "", 2032, "Col liked having you as his coach."],
+		["retired", _view(50), "", 2032, "You were still coaching Col when he retired in 2032."],
+		["medical", _view(50), "", 2032, "You were still coaching Col when he was forced to stop playing in 2032."],
 	]
 	GameState.my_club = CLUB
 	for c in cases:
@@ -104,13 +117,11 @@ func _test_words() -> void:
 		var said := Sons.did(GameState, p)
 		_check(said == c[4], "Got \"%s\", want \"%s\"" % [said, c[4]])
 		_check(CopyRules.check(said).is_empty(), "No banned words: %s" % said)
-	# At another club, "here" is not where he finished.
-	_dad("dad", "Col Brandt", "retired", _view(86, [], [2029]))
-	var away := _son("kid", "Tom Brandt", "dad")
-	Sons.class_in(GameState, [away])
-	GameState.my_club = "GEE"
-	_check(Sons.did(GameState, away) == "Col Brandt won the 2029 flag with you and finished his career with you.", Sons.did(GameState, away))
-	GameState.my_club = CLUB
+	# A son with his dad's first name.
+	_dad("dad", "Tom Brandt", "delisted", _view(50))
+	var same := _son("kid", "Tom Brandt", "dad")
+	Sons.class_in(GameState, [same])
+	_check(Sons.did(GameState, same) == "You delisted his dad in 2032.", Sons.did(GameState, same))
 
 
 func _test_start() -> void:
@@ -182,11 +193,11 @@ func _test_what_is_kept() -> void:
 func _test_older_save_dad() -> void:
 	_dad("olddad", "Ray Hill", "delisted", {})
 	Opinion.change(GameState.relations, "p:olddad", -20, "You took the armband off him", 2029, "Round 2")
-	Opinion.change(GameState.relations, "p:olddad", -20, "You broke your word on his last season", 2030, "Round 9")
+	Opinion.change(GameState.relations, "p:olddad", -20, "You broke your word on his run of games", 2030, "Round 9")
 	var p := _son("oldkid", "Jim Hill", "olddad")
 	Sons.class_in(GameState, [p])
 	_check(int(p["son"]["start"]) == 35, "40 trust down is 30 out of 100: half of that, and the delisting: %s" % p["son"])
-	_check(Sons.did(GameState, p).begins_with("You broke your word on Ray Hill's last season in 2030, then delisted him"), Sons.did(GameState, p))
+	_check(Sons.did(GameState, p) == "In 2030, you promised Ray a run of games, then left him out, and you delisted him in 2032.", Sons.did(GameState, p))
 	# No departure on record at all, only his opinion.
 	GameState.career_facts.erase("olddad")
 	var q := _son("oldkid2", "Joe Hill", "olddad")
@@ -208,9 +219,9 @@ func _test_nominating() -> void:
 	_check(Opinion.opinion(Opinion.value(GameState.relations, "p:tom")) == 32 and Opinion.opinion(Opinion.value(GameState.relations, "p:jack")) == 68,
 			"They start at 32 and 68")
 	var why := Opinion.reasons(GameState.relations, "p:tom").map(func(r): return Opinion.reason_text(r))
-	_check(why.any(func(w): return w == "Before his draft, %d. You delisted his dad, Col Brandt, in 2031. Opinion of you -5." % GameState.season_year), "The profile says why: %s" % [why])
+	_check(why.any(func(w): return w == "Before the draft, %d. You delisted his dad, Col Brandt, in 2031. Opinion of you -5." % GameState.season_year), "The profile says why: %s" % [why])
 	_check(str(tom["tied_club"]) == "" and str(tom["no_nomination"]) == CLUB and str(jack["tied_club"]) == CLUB, "Tom won't nominate us, Jack does")
-	_check(Sons.line(GameState, tom) == "You left Col Brandt out of the 2031 Grand Final, then delisted him. Tom's opinion of you starts at 32, so he won't nominate us as a father-son. He's in the open draft.",
+	_check(Sons.line(GameState, tom) == "You used to coach Tom's dad, Col Brandt. You left Col out of the 2031 Grand Final, and you delisted him later that year. Tom's opinion of you is 32 out of 100. Tom won't join us under the father-son rule, but any club can draft him.",
 			Sons.line(GameState, tom))
 	Sons.class_in(GameState, [tom, jack])
 	_check(str(tom["no_nomination"]) == CLUB and (Opinion.reasons(GameState.relations, "p:tom") as Array).size() == 2, "Asked again, nothing doubles up")
@@ -233,7 +244,7 @@ func _test_rival_coach() -> void:
 	var p := _son("shaw", "Lee Shaw", "theirs", rival)
 	Sons.class_in(GameState, [p])
 	_check(str(p.get("no_nomination", "")) == rival and not p.has("son"), "A rival's delisted man's son won't nominate them either")
-	_check(Sons.no_nomination_line(GameState, p) == "Lee Shaw won't nominate Geelong as a father-son. He goes into the open draft.", Sons.no_nomination_line(GameState, p))
+	_check(Sons.no_nomination_line(GameState, p) == "Lee Shaw won't join Geelong under the father-son rule, because of how their coach treated Lee's dad, Vic Shaw. Any club can draft Lee.", Sons.no_nomination_line(GameState, p))
 	Sons.drafted(GameState, rival, p)
 	_check(Opinion.coach_opinion(GameState.relations, "p:shaw", false) == 30, "Drafted there, he has it in for that coach")
 	_check(Opinion.opinion(Opinion.base(GameState.relations, "p:shaw")) == 50, "And nothing against you")
@@ -266,9 +277,9 @@ func _deal(tid: String) -> Dictionary:
 func _test_cards() -> void:
 	var was: Dictionary = GameState.my_list[10].duplicate(true)
 	for c in [["son_bitter", "tom2", "Tom Brandt", "bad", 32,
-			"You left Col Brandt out of the 2031 Grand Final, then delisted him. You've just drafted his son. Tom's opinion of you is 32.", [[8, 0, -1], [-4, 0, 1]]],
+			"You've just drafted Tom Brandt. You used to coach his dad, Col Brandt. You left Col out of the 2031 Grand Final, and you delisted him later that year. Tom's opinion of you is 32 out of 100.", [[8, 0, -1], [-4, 0, 1]]],
 			["son_grateful", "jack2", "Jack Rourke", "good", 68,
-			"Dan Rourke won the 2029 flag with you and finished here. Now you've got his boy. Jack's opinion of you is 68.", [[5, -1, 0], [-3, 1, 0]]]]:
+			"You've just drafted Jack Rourke. You used to coach his dad, Dan Rourke. Dan played in the premiership side you coached in 2029. You were still coaching Dan when he retired in 2032. Jack's opinion of you is 68 out of 100.", [[5, -1, 0], [-3, 1, 0]]]]:
 		for choice in range(2):
 			var p := _on_our_list(c[1], c[2], c[3])
 			GameState.story = StoryEngine.new_state()
@@ -280,8 +291,9 @@ func _test_cards() -> void:
 				continue
 			var dad: String = GameDB.player_display_name_by_id(c[3])
 			var sur: String = str(c[2]).get_slice(" ", 1)
-			var names := Sons.hold_dad(GameState, c[1], {sur: CLUB, "#" + sur: c[1]})
-			_check(NameInk.spans_in(card["text"], names).filter(func(s): return str(s[2]) != "").is_empty() and names.has(dad),
+			var names := Sons.hold_dad(GameState, c[1], {sur: CLUB, "#" + sur: c[1], str(c[2]): CLUB, "#" + str(c[2]): c[1]})
+			var inked := NameInk.spans_in(card["text"], names).filter(func(s): return str(s[2]) != "").map(func(s): return str(card["text"]).substr(s[0], s[1] - s[0]))
+			_check(inked == [c[2]] and names.has(dad),
 					"His dad's name in the text doesn't open the son")
 			var standing: Dictionary = Promises.standing(GameState, true)
 			var before := [Opinion.opinion(Opinion.value(GameState.relations, key)), int(standing["respect"]), int(standing["authority"])]
@@ -294,7 +306,7 @@ func _test_cards() -> void:
 			_check(Opinion.mods(GameState.relations, key).is_empty(), "For good")
 			_check(_deal(c[0]).is_empty(), "It comes once")
 			p["drafted_year"] = 2020
-			_check(str(Sons.facts(GameState, p)["son_came"]) == "His son is on our list.", "A son already here isn't called just drafted")
+			_check(str(Sons.facts(GameState, p)["son_came"]) == "You used to coach %s dad, %s." % [CopyRules.possessive(c[2]), GameDB.player_display_name_by_id(c[3])], "A son already here isn't called just drafted")
 	GameState.my_list[10].clear()
 	GameState.my_list[10].merge(was)
 	GameState.week_events = []
@@ -309,7 +321,7 @@ func _test_cards() -> void:
 func _test_won_over() -> void:
 	var was: Dictionary = GameState.my_list[10].duplicate(true)
 	var p := _on_our_list("tom3", "Tom Brandt", "bad")
-	var said := "Tom Brandt came here with every reason not to trust you. He does now."
+	var said := "Tom Brandt now trusts you. When he was drafted, he was angry about how you treated his dad, Col Brandt."
 	var count := func(): return GameState.news.filter(func(n): return str(n["text"]) == said).size()
 	Sons.week(GameState)
 	_check(count.call() == 0, "Not while he doesn't")
@@ -351,7 +363,7 @@ func _test_real_draft() -> void:
 	_check(tom.has("son") and not GameState.draft.bid_ties.has(str(tom["id"])) and GameState.draft.bid_ties.has(str(jack["id"])),
 			"Jack is ours to match a bid on, Tom is open to everyone")
 	_check(GameState.draft.pool.any(func(q): return str(q["id"]) == str(tom["id"])), "And Tom is in the draft")
-	_check(GameState.news.any(func(n): return str(n["text"]) == "Tom Brandt won't nominate us as a father-son. He goes into the open draft."), "It makes the news")
+	_check(GameState.news.any(func(n): return str(n["text"]) == "Tom Brandt won't join us under the father-son rule, because of how you treated his dad, Col Brandt. Any club can draft Tom."), "It makes the news")
 	var guard := 0
 	while not GameState.draft.is_finished() and guard < 500:
 		guard += 1

@@ -15,47 +15,47 @@
 		"cooldown": 0,
 		"subject_cooldown": 0,
 		"title": [
-			"{name} has come to play for you"
+			"{name} is happy to have you as his coach"
 		],
 		"text": [
-			"{son_did} Now you've got his boy. {first}'s opinion of you is {opinion}."
+			"{son_came} {son_did} {first}'s opinion of you is {opinion} out of 100."
 		],
 		"choices": [
 			{
 				"key": "ours",
-				"label": "Tell {first} he's one of ours",
+				"label": "Give {first} a special welcome",
 				"effects": [
 					{
 						"op": "trust",
 						"d": 10,
-						"why": "You told him he was one of ours from the first day",
+						"why": "You gave him a special welcome because you coached his dad",
 						"scar": true
 					},
 					{
 						"op": "standing",
 						"r": -1,
-						"why": "{first} got a warmer welcome than the other kids"
+						"why": "You gave {first} a special welcome because you coached his dad"
 					},
 					{
 						"op": "flag",
 						"name": "met_son"
 					}
 				],
-				"result": "{first} walks out ten feet tall. The other kids noticed."
+				"result": "You give {first} a special welcome in front of the whole group. {first} loves it, but some of the other players think it's unfair."
 			},
 			{
 				"key": "earn",
-				"label": "Tell {first} he starts from scratch",
+				"label": "Treat {first} like everyone else",
 				"effects": [
 					{
 						"op": "standing",
 						"r": 1,
-						"why": "You told {first} his dad's name earns him nothing"
+						"why": "You told {first} he had to earn his spot like everyone else"
 					},
 					{
 						"op": "trust",
 						"d": -6,
-						"why": "You told him his dad's name earned him nothing",
+						"why": "You told him he had to earn his spot like everyone else",
 						"scar": true
 					},
 					{
@@ -63,7 +63,7 @@
 						"name": "met_son"
 					}
 				],
-				"result": "{first} nods. He starts at the back of the line, same as every other kid."
+				"result": "You tell {first} he has to earn his spot like everyone else. The other players respect you for it, but {first} is disappointed."
 			}
 		]
 	},
@@ -83,47 +83,47 @@
 		"cooldown": 0,
 		"subject_cooldown": 0,
 		"title": [
-			"{name} knows what you did to his dad"
+			"{name} is unhappy about how you treated his dad"
 		],
 		"text": [
-			"{son_did} {son_came} {first}'s opinion of you is {opinion}."
+			"{son_came} {son_did} {first}'s opinion of you is {opinion} out of 100."
 		],
 		"choices": [
 			{
 				"key": "own",
-				"label": "Own it",
+				"label": "Apologise to {first}",
 				"effects": [
 					{
 						"op": "trust",
 						"d": 16,
-						"why": "You owned up to how you treated his dad",
+						"why": "You apologised for how you treated his dad",
 						"scar": true
 					},
 					{
 						"op": "standing",
 						"a": -1,
-						"why": "You told {first} you got it wrong with his dad"
+						"why": "You apologised to {first} for how you treated his dad"
 					},
 					{
 						"op": "flag",
 						"name": "met_son"
 					}
 				],
-				"result": "You tell {first} his dad deserved better. He says he'll think about it."
+				"result": "You tell {first} you're sorry for how you treated his dad. {first} thinks more of you for it, but some of the other players think you gave in."
 			},
 			{
 				"key": "stand",
-				"label": "Stand by the call",
+				"label": "Tell {first} you did nothing wrong",
 				"effects": [
 					{
 						"op": "standing",
 						"a": 1,
-						"why": "You stood by how you treated {first}'s dad"
+						"why": "You told {first} you did nothing wrong by his dad"
 					},
 					{
 						"op": "trust",
 						"d": -8,
-						"why": "You stood by how you treated his dad",
+						"why": "You told him you did nothing wrong by his dad",
 						"scar": true
 					},
 					{
@@ -131,7 +131,7 @@
 						"name": "met_son"
 					}
 				],
-				"result": "{first} doesn't argue. He picks up his bag and goes to find his locker."
+				"result": "You tell {first} you did nothing wrong by his dad. The other players can see you won't back down, but {first} thinks less of you."
 			}
 		]
 	}
