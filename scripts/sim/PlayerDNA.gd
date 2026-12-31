@@ -9,9 +9,6 @@ extends RefCounted
 ## that are not DNA (Unicorn, Fine Wine, wet weather, Basketball background, a
 ## weakness) stay on screen through `other_traits`. Look-up only.
 
-## The word a dormant DNA shows in place of its tier.
-const DORMANT := "Dormant"
-
 
 ## His DNA, active first and the highest tier first, then the dormant, each in the
 ## file's order within its tier. [] for a man with none (a generated player).
@@ -38,14 +35,15 @@ static func name_of(d: Dictionary) -> String:
 	return str(d.get("dna", ""))
 
 
-## Its tier as shown: "Legend", or "Dormant" for a locked one.
+## Its tier as shown: "Legend", or "" for a dormant one, which is greyed out with no word beside its
+## name (director, 31 Dec 2026: "Remove the word \"dormant\"", "I explicitly just asked for a greyed out dna").
 static func tier_of(d: Dictionary) -> String:
-	return DORMANT if dormant(d) else str(d.get("tier", ""))
+	return "" if dormant(d) else str(d.get("tier", ""))
 
 
-## "Contested Bull, Legend"; "Engine, dormant".
+## "Contested Bull, Legend"; a dormant one is its name alone, "Engine".
 static func label(d: Dictionary) -> String:
-	return "%s, %s" % [name_of(d), tier_of(d) if not dormant(d) else DORMANT.to_lower()]
+	return name_of(d) if dormant(d) else "%s, %s" % [name_of(d), tier_of(d)]
 
 
 ## True for a Legend that is active.
@@ -123,64 +121,6 @@ const BOOSTS := {
 	"Backline General": ["Vision", "Reading the play"], "Brick Wall": ["One-on-one", "Strength", "Contested marking"],
 	"Dasher": ["Kicking", "Speed"], "Distributor": ["Kicking", "Vision"], "Lockdown": ["Pressure", "Contested ball"],
 }
-## The stats he picked for each DNA (17 Dec 2026, docs/DNA.md, "His 19 DNA and the stats he picked"), in his
-## boards' words, for the line that says what wakes a dormant one. Tagger has none: "I pick them by hand".
-const WAKE_STATS := {
-	"Tap Ruck": "hitouts to advantage and hitouts won %",
-	"Mobile Ruck": "contested ball after the clearance",
-	"Contested Bull": "contested possession %, stoppage clearances, ground ball gets and hard ball gets",
-	"Playmaker": "goal assists, threat per kick and score launches",
-	"Engine": "time on ground %, uncontested possessions, uncontested marks and handball receives",
-	"Two Way Runner": "pressure acts in the back half and share of his pressure in the back half",
-	"Sharpshooter": "scores above expected per shot and goal accuracy %",
-	"Mosquito": "tackles inside 50 and pressure acts",
-	"Goalsneak": "crumbing possessions, ground ball gets inside forward 50 and goals",
-	"Gorilla": "one-on-one contests in attack, one-on-ones won in attack % and contested marks",
-	"Ruckcraft": "ruck contests and hitouts to advantage",
-	"Aerial Threat": "marks on the lead and marks inside 50",
-	"Interceptor": "intercept marks, uncontested marks, intercepts and rebound 50s",
-	"Backline General": "one-percenters, disposals his side keeps % and retention rating",
-	"Brick Wall": "one-on-one contests in defence and one-on-ones lost in defence % (lower is better)",
-	"Dasher": "rebound 50s and bounces",
-	"Distributor": "kicking efficiency % and kick-ins",
-	"Lockdown": "ground ball gets in defensive 50 and one-on-ones lost in defence % (lower is better)",
-}
-## Each line in his boards' words ("top third of mids").
-const LINE_WORDS := {"Ruck": "rucks", "Midfielder": "mids", "Gen. Forward": "forwards", "Key Forward": "key forwards",
-		"Key Defender": "key defenders", "Gen. Defender": "defenders"}
-
-
-## What wakes a dormant DNA, on his profile: "attached to their player profile/identity, but greyed out, with a UI
-## element showing what he needs to achieve to activate it" (director 17 Dec 2026). The rule is the one that set
-## them (docs/DNA.md, "Dormant, and learning new DNA"): 22 games over 2024-26, and his stats for that DNA in the
-## best third of his line. His line is the one his position holds the DNA in; Sharpshooter is ranked within key
-## forwards or general forwards ("Yes, own list"). "" for an active DNA, and for a Tagger (picked by hand).
-## Example: Hugh Bond's dormant Lockdown: "Wakes when his ground ball gets in defensive 50 and one-on-ones lost in
-## defence % (lower is better) rank in the top third of defenders over his last 3 seasons, with 22 games played."
-static func wake_line(p: Dictionary, d: Dictionary) -> String:
-	var wakes := wake_parts(p, d)
-	if wakes.is_empty():
-		return ""
-	var stats := str(wakes[0])
-	return "Wakes when his %s %s in the top third of %s over his last 3 seasons, with 22 games played." \
-			% [stats, "rank" if stats.contains(" and ") else "ranks", wakes[1]]
-
-
-## The two things that differ from one dormant DNA to the next in that rule: its stats and the line he
-## is ranked in ("mids"). [] where wake_line says nothing.
-static func wake_parts(p: Dictionary, d: Dictionary) -> Array:
-	var name := name_of(d)
-	if not dormant(d) or not WAKE_STATS.has(name):
-		return []
-	var line := Rating.apos_of(p)
-	if not (LINE_DNA.get(line, []) as Array).has(name):
-		for l in LINE_DNA:
-			if (LINE_DNA[l] as Array).has(name):
-				line = str(l)
-				break
-	return [str(WAKE_STATS[name]), str(LINE_WORDS.get(line, "his line"))]
-
-
 ## The most DNA a player holds: "they can learn new dnas (max of 4)" (18 Dec 2026).
 const MOST := 4
 
@@ -211,13 +151,11 @@ static func forge_dna(names: Array) -> Array:
 	return out
 
 
-## What a dormant DNA does, his words (17 Dec 2026), on its tap sheet.
-const DORMANT_WORDS := "Still does these behaviours, but without the efficacy boost."
 ## The start of a DNA's tap key (TraitLink): "dna:Playmaker|Legend".
 const KEY_SCHEME := "dna:"
 
 
-## Its tap key for TraitLink: "dna:<name>|<tier as shown>".
+## Its tap key for TraitLink: "dna:<name>|<tier as shown>", no tier for a dormant one.
 static func key(d: Dictionary) -> String:
 	return KEY_SCHEME + name_of(d) + "|" + tier_of(d)
 
@@ -232,14 +170,13 @@ static func parse_key(k: String) -> Array:
 	return [parts[0], parts[1]]
 
 
-## The tap sheet's lines: [name, "Football DNA, Legend", his first line, his other lines..., the dormant note].
+## The tap sheet's lines: [name, "Football DNA, Legend", his first line, his other lines...]; a dormant one's second
+## line is "Football DNA" alone.
 static func sheet_lines(k: String) -> Array:
 	var nt := parse_key(k)
 	if nt.is_empty():
 		return []
 	var words: Array = WORDS[nt[0]]
-	var out := [str(nt[0]), "Football DNA, %s" % (str(nt[1]) if str(nt[1]) != DORMANT else DORMANT.to_lower())]
+	var out := [str(nt[0]), "Football DNA" if str(nt[1]) == "" else "Football DNA, %s" % nt[1]]
 	out.append_array(words)
-	if str(nt[1]) == DORMANT:
-		out.append(DORMANT_WORDS)
 	return out

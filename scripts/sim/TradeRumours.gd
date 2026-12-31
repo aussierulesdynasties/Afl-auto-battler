@@ -30,87 +30,39 @@ const MIN_OVR := 64
 ## Out hurt for this many games this season, he isn't stuck in the twos.
 const HURT_WEEKS := 4
 
-## A home state as the papers write it.
-const STATE_WORDS := {"VIC": "Victoria", "SA": "South Australia", "WA": "Western Australia", "QLD": "Queensland",
-		"NSW": "New South Wales", "TAS": "Tasmania"}
-## What a club gets with him, by the line he plays on.
-const LINE_WORDS := {"MID": "another midfielder", "DEF": "another defender", "FWD": "another forward",
-		"RUCK": "another ruck"}
 ## Clubs the papers call by nickname.
 const PAPER_NAMES := {"GWS": "the Giants", "WBD": "the Bulldogs"}
-## Small numbers in words.
-const COUNT := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"]
-
-## Each journalist's lines, by why the player is in the papers: [headline, words]. {who} his name,
-## {last} his surname, {club} his club, {to} the club named, {state} his home state, {games} a
-## sentence on his games this season, {deal} one on his contract
-## ({deal_last} by surname), {line} what the club gets.
-## Every line stands by itself: it names the player, both clubs and who says so, and never says
-## "he", which could be the journalist.
-const LINES := {
-	"muckraker": {
-		"home": [["Will {who} leave {club} for {to}?", "Gary Haddon of The Siren has heard that {who} wants to go home to {state} and play for {to}. {deal_last}"],
-			["Is {who} going home to {state}?", "Gary Haddon of The Siren says {who} is tired of living away from {state}. Haddon expects {last} to ask {club} for a trade to {to}."]],
-		"games": [["Does {who} want to leave {club}?", "{games} Gary Haddon of The Siren has heard that {last} wants a trade to {to} to play more football."],
-			["{who} could leave {club} for {to}", "Gary Haddon of The Siren says {who} is sick of being left out of {club_poss} side. Haddon thinks {last} would play every week for {to}."]],
-		"unsettled": [["{who} is unhappy at {club}", "Gary Haddon of The Siren says {who} is angry about how this season at {club} has gone. Haddon has heard that {last} wants to play for {to}."],
-			["{club} could lose {who}", "Gary Haddon of The Siren says {who} has fallen out with {club}. Haddon expects {last} to ask for a trade to {to}."]],
-	},
-	"bogan": {
-		"home": [["Is {who} going home to {state}?", "Kev Pollard of Outer Wing Radio met a bloke at the footy who said {who} is going home to {state}. The bloke told Pollard that {last} will leave {club} and play for {to}."],
-			["Radio caller says {who} is off to {to}", "A caller told Kev Pollard on Outer Wing Radio that {who} is leaving {club} to go home to {state} and play for {to}. Pollard believed every word."]],
-		"games": [["Why won't {club} pick {who}?", "{games} Kev Pollard of Outer Wing Radio reckons {last} will ask {club} for a trade to {to}."],
-			["{who} tipped to join {to}", "Kev Pollard of Outer Wing Radio says {who} is wasted in {club_poss} reserves. Pollard reckons {last} will be playing for {to} next year."]],
-		"unsettled": [["Has {who} had enough of {club}?", "Kev Pollard of Outer Wing Radio says {who} is fed up with {club}. Pollard reckons {last} will be playing for {to} next year."],
-			["Could {who} end up at {to}?", "A mate of Kev Pollard says {who} is filthy on {club} and wants to play for {to}. Pollard told his Outer Wing Radio listeners that his mate has been wrong before."]],
-	},
-	"stats": {
-		"home": [["{who} linked to {to}", "{deal} Dev Mehta of Ladder Watch has been told that {last} still wants to go home to {state} and play for {to}."],
-			["{who} may ask to go home to {state}", "Dev Mehta of Ladder Watch has been told that {who} may ask {club} for a trade home to {state}. Mehta says {last} would like to play for {to}."]],
-		"games": [["{who} linked to {to}", "{games} Dev Mehta of Ladder Watch has been told that {last} may ask for a trade to {to} to play more football."],
-			["{who} may leave {club} to play more football", "Dev Mehta of Ladder Watch says {who} is good enough to play for {to} every week. Mehta has been told that {last} may ask {club} for a trade to {to}."]],
-		"unsettled": [["{who} may ask to leave {club}", "{deal} Dev Mehta of Ladder Watch has been told that {last} may still ask for a trade to {to}."],
-			["{who} linked to {to}", "Dev Mehta of Ladder Watch says {who} is disappointed with this season at {club}. Mehta has been told that {last} would like to play for {to}."]],
-		"market": [["{who} has not signed a new contract", "{who_poss} contract with {club} ends after this season. Dev Mehta of Ladder Watch says {to} could do with {line}, and {last} would fit in well."],
-			["{who} will soon be a free agent", "{who} has not signed a new contract with {club} for next year. Dev Mehta of Ladder Watch says {last} is good enough to play for {to} every week."],
-			["Would {who} suit {to}?", "{who_poss} contract with {club} ends after this season. Dev Mehta of Ladder Watch says {to} could do with {line}, and {last} could join them as a free agent."]],
-	},
+## Kev Pollard's dig when he tips a player to join a club, on the director's angle for each (31 Dec
+## 2026: "every club needs one or else it's just mean").
+const DIGS := {
+	"ADE": "Everyone will know his business by Tuesday, and nobody will say hello.",
+	"BRL": "The fans are rusted on. Some have been there since the last flag.",
+	"CANB": "Hope he likes roundabouts. That's the nightlife.",
+	"CAR": "Two wins in a row and they'll be planning the parade.",
+	"COL": "Congratulations, everyone hates you now.",
+	"ESS": "He can book his September holidays now. Every year. Lol.",
+	"FRE": "It's Wharfie Time. Shame there's still four minutes to play.",
+	"GCS": "Dad's the AFL. He'll be looked after.",
+	"GEE": "He'll take a pay cut and somehow end up with a bigger house.",
+	"GWS": "Tens of people will be thrilled. The TikTok will be great, though.",
+	"HAW": "The fans will love him, right up until they lose two in a row.",
+	"MEL": "One flag in 60 years, and they had to go to Perth to win it. The members watched from the chalet.",
+	"NTH": "He'll know every fan by name by Easter.",
+	"PAD": "He'll hear all about the proud history. It won't take long to get through the recent stuff.",
+	"RIC": "Welcome to Ninthmond. Keep your membership away from the microwave.",
+	"STK": "Our thoughts are with his family.",
+	"SYD": "Bring back the COLA. The rent's a million bucks and there's nothing to do.",
+	"TAS": "He'll be retired before they stop arguing about the stadium.",
+	"WBD": "I tried to write a joke about the Bulldogs, but nobody minds them.",
+	"WCE": "Biggest club in the land. Just don't tell Collingwood.",
 }
-
-## What Kev Pollard tells a player he tips to move, by club and by state. South Australia's is the
-## director's, and every club has one ("every club needs one or else it's just mean", 31 Dec 2026).
-const SEND_OFFS := {
-	"SA": "Get ready to learn South Australian, buddy.",
-	"WA": "When you land in Perth, champ, set your watch back twenty years.",
-	"QLD": "Get ready to explain the rules of AFL to all your neighbours, mate.",
-	"NSW": "Enjoy Sydney, mate, because nobody up there will know who you are.",
-	"TAS": "Pack a jumper for Tassie, mate, then pack three more.",
-	"VIC": "Pack sunscreen, a coat and an umbrella, mate, because you'll need all three before lunch in Melbourne.",
-	"ADE": "Everybody in Adelaide will ask which school you went to, mate.",
-	"BRL": "Leave your jacket at home, champ, because twenty degrees is the middle of winter in Brisbane.",
-	"CAR": "If Carlton win two games in a row, the supporters will book their Grand Final tickets.",
-	"COL": "Say goodbye to your friends, mate, because everybody hates Collingwood.",
-	"ESS": "If you win one final for Essendon, mate, they'll build you a statue.",
-	"FRE": "Fremantle supporters will expect everything you own to be purple, mate, and that includes your car.",
-	"GCS": "Good luck getting to training, buddy, when you live next door to the beach on the Gold Coast.",
-	"GEE": "I hope you like traffic, mate, because you'll be driving to Geelong every day.",
-	"GWS": "Your mum will get a great seat at every Giants home game, because she'll have the whole row to herself.",
-	"HAW": "Brown and gold stripes look terrible on everybody, mate, but good luck.",
-	"MEL": "The Melbourne supporters can't wait to meet you, mate, as soon as they get back from the snow.",
-	"NTH": "You'll know every North Melbourne supporter by name after one week, mate.",
-	"PAD": "Somebody at Port Adelaide will bring up the prison bar jumper before you've even sat down.",
-	"RIC": "If you play one bad game for Richmond, somebody will put their membership in the microwave.",
-	"STK": "St Kilda supporters don't ask for much, mate, because they've learned not to.",
-	"SYD": "Even a footballer can't afford a house in Sydney, champ, so bring a tent.",
-	"WBD": "If you say one bad word about Footscray, the Bulldogs supporters will drive you to the airport.",
-	"WCE": "You'll catch so many planes with West Coast that the pilots will start asking you for directions.",
-}
-## Said only to a player new to the state, as every state's is: he neither plays there nor comes from there.
-const NEWCOMER_ONLY := ["ADE", "BRL"]
-## Said only to a player already at another club in the state.
-const LOCAL_ONLY := ["GEE"]
-## The line a send-off runs in.
-const SEND_OFF_LINE := ["{who} tipped to join {to}", "Kev Pollard of Outer Wing Radio reckons {who} will leave {club} for {to}. Pollard's message to {last} was: \"{send_off}\""]
+## His dig at a state, for a player new to it: the director's own line.
+const STATE_DIGS := {"SA": "Get ready to learn South Australian, buddy."}
+## The digs are about football as it stands today, so a career in the past goes without.
+const DIGS_FROM := 2027
+## Digs that a club's results in this career can make untrue: by what ends them.
+const UNTIL_FINALS := ["ESS", "STK"]
+const UNTIL_FLAG := ["MEL"]
 
 
 ## A roll in [0, 1) that is the same every time it's asked, so a reload never changes the papers.
@@ -143,12 +95,12 @@ static func week(gs) -> Dictionary:
 	r["when"] = str(gs.last_label)
 	var p: Dictionary = r["p"]
 	r.erase("p")
-	var off := send_off_for(gs, p, r)
-	if off != "":
-		r["send_off"] = off
+	var dig := dig_for(gs, p, r)
+	if dig != "":
+		r["dig"] = dig
 	(gs.trade_rumours["list"] as Array).append(r)
-	var said := words(gs, p, r)
-	gs.add_news("rumour", "%s %s" % [said["headline"] + ("" if str(said["headline"]).ends_with("?") else "."), said["words"]],
+	var said := words(p, r)
+	gs.add_news("rumour", "%s. %s" % [said["headline"], said["words"]],
 			"", {"headline": said["headline"], "words": said["words"], "by": r["by"], "club": r["club"], "to": r["to"]})
 	return r
 
@@ -310,28 +262,33 @@ static func _made(gs, c: Dictionary, by: String, right: bool, wk: String) -> Dic
 			"why": str(c["why"]), "by": by, "right": right}
 
 
-## Which of Pollard's SEND_OFFS runs with rumour `r` on `p`: its key, or "" for none. Each runs once a season.
-static func send_off_for(gs, p: Dictionary, r: Dictionary) -> String:
-	if str(r["by"]) != "bogan":
+## Which dig runs with rumour `r` on `p`: its key in DIGS or STATE_DIGS, or "" for none. Only Kev
+## Pollard makes them, and each runs once a season.
+static func dig_for(gs, p: Dictionary, r: Dictionary) -> String:
+	if str(r["by"]) != "bogan" or int(gs.season_year) < DIGS_FROM:
 		return ""
-	var had := of(gs, int(gs.season_year)).map(func(q): return str(q.get("send_off", "")))
-	var fits := send_offs_that_fit(p, str(r["club"]), str(r["to"])).filter(func(k): return not had.has(k))
-	return "" if fits.is_empty() else str(fits[int(roll(gs, "send_off" + str(r["id"])) * fits.size())])
-
-
-## The SEND_OFFS true of `p` moving from `club` to `to`: the club's, then the state's.
-static func send_offs_that_fit(p: Dictionary, club: String, to: String) -> Array:
-	var here := _state_of(club)
+	var had := of(gs, int(gs.season_year)).map(func(q): return str(q.get("dig", "")))
+	var to := str(r["to"])
+	var fits := []
+	if DIGS.has(to) and _still_true(gs, to):
+		fits.append(to)
 	var there := _state_of(to)
-	var newcomer := there != here and there != TradeRequests.home_state(p)
-	var out := []
-	if SEND_OFFS.has(to) and to != there and (newcomer or not NEWCOMER_ONLY.has(to)) \
-			and (here == there or not LOCAL_ONLY.has(to)):
-		out.append(to)
-	# Geelong isn't Melbourne.
-	if newcomer and SEND_OFFS.has(there) and to != "GEE":
-		out.append(there)
-	return out
+	if STATE_DIGS.has(there) and there != _state_of(str(r["club"])) and there != TradeRequests.home_state(p):
+		fits.append(there)
+	fits = fits.filter(func(k): return not had.has(k))
+	return "" if fits.is_empty() else str(fits[int(roll(gs, "dig" + str(r["id"])) * fits.size())])
+
+
+## Has nothing `club` did in this career made the dig at it untrue?
+static func _still_true(gs, club: String) -> bool:
+	if UNTIL_FINALS.has(club) and (gs.season.finals.get("top", []) as Array).has(club):
+		return false
+	for h in gs.honour_roll:
+		if (UNTIL_FLAG.has(club) or UNTIL_FINALS.has(club)) and str(h.get("premier", "")) == club:
+			return false
+		if UNTIL_FINALS.has(club) and (h.get("finalists", []) as Array).has(club):
+			return false
+	return true
 
 
 ## The state a club plays out of.
@@ -339,44 +296,13 @@ static func _state_of(code: String) -> String:
 	return str(TradeRequests.CLUB_STATES.get(code, GameDB.club(code).get("state", "")))
 
 
-## Rumour `r` on `p` in its journalist's words: {"headline", "words"}.
-static func words(gs, p: Dictionary, r: Dictionary) -> Dictionary:
-	var sets: Array = LINES[str(r["by"])][str(r["why"])]
-	# Each of his lines is used once before one comes around again.
-	var used := 0
-	for q in of(gs, int(gs.season_year)):
-		if str(q["id"]) != str(r["id"]) and str(q["by"]) == str(r["by"]) and str(q["why"]) == str(r["why"]):
-			used += 1
-	var pair: Array = sets[(used + int(roll(gs, "words" + str(r["by"]) + str(r["why"])) * sets.size())) % sets.size()]
-	if r.has("send_off"):
-		pair = SEND_OFF_LINE
-	var who := GameDB.player_display_name(p)
-	var last := who.substr(who.find(" ") + 1)
-	var club := paper_name(str(r["club"]))
-	var left := int(p.get("contract_years", 1)) - 1
-	var f := {"who": who, "who_poss": CopyRules.possessive(who), "last": last,
-			"club": club, "club_poss": CopyRules.possessive(club), "to": paper_name(str(r["to"])),
-			"line": str(LINE_WORDS.get(str(p.get("role", "")), "another good player")),
-			"state": str(STATE_WORDS.get(TradeRequests.home_state(p), "his home state")),
-			"send_off": str(SEND_OFFS.get(str(r.get("send_off", "")), "")),
-			"games": _games_line(who, club, int(gs.season_games(str(p["id"])))),
-			"deal": _deal_line(who, club, left), "deal_last": _deal_line(last, club, left)}
-	var head := (pair[0] as String).format(f)
-	return {"headline": head.substr(0, 1).to_upper() + head.substr(1), "words": (pair[1] as String).format(f)}
-
-
-## How often he has played this season, as a sentence.
-static func _games_line(who: String, club: String, games: int) -> String:
-	if games <= 0:
-		return "%s has not played a senior game for %s this season." % [who, club]
-	return "%s has played only %s senior game%s for %s this season." % [who, COUNT[mini(games, 8)], "" if games == 1 else "s", club]
-
-
-## How long his contract runs once this season is over, as a sentence.
-static func _deal_line(who: String, club: String, left: int) -> String:
-	if left <= 1:
-		return "%s is under contract with %s until the end of next season." % [who, club]
-	return "%s is under contract with %s for another %s seasons after this one." % [who, club, COUNT[mini(left, 8)]]
+## Rumour `r` on `p` as it runs: {"headline": the plain tip, "words": who says so, with any dig}.
+static func words(p: Dictionary, r: Dictionary) -> Dictionary:
+	var said := MediaConference.byline(str(r["by"]))
+	var key := str(r.get("dig", ""))
+	var dig := str(DIGS.get(key, STATE_DIGS.get(key, "")))
+	return {"headline": "%s linked to %s" % [GameDB.player_display_name(p), paper_name(str(r["to"]))],
+			"words": said + "." if dig == "" else "%s: \"%s\"" % [said, dig]}
 
 
 ## A club as the papers write it.

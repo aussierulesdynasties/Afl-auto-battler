@@ -79,6 +79,26 @@ static func roll(year: int, id: String, why: String) -> float:
 	return rng.randf()
 
 
+## The clubs he names, MAX_CLUBS of `pool` (the clubs he would go to, keenest first): those on good
+## terms with his manager first, none on bad terms unless they are all he has (`stands`: {club: 1 or
+## -1}, PlayerManagers.terms_all). {"why", "to"}, with "put" and "cut": the clubs that changed.
+static func choose(why: String, pool: Array, stands := {}) -> Dictionary:
+	var usual := pool.slice(0, MAX_CLUBS)
+	var good := pool.filter(func(c): return int(stands.get(str(c), 0)) > 0)
+	var rest := pool.filter(func(c): return int(stands.get(str(c), 0)) == 0)
+	var to := (good + rest).slice(0, MAX_CLUBS)
+	if to.is_empty():
+		to = usual
+	var out := {"why": why, "to": to}
+	var put := to.filter(func(c): return int(stands.get(str(c), 0)) > 0 and not usual.has(c))
+	var cut := usual.filter(func(c): return int(stands.get(str(c), 0)) < 0 and not to.has(c))
+	if not put.is_empty():
+		out["put"] = put
+	if not cut.is_empty():
+		out["cut"] = cut
+	return out
+
+
 ## The chance (percent) his club talks a player who asked out into staying
 ## (director 2026-12-13, "Opinion, plus why he asked"): his opinion of his
 ## coach out of 100, or half of it when he wants to go home or get a game.
@@ -97,7 +117,7 @@ static func stay_chance(why: String, opinion: int) -> int:
 ## `in_side`: he is in his club's best 22; `games`: his games last season.
 ## {"why": "home" or "games", "to": [clubs]} or {}.
 static func asks(p: Dictionary, club: String, year: int, states: Dictionary,
-		starts_at: Array, in_side: bool, games: int) -> Dictionary:
+		starts_at: Array, in_side: bool, games: int, stands := {}) -> Dictionary:
 	var age := float(p.get("age", 25.0))
 	if age < MIN_AGE or age > MAX_AGE or int(p.get("contract_years", 1)) <= 1:
 		return {}
@@ -112,10 +132,10 @@ static func asks(p: Dictionary, club: String, year: int, states: Dictionary,
 		# every Victorian names the same three.
 		there.sort_custom(func(x, y): return roll(year, id, "home " + str(x)) < roll(year, id, "home " + str(y)))
 		if not there.is_empty() and roll(year, id, "home") < HOME_CHANCE:
-			return {"why": "home", "to": there.slice(0, MAX_CLUBS)}
+			return choose("home", there, stands)
 	if not in_side and games <= FRINGE_GAMES and not starts_at.is_empty() \
 			and roll(year, id, "games") < GAMES_CHANCE:
-		return {"why": "games", "to": starts_at.slice(0, MAX_CLUBS)}
+		return choose("games", starts_at, stands)
 	return {}
 
 
@@ -123,11 +143,11 @@ static func asks(p: Dictionary, club: String, year: int, states: Dictionary,
 ## (Factions), asks out at season's end, contracted or not: to the clubs
 ## whose side he would walk into, else three clubs his id picks (the same
 ## every time). {"why": "unsettled", "to": [clubs]}, or {} with nowhere to go.
-static func unsettled(p: Dictionary, starts_at: Array, others: Array, year: int) -> Dictionary:
-	var to := starts_at.slice(0, MAX_CLUBS)
+static func unsettled(p: Dictionary, starts_at: Array, others: Array, year: int, stands := {}) -> Dictionary:
+	var to := starts_at
 	if to.is_empty():
 		var id := str(p.get("id", ""))
 		var pool := others.map(func(c): return str(c))
 		pool.sort_custom(func(x, y): return roll(year, id, "unsettled " + str(x)) < roll(year, id, "unsettled " + str(y)))
-		to = pool.slice(0, MAX_CLUBS)
-	return {} if to.is_empty() else {"why": "unsettled", "to": to}
+		to = pool
+	return {} if to.is_empty() else choose("unsettled", to, stands)

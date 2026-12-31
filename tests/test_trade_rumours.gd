@@ -23,7 +23,7 @@ func run() -> void:
 	_t("_test_true_facts")
 	_t("_test_reads_only")
 	_t("_test_words")
-	_t("_test_send_offs")
+	_t("_test_digs")
 	_t("_test_front_page")
 	_t("_test_saved")
 	_t("_test_called_it")
@@ -154,48 +154,49 @@ func _test_reads_only() -> void:
 
 func _test_words() -> void:
 	var p: Dictionary = GameState.my_list[0]
-	for by in TradeRumours.LINES:
-		for why in TradeRumours.LINES[by]:
-			for sd in range(6):
-				GameState.career_seed = sd
-				var said := TradeRumours.words(GameState, p, {"id": p["id"], "club": "WBD", "to": "GWS", "why": why, "by": by})
-				var line := "%s %s" % [said["headline"], said["words"]]
-				_check(CopyRules.check(line).is_empty() and not line.contains("{") and not line.contains("  "), "Clean copy: %s" % line)
-				var j: Dictionary = MediaConference.JOURNALISTS[by]
-				for named in [GameDB.player_display_name(p), "the Bulldogs", "the Giants", str(j["name"]), str(j["outlet"])]:
-					_check(line.to_lower().contains(str(named).to_lower()), "The line names %s: %s" % [named, line])
-				_check(not (" " + line.to_lower() + " ").contains(" he "), "Nobody is only called \"he\": %s" % line)
-				_check(str(said["words"]).length() <= 230, "Short enough to read at a glance: %s" % line)
-	GameState.career_seed = SUITE_SEED
+	var who := GameDB.player_display_name(p)
+	for by in TradeRumours.RIGHT:
+		var said := TradeRumours.words(p, {"id": p["id"], "club": "WBD", "to": "GWS", "why": "games", "by": by})
+		_check(said["headline"] == "%s linked to the Giants" % who, "The tip is plain: %s" % said["headline"])
+		_check(said["words"] == MediaConference.byline(by) + ".", "It says who says so: %s" % said["words"])
+	for digs in [TradeRumours.DIGS, TradeRumours.STATE_DIGS]:
+		for key in digs:
+			var said := TradeRumours.words(p, {"id": p["id"], "club": "RIC", "to": "GEE", "why": "games", "by": "bogan", "dig": key})
+			_check(said["words"] == "Kev Pollard, Outer Wing Radio: \"%s\"" % digs[key], "The dig runs: %s" % said["words"])
+			_check(CopyRules.words_in(str(said["words"])).is_empty(), "Clean copy: %s" % said["words"])
 
 
-## Pollard's send-offs: one for every club, each for the right move only, once a season, and never
-## from anyone else.
-func _test_send_offs() -> void:
+## Kev Pollard's digs: one for every club, once a season, only while they are true, and never from
+## anyone else.
+func _test_digs() -> void:
 	_clear()
-	for code in TradeRequests.CLUB_STATES:
-		_check(TradeRumours.SEND_OFFS.has(code), "%s has a send-off" % code)
+	for code in GameDB.clubs:
+		_check(TradeRumours.DIGS.has(code), "%s has a dig" % code)
 	var p: Dictionary = GameState.my_list[0].duplicate(true)
-	p["home_state"] = "VIC"
-	for row in [["RIC", "PAD", ["PAD", "SA"]], ["RIC", "ADE", ["ADE", "SA"]], ["ADE", "PAD", ["PAD"]], ["PAD", "ADE", []],
-			["RIC", "FRE", ["FRE", "WA"]], ["RIC", "BRL", ["BRL", "QLD"]], ["GCS", "BRL", []], ["RIC", "GWS", ["GWS", "NSW"]],
-			["RIC", "TAS", ["TAS"]], ["RIC", "CAR", ["CAR"]], ["ADE", "CAR", ["CAR"]], ["CAR", "GEE", ["GEE"]], ["ADE", "GEE", []]]:
-		_check(TradeRumours.send_offs_that_fit(p, row[0], row[1]) == row[2], "%s to %s: %s" % row)
 	p["home_state"] = "SA"
-	_check(TradeRumours.send_offs_that_fit(p, "RIC", "PAD") == ["PAD"], "A South Australian going home needn't learn it")
-	_check(TradeRumours.send_offs_that_fit(p, "ADE", "CAR") == ["CAR", "VIC"], "A South Australian bound for Melbourne gets the weather")
-	_check(TradeRumours.send_offs_that_fit(p, "ADE", "GEE") == [], "Geelong isn't Melbourne")
 	var r := {"id": p["id"], "club": "RIC", "to": "PAD", "why": "home", "by": "bogan"}
-	_check(TradeRumours.send_off_for(GameState, p, r) == "PAD", "Pollard gives a send-off")
-	for by in ["stats", "muckraker"]:
-		_check(TradeRumours.send_off_for(GameState, p, r.merged({"by": by}, true)) == "", "Nobody else does")
-	GameState.trade_rumours = {"year": GameState.season_year, "list": [{"id": "x", "by": "bogan", "why": "games", "send_off": "PAD"}]}
-	_check(TradeRumours.send_off_for(GameState, p, r) == "", "Each send-off runs once a season")
+	_check(TradeRumours.dig_for(GameState, p, r) == "PAD", "A South Australian going home needn't learn it")
+	GameState.trade_rumours = {"year": GameState.season_year, "list": [{"id": "x", "by": "bogan", "why": "games", "dig": "PAD"}]}
+	_check(TradeRumours.dig_for(GameState, p, r) == "", "Each dig runs once a season")
+	p["home_state"] = "VIC"
+	_check(TradeRumours.dig_for(GameState, p, r) == "SA", "A Victorian learns South Australian")
 	_clear()
-	for key in TradeRumours.SEND_OFFS:
-		var said := TradeRumours.words(GameState, p, {"id": p["id"], "club": "WBD", "to": "GWS", "why": "games", "by": "bogan", "send_off": key})
-		var line := "%s %s" % [said["headline"], said["words"]]
-		_check(CopyRules.check(line).is_empty() and not line.contains("{") and line.ends_with("\""), "Clean copy: %s" % line)
+	for by in ["stats", "muckraker"]:
+		_check(TradeRumours.dig_for(GameState, p, r.merged({"by": by}, true)) == "", "Nobody else makes digs")
+	var roll_was: Array = GameState.honour_roll
+	for row in [["ESS", {"finalists": ["ESS"]}], ["STK", {"finalists": ["STK"]}], ["MEL", {"premier": "MEL"}]]:
+		r["to"] = row[0]
+		GameState.honour_roll = []
+		_check(TradeRumours.dig_for(GameState, p, r) == row[0], "%s get theirs" % row[0])
+		GameState.honour_roll = [row[1]]
+		_check(TradeRumours.dig_for(GameState, p, r) == "", "%s have shut Pollard up" % row[0])
+	GameState.honour_roll = [{"finalists": ["MEL"], "premier": "RIC"}]
+	_check(TradeRumours.dig_for(GameState, p, r) == "MEL", "A final isn't a flag")
+	GameState.honour_roll = roll_was
+	var year_was: int = GameState.season_year
+	GameState.season_year = 1996
+	_check(TradeRumours.dig_for(GameState, p, r) == "", "No digs in a career in the past")
+	GameState.season_year = year_was
 
 
 func _test_front_page() -> void:
@@ -203,8 +204,7 @@ func _test_front_page() -> void:
 	var r := TradeRumours.week(GameState)
 	var st := NewsFront.story(GameState.news[0], CLUB)
 	_check(str(st["headline"]) == str(GameState.news[0]["headline"]), "The rumour leads with its headline")
-	var j: Dictionary = MediaConference.JOURNALISTS[str(r["by"])]
-	_check(str(st["standfirst"]).contains(str(j["name"])) and str(st["standfirst"]).contains(str(j["outlet"])), "It says who wrote it: %s" % str(st["standfirst"]))
+	_check(str(st["standfirst"]).begins_with(MediaConference.byline(str(r["by"]))), "It says who wrote it: %s" % str(st["standfirst"]))
 	_check(int(st["weight"]) >= NewsFront.SECONDARY_MIN, "It is a story, not a brief")
 	var item: Dictionary = GameState.news[0].duplicate()
 	item["club"] = "CAR"
