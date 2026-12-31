@@ -64,6 +64,7 @@ static func snapshot(gs: Node, subject_id: String) -> Dictionary:
 		"subject": subject_id,
 		"before": fingerprint(gs),
 		"facts": facts,
+		"managers": PlayerManagers.kept(gs.relations),
 	}
 
 
@@ -119,6 +120,7 @@ static func restore(gs: Node, snap: Dictionary) -> void:
 		gs.career_facts.erase(sid)
 	else:
 		gs.career_facts[sid] = (snap["facts"] as Array).duplicate(true)
+	PlayerManagers.put_back(gs.relations, snap.get("managers", {}))
 	# Market caches are rebuilt from the restored lists on the next pass.
 	gs._bars = {}
 	gs._fa_phase = {}

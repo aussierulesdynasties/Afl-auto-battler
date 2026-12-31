@@ -171,6 +171,17 @@
 				"He came back in {back}, and won a flag with us in {flag}."
 			]
 		},
+		"number": {
+			"slots": [
+				"num",
+				"great",
+				"name",
+				"year"
+			],
+			"coach": [
+				"From {year}, {name} wore the number {num} jumper that used to be {great}'s."
+			]
+		},
 		"flags_here": {
 			"slots": [
 				"here",

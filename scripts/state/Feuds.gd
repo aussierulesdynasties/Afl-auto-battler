@@ -112,6 +112,19 @@ static func _name(p: Dictionary) -> String:
 	return GameDB.player_display_name(p)
 
 
+## His surname, for a line or a card that has named him in full already. His full name when
+## `other`, the man he is named beside, has the same one.
+static func surname(p: Dictionary, other: Dictionary) -> String:
+	var mine := _last(p)
+	return _name(p) if mine == _last(other) else mine
+
+
+static func _last(p: Dictionary) -> String:
+	var full := _name(p)
+	var last := GameDB.card_surname(p)
+	return last if full.ends_with(" " + last) else full.get_slice(" ", full.get_slice_count(" ") - 1)
+
+
 ## How quick this man is to hold a grudge against a teammate.
 static func temper(p: Dictionary) -> float:
 	var t := Temperament.of(p)
@@ -520,11 +533,10 @@ static func _step(gs, p: Dictionary, d: int) -> int:
 	return Opinion.opinion_move(Opinion.value(gs.relations, Opinion.player_key(str(p["id"]))), d * Opinion.PER_POINT)
 
 
-static func _opinion_does(gs, p: Dictionary, d: int, when := "", for_good := false) -> Dictionary:
+static func _opinion_does(gs, p: Dictionary, called: String, d: int) -> Dictionary:
 	var n := _step(gs, p, d)
-	return _does("gain" if d > 0 else "cost", "opinion" if d > 0 else "opinion-", "%s opinion of you %s" % [CopyRules.possessive(_name(p)), _signed(n)],
-			"%s opinion of you %s by %d out of 100%s." % [CopyRules.possessive(_name(p)), "rises" if d > 0 else "falls", absi(n),
-			", and it stays that way" if for_good else ""], when)
+	return _does("gain" if d > 0 else "cost", "opinion" if d > 0 else "opinion-", "%s opinion of you %s" % [CopyRules.possessive(called), _signed(n)],
+			"%s opinion of you %s by %d out of 100." % [CopyRules.possessive(called), "rises" if d > 0 else "falls", absi(n)])
 
 
 ## What he says he will do.
@@ -544,8 +556,9 @@ static func complaint(gs, who: Dictionary, other: Dictionary) -> String:
 
 
 static func _card(gs, who: Dictionary, other: Dictionary) -> Dictionary:
-	var w := _name(who)
-	var o := _name(other)
+	# The title names both in full, and he says the other man's whole name; the rest is surnames.
+	var w := surname(who, other)
+	var o := surname(other, who)
 	var done := _unsigned(who)
 	var goes := "%s won't re-sign" % w if done else "%s asks to leave" % w
 	var goes_line := "%s won't sign another contract with us, so he leaves when his contract ends." % w if done \
@@ -554,7 +567,7 @@ static func _card(gs, who: Dictionary, other: Dictionary) -> Dictionary:
 	var up := _unsigned(other)
 	var way := "let %s go" % o if up else "trade %s" % o
 	var odds := peace_chance(gs, str(gs.my_club), who, other)
-	var promise := [_opinion_does(gs, who, PROMISED),
+	var promise := [_opinion_does(gs, who, w, PROMISED),
 			_does("cost", "promise", "Your promise: %s is gone %s" % [o, "when his contract ends" if up else "before trades close"],
 			"You let %s go when his contract ends. If you sign him again, you've broken your promise. %s opinion of you falls by %d out of 100, your Respect falls by %d, and %s asks to leave." % [
 			o, CopyRules.possessive(w), absi(_step(gs, who, BROKE)), absi(int(Promises.BROKEN["him_out"][0])), w] if up else "If %s is still one of our players when trades close, you've broken your promise. %s opinion of you falls by %d out of 100, your Respect falls by %d, and %s asks to leave." % [
@@ -564,20 +577,20 @@ static func _card(gs, who: Dictionary, other: Dictionary) -> Dictionary:
 			var m: Dictionary = gs.list_player(str(f["id"]))
 			promise.append(_does("cost", "opinion-", "%s opinion of you %s" % [CopyRules.possessive(_name(m)), _signed(int(f["opinion"]))],
 					"%s is close to %s. If you %s, %s opinion of you falls by %d out of 100." % [_name(m), o, way,
-					CopyRules.possessive(_name(m)), absi(int(f["opinion"]))], "if you %s" % way))
+					CopyRules.possessive(_name(m) if _last(m) == _last(who) else surname(m, other)), absi(int(f["opinion"]))], "if you %s" % way))
 	if Promises.owes(gs, str(other["id"]), "stays"):
 		promise.append(_does("cost", "promise", "You promised %s he was staying" % o,
 				"You promised %s that he was staying. If he goes, you've broken that promise." % o))
 	return {"key": "feud", "tid": "feud_ultimatum", "category": "contracts", "year": int(gs.season_year), "club": str(gs.my_club),
 			"player_id": str(who["id"]), "player_b_id": str(other["id"]), "facts": {}, "resolved": false,
-			"title": "%s won't play with %s again" % [w, o],
+			"title": "%s won't play with %s again" % [_name(who), _name(other)],
 			"text": "%s walks into your office and shuts the door. \"I'm not playing another season with %s. %s %s, or %s.\"" % [
-					w, o, complaint(gs, who, other), "Let him go when his contract ends" if up else "Trade him", _threat(who, done)],
-			"unanswered": {"hint": "If you haven't answered when trades close, %s decides to leave and won't be talked out of it. The whole team is less united." % w},
+					w, _name(other), complaint(gs, who, other), "Let him go when his contract ends" if up else "Trade him", _threat(who, done)],
+			"unanswered": {"hint": "If you haven't answered when trades close, %s makes up his mind to leave, and you can't talk him out of it. The whole team is less united." % w},
 			"options": [
 				{"key": "promise", "label": "Promise %s you'll %s" % [w, way], "effects": promise},
 				{"key": "refuse", "label": "Tell %s that %s is staying" % [w, o], "effects": [
-					_opinion_does(gs, other, KEPT_HIM), _does("cost", "leaves", goes, goes_line), _opinion_does(gs, who, REFUSED)]},
+					_opinion_does(gs, other, o, KEPT_HIM), _does("cost", "leaves", goes, goes_line), _opinion_does(gs, who, w, REFUSED)]},
 				{"key": "talk", "label": "Sit them both down", "effects": [
 					_does("gain", "together", "%s and %s make peace" % [w, o], "%s and %s agree to put it behind them, and both of them stay." % [w, o],
 							"%d%% chance" % odds),
@@ -601,27 +614,27 @@ static func answer(gs, i: int) -> String:
 		return ""
 	var who: Dictionary = gs.list_player(str(c["player_id"]))
 	var other: Dictionary = gs.list_player(str(c["player_b_id"]))
-	var w := _name(who)
-	var o := _name(other)
+	var w := surname(who, other)
+	var o := surname(other, who)
 	var out := ""
 	match str(c["options"][i]["key"]):
 		"promise":
-			_move(gs, who, PROMISED, "You promised him that %s would go" % o)
+			_move(gs, who, PROMISED, "You promised him that %s would go" % _name(other))
 			gs.feuds["promise"] = {"y": int(gs.season_year), "club": str(gs.my_club), "who": str(who["id"]), "other": str(other["id"])}
 			Promises.made(gs, who, "him_out")
 			out = "%s shakes your hand and says he'll hold you to it. %s" % [w, "%s can look for a new club when his contract ends." % o \
 					if _unsigned(other) else "You have until trades close to trade %s." % o]
 		"refuse":
-			_move(gs, other, KEPT_HIM, "You kept him when %s wanted him gone" % w)
-			_move(gs, who, REFUSED, "You chose %s over him" % o)
+			_move(gs, other, KEPT_HIM, "You kept him when %s wanted him gone" % _name(who))
+			_move(gs, who, REFUSED, "You chose %s over him" % _name(other))
 			out = "%s hears that you stood by him. %s" % [o, _goes(gs, who, other)]
 		"talk":
 			if _hit(gs, who, int(c["odds"])):
 				_make_peace(gs, str(who["id"]), str(other["id"]))
 				out = "It takes two hours, but %s and %s shake hands. Both of them are staying." % [w, o]
 			else:
-				_move(gs, who, TALK_FAILED, "You made him sit down with %s" % o)
-				_move(gs, other, TALK_FAILED, "You made him sit down with %s" % w)
+				_move(gs, who, TALK_FAILED, "You made him sit down with %s" % _name(other))
+				_move(gs, other, TALK_FAILED, "You made him sit down with %s" % _name(who))
 				out = "%s and %s end up shouting at each other. %s" % [w, o, _goes(gs, who, other)]
 	c["resolved"] = true
 	c["choice"] = i
@@ -633,9 +646,10 @@ static func answer(gs, i: int) -> String:
 ## He is leaving now: his contract is up and he won't sign another, or he asks for a
 ## trade and the clubs he names make their offers. Returns it in words.
 static func _goes(gs, who: Dictionary, other: Dictionary) -> String:
-	var w := _name(who)
+	var w := surname(who, other)
 	if _unsigned(who):
-		return _walks(gs, who, other)
+		_walks(gs, who, other)
+		return _wont_sign(w, surname(other, who))
 	_wants_out(gs, who, other, "asked", int(gs.season_year))
 	var ask: Dictionary = gs.ask_out_now(str(who["id"]))
 	if ask.is_empty():
@@ -648,14 +662,16 @@ static func _unsigned(p: Dictionary) -> bool:
 	return int(p.get("contract_years", 1)) <= 1 and not bool(p.get("resigned", false))
 
 
-static func _walks(gs, who: Dictionary, other: Dictionary) -> String:
+static func _walks(gs, who: Dictionary, other: Dictionary) -> void:
 	var talks: Dictionary = who.get("talks", {})
 	talks["walked"] = true
 	talks["refused"] = gs.opinion_of_you(str(who["id"]))
 	who["talks"] = talks
-	var line := "%s won't sign another contract with us, because he won't play another season with %s." % [_name(who), _name(other)]
-	gs.add_news("contract", line)
-	return line
+	gs.add_news("contract", _wont_sign(_name(who), _name(other)))
+
+
+static func _wont_sign(w: String, o: String) -> String:
+	return "%s won't sign another contract with us, because he won't play another season with %s." % [w, o]
 
 
 ## Trades close (GameState._close_free_agency), before the lists are settled: a promise
@@ -666,7 +682,7 @@ static func close(gs) -> void:
 		var who: Dictionary = gs.list_player(str(c["player_id"]))
 		var other: Dictionary = gs.list_player(str(c["player_b_id"]))
 		c["resolved"] = true
-		c["outcome"] = "You never gave %s an answer." % _name(who)
+		c["outcome"] = "You never gave %s an answer." % surname(who, other)
 		gs._culture_move(str(gs.my_club), "together", IGNORED_TOGETHER, "You never answered %s about %s" % [_name(who), _name(other)])
 		_goes_later(gs, who, other)
 	var pr: Dictionary = gs.feuds.get("promise", {})
@@ -689,8 +705,8 @@ static func close(gs) -> void:
 		Promises.settle(gs, man, "him_out", "kept")
 		return
 	Promises.settle(gs, man, "him_out", "broken")
-	_move(gs, man, BROKE, "You promised him that %s would go, and %s is still here" % [_name(out), _name(out)], true)
-	gs.add_news("club", "You promised %s that %s would go, and %s is still here." % [_name(man), _name(out), _name(out)])
+	_move(gs, man, BROKE, "You promised him that %s would go, and %s is still here" % [_name(out), surname(out, man)], true)
+	gs.add_news("club", "You promised %s that %s would go, and %s is still here." % [_name(man), _name(out), surname(out, man)])
 	_goes_later(gs, man, out)
 
 
@@ -713,24 +729,33 @@ static func warning_line(gs, a: String, b: String) -> String:
 	var ea := _tie(gs, a, b)
 	var eb := _tie(gs, b, a)
 	var first := a if int(ea.get("g", 0)) >= int(eb.get("g", 0)) else b
-	var w := _name(gs._player_now(first))
-	var o := _name(gs._player_now(b if first == a else a))
+	var one: Dictionary = gs._player_now(first)
+	var two: Dictionary = gs._player_now(b if first == a else a)
+	var w := surname(one, two)
+	var o := surname(two, one)
 	var why := "The two of them had to be pulled apart at training, and neither has let it go."
 	match str(ea.get("why", "spot")):
 		"spot":
 			why = "%s is angry that %s keeps getting picked ahead of him." % [w, o]
 		"captain":
 			why = "%s is angry that %s was made captain instead of him." % [w, o]
-	return "%s and %s aren't speaking to each other. %s If it gets worse, one of them could want to leave." % [w, o, why]
+	return "%s and %s aren't speaking. %s If it gets worse, one of them could want to leave." % [_name(one), _name(two), why]
 
 
 ## A trade request over a feud, for the news and his card.
 static func request_line(gs, p: Dictionary, ask: Dictionary, at: String, to: String) -> String:
 	var other: Dictionary = gs._player_now(str(ask.get("with", "")))
 	var o := _name(other) if not other.is_empty() else "one of his teammates"
+	var why := "has asked for a trade, because he won't play another season with his teammate %s" % o
 	if str(ask.get("how", "asked")) == "told":
-		return "%s (%s) has been told he can leave, because his teammate %s won't play another season with him. He'd go to %s." % [_name(p), at, o, to]
-	return "%s (%s) has asked for a trade, because he won't play another season with his teammate %s. He'd go to %s." % [_name(p), at, o, to]
+		why = "has been told he can leave, because his teammate %s won't play another season with him" % o
+	var called := surname(p, other)
+	var ours := ""
+	if (ask.get("put", []) as Array).has(str(gs.my_club)):
+		ours = PlayerManagers.put_line(p, called)
+	elif (ask.get("cut", []) as Array).has(str(gs.my_club)):
+		ours = " " + PlayerManagers.cut_why(gs, p, called)
+	return "%s (%s) %s. %s would go to %s.%s" % [_name(p), at, why, called, to, ours]
 
 
 ## What you owe him, for his profile (Promises.of), or "".

@@ -267,7 +267,8 @@ func _test_card() -> void:
 		_check(not c.is_empty() and (c["options"] as Array).size() == 3, "the season ends and he wants an answer (%s)" % why)
 		if c.is_empty():
 			continue
-		_check(str(c["text"]).contains(_nm(got[0])) and str(c["text"]).contains(_nm(got[1])), "both are named: %s" % c["text"])
+		_check(str(c["title"]).contains(_nm(got[0])) and str(c["title"]).contains(_nm(got[1])), "the title names both in full: %s" % c["title"])
+		_check(str(c["text"]).begins_with(_f.surname(got[0], got[1]) + " walks") and str(c["text"]).contains(_nm(got[1])), "then he is called by surname, and says who: %s" % c["text"])
 		for o in c["options"]:
 			var sides := {}
 			for e in o["effects"]:
@@ -275,6 +276,10 @@ func _test_card() -> void:
 				_check(str(e["words"]) != "" and str(e["line"]).ends_with("."), "every line reads whole: %s" % e["line"])
 			_check(sides.has("gain") and sides.has("cost"), "each answer has a good side and a bad one: %s" % o["label"])
 	_check(not _gs.trade_requests.has(str(_f.waiting(_gs)["player_id"])), "he hasn't asked for a trade yet")
+	var one := {"id": "x", "first": "Sam", "last": "De Hill", "name": "Sam De Hill"}
+	var two := {"id": "y", "first": "Tom", "last": "De Hill", "name": "Tom De Hill"}
+	_check(_f.surname(one, two) == _nm(one) and _f.surname(one, {"id": "z", "first": "A", "last": "Fox", "name": "A Fox"}) == "De Hill",
+			"two men with one surname keep their full names: %s, %s" % [_f.surname(one, two), _nm(one)])
 
 
 func _test_refuse() -> void:

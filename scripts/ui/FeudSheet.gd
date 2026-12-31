@@ -16,7 +16,13 @@ static func open(host: Control, narrow: bool, done: Callable) -> Control:
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.club_heading(GameState.my_club, null, UiKit.SECONDARY, 18.0))
 	var footer: VBoxContainer = box["footer"]
-	var names := NameInk.from_lists(GameState.season.lists)
+	var men := [str(card["player_id"]), str(card["player_b_id"])]
+	var names := NameInk.naming(NameInk.from_lists(GameState.season.lists), men, GameState.season.lists)
+	# After the title the card calls them by surname: here each surname is his, whoever else has it.
+	for i in 2:
+		var called := Feuds.surname(GameState.list_player(men[i]), GameState.list_player(men[1 - i]))
+		names[called] = GameState.my_club
+		names["#" + called] = men[i]
 	var rule := func(_t: String) -> void: pass
 	var close := func(after: Callable) -> void:
 		overlay.name = "FeudCardGone"
