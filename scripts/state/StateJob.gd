@@ -554,6 +554,7 @@ static func _become_afl_coach(gs, code: String) -> void:
 		c["moved"]["sacked_from"] = str(gone["club"])
 	HonourBoard.change_club(gs, "", code)
 	gs.my_club = code
+	Comebacks.new_coaches(gs)
 	gs.board = {"confidence": ClubLife.START_CONFIDENCE, "warned": false, "sacked": false, "history": sj.get("afl_board", [])}
 	gs.staff_vacancies = []
 	gs.coach_approaches = []
