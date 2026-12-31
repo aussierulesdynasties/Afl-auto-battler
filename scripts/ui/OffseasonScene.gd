@@ -1785,7 +1785,7 @@ func _open_star() -> void:
 
 ## The first time the Trade tab opens this off-season: a rival's star's card.
 func _star_news() -> void:
-	if not is_inside_tree() or _tab != "trade" or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self):
+	if not is_inside_tree() or not GameState.event_sheets or _tab != "trade" or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self):
 		return
 	var card := OffseasonCards.waiting(GameState, "star")
 	if not card.is_empty() and not bool(card.get("seen", false)):

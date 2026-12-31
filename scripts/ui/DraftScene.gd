@@ -3989,13 +3989,13 @@ func _card_if_due() -> void:
 	for n in [_meeting, _trade_sheet]:
 		if is_instance_valid(n) and not n.is_queued_for_deletion():
 			return
-	if not OffseasonCards.waiting(GameState, "shopped").is_empty():
+	if GameState.event_sheets and not OffseasonCards.waiting(GameState, "shopped").is_empty():
 		OffseasonCardSheet.open(self, "shopped", not _wide, func(_key: String) -> void: _card_if_due.call_deferred())
 		return
 	OffseasonCards.first_pick_due(GameState)
 	_staff_row_state()
 	var card := OffseasonCards.waiting(GameState, "first_pick")
-	if card.is_empty() or not _draft.is_user_turn() or bool(card.get("seen", false)):
+	if card.is_empty() or not GameState.event_sheets or not _draft.is_user_turn() or bool(card.get("seen", false)):
 		return
 	card["seen"] = true
 	_ask_staff()
@@ -6365,7 +6365,7 @@ func _on_finish() -> void:
 		# A veteran whose position we drafted a kid for rings before the night is over.
 		if _draft.is_finished():
 			OffseasonCards.draft_done(GameState)
-			if not OffseasonCards.waiting(GameState, "replacement").is_empty():
+			if GameState.event_sheets and not OffseasonCards.waiting(GameState, "replacement").is_empty():
 				if not OffseasonCardSheet.is_open(self):
 					OffseasonCardSheet.open(self, "replacement", not _wide, func(_key: String) -> void: _on_finish())
 				return

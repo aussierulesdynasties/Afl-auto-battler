@@ -45,7 +45,7 @@ func _run() -> void:
 	_council = load("res://scripts/sim/Council.gd")
 	_promises = load("res://scripts/sim/Promises.gd")
 	_gs.autosave_enabled = false
-	_gs.event_sheets = false
+	_gs.event_sheets = true
 	_gs.save_path = "user://test_offseason_cards.save"
 	_gs.settings_path = "user://test_offseason_cards.cfg"
 	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
