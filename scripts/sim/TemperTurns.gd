@@ -84,10 +84,12 @@ static func check_file(c: Dictionary) -> Array:
 			bad.append("%s: turns into '%s'" % [from, r.get("to", "")])
 		if not CAUSES.has(str(r.get("cause", ""))):
 			bad.append("%s: unknown cause '%s'" % [from, r.get("cause", "")])
-		if ["now", "now_theirs"].any(func(k): return str((c.get(k, {}) as Dictionary).get(str(r.get("to", "")), "")) == ""):
-			bad.append("%s: nothing says what he is now" % from)
-		if str(r.get("warn", "")) == "":
-			bad.append("%s: no warning" % from)
+		if str((c.get("as", {}) as Dictionary).get(str(from), "")) == "":
+			bad.append("%s: no words for what he was" % from)
+		if str(r.get("since", "")) == "" or str(r.get("since_theirs", "")) == "":
+			bad.append("%s: nothing says what he is like now" % from)
+		if ["word", "final", "captaincy"].has(str(r.get("cause", ""))) and str(r.get("risk", "")) == "":
+			bad.append("%s: nothing says what the call risks" % from)
 		if str(r.get("cause", "")) != "word" and (str(r.get("why", "")) == "" or str(r.get("why_theirs", "")) == ""):
 			bad.append("%s: no reason" % from)
 	return bad
@@ -317,12 +319,16 @@ static func _turn(gs, p: Dictionary, club: String, from: String, why: String, wh
 	var mine := club == str(gs.my_club)
 	p[Temperament.KEY] = turned(Temperament.of(p), from, to)
 	var row := CareerFacts.row(int(gs.season_year), when, KIND, club, from, to)
+	# What he wanted and the years it happened are only known now.
+	var want := str((cfg().get("wants", {}) as Dictionary).get(str((p.get(Ambitions.KEY, {}) as Dictionary).get("k", "")), "more from his footy"))
+	why = why.replace("{want}", want).replace("{year}", str(int(gs.season_year))).replace("{last_year}", str(int(gs.season_year) - 1))
 	row.append({"why": why, "coach": YOU if mine else ""})
 	CareerFacts.add(gs.career_facts, id, row)
 	if mine:
 		p[CARD] = from
 	if mine or int(Rating.ovr(p, 0)) >= int(cfg().get("news_ovr", 80)):
-		gs.add_news("club", "%s %s" % [why_text(all(gs.career_facts, id).back(), GameDB.player_display_name(p)), change_text(from, to, GameDB.player_display_name(p), mine)])
+		gs.add_news("club", "%s %s" % [why_text(all(gs.career_facts, id).back(), GameDB.player_display_name(p)),
+				str(rule(from).get("since" if mine else "since_theirs", ""))])
 
 
 # ---------------------------------------------------------------------------
@@ -349,53 +355,20 @@ static func broken_text(reason: String) -> String:
 	return ""
 
 
-## "Sam Day's temperament has changed from Clubman to Mercenary. He now cares more about
-## his next contract than about the club."
-static func change_text(from: String, to: String, name: String, mine := true) -> String:
-	return "%s temperament has changed from %s to %s. %s" % [CopyRules.possessive(name), Temperament.label(from), Temperament.label(to),
-			str((cfg().get("now" if mine else "now_theirs", {}) as Dictionary).get(to, ""))]
-
-
 ## Why he turned, as a full sentence that names him.
 static func why_text(t: Dictionary, name: String) -> String:
 	return said(str(t["why"]), rule(str(t["from"])), name, GameDB.club_name(str(t["club"])))
 
 
-## His sheet's lines, newest first: "Sam Day's temperament changed from Clubman to
-## Mercenary in Round 5, 2028. You promised Sam Day a new contract, and you never gave him one."
+## His sheet's lines, newest first: "Sam Day was a Clubman until Round 5, 2028. You
+## promised Sam Day a new contract, and you never gave him one."
 static func history(store: Dictionary, id: String, name: String) -> Array:
 	var out := []
 	for t in all(store, id):
-		out.push_front("%s temperament changed from %s to %s in %s. %s" % [CopyRules.possessive(name), Temperament.label(str(t["from"])),
-				Temperament.label(str(t["to"])), Grudges.when_words(str(t["at"]), int(t["y"])), why_text(t, name)])
+		out.push_front("%s was %s until %s. %s" % [name, str((cfg().get("as", {}) as Dictionary).get(str(t["from"]), "")),
+				Grudges.when_words(str(t["at"]), int(t["y"])), said(str(rule(str(t["from"])).get("then" if str(t["coach"]) == YOU else "then_theirs", t["why"])),
+						{}, name, GameDB.club_name(str(t["club"])))])
 	return out
-
-
-## What could change your player, and the odds each time, a line for each of his
-## temperaments: "If you break a promise to him, there is a 1 in 3 chance that his
-## temperament changes to Mercenary."
-static func warnings(gs, p: Dictionary) -> Array:
-	var out := []
-	var id := str(p.get("id", ""))
-	var year := int(gs.season_year)
-	for from in Temperament.of(p):
-		var r := rule(str(from))
-		if r.is_empty():
-			continue
-		var cause := str(r["cause"])
-		if open_to(gs.career_facts, p, cause, year, leaders_at(gs, str(gs.my_club))) != str(from):
-			continue
-		if cause == "captaincy" and not Captaincy.ids(gs.captaincy_record(str(gs.my_club)), "captain").has(id):
-			continue
-		var near := (cause == "word" and int(words_broken(gs.relations, id)["n"]) >= int(r.get("times", 1)) - 1) \
-				or (cause == "soured" and int(p.get(SOURED, 0)) == year - 1)
-		out.append("%s, %s" % [said(str(r.get("warn_near", r["warn"])) if near else str(r["warn"]), r, GameDB.player_display_name(p)), odds_text(p, str(r["to"]))])
-	return out
-
-
-## "there is a 1 in 3 chance that his temperament changes to Mercenary."
-static func odds_text(p: Dictionary, to: String) -> String:
-	return "there is a 1 in %d chance that his temperament changes to %s." % [one_in(p), Temperament.label(to)]
 
 
 ## What leaving him out this week, or taking the captaincy off him, risks: the
@@ -409,7 +382,7 @@ static func risk_line(gs, p: Dictionary, cause: String) -> String:
 		return ""
 	if cause == "final" and int(gs.season_games(str(p["id"]))) < int(cfg().get("final_games", 10)):
 		return ""
-	return "%s, %s" % [str(RISKS[cause]) % name, odds_text(p, str(rule(from)["to"]))]
+	return "%s, there is a 1 in %d chance that %s." % [str(RISKS[cause]) % name, one_in(p), str(rule(from)["risk"])]
 
 
 # ---------------------------------------------------------------------------
@@ -428,5 +401,5 @@ static func take_card(gs) -> Array:
 		if had.is_empty() or str(had.back()["from"]) != from:
 			continue
 		var t: Dictionary = had.back()
-		return [p, CARD_PREFIX + from, {"turn_why": why_text(t, GameDB.player_display_name(p)), "turn_change": change_text(from, str(t["to"]), str(p.get("first", "")) if str(p.get("first", "")) != "" else GameDB.player_display_name(p))}]
+		return [p, CARD_PREFIX + from, {"turn_why": why_text(t, GameDB.player_display_name(p))}]
 	return []

@@ -1,5 +1,5 @@
 {
-	"_about": "How a player's temperament can change (TemperTurns.gd; director 2026-12-31, \"Build it\" on the draft). Every temperament has one turn: what brings it on (cause) and what he turns into (to). Each time the cause comes up he turns 1 time in young_one_in at young_age or under, 1 in one_in when older, and never twice inside gap_seasons. Causes: 'word' (you break a promise to him, the times-th time or later), 'final' (fit, final_games or more senior games that season, and left out of a final), 'captaincy' (taken off him), 'soured' (his ambition soured two seasons running), 'years' (years seasons at his club, judged at season's end), 'leads' (captain or vice-captain of his club two seasons running), 'regular' (regular_games or more senior games for his club, seasons seasons running). opinion: the least he must think of his coach. A club never gets a new Leader past leaders_max. Rivals' players turn by the same rules; news_ovr is the rating from which the league hears of it. Sizes are proposals: balance is the director's call. The words follow one test (director 2026-12-31, \"Every single sentence must make sense in context\"): a full sentence, who did what to whom, and nobody left as a bare 'he' he could be mistaken for. {name} is the player and {club} his club. warn: the start of a sentence, what would bring it on. why / why_theirs: a full sentence, what did, for your player and a rival's. broken: the promise ledger's own reason for a broken promise, and the sentence that says it. now / now_theirs: what the new temperament means, straight after a sentence that names him.",
+	"_about": "How a player's temperament can change (TemperTurns.gd; director 2026-12-31, \"Build it\" on the draft). Every temperament has one turn: what brings it on (cause) and what he turns into (to). Each time the cause comes up he turns 1 time in young_one_in at young_age or under, 1 in one_in when older, and never twice inside gap_seasons. Causes: 'word' (you break a promise to him, the times-th time or later), 'final' (fit, final_games or more senior games that season, and left out of a final), 'captaincy' (taken off him), 'soured' (his ambition soured two seasons running), 'years' (years seasons at his club, judged at season's end), 'leads' (captain or vice-captain of his club two seasons running), 'regular' (regular_games or more senior games for his club, seasons seasons running). opinion: the least he must think of his coach. A club never gets a new Leader past leaders_max. Rivals' players turn by the same rules; news_ovr is the rating from which the league hears of it. Sizes are proposals: balance is the director's call. The words follow one test (director 2026-12-31, \"Every single sentence must make sense in context\"): a full sentence, who did what to whom, and nobody left as a bare 'he' he could be mistaken for. {name} is the player and {club} his club. No line explains the system (director 2026-12-31, \"You always putting our mechanics in as player facing copy for no reason\"): no odds, thresholds or triggers, except risk, the one sentence shown while you are choosing to do it. why / why_theirs: a full sentence, what did it, for your player and a rival's. broken: the promise ledger's own reason for a broken promise, and the sentence that says it. wants: each ambition (ambitions.json) as {want}. since / since_theirs: what he has been like since, for the news. as: how the temperament on his page reads after 'was'. then / then_theirs: what did it, as his page says it for good, where why speaks of now.",
 	"young_age": 22,
 	"young_one_in": 3,
 	"one_in": 6,
@@ -38,83 +38,101 @@
 			"say": "You broke a promise to {name}."
 		}
 	],
-	"now": {
-		"mercenary": "He now cares more about his next contract than about the club.",
-		"fiery": "He now reacts badly when you discipline him, and he stays angry for longer.",
-		"mercurial": "He now reacts more strongly to everything you do, good or bad.",
-		"clubman": "He now cares more about the club than about his next contract.",
-		"leader": "He now speaks up for his teammates when they are unhappy with you.",
-		"professional": "He now accepts your tough calls, but he expects you to keep your promises."
+	"as": {
+		"leader": "a Leader",
+		"clubman": "a Clubman",
+		"competitor": "a Competitor",
+		"professional": "a Professional",
+		"quiet_achiever": "a Quiet achiever",
+		"fiery": "Fiery",
+		"mercurial": "Mercurial",
+		"mercenary": "a Mercenary"
 	},
-	"now_theirs": {
-		"mercenary": "He now cares more about his next contract than about the club.",
-		"fiery": "He now reacts badly when his coach disciplines him, and he stays angry for longer.",
-		"mercurial": "He now reacts more strongly to everything his coach does, good or bad.",
-		"clubman": "He now cares more about the club than about his next contract.",
-		"leader": "He now speaks up for his teammates when they are unhappy with their coach.",
-		"professional": "He now accepts tough calls from his coach, but he expects his coach to keep promises."
+	"wants": {
+		"senior_spot": "regular games in the senior team",
+		"bigger_role": "a bigger role in the team",
+		"milestone_push": "to reach a games milestone",
+		"win_now": "the team to win more games",
+		"leadership_role": "a place in the leadership group",
+		"big_contract": "a new contract"
 	},
 	"turns": {
 		"clubman": {
 			"to": "mercenary",
 			"cause": "word",
 			"times": 1,
-			"warn": "If you break a promise to {name}"
+			"since": "He now cares more about his next contract than about the club.",
+			"since_theirs": "He now cares more about his next contract than about the club.",
+			"risk": "he stops caring about the club"
 		},
 		"professional": {
 			"to": "mercenary",
 			"cause": "word",
 			"times": 2,
-			"warn": "If you break two promises to {name}",
-			"warn_near": "If you break another promise to {name}"
+			"since": "He now cares more about his next contract than about the club.",
+			"since_theirs": "He now cares more about his next contract than about the club.",
+			"risk": "he stops caring about the club"
 		},
 		"quiet_achiever": {
 			"to": "fiery",
 			"cause": "final",
-			"warn": "If {name} is fit and has played at least {final_games} games this season, and you leave him out of a final",
 			"why": "You left {name} out of a final when he was fit to play.",
-			"why_theirs": "{club} left {name} out of a final when he was fit to play."
+			"why_theirs": "{club} left {name} out of a final when he was fit to play.",
+			"since": "He has been angry with you ever since.",
+			"since_theirs": "He has been angry with his coach ever since.",
+			"risk": "he stays angry with you for a long time"
 		},
 		"leader": {
 			"to": "fiery",
 			"cause": "captaincy",
-			"warn": "If you take the captaincy off {name}",
 			"why": "You took the captaincy off {name}.",
-			"why_theirs": "{club} took the captaincy off {name}."
+			"why_theirs": "{club} took the captaincy off {name}.",
+			"since": "He has been angry with you ever since.",
+			"since_theirs": "He has been angry with his coach ever since.",
+			"risk": "he stays angry with you for a long time"
 		},
 		"competitor": {
 			"to": "mercurial",
 			"cause": "soured",
-			"warn": "If {name} does not reach his ambition for the season two years in a row",
-			"warn_near": "If {name} does not reach his ambition for the season again this year",
-			"why": "{name} has not reached his ambition for the season two years in a row.",
-			"why_theirs": "{name} of {club} has not reached his ambition for the season two years in a row."
+			"why": "In {year}, {name} wanted {want}, and it didn't happen. He missed out on what he wanted in {last_year} too.",
+			"why_theirs": "In {year}, {name} of {club} wanted {want}, and it didn't happen. He missed out on what he wanted in {last_year} too.",
+			"since": "He no longer trains hard every day.",
+			"since_theirs": "He no longer trains hard every day."
 		},
 		"mercenary": {
 			"to": "clubman",
 			"cause": "years",
 			"years": 5,
 			"opinion": 75,
-			"warn": "At the end of each season, if {name} has been at the club for at least {years} seasons and his opinion of you is at least {opinion}",
-			"why": "{name} has been at the club for at least {years} seasons, and he likes playing for you.",
-			"why_theirs": "{name} has been at {club} for at least {years} seasons, and he likes playing for his coach."
+			"why": "{name} has been at the club for years, and he likes playing for you.",
+			"why_theirs": "{name} has been at {club} for years, and he likes playing for his coach.",
+			"since": "He now cares more about the club than about his next contract.",
+			"since_theirs": "He now cares more about the club than about his next contract.",
+			"then": "By then he had been at {club} for years, and he liked playing for you.",
+			"then_theirs": "By then he had been at {club} for years, and he liked playing for his coach."
 		},
 		"fiery": {
 			"to": "leader",
 			"cause": "leads",
 			"seasons": 2,
-			"warn": "At the end of each season, if {name} has been captain or vice-captain for {seasons} seasons in a row",
-			"why": "{name} has been captain or vice-captain for at least {seasons} seasons.",
-			"why_theirs": "{name} has been captain or vice-captain of {club} for at least {seasons} seasons."
+			"why": "{name} has been captain or vice-captain for a couple of seasons now.",
+			"why_theirs": "{name} has been captain or vice-captain of {club} for a couple of seasons now.",
+			"since": "He still gets angry sometimes, but his teammates listen to him.",
+			"since_theirs": "He still gets angry sometimes, but his teammates listen to him.",
+			"then": "By then he had been captain or vice-captain of {club} for a couple of seasons.",
+			"then_theirs": "By then he had been captain or vice-captain of {club} for a couple of seasons."
 		},
 		"mercurial": {
 			"to": "professional",
 			"cause": "regular",
 			"seasons": 3,
 			"opinion": 70,
-			"warn": "At the end of each season, if {name} has played at least {regular_games} games in each of the last {seasons} seasons and his opinion of you is at least {opinion}",
-			"why": "{name} has played regularly for at least {seasons} seasons, and he likes playing for you.",
-			"why_theirs": "{name} has played regularly for {club} for at least {seasons} seasons, and he likes playing for his coach."
+			"why": "{name} has been a regular in the team for a few seasons now, and he likes playing for you.",
+			"why_theirs": "{name} has been a regular for {club} for a few seasons now, and he likes playing for his coach.",
+			"since": "He now trains hard every day.",
+			"since_theirs": "He now trains hard every day.",
+			"then": "By then he had been a regular for {club} for a few seasons, and he liked playing for you.",
+			"then_theirs": "By then he had been a regular for {club} for a few seasons, and he liked playing for his coach."
 		}
 	}
 }

@@ -191,8 +191,8 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
 		"old_captaincy_ago", "old_captaincy_did", "old_captaincy_when", "old_captaincy_year",
 		"old_final_ago", "old_final_did", "old_final_when", "old_final_year",
-		# What changed him, and what he was and is now (TemperTurns.take_card).
-		"turn_why", "turn_change"]
+		# What changed him (TemperTurns.take_card).
+		"turn_why"]
 ## Facts about the club and the week (GameState._story_club_facts).
 const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "winning_run", "ladder",
 		"board", "fit_count", "run_games", "finals_week", "captain_name", "vice_name", "vice_id",

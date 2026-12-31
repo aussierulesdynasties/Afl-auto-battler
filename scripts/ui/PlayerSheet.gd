@@ -1166,10 +1166,9 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 		wl.name = "ProfilePromise"
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		block.add_child(wl)
-	# What breaking it could make of him (TemperTurns).
-	var risk := TemperTurns.risk_line(GameState, p, "word") if not words.is_empty() else ""
-	if risk != "":
-		var rl := UiKit.lbl(risk, UiKit.SMALL, UiKit.TEXT)
+	# He is the kind of man who would not forgive it (TemperTurns).
+	if not words.is_empty() and TemperTurns.risk_line(GameState, p, "word") != "":
+		var rl := UiKit.lbl("%s will find it hard to forgive you if you break your promise." % GameDB.player_display_name(p), UiKit.SMALL, UiKit.TEXT)
 		rl.name = "PromiseTurn"
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		block.add_child(rl)
@@ -1215,12 +1214,13 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	# listed with what he remembers.
 	_lines(list, "OpinionMarks", "Fading", o["marks"].filter(func(m): return int(m["weeks"]) >= 0)
 			.map(func(m): return str(m["text"])))
-	_lines(list, "OpinionScars", "Scars: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0)
+	_lines(list, "OpinionGoodYears", "Good years: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0 and int(m["points"]) > 0)
+			.map(func(m): return str(m["text"])), true)
+	_lines(list, "OpinionScars", "Scars: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0 and int(m["points"]) <= 0)
 			.map(func(m): return str(m["text"])), true)
 	_lines(list, "OpinionMemory", "He remembers", o["reasons"])
 	if not temps.is_empty():
 		_weighs(list, p)
-	_lines(list, "TemperamentTurns", "What could change his temperament", TemperTurns.warnings(GameState, p))
 	block.add_child(list)
 	why.pressed.connect(func():
 		list.visible = not list.visible

@@ -20,7 +20,7 @@
 			"{name} is upset that you broke your promise"
 		],
 		"text": [
-			"{turn_why} {first} used to stay at the club after training to help out. Now he goes straight home as soon as training finishes. {turn_change}"
+			"{turn_why} {first} used to stay at the club after training to help out. Now he goes straight home when training finishes, and the only thing he talks to you about is his next contract."
 		],
 		"choices": [
 			{
@@ -80,7 +80,7 @@
 			"{name} no longer trusts what you tell him"
 		],
 		"text": [
-			"{turn_why} This isn't the first promise you have broken to {first}. He used to stay back after training to help the younger players. Now he goes home when training finishes. {turn_change}"
+			"{turn_why} This isn't the first promise you have broken to {first}. He used to stay back after training to help the younger players. Now he goes home when training finishes, and he says he is only looking after himself."
 		],
 		"choices": [
 			{
@@ -140,7 +140,7 @@
 			"{name} had a go at you in front of the team"
 		],
 		"text": [
-			"{turn_why} {first} hardly ever complains. This week he stood up in a team meeting and told you how angry he was about missing that final. {turn_change}"
+			"{turn_why} {first} had hardly ever complained before. This week he stood up in a team meeting and told you how angry he was about missing that final."
 		],
 		"choices": [
 			{
@@ -201,7 +201,7 @@
 			"{name} is angry about losing the captaincy"
 		],
 		"text": [
-			"{turn_why} {first} used to calm his teammates down when they got angry at training. Now {first} is the one getting angry. {turn_change}"
+			"{turn_why} {first} used to calm his teammates down when they got angry at training. Now {first} is the one getting angry."
 		],
 		"choices": [
 			{
@@ -262,7 +262,7 @@
 			"{name} has become unreliable at training"
 		],
 		"text": [
-			"{turn_why} On some days {first} is the best player at training. On other days he hardly tries. {turn_change}"
+			"{turn_why} On some days {first} is the best player at training. On other days he hardly tries."
 		],
 		"choices": [
 			{
@@ -324,7 +324,7 @@
 			"{name} has grown to love the club"
 		],
 		"text": [
-			"{turn_why} {first} used to talk to you only about his next contract. This week he asked to present the jumper to a teammate who is about to play his first game. {turn_change}"
+			"{turn_why} {first} used to talk to you only about his next contract. This week he asked to present the jumper to a teammate who is about to play his first game."
 		],
 		"choices": [
 			{
@@ -386,7 +386,7 @@
 			"{name} stopped a fight at training"
 		],
 		"text": [
-			"{turn_why} {first} still gets angry sometimes. But this week two of his teammates started fighting at training, and {first} pulled them apart before you got there. {turn_change}"
+			"{turn_why} {first} still gets angry sometimes. But this week two of his teammates started fighting at training, and {first} pulled them apart before you got there."
 		],
 		"choices": [
 			{
@@ -447,7 +447,7 @@
 			"{name} now trains hard every day"
 		],
 		"text": [
-			"{turn_why} {first} used to play very well one week and badly the next. Now he is the first player to arrive at training every day. {turn_change}"
+			"{turn_why} {first} used to play very well one week and badly the next. Now he is the first player to arrive at training every day."
 		],
 		"choices": [
 			{

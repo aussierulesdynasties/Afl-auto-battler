@@ -299,11 +299,33 @@ static func add_raw(rel: Dictionary, key: String, k: String, v: float, fade: flo
 	return live(rel, key) - before
 
 
-## The index of the mark with the smallest value either way.
+## Another season for a mark that grows: the file's size times `scale` on top of what
+## it is worth now, to MOD_MAX at most, once a year. `src` is the coach it was
+## earned under (GoodYears), `n` how many seasons or flags it stands for. Returns `n`.
+static func grow(rel: Dictionary, key: String, k: String, year: int, when: String, club: String, scale: float, src: String) -> int:
+	var old := {}
+	for m in mods(rel, key):
+		if str((m as Dictionary).get("k", "")) == k and str((m as Dictionary).get("src", "")) == src:
+			old = m
+	var n := int(old.get("n", 0))
+	if old.is_empty() or int(old.get("y", 0)) != year:
+		var v := minf(MOD_MAX, float(old.get("v", 0.0)) + float(def(k).get("v", 0.0)) * scale)
+		add_raw(rel, key, k, v, 0.0, str(def(k).get("tag", "")), str(def(k).get("why", "")), year, when, club, src)
+		n += 1
+		for m in mods(rel, key):
+			if str((m as Dictionary).get("k", "")) == k and str((m as Dictionary).get("src", "")) == src:
+				m["n"] = n
+	return n
+
+
+## The index of the mark with the smallest value either way. One that grows
+## season by season (`grow`) is never the one to go.
 static func _smallest(list: Array) -> int:
 	var at := 0
 	for i in list.size():
-		if absf(float((list[i] as Dictionary)["v"])) < absf(float((list[at] as Dictionary)["v"])):
+		if (list[i] as Dictionary).has("n"):
+			continue
+		if (list[at] as Dictionary).has("n") or absf(float((list[i] as Dictionary)["v"])) < absf(float((list[at] as Dictionary)["v"])):
 			at = i
 	return at
 
@@ -364,7 +386,8 @@ static func weeks_left(m: Dictionary) -> int:
 static func breakdown(rel: Dictionary, key: String) -> Array:
 	var out := []
 	for m in mods(rel, key):
-		out.append({"why": str(m.get("why", "")), "points": roundi(float(m["v"])), "weeks": weeks_left(m),
+		var years := GoodYears.why(m)
+		out.append({"why": years if years != "" else str(m.get("why", "")), "points": roundi(float(m["v"])), "weeks": weeks_left(m),
 				"tag": str(m.get("tag", "")), "k": str(m.get("k", "")), "src": str(m.get("src", ""))})
 	out.sort_custom(func(a, b): return absi(int(a["points"])) > absi(int(b["points"])))
 	return out

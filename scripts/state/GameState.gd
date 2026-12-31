@@ -9408,6 +9408,11 @@ func _grand_final_result() -> Dictionary:
 	return {}
 
 
+## The ids of the men who won this season's flag, or [] before the Grand Final.
+func premiership_side() -> Array:
+	return PremiershipInk.premiership_ids(_grand_final_result(), premier())
+
+
 ## The Norm Smith Medal for a Grand Final result, for the screens that show it
 ## straight after the siren: {} for any other match, else {name, club, line,
 ## text}. `text` is the plain-words line the news uses.
@@ -10404,6 +10409,7 @@ func open_offseason(keep_staff := false) -> void:
 	# Ambitions still open are judged where they stand (Ambitions.season_end).
 	for ev in Ambitions.season_end(self):
 		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
+	GoodYears.season_end(self)
 	TemperTurns.season_end(self)
 	_factions_season_end()
 	ClubMoney.settle_season(self)
@@ -17606,6 +17612,7 @@ func _opinion_after_round(results: Array) -> void:
 			club_of[str(p["id"])] = str(code)
 			_players_now[str(p["id"])] = p
 	Opinion.drop_other_clubs(relations, club_of)
+	GoodYears.drop_old_coaches(self)
 	var when := last_label if last_label != "" else "Round %d" % season.round_index
 	for res in results:
 		var roster: Array = res.get("roster", [[], []])
