@@ -10,9 +10,11 @@ extends RefCounted
 
 
 ## The card for the week's event at index: its heading, its words and its choices (bare: no panel
-## round it).
-static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callable, names := {}, bare := false) -> Control:
-	var e: Dictionary = GameState.week_events[index]
+## round it). `event`: a card that isn't one of the week's, which `answer` takes the choice of
+## (OffseasonCards).
+static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callable, names := {}, bare := false,
+		event := {}, answer := Callable()) -> Control:
+	var e: Dictionary = event if not event.is_empty() else GameState.week_events[index]
 	names = Sons.hold_dad(GameState, str(e.get("player_id", "")), names)
 	var open := not bool(e.get("resolved", false))
 	var card: Control = UiKit.vbox(0) if bare else _panel(open)
@@ -76,7 +78,10 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 			var b := UiParts.answer_button(str(o.get("label", "")))
 			b.name = "Event_%d" % i
 			b.pressed.connect(func():
-				GameState.resolve_card(index, i)
+				if answer.is_valid():
+					answer.call(i)
+				else:
+					GameState.resolve_card(index, i)
 				rebuild.call())
 			cells.append([b, _stakes_block(index, i, o, e, names, show_rule, card, narrow or opts.size() != 3)])
 		# Each answer is one box: its button, then what it gains and costs, so no
@@ -490,6 +495,8 @@ const STAKE_OF := {
 ## A stake in a few words: its figure and what that is a figure of ("+5% morale"). One
 ## with no figure says what happens instead, so no line is a bare number.
 static func stake_words(c: Dictionary) -> String:
+	if c.has("words"):
+		return str(c["words"])
 	var what := str(c.get("what", "other"))
 	var fig := str(c.get("fig", ""))
 	var cost := str(c.get("kind", "gain")) == "cost"

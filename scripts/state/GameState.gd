@@ -431,6 +431,9 @@ var factions := {}
 ## Players of a group that gave up on its coach, and who has gone after them
 ## (Raids.gd). Saved; a save without it has none.
 var raids := {}
+## The trade period and draft night event cards of this off-season (OffseasonCards.gd).
+## Saved; a save without it has none.
+var offseason_cards := {}
 ## What the stories remember (StoryEngine.new_state): cooldowns, flags, arcs.
 var story := {}
 ## Off only in tests and audits that measure the game without the cards.
@@ -1314,6 +1317,7 @@ func _save_state() -> Dictionary:
 		"council": council,
 		"factions": factions,
 		"raids": raids,
+		"offseason_cards": offseason_cards,
 		"story": story,
 		"media_conference": media_conference,
 		"backing_talk": backing_talk,
@@ -1666,6 +1670,7 @@ func _restore_career(state: Dictionary) -> bool:
 	council = state.get("council", {}) if state.get("council") is Dictionary else {}
 	factions = state.get("factions", {}) if state.get("factions") is Dictionary else {}
 	raids = state.get("raids", {}) if state.get("raids") is Dictionary else {}
+	offseason_cards = state.get("offseason_cards", {}) if state.get("offseason_cards") is Dictionary else {}
 	var raw_story: Variant = state.get("story", {})
 	var old_calendar := StoryEngine.is_old_calendar(raw_story)
 	if old_calendar:
@@ -2610,6 +2615,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	council = {}
 	factions = {}
 	raids = {}
+	offseason_cards = {}
 	story = StoryEngine.new_state()
 	media_conference = {}
 	match_stories = []
@@ -3780,6 +3786,7 @@ func finish_intake_draft() -> bool:
 	close_first_offseason()
 	if not draft.is_finished():
 		return false
+	OffseasonCards.settle_first_pick(self)
 	# This year's picks are spent.
 	for key in pick_owner.keys():
 		if int(str(key).split(":")[0]) <= season_year:
@@ -10623,6 +10630,7 @@ func open_offseason(keep_staff := false) -> void:
 	_collect_trade_requests()
 	Raids.on_you(self)
 	Raids.rivals(self)
+	OffseasonCards.trades_open(self)
 	LegacyRollover.canon_requests(self)
 	Season.beat()
 	_collect_mate_requests()
@@ -11222,6 +11230,7 @@ func _ambition_news(club: String, p: Dictionary, how: String) -> void:
 ## facts (Departures). Called while he is still on the list; `got` and `with`
 ## are the trade's other pieces (_trade_assets).
 func note_left(code: String, p: Dictionary, how: String, to := "", got := [], with := []) -> void:
+	OffseasonCards.left(self, code, p, how)
 	var id := str(p.get("id", ""))
 	Presidents.left(self, code, p, how)
 	var why := "refused" if how == "free_agent" and (p.get("talks", {}) as Dictionary).has("refused") else ""
@@ -15379,6 +15388,8 @@ func _close_free_agency() -> void:
 		_drop_held_places()
 	_story_close()
 	Raids.close(self)
+	if not alone:
+		OffseasonCards.trades_closed(self)
 	if alone:
 		_answer_offers_like_a_rival()
 		_shop_like_a_rival()
