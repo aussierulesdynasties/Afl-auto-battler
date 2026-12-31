@@ -108,24 +108,22 @@ func _test_class_and_clues() -> void:
 		var said := str(a["standfirst"])
 		var top := 0
 		for n in LifetimeKid.TOPS:
-			if said.contains("made the top %s in" % LifetimeKid._word(n)):
+			if said.contains("in the top %s of" % LifetimeKid._word(n)):
 				top = n
-		var tests := []
-		for pair in LifetimeKid.PAIRS + LifetimeKid.SINGLES:
-			if said.contains("in %s." % pair[2]):
-				tests = [pair[0], pair[1]]
+		var tests := Combine.TESTS.map(func(t): return str(t[0])).filter(func(k): return said.contains(LifetimeKid._test_name(k)))
+		_check(tests.size() in [1, 2] and said.contains("both") == (tests.size() == 2), "It names one test or two (%s)" % said)
 		var fit := []
 		for q in GameState.draftee_pool:
-			if not said.contains("is a %s, and" % LifetimeKid.LINES[str(q["role"])]):
+			if not said.contains("18-year-old %s from" % LifetimeKid.LINES[str(q["role"])]):
 				continue
 			if tests.all(func(k): return _place(q, k) < top):
 				fit.append(q)
-		_check(said.contains(LifetimeKid.FROM[GameState.lifetime_kid["region"]]) and said.contains("since %d" % (year - 3)), "It says again where and since when")
+		_check(said.contains("from %s, and" % LifetimeKid.FROM[GameState.lifetime_kid["region"]]), "It says where he is from")
 		_check(fit.has(p), "The clue is true of him (%s)" % said)
 		var close := fit.filter(func(q): return teams.has(str(q["draft_team"])) and int(q["age"]) == 18 and str(q["dob"]).left(4) == str(year - 18))
 		_check(close.size() >= 3, "Three kids fit every clue (%d)" % close.size())
 		_check(fit.size() <= top, "No more than %d of them (%d)" % [top, fit.size()])
-		_check(said.contains(" %s %s" % [LifetimeKid._word(fit.size()), LifetimeKid.LINES[str(p["role"])]]), "It says how many did it (%d: %s)" % [fit.size(), said])
+		_check(said.contains(". %s %s" % [LifetimeKid._cap(LifetimeKid._word(fit.size())), LifetimeKid.LINES[str(p["role"])]]), "It says how many did it (%d: %s)" % [fit.size(), said])
 
 
 ## How many others did as well as him or better in a test, 999 when he did not sit it.
@@ -154,7 +152,7 @@ func _test_a_piece_a_season() -> void:
 	_check(_news().size() == 1, "A year on, nothing until its round")
 	GameState.season.round_index = 16
 	LifetimeKid.check(GameState)
-	_check(_news().size() == 2 and str(_news()[0]["by"]).begins_with("Gary Haddon") and str(_news()[0]["text"]).contains("%d draft" % year),
+	_check(_news().size() == 2 and str(_news()[0]["by"]).begins_with("Gary Haddon") and str(_news()[0]["text"]).contains("%d National Draft" % year),
 			"At 16: Gary Haddon, with the draft clubs are after")
 	_check(LifetimeKid.hyped(GameState, year) and not LifetimeKid.hyped(GameState, year + 1), "Its first-rounders are dearer from then")
 	GameState.season_year = year - 1
@@ -196,8 +194,8 @@ func _test_draft_night_and_after() -> void:
 			row.call(5, "SYD", "d")]
 	LifetimeKid.draft_night(GameState, history)
 	var line := str(_news()[0]["standfirst"])
-	_check(line == "The kid they'd talked about since %d is %s. Two clubs passed on him before Carlton took him at pick 4." % [year - 3,
-			GameDB.player_display_name(p)], "Named, with who passed (%s)" % line)
+	_check(line == ("Recruiters first talked about %s in %d, when he was 15, but they kept his name secret until the draft. "
+			+ "Carlton drafted him with pick 4. Two other clubs picked before Carlton, and both chose someone else.") % [GameDB.player_display_name(p), year - 3], "Named, with who passed (%s)" % line)
 	_check(str(LifetimeKid.named(GameState, year + 1).get("line", "")) == line and LifetimeKid.named(GameState, year).is_empty(),
 			"The wrap before the next season has it, and no other's")
 	_check(int(p["potential"]) == 99 and bool(p["lifetime"]), "He can reach 99 from then on")
@@ -247,7 +245,7 @@ func _test_what_happened() -> void:
 	p["attr"] = Rating.shift_to(p["attr"], Rating.apos_of(p), 70.0)
 	LifetimeKid.season_end(GameState)
 	LifetimeKid.season_end(GameState)
-	_check(_news().size() == 1 and str(_news()[0]["headline"]) == "What happened to %s?" % man["name"], "Asked once, at 25")
+	_check(_news().size() == 1 and str(_news()[0]["headline"]) == "Why didn't %s become a star?" % man["name"], "Asked once, at 25")
 	man["asked"] = false
 	p["attr"] = Rating.shift_to(p["attr"], Rating.apos_of(p), 91.0)
 	LifetimeKid.season_end(GameState)
@@ -256,7 +254,7 @@ func _test_what_happened() -> void:
 	man["id"] = "gone"
 	GameState.departed_names["gone"] = {"age": 23.4}
 	LifetimeKid.season_end(GameState)
-	_check(str(_news()[0]["text"]).contains("out of the game at 23"), "One who is out of it (%s)" % str(_news()[0]["text"]))
+	_check(str(_news()[0]["text"]).contains("ended when he was 23"), "One who is out of it (%s)" % str(_news()[0]["text"]))
 
 
 func _test_saves() -> void:

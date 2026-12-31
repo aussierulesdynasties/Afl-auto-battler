@@ -60,21 +60,11 @@ const REGIONS := {
 	"SA": [["South Adelaide", "SANFL", "SA"], ["North Adelaide", "SANFL", "SA"], ["Woodville-West Torrens", "SANFL", "SA"],
 			["Central District", "SANFL", "SA"], ["Glenelg", "SANFL", "SA"], ["West Adelaide", "SANFL", "SA"]],
 }
-const CALLER := {"bush": "Caller from up the bush", "WA": "Caller from over in Perth", "SA": "Caller from Adelaide"}
-const FROM := {"bush": "from up the bush", "WA": "from over in the west", "SA": "from South Australia"}
-const TRIP := {"bush": "drive four hours", "WA": "fly to Perth", "SA": "fly to Adelaide"}
-## Two tests of the Combine, as the papers put them, and why it is odd to do well in both.
-const PAIRS := [
-	["sprint", "trial", "both the sprint and the 2 km", "Quick kids don't usually run that far"],
-	["sprint", "leap", "both the sprint and the jump", "Quick kids don't usually jump that high"],
-	["trial", "leap", "both the 2 km and the jump", "Good runners don't usually jump that high"],
-	["sprint", "kick", "both the sprint and the kicking", "Quick kids don't usually kick it that well"],
-	["trial", "kick", "both the 2 km and the kicking", "Good runners don't usually kick it that well"],
-	["leap", "kick", "both the jump and the kicking", "High jumpers don't usually kick it that well"],
-]
+const FROM := {"bush": "country Victoria", "WA": "Western Australia", "SA": "South Australia"}
+## Two tests of the Combine, by the names the Combine screen gives them.
+const PAIRS := [["sprint", "trial"], ["sprint", "leap"], ["trial", "leap"], ["sprint", "kick"], ["trial", "kick"], ["leap", "kick"]]
 ## One test by itself.
-const SINGLES := [["sprint", "sprint", "the sprint", ""], ["trial", "trial", "the 2 km", ""], ["leap", "leap", "the jump", ""],
-	["kick", "kick", "the kicking", ""]]
+const SINGLES := [["sprint", "sprint"], ["trial", "trial"], ["leap", "leap"], ["kick", "kick"]]
 ## A clue is sharp while it says top this many.
 const SHARP := 20
 ## How far down a test's results the papers will go for "the top N".
@@ -281,26 +271,26 @@ static func check(gs, closing := false) -> void:
 ## This year's piece: {"by", "headline", "standfirst"}, {} when there is none.
 static func piece(gs, age: int) -> Dictionary:
 	var kid: Dictionary = gs.lifetime_kid
-	var from := str(kid["region"])
+	var from: String = FROM[kid["region"]]
 	match age:
 		15:
-			return _said("bogan", "Talkback caller tips a 15-year-old for big things",
-					"%s reckons there's a 15-year-old out his way who'll be better than anyone going around now. Heard that one before." % CALLER[from])
+			return _said("bogan", "Radio caller says a 15-year-old will be the best player in the AFL",
+					"A bloke from %s rang my show this week. He reckons a 15-year-old at his local footy club will end up better than any player in the AFL today. Someone rings me with a story like that every year." % from)
 		16:
-			return _said("muckraker", "Six recruiters at an under-16s game",
-					"Recruiters don't %s for an under-16s game. On Saturday I counted six of them." % TRIP[from],
-					"Clubs already want first-round picks in the %d draft." % int(kid["year"]))
+			return _said("muckraker", "Six AFL recruiters went to watch the same 16-year-old",
+					"Six AFL recruiters went to an under-16s game in %s on Saturday. All six went to watch the same 16-year-old. Nobody at the ground would tell me the kid's name." % from,
+					"AFL clubs now want first-round picks in the %d National Draft, because the 16-year-old can be drafted in %d." % [int(kid["year"]), int(kid["year"])])
 		17:
-			return _said("philosopher", "Best at the under-18s, and he can't be drafted yet",
-					"The best player I saw at the under-18 championships can't be drafted until next year. His family asked me to leave his name out.")
+			return _said("philosopher", "The best player at the under-18 championships is only 17",
+					"The best player at the under-18 championships was a 17-year-old from %s. He can't be drafted until next year. His family asked me not to print his name, so I won't." % from)
 		18:
 			return _combine_piece(gs)
 	return {}
 
 
 ## What the Combine says of him, true of him and of at least FIT - 1 others from
-## his part of the country: the shortest "top N" that is. It says again where he is
-## from and since when, because the feed has long dropped the earlier pieces.
+## his part of the country: the shortest "top N" that is. It says again how old he
+## is and where he is from, because the feed has long dropped the earlier pieces.
 static func _combine_piece(gs) -> Dictionary:
 	var kid: Dictionary = gs.lifetime_kid
 	var pool := _undrafted(gs)
@@ -321,18 +311,32 @@ static func _combine_piece(gs) -> Dictionary:
 			if best.is_empty() or row.slice(0, 3) < best.slice(0, 3):
 				best = row
 			break   # further down the results only more men did it
-	return _said("stats", "The kid they won't name has been tested", _tested_words(kid, str(him["role"]), best))
+	return _said("stats", "Recruiters rate one kid in this year's draft above the rest", _tested_words(kid, str(him["role"]), best))
 
 
 static func _tested_words(kid: Dictionary, role: String, best: Array) -> String:
 	var line := str(LINES[role])
-	var who := "The kid %s they've talked about since %d is a %s" % [FROM[kid["region"]], int(kid["year"]) - (DRAFT_AGE - FIRST_AGE), line]
+	var who := "Recruiters have talked about one kid in this year's draft since he was %d. They won't tell me his name. They did tell me he is an %d-year-old %s from %s" % [
+			FIRST_AGE, DRAFT_AGE, line, FROM[kid["region"]]]
 	if best.is_empty():
-		return who + ", and nothing he did in the testing gave him away."
-	var many := "%s %s" % [_word(best[1]), "ruckmen" if role == "RUCK" else line + "s"]
-	var tests: Array = best[3]
-	return "%s, and he made the top %s in %s. %s" % [who, _word(best[2]), tests[2],
-			"%s, but %s did this year." % [tests[3], many] if str(tests[3]) != "" else "This year %s did." % many]
+		return who + ", and that his results at the Draft Combine didn't stand out."
+	var top := _word(best[2])
+	var both: bool = best[3][0] != best[3][1]
+	var tests := "%s%s" % ["both " if both else "", _test_name(best[3][0])]
+	if both:
+		tests += " and " + _test_name(best[3][1])
+	return "%s, and that he finished in the top %s of %s at the Draft Combine. %s %s finished in the top %s of %s, so I can't say which of them he is." % [who, top, tests,
+			_cap(_word(best[1])), "ruckmen" if role == "RUCK" else line + "s", top, "both tests" if both else "that test"]
+
+
+## "the 20 m sprint", as the Combine screen has it.
+static func _test_name(key: String) -> String:
+	var name := str(Combine.test(key)[1])
+	return "the " + (name.left(1).to_lower() + name.substr(1))
+
+
+static func _cap(s: String) -> String:
+	return s.left(1).to_upper() + s.substr(1)
 
 
 ## Everyone who can still be drafted.
@@ -391,15 +395,17 @@ static func draft_night(gs, history: Array) -> void:
 			break
 		passed[str(e.get("club", ""))] = true
 	passed.erase(club)
-	var line := "The kid they'd talked about since %d is %s." % [since, name]
+	var line := "Recruiters first talked about %s in %d, when he was %d, but they kept his name secret until the draft." % [name, since, FIRST_AGE]
 	if pick == 0:
-		line += " No club took him."
-	elif passed.is_empty():
-		line += " %s took him with pick %d." % [GameDB.club_name(club), pick]
+		line += " No club drafted him."
 	else:
-		line += " %s passed on him before %s took him at pick %d." % [
-				"One club" if passed.size() == 1 else "%s clubs" % _word(passed.size()).capitalize(), GameDB.club_name(club), pick]
-	var headline := "%s is the kid they wouldn't name" % name
+		line += " %s drafted him with pick %d." % [GameDB.club_name(club), pick]
+	if pick > 0 and passed.size() == 1:
+		line += " One other club picked before %s and chose someone else." % GameDB.club_name(club)
+	elif pick > 0 and passed.size() > 1:
+		line += " %s other clubs picked before %s, and %s chose someone else." % [_cap(_word(passed.size())), GameDB.club_name(club),
+				"both" if passed.size() == 2 else "all of them"]
+	var headline := "%s is the kid recruiters have talked about since %d" % [name, since]
 	_file(gs, {"headline": headline, "standfirst": line, "club": club})
 	(kid["men"] as Array).append({"id": id, "name": name, "year": int(kid["year"]), "since": since, "club": club, "pick": pick, "asked": false,
 			"headline": headline, "line": line})
@@ -443,14 +449,15 @@ static func _price(gs, p: Dictionary) -> void:
 
 static func _what_happened(gs, m: Dictionary, p: Dictionary) -> Dictionary:
 	var name := str(m["name"])
-	var words := "We were told %s would be better than anyone going around. " % name
+	var words := "Recruiters told us %s would be better than any player in the AFL. " % name
 	if p.is_empty():
 		var card = gs.departed_names.get(str(m["id"]), {})
 		var age := int(float((card as Dictionary).get("age", 0.0))) if card is Dictionary else 0
-		words += "He was out of the game at %d." % age if age > 0 else "He's out of the game."
+		words += "His AFL career ended when he was %d." % age if age > 0 else "His AFL career is over."
 	else:
 		var games := int((p.get("career", {}) as Dictionary).get("games", 0))
-		words += "He's %d now, and he's played %s." % [ASKED_AT, "%d games" % games if games != 1 else "one game"]
-	var a := _said("muckraker", "What happened to %s?" % name, words)
+		var played := "%d AFL games" % games if games != 1 else "one AFL game"
+		words += "He is %d now, and he %s." % [ASKED_AT, "has played %s, but he hasn't become a star" % played if games > 0 else "hasn't played an AFL game"]
+	var a := _said("muckraker", "Why didn't %s become a star?" % name, words)
 	a["club"] = str(p.get("club", ""))
 	return a
