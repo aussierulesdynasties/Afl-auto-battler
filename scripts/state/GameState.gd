@@ -4269,6 +4269,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	_open_board_season()
 	_captaincy_refresh()
 	_bonds_refresh()
+	CoachTurns.season_start(self)
 	Council.ensure(self)
 	Ambitions.ensure(self)
 	_ground_rename_news()
@@ -10609,6 +10610,7 @@ func open_offseason(keep_staff := false) -> void:
 	_dev_promises_lapse()
 	Promises.card_season_end(self)
 	_recruit_news(RecruitPromises.season_end(self))
+	CoachTurns.season_end(self)
 	Promises.season_end(self)
 	PlayerManagers.season_end(self)
 	# Ambitions still open are judged where they stand (Ambitions.season_end).
@@ -18247,7 +18249,7 @@ func _recruit_news(settled: Array) -> void:
 ## stands with whom, pressure, demands and ultimatums. Yours come to you as
 ## cards on the group's leader (StoryEngine.note_event: faction_demand,
 ## faction_ultimatum); a rival's coach answers his own by his standing
-## (Factions.ai_answer), and the league hears when one breaks.
+## and by what has happened to him (CoachTurns.answer), and the league hears when one breaks.
 func _factions_after_round() -> void:
 	if season == null:
 		return
@@ -18269,12 +18271,12 @@ func _factions_after_round() -> void:
 					if mine:
 						StoryEngine.note_event(story, "faction_demand", str(f["leader"]), week)
 					else:
-						faction_answer(club, f, Factions.ai_answer(self, club, f))
+						faction_answer(club, f, CoachTurns.answer(self, club, f))
 				"ultimatum":
 					if mine:
 						StoryEngine.note_event(story, "faction_ultimatum", str(f["leader"]), week)
 					else:
-						faction_answer(club, f, Factions.ai_answer(self, club, f))
+						faction_answer(club, f, CoachTurns.answer(self, club, f))
 				"broken":
 					faction_answer(club, f, "broken")
 
@@ -18315,7 +18317,10 @@ func faction_answer(club: String, f: Dictionary, how: String) -> Dictionary:
 	if club != my_club:
 		var line := Factions.news_line(GameDB.club_name(club), f, how,
 				GameDB.player_display_name(leader) if not leader.is_empty() else "Its leader")
-		if line != "" and not told:
+		var turn := CoachTurns.answered(self, club, f, how, leader)
+		if turn != "":
+			add_news("club", turn)
+		if line != "" and not told and not (turn != "" and how == "meet"):
 			add_news("club", line)
 	mark_dirty()
 	return res

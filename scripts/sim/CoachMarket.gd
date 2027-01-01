@@ -1346,7 +1346,8 @@ static func _prune(coaches: Dictionary, archive: Dictionary, year: int, my_club:
 					"former_player_id": c.get("former_player_id", ""), "spec": c.get("spec", ""),
 					"played": c.get("played", {}), "coty": c.get("coty", []),
 					# How each job ended and how he went, for his career story (RivalTale).
-					"sacked_by": c.get("sacked_by", {}), "not_renewed_by": c.get("not_renewed_by", {}), "retired": status == "retired"}
+					"sacked_by": c.get("sacked_by", {}), "not_renewed_by": c.get("not_renewed_by", {}), "retired": status == "retired",
+					CoachTurns.KEY: {"log": (c.get(CoachTurns.KEY, {}) as Dictionary).get("log", [])}}
 			log["archived"] += 1
 		else:
 			log["pruned"] += 1
