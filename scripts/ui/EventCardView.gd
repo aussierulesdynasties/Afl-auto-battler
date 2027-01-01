@@ -478,7 +478,8 @@ class InfoMark extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var c := size / 2.0
+		# Raised into the edge the tap's own face has, so it ends above the first line under the heading.
+		var c := size / 2.0 - Vector2(0, UiKit.Space.THIN)
 		var r := size.x / 2.0 - 1.0
 		draw_arc(c, r, 0.0, TAU, 32, UiKit.MUTED, 1.5, true)
 		draw_rect(Rect2(c.x - 1.0, c.y - r * 0.55, 2.0, 2.0), UiKit.MUTED)
