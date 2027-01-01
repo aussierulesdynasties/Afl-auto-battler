@@ -483,8 +483,11 @@ func _test_second_sacking_and_retire() -> void:
 		_check(GameState.is_sacked() and (st["offers"] as Array).size() == ClubMoves.OFFERS, "first sacking: jobs on offer")
 		var sacks := int(st["coach"]["sackings"])
 		# Spend the reprieve and sack him again at the same close.
+		# He has had his last go in a state league too (tests/test_last_climb.gd).
 		st["coach"]["reprieves"] = 0
+		st["coach"]["climbed"] = 2024
 		st["offers"] = []
+		st["state_offers"] = []
 		ClubMoves.season_close(GameState)
 		_check(GameState.is_sacked() and (st["offers"] as Array).is_empty() and ClubMoves.career_over(GameState),
 				"no reprieve left: no offers, the coaching career is over")
