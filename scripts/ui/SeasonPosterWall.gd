@@ -1,37 +1,44 @@
 class_name SeasonPosterWall
 extends RefCounted
-## Your season posters in the Club Almanac: a row of them, newest first, and one opened over the page
-## as large as the screen takes it, with the season before and the season after a press away.
+## Your seasons in the Club Almanac as their posters, newest first, filling the page's width, and one
+## opened over the page: the poster large, what else the season's page holds under it (beside it on a wide
+## screen), and the seasons before and after a press away.
 
-## How wide a poster stands in the row, on a phone and on a wide screen.
-const WIDE := [112.0, 132.0]
+## The least a poster is wide on the wall, and the most across.
+const LEAST := 100.0
+const WIDER := 132.0
 ## The opened poster's name over its page.
 const SHEET := "SeasonPosterSheet"
-## The widest the buttons under an opened poster run.
+## The widest the buttons under an opened poster run, and the column beside one on a wide screen.
 const FOOT := 460.0
+const ASIDE := 420.0
+## From this width an opened poster has its season beside it.
+const WIDE := 900.0
+## The most of a phone's page an opened poster takes: the season under it must be seen to be there.
+const TALLEST := 0.76
 
 
-## The row, null without a season or in a build with no footballers to stand on them. `seasons` are
-## the almanac's pages, newest first.
-static func row(host: Control, seasons: Array, wide: bool) -> Control:
-	if seasons.is_empty() or not SeasonPoster.can():
-		return null
+## The posters under their heading in `room` px. `seasons` are the almanac's pages, newest first;
+## `about` gives what stands with one opened: (page, width) -> Control.
+static func build(host: Control, seasons: Array, room: float, about: Callable) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "SeasonPosters"
-	v.add_child(UiKit.section("Your season posters"))
-	var line := UiKit.hbox(UiKit.Space.ROOM)
-	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var w: float = WIDE[1 if wide else 0]
+	v.add_child(UiKit.section("The history"))
+	var gap := float(UiKit.Space.ROOM)
+	var across := maxi(2, int((room + gap) / ((LEAST if room < WIDE * 0.6 else WIDER) + gap)))
+	var w := floorf((room - gap * (across - 1)) / across)
+	var wall := GridContainer.new()
+	wall.columns = across
+	wall.add_theme_constant_override("h_separation", int(gap))
+	wall.add_theme_constant_override("v_separation", UiKit.Space.PAD)
 	for i in seasons.size():
-		line.add_child(_small(host, seasons, i, w))
-	var sc := UiKit.strip(line, line.get_combined_minimum_size().y)
-	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	v.add_child(sc)
+		wall.add_child(_small(host, seasons, i, w, about))
+	v.add_child(wall)
 	return v
 
 
-## One of the row: the poster over its year; a press opens it.
-static func _small(host: Control, seasons: Array, i: int, w: float) -> Control:
+## One on the wall: the poster over its year; a press opens it.
+static func _small(host: Control, seasons: Array, i: int, w: float, about: Callable) -> Control:
 	var e: Dictionary = seasons[i]
 	var year := int(e.get("year", 0))
 	var b := Button.new()
@@ -50,44 +57,60 @@ static func _small(host: Control, seasons: Array, i: int, w: float) -> Control:
 	v.add_child(when)
 	b.add_child(v)
 	b.custom_minimum_size = v.get_combined_minimum_size()
-	b.pressed.connect(func(): open(host, seasons, i))
+	b.pressed.connect(func(): open(host, seasons, i, about))
 	return b
 
 
 ## Opens season `i`'s poster over `host`.
-static func open(host: Control, seasons: Array, i: int) -> Control:
+static func open(host: Control, seasons: Array, i: int, about: Callable) -> Control:
 	close(host)
-	var over := UiKit.cover(host, 0.92)
+	var over := UiKit.cover(host, 1.0)
 	over.name = SHEET
-	over.gui_input.connect(func(ev: InputEvent):
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			close(host))
+	over.color = UiKit.BG
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiKit.apply_insets(margin, 12)
 	over.add_child(margin)
 	var page := UiKit.vbox(UiKit.Space.PAD)
-	page.alignment = BoxContainer.ALIGNMENT_CENTER
-	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(page)
-	var foot := _foot(host, seasons, i)
-	var sides := margin.get_theme_constant("margin_left") + margin.get_theme_constant("margin_right")
-	var ends := margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom")
-	var size := SeasonPosterFrame.fit(Vector2(UiKit.view_width(host) - sides,
-			UiKit.view_height(host) - ends - UiKit.Space.PAD - foot.get_combined_minimum_size().y))
-	var frame := SeasonPosterFrame.new(seasons[i], size.x)
+	var foot := _foot(host, seasons, i, about)
+	var room := Vector2(UiKit.view_width(host) - margin.get_theme_constant("margin_left") - margin.get_theme_constant("margin_right"),
+			UiKit.view_height(host) - margin.get_theme_constant("margin_top") - margin.get_theme_constant("margin_bottom")
+			- UiKit.Space.PAD - foot.get_combined_minimum_size().y)
+	var wide := room.x >= WIDE
+	# The scroll bar's own lane, clear of the poster and the words.
+	var lane := 20.0
+	var size := SeasonPosterFrame.fit(Vector2(room.x - ASIDE - UiKit.Space.SPREAD, room.y) if wide else Vector2(room.x - lane, room.y * TALLEST))
+	var frame := SeasonPosterFrame.new(seasons[i], floorf(size.x))
 	frame.name = "SeasonPosterLarge"
 	SeasonPosterFrame.first = frame
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	page.add_child(frame)
+	var words: Control = about.call(seasons[i], (ASIDE if wide else room.x) - lane)
+	if wide:
+		var row := UiKit.hbox(UiKit.Space.SPREAD)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(frame)
+		var sc := UiKit.scroll(words)
+		sc.custom_minimum_size.x = ASIDE
+		sc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		row.add_child(sc)
+		page.add_child(row)
+	else:
+		var v := UiKit.vbox(UiKit.Space.LOOSE)
+		frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v.add_child(frame)
+		v.add_child(words)
+		page.add_child(UiKit.scroll(v))
 	page.add_child(foot)
 	over.set_meta("at", i)
 	return over
 
 
 ## The season before, close, and the season after; a place is kept for one there is not.
-static func _foot(host: Control, seasons: Array, i: int) -> Control:
+static func _foot(host: Control, seasons: Array, i: int, about: Callable) -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	row.custom_minimum_size.x = minf(FOOT, UiKit.view_width(host) - 24.0)
@@ -99,7 +122,7 @@ static func _foot(host: Control, seasons: Array, i: int) -> Control:
 			b.pressed.connect(func(): close(host))
 		elif to >= 0 and to < seasons.size():
 			b = UiKit.btn(str(way[2]) % int((seasons[to] as Dictionary).get("year", 0)), UiKit.NAME)
-			b.pressed.connect(func(): open(host, seasons, to))
+			b.pressed.connect(func(): open(host, seasons, to, about))
 		else:
 			var gap := Control.new()
 			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL

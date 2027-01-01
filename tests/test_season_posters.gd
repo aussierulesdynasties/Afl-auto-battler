@@ -21,7 +21,7 @@ func run(tree: SceneTree) -> void:
 	# A phone.
 	tree.root.size = Vector2i(390, 844)
 	for t in ["_test_endings", "_test_last_line", "_test_long_year", "_test_places", "_test_kept_at_the_close",
-			"_test_old_page", "_test_file_names", "_test_almanac", "_test_review"]:
+			"_test_old_page", "_test_file_names", "_test_almanac", "_test_said_once", "_test_review"]:
 		await Ran.one(self, t, [])
 	SeasonPoster.stand_in = false
 	GameState.reset()
@@ -176,6 +176,7 @@ func _test_almanac() -> void:
 	_check(not scene.handle_back(), "Back leaves the almanac while no poster is open")
 	_is(await S.tap(_tree, "SeasonPoster_%d" % int(now["year"]), scene), "", "The newest poster takes a press")
 	_is(SeasonPosterWall.at(scene), 0, "A press opens the newest")
+	_check(S.find(_tree, "PosterAbout", scene) != null, "What else the season's page holds stands with its poster")
 	_check(S.find(_tree, "PosterAfter", scene) == null, "There is no season after the newest")
 	await S.tap(_tree, "PosterBefore", scene)
 	await S.tap(_tree, "PosterBefore", scene)
@@ -183,12 +184,33 @@ func _test_almanac() -> void:
 	_check(scene.handle_back(), "Back closes the poster")
 	_is(SeasonPosterWall.at(scene), -1, "No poster is open then")
 	scene.queue_free()
+	# One list of your seasons, never both.
+	_check(scene.find_child("AlmanacYears", true, false) == null, "The posters are the seasons' only list")
 	SeasonPoster.stand_in = false
-	var bare := SeasonPosterWall.row(scene, GameState.almanac, false)
-	_is(bare != null, ResourceLoader.exists(Oval3D.player_glb), "A build without the footballers hangs no posters")
-	if bare != null:
-		bare.free()
+	if not SeasonPoster.can():
+		var plain := await _scene("res://scenes/AlmanacScene.tscn")
+		_check(plain.find_child("AlmanacYears", true, false) != null and plain.find_child("SeasonPosters", true, false) == null,
+				"A build without the footballers lists the seasons instead")
+		plain.queue_free()
 	SeasonPoster.stand_in = true
+
+
+## Beside a poster the season's page leaves out what the poster says, and what has a row of its own.
+func _test_said_once() -> void:
+	_close(3)
+	var scene := await _scene("res://scenes/AlmanacScene.tscn")
+	var parts := {"result": "R.", "hero": "H.", "match": "M.", "turn": "T.", "arc": "A.", "legends": "L."}
+	_is(Array(scene._untold(_page({"finals_tag": "PF1"}), parts)), ["M.", "T.", "A.", "L."], "A finals season")
+	_is(Array(scene._untold(_page({"legends": [{}]}), parts)), ["M.", "T."], "A season without finals, with a farewell")
+	parts["turn"] = ""
+	parts["match"] = "Jo Kick kicked 44 goals to lead the club."
+	_is(Array(scene._untold(_page(), parts)), ["L."], "The leading goalkicker has his row")
+	var about: Control = scene._about(_page({"finals_tag": "PF1", "ladder": 3}), 360.0)
+	_is((about.find_child("PosterPlace", true, false) as Label).text, "Geelong finished 3rd on the ladder.",
+			"A finals side's place on the ladder")
+	_check(about.find_child("Premiers", true, false) != null, "The premiers, when they were another club")
+	about.free()
+	scene.queue_free()
 
 
 func _test_review() -> void:

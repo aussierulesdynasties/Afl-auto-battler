@@ -56,6 +56,24 @@ func _result(m: Dictionary, order: Array, ends: String) -> Dictionary:
 			"score": [two[0][0] * 6 + two[0][1], two[1][0] * 6 + two[1][1]]}
 
 
+## Who won what in a made-up season, from the club's own list.
+func _awards(e: Dictionary) -> Dictionary:
+	var db := root.get_node("GameDB")
+	var men: Array = gs.my_list.duplicate()
+	men.sort_custom(func(a, b): return int(a["num"]) < int(b["num"]))
+	var row := func(p: Dictionary, more: Dictionary) -> Dictionary:
+		var r := {"id": str(p["id"]), "name": db.player_display_name(p), "club": club}
+		r.merge(more)
+		return r
+	e["bf"] = [row.call(men[dice.randi_range(0, 9)], {})]
+	e["season_hero"] = [row.call(men[dice.randi_range(0, 12)], {"count": dice.randi_range(3, 6)})]
+	e["goalkicker"] = row.call(men[dice.randi_range(12, 24)], {"goals": dice.randi_range(31, 58)})
+	var other := "CAR" if club != "CAR" else "SYD"
+	var star: Dictionary = gs.season.lists[other][dice.randi_range(0, 9)]
+	e["brownlow"] = [{"id": str(star["id"]), "name": db.player_display_name(star), "club": other}]
+	return e
+
+
 func _drawing() -> bool:
 	var frames = load("res://scripts/ui/SeasonPosterFrame.gd")
 	if is_instance_valid(frames.drawer):
@@ -110,7 +128,7 @@ func _run() -> void:
 		order.insert(int(y[1]) - 1, club)
 		Made._play(gs.season, _result.bind(order, str(y[2])))
 		gs.call("_close_season_awards")
-		pages.append(gs.almanac.back())
+		pages.append(_awards(gs.almanac.back()))
 		print(y, " ", pages.back()["finals_text"], " | ", " ".join(poster.lines(pages.back())))
 	gs.almanac = pages
 	gs.season_awards["presentation_seen"] = true
@@ -135,6 +153,6 @@ func _run() -> void:
 	var almanac := await _scene("res://scenes/AlmanacScene.tscn")
 	await _shot(size + "_almanac")
 	for i in [0, 3]:
-		wall.open(almanac, load("res://scripts/sim/Almanac.gd").rows(gs.almanac, gs.honour_roll), i)
+		wall.open(almanac, load("res://scripts/sim/Almanac.gd").rows(gs.almanac, gs.honour_roll), i, almanac._about)
 		await _shot("%s_open_%d" % [size, i])
 	quit()
