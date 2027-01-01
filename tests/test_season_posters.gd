@@ -161,12 +161,17 @@ func _test_file_names() -> void:
 			"The same season in another career keeps its own")
 
 
-## Only the premiers are in gold, on a ground that gold shows on, and the light runs over them alone.
+## The premiers stand on every colour of their guernsey, told apart, over a plate dark enough for its white
+## words; and the light runs over their poster alone.
 func _test_gold() -> void:
 	for club in GameDB.CLUB_ORDER + ["TAS", "CANB"]:
-		var c := SeasonPoster.gold_ground(club)
-		var near := c.ok_hsl_h > SeasonPoster.WARM[0] and c.ok_hsl_h < SeasonPoster.WARM[1]
-		_check(not near or c.ok_hsl_l < 0.4, "%s: gold shows on its ground (%s)" % [club, c.to_html(false)])
+		var worn := SeasonPoster.full_colours(club)
+		_is(worn.size(), 3, "%s: its colours" % club)
+		_check(absf((worn[0] as Color).get_luminance() - (worn[1] as Color).get_luminance()) > 0.02
+				or absf((worn[0] as Color).h - (worn[1] as Color).h) > 0.1, "%s: its two colours are told apart" % club)
+		_check(1.05 / (SeasonPoster.plate(club).srgb_to_linear().get_luminance() + 0.05) > 7.0, "%s: white words show on its plate" % club)
+		var design := str(GameDB.club_guernsey(club)["design"])
+		_check(design == "plain" or SeasonPoster.LAID.has(design), "%s: its guernsey's pattern is laid (%s)" % [club, design])
 	Feel.test_motion = true
 	for flag in [true, false]:
 		var frame := SeasonPosterFrame.new(_page({"flag": flag, "finals_tag": "GF"}), 100.0)
