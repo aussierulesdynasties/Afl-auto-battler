@@ -673,6 +673,20 @@ func _one_view() -> bool:
 	return not _narrow() and UiKit.view_height(self) >= LOW_WINDOW
 
 
+## The career is over and he is choosing who to carry on as (HeirPage).
+var _heirs_open := false
+
+
+## You carry on as `id` at `club`: the off-season opens there behind the cover, and the press meet you first.
+func _become(id: String, club: String) -> void:
+	ScreenTransition.run(_offseason_line(), func():
+		if Heirs.take(GameState, id, club):
+			GameState.autosave()
+			Router.replace(GameState.resume_screen())
+			return
+		_build())
+
+
 ## This week's opponent (_week_section), null in a week without a match.
 var _opposition: Control = null
 
@@ -710,6 +724,11 @@ func _build() -> void:
 		# A finished career (retired, or no second chance left) has one job:
 		# the record. The club's standing, pick and board mean nothing now.
 		if ClubMoves.career_over(GameState):
+			if _heirs_open and Heirs.choosing(GameState):
+				sp.add_child(HeirPage.build(_narrow(), _job_card, _build, func():
+					_heirs_open = false
+					_build(), _become))
+				return
 			sp.add_child(_with_night(_career_end()))
 			return
 		sp.add_child(_with_night(_sacked_card()))
@@ -1450,6 +1469,8 @@ func _career_end() -> Control:
 			_sack_reason(), club]
 	if retired:
 		why = "Sacked by %s, you chose to retire from coaching." % club
+		if str((ClubArcs._st(GameState)["sack"] as Dictionary).get("why", "")) == "retired":
+			why = "You retired as %s coach after the %d season, aged %d." % [CopyRules.possessive(club), GameState.season_year, Heirs.age(GameState)]
 	head.add_child(UiKit.lbl(why, UiKit.NAME if wide else UiKit.BODY, UiKit.TEXT))
 	_record(v, true)
 	CoachStory.whole(v)
@@ -1468,10 +1489,21 @@ func _sacked_ways(over: bool) -> BoxContainer:
 	var review := _nav_button("Season review", func(): Router.go("season_review"))
 	review.name = "SackedSeasonReview"
 	ways.add_child(review)
-	var menu := _nav_button("Main menu", func(): Router.to_main_menu(), over)
+	var heirs := over and Heirs.choosing(GameState)
+	var menu := _nav_button("Main menu", func(): Router.to_main_menu(), over and not heirs)
 	menu.name = "SackedMainMenu"
 	ways.add_child(menu)
-	return ways
+	if not heirs:
+		return ways
+	# The way on has the row to itself, over the other two.
+	var rows := UiKit.vbox(UiKit.GAP)
+	var on := _nav_button("Carry on as someone else", func():
+		_heirs_open = true
+		_build(), true)
+	on.name = "CarryOn"
+	rows.add_child(on)
+	rows.add_child(ways)
+	return rows
 
 
 ## The card when you are sacked with jobs to choose from: why, the clubs with a job open and the

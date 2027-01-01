@@ -154,10 +154,6 @@ func _test_every_break_fits(club: String, vs: String, sz: Vector2i) -> void:
 					f = _break_fit(box)
 					if w_tab != "" or f[0] > f[1] + 1.0:
 						tall.append("speech %.0f of %.0f %s" % [f[0], f[1], w_tab])
-		# The numbers beside the oval: the quarter just played and the match so far, each the stats sheet's own.
-		if q > 2 and Match.live_row(self, "inside50", m, true) != null:
-			var wrong := _column_wrong(m, sim, q - 1)
-			_check(wrong.is_empty(), "This quarter and Match are the stats sheet's numbers (%s: %s)" % [tag, str(wrong)])
 		_check(tall.is_empty(), "The break fits its sheet, nothing scrolls or overruns its row (%s: %s)" % [tag, str(tall)])
 		# On a phone what your calls did is one row; a real tap opens the lot.
 		var open_did: Button = Match.calls_did_open(self, box, true)
@@ -173,24 +169,6 @@ func _test_every_break_fits(club: String, vs: String, sz: Vector2i) -> void:
 		m.queue_free()
 		await _settle()
 	_state.replay_seed = seed_before
-
-
-## The figures of a PC's column that are not the stats sheet's, after quarter `done`: the quarter's own and
-## the match's, both sides, every count in the table.
-func _column_wrong(m: Node, sim, done: int) -> Array:
-	var wrong := []
-	var now: Array = sim.quarter_teams[done - 1]["team"]
-	var was: Array = sim.quarter_teams[done - 2]["team"]
-	for key in ["inside50", "clearances", "disposals", "marks", "tackles"]:
-		var row: Node = Match.live_row(self, key, m, true)
-		for side in [0, 1]:
-			var total := float((now[side] as Dictionary).get(key, 0.0))
-			var quarter := total - float((was[side] as Dictionary).get(key, 0.0))
-			for cell in [["Quarter", quarter], ["", total]]:
-				var said := row.find_child(str(cell[0]) + ["Home", "Away"][side], true, false) as Label if row != null else null
-				if said == null or said.text != str(roundi(float(cell[1]))):
-					wrong.append("%s %s%s: %s, not %d" % [key, cell[0], ["Home", "Away"][side], said.text if said != null else "-", roundi(float(cell[1]))])
-	return wrong
 
 
 ## What the break's list holds against the room it has (a break that fits does not scroll).

@@ -34,13 +34,16 @@ static func build(host: Control) -> Control:
 	var wide := bool(host.call("wide"))
 	var v: BoxContainer = UiKit.hbox(UiKit.Space.WIDE) if wide else UiKit.vbox(UiKit.Space.LOOSE)
 	v.name = "StatsCoach"
-	var seasons := Almanac.rows(GameState.almanac, GameState.honour_roll)
-	if seasons.is_empty() and _verdicts().is_empty() and _drafted().is_empty() and GameState.my_coach_of_year_years().is_empty():
+	# What an earlier coach of yours did is his own (Heirs), below.
+	var since := Heirs.since(GameState)
+	var seasons := Almanac.rows(GameState.almanac, GameState.honour_roll).filter(func(e): return int(e.get("year", 0)) >= since)
+	if since == 0 and seasons.is_empty() and _verdicts().is_empty() and _drafted().is_empty() and GameState.my_coach_of_year_years().is_empty():
 		_first_season(host, v, wide)
 		return v
 	var you := UiKit.vbox(UiKit.GAP)
 	_record(you, seasons, wide)
 	CoachStory.latest(host, you)
+	CoachStory.before(host, you)
 	_honours(you, seasons, wide)
 	_draftees(host, you)
 	var board := UiKit.vbox(UiKit.GAP)
@@ -246,7 +249,8 @@ class WonBar extends Control:
 
 ## The players you drafted and what they won (CoachLedger).
 static func _drafted() -> Array:
-	return CoachLedger.draftees(GameState.honour_roll, StatsAwards._find, GameState.my_club,
+	var since := Heirs.since(GameState)
+	return CoachLedger.draftees(GameState.honour_roll.filter(func(e): return int(e.get("year", 0)) >= since), StatsAwards._find, GameState.my_club,
 			GameState.season_year, GameState.my_first_season, GameState.start_mode)
 
 

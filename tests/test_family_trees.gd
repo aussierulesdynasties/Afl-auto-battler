@@ -9,7 +9,6 @@ const SUITE_SEED := 2027
 const CLUB := "COL"
 const Ran := preload("res://tests/functions_ran.gd")
 const Tap := preload("res://tests/tap.gd")
-const Sheets := preload("res://tests/screens/sheets.gd")
 
 var checks := 0
 var failures: Array[String] = []
@@ -317,7 +316,6 @@ func _test_sheet() -> void:
 	await _settle()
 	var link := sheet.find_child("FamilyTreeLink", true, false) as Button
 	_check(link != null, "his profile has the way in")
-	await Sheets.turn_profile(_tree, "club", sheet)
 	_check(await Tap.tap(link) == "", "a tap on it lands")
 	await _settle(20)
 	var tree := host.find_child("FamilySheet", true, false) as Control

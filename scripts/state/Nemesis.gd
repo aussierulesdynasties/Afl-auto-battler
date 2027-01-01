@@ -26,6 +26,9 @@ extends RefCounted
 ##   next       the card waiting to be dealt: {"scene": job/call, "year", "from", "sacked"}
 ##   state      on, hates (you let it ring), settled (you picked up), gone (he left football)
 ##   log        what your coaching story can tell: [{"y", "k", "club"}]
+##   heir       {} for the coach he missed out to himself. Once he comes after that coach's heir (Heirs, director,
+##              2026-12-31: "The same nemesis"): {"rel" (son, assistant or later), "of" (the coach who got the job),
+##              "year" (the season that coach finished), "told" (the news has said it)}. The count starts again
 ## His opinion of you is the Opinion entry OldAssistants.key(cid), the one place a coach who isn't
 ## yours keeps it.
 
@@ -55,6 +58,9 @@ const QUOTES := {
 	"job": ["I can't wait to beat the coach that {over} picked ahead of me.", "I want to show {over} that they picked the wrong coach in {year}."],
 	"back": ["I never stopped believing I would get another job.", "I learned a lot from losing my last job."],
 	"sacked": ["I will be a senior coach again.", "I still want to beat the coach that {over} picked ahead of me."],
+	"son": ["{of} got the job I wanted, so I can't wait to beat his son."],
+	"assistant": ["{of} got the job I wanted, so I can't wait to beat his old assistant."],
+	"later": ["{of} got the job I wanted, and I will never forget it."],
 	"yours": ["I am finally the senior coach of {over}.", "I will do a better job than the last coach did."],
 }
 
@@ -95,6 +101,52 @@ static func season_start(gs) -> void:
 	elif alive(gs):
 		sync(gs, int(gs.season_year) - 1)
 		_shun(gs)
+		_comes_after_heir(gs)
+
+
+## The career has passed to an heir (Heirs.take), `old` his record and `t` his opinion of the coach
+## before. {} when it ends there: he has gone, he made his peace, or he is the heir himself.
+static func carry_on(gs, old: Dictionary, t: int, heir: Dictionary, cid: String) -> Dictionary:
+	var c: Dictionary = gs.coaches.get(str(old.get("cid", "")), {})
+	if not str(old.get("state", "")) in ["on", "hates"] or str(old["cid"]) == cid or c.is_empty() or str(c.get("status", "")) == "retired":
+		return {}
+	var before: Dictionary = old.get("heir", {})
+	var n := old.duplicate(true)
+	n.merge({"w": 0, "l": 0, "d": 0, "fw": 0, "fl": 0, "met": 0, "next": {}, "called": false, "state": "on", "log": [],
+			"heir": {"rel": str(heir["rel"]) if before.is_empty() else "later", "of": str(heir["of"]) if before.is_empty() else str(before["of"]),
+			"year": int(heir["year"]), "told": false}}, true)
+	var feels := mini(t, (START_OPINION - 50) * Opinion.PER_POINT)
+	gs.relations[OldAssistants.key(str(n["cid"]))] = {"t": feels, "log": [{"y": int(heir["year"]), "w": "Off-season", "d": feels,
+			"o": feels / Opinion.PER_POINT, "why": "%s chose %s as senior coach ahead of him" % [GameDB.club_name(str(n["over"])), whom(n)]}]}
+	return n
+
+
+## The heir's first season: the news that the old coach's nemesis is after him too.
+static func _comes_after_heir(gs) -> void:
+	var n := rec(gs)
+	var h: Dictionary = n.get("heir", {})
+	if h.is_empty() or bool(h["told"]) or not alive(gs):
+		return
+	h["told"] = true
+	var name := str(n["name"])
+	var last := Heirs.short(name, str(h["of"]))
+	_news(gs, "%s hated %s, and now he is after you" % [name, whom(n)], "%s chose %s as senior coach ahead of %s in %d. %s" % [
+			GameDB.club_name(str(n["over"])), whom(n), last, int(n["year"]), _spoken(gs, str(h["rel"])).replace("he said", last + " said")],
+			str(him(gs).get("club", "")))
+
+
+## Who got the job he wanted: "you", or for an heir "your dad" or the old coach's name.
+static func whom(n: Dictionary) -> String:
+	var h: Dictionary = n.get("heir", {})
+	if h.is_empty():
+		return "you"
+	return "your dad" if str(h["rel"]) == "son" else str(h["of"])
+
+
+## Whose old job it is after `year`: the coach who has just handed over to you, or yours.
+static func _whose(n: Dictionary, year: int) -> String:
+	var h: Dictionary = n.get("heir", {})
+	return "your" if h.is_empty() or int(h["year"]) != year else CopyRules.possessive(whom(n) if str(h["rel"]) != "later" else "the last coach")
 
 
 ## An invented coach at a rival who was in the game when you got your job: on day one a senior
@@ -187,8 +239,8 @@ static func sync(gs, year: int) -> Array:
 		n["sc"] = ""
 		n["state"] = "gone"
 		n["next"] = {}
-		_news(gs, "%s has left football" % name, "%s wanted the %s job that you got in %d. %s" % [name, GameDB.club_name(str(n["over"])),
-				int(n["year"]), _final_count(n)], "")
+		_news(gs, "%s has left football" % name, "%s wanted the %s job that %s got in %d. %s" % [name, GameDB.club_name(str(n["over"])),
+				whom(n), int(n["year"]), _final_count(n)], "")
 		return []
 	var now := str(c["club"]) if str(c.get("status", "")) == "club" and str(c.get("job", "")) == "SC" else ""
 	if now == was:
@@ -212,7 +264,7 @@ static func sync(gs, year: int) -> Array:
 	var club := GameDB.club_name(now)
 	var line := "%s is a senior coach again. %s" % [name, _spoken(gs, "back")]
 	if first:
-		line = "%s missed out on the %s job when you got it in %d. %s" % [name, GameDB.club_name(str(n["over"])), int(n["year"]),
+		line = "%s missed out on the %s job when %s got it in %d. %s" % [name, GameDB.club_name(str(n["over"])), whom(n), int(n["year"]),
 				_spoken(gs, "yours", 0) if now == str(n["over"]) else _spoken(gs, "job")]
 	elif str(n["state"]) == "hates":
 		line = "%s is still angry that you ignored his phone call when he lost his last job." % name
@@ -272,12 +324,12 @@ static func you_moved(gs, from: String, to: String, theirs: Dictionary, year: in
 		(n["log"] as Array).append({"y": year, "k": "yours", "club": from})
 		var line := _spoken(gs, "yours", 0 if str(n["over"]) == from else 1)
 		if took_his:
-			line = "%s replaced %s with you, and %s then gave him your old job. %s" % [GameDB.club_name(to), name, GameDB.club_name(from), line]
+			line = "%s replaced %s with you, and %s then gave him %s old job. %s" % [GameDB.club_name(to), name, GameDB.club_name(from), _whose(n, year), line]
 		elif str(n["over"]) == from:
-			line = "%s missed out on the %s job when you got it in %d. %s" % [name, GameDB.club_name(from), int(n["year"]), line]
+			line = "%s missed out on the %s job when %s got it in %d. %s" % [name, GameDB.club_name(from), whom(n), int(n["year"]), line]
 		else:
 			line = "%s is now their senior coach. %s" % [name, line]
-		_news(gs, "%s have given %s your old job" % [GameDB.club_name(from), name], line, from)
+		_news(gs, "%s have given %s %s old job" % [GameDB.club_name(from), name, _whose(n, year)], line, from)
 	elif took_his:
 		n["sc"] = ""
 		n["next"] = {}
@@ -430,7 +482,7 @@ static func facts(gs, scene: String) -> Dictionary:
 			"nem_scene": scene, "nem_club": GameDB.club_name(str(n["sc"])) if str(n["sc"]) != "" else "",
 			"nem_over": GameDB.club_name(str(n["over"])), "nem_year": int(n["year"]), "nem_stand": stand(n),
 			"nem_count": count_words(n), "nem_level": level_line(n), "nem_final_loss": int(n["fl"]) > 0,
-			"nem_from": "", "nem_sacked": false}
+			"nem_from": "", "nem_sacked": false, "nem_who": whom(n), "nem_heir": not (n.get("heir", {}) as Dictionary).is_empty()}
 
 
 ## The facts read afresh each week (ClubArcs._facts): whether his card still fits this week.
@@ -464,7 +516,7 @@ static func tale(gs) -> Dictionary:
 	if n.is_empty() or not bool(n["ever"]):
 		return {}
 	return {"name": str(n["name"]), "over": str(n["over"]), "year": int(n["year"]), "state": str(n["state"]), "log": n["log"],
-			"stand": stand(n), "count": count_words(n)}
+			"stand": stand(n), "count": count_words(n), "who": whom(n)}
 
 
 # ---------------------------------------------------------------------------
@@ -477,9 +529,14 @@ static func _news(gs, headline: String, line: String, club: String) -> void:
 
 ## What he said for the moment, as a sentence, the same every time for the same career and year. `at`: that line itself.
 static func _spoken(gs, moment: String, at := -1) -> String:
+	var h: Dictionary = rec(gs).get("heir", {})
 	var lines: Array = QUOTES[moment]
+	if not h.is_empty() and moment == "job":
+		lines = QUOTES[str(h["rel"])]
+	elif not h.is_empty() and moment == "sacked":
+		lines = lines.slice(0, 1)
 	var i := at if at >= 0 else int(CoachMarket._roll(int(gs.career_seed), "nemesis|%s|%d" % [moment, int(gs.season_year)]) * lines.size())
-	var line := str(lines[i]).format({"year": int(rec(gs)["year"]), "over": GameDB.club_name(str(rec(gs)["over"]))})
+	var line := str(lines[i]).format({"of": str(h.get("of", "")), "year": int(rec(gs)["year"]), "over": GameDB.club_name(str(rec(gs)["over"]))})
 	return "\"%s,\" he said." % line.trim_suffix(".")
 
 

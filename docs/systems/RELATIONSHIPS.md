@@ -35,6 +35,7 @@ Every club runs on the same rules.
 | scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
+| scripts/state/Heirs.gd | Your coach's age and son, retiring, and playing on as the son or an old assistant: a share of every player's opinion passes on with one reason. |
 | scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
 | scripts/state/OffseasonCards.gd | The four cards of the trade period and draft night. |
 | data/relations/agendas.json | Council agendas. |

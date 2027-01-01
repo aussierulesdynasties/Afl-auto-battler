@@ -287,6 +287,10 @@
 			"slots": ["club", "name"],
 			"coach": ["{name} wanted the {club} job too, and he became your rival when {club} chose you."]
 		},
+		"nem_heir": {
+			"slots": ["club", "name", "who", "year"],
+			"coach": ["{club} chose {who} as coach ahead of {name} in {year}, so {name} became your rival too."]
+		},
 		"nem_yours_first": {
 			"slots": ["club", "name", "year"],
 			"coach": ["{club} then gave your old job to {name}, who had missed out on it in {year}."]

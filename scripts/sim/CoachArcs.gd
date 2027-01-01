@@ -25,7 +25,10 @@ extends RefCounted
 ##   move    a club change decided at a season's close, made at the rollover
 ##   offers  the clubs with a job open for him after a sacking, until he takes
 ##           one or retires: [{code, name, finish, list, goal, why_open}]
-##   sack    the sacking those offers follow: {from, year, heir}
+##   sack    the sacking those offers follow: {from, year, heir}, or the retirement that ended the
+##           career (why "retired")
+##   line    your coach's age, his son and the coach he took over from (Heirs)
+##   past    the coaches you were before this one (Heirs)
 ##   people  named people who are not players: chairman (your president: Presidents), journalist
 ##   active  {arc id: {start, start_w, beat, last_w, last_year, wait_from, who,
 ##           mem {remembered names}, flags {arc flag: week}}}
@@ -58,7 +61,7 @@ const ARC_FACTS := ["chairman", "journalist", "rival_club", "father", "seasons_c
 		"old_name", "old_job", "old_from", "old_year", "old_how", "old_side", "old_until", "old_said",
 		# Your nemesis (Nemesis.facts, Nemesis.live).
 		"nem_scene", "nem_club", "nem_over", "nem_year", "nem_stand", "nem_count", "nem_level", "nem_final_loss",
-		"nem_from", "nem_sacked", "nem_here",
+		"nem_from", "nem_sacked", "nem_here", "nem_who", "nem_heir",
 		# From the match stories (plan step 1b; MatchStory.arc_facts), this season:
 		"hero_streak", "hero_count", "last_hero_mine", "hero_is_arc_player", "close_losses", "turned_against"]
 ## Facts a closing rule reads at a season's start (ClubArcs.close_facts).
@@ -95,7 +98,7 @@ static func new_state() -> Dictionary:
 	return {"coach": {"seasons": 0, "games": 0, "flags": 0, "last_flag": 0, "start": 0, "seen": 0, "coached": {},
 			"club": "", "clubs": [], "sackings": 0, "moved": {}, "reprieves": 1, "retired": 0},
 			"people": {}, "active": {}, "done": {}, "counts": {"year": 0, "refusals": 0, "statements": 0}, "log": [], "move": {},
-			"offers": [], "state_offers": [], "sack": {}, "letter": {}, "nemesis": {}}
+			"offers": [], "state_offers": [], "sack": {}, "letter": {}, "nemesis": {}, "line": {}, "past": []}
 
 
 ## An older or partial state: every key present.

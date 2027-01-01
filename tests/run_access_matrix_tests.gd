@@ -137,9 +137,9 @@ const HOOKS := {
 	"scripts/ui/DraftParts.gd::Ends._notification": "screen: a row's two ends, the most that fits its width",
 	"scripts/ui/DraftParts.gd::Figures._notification": "screen: a strip's figures side by side, on as many lines as they need",
 	"scripts/ui/DraftParts.gd::Latest._notification": "screen: as many of the last picks as fit its width",
+	"scripts/ui/DraftParts.gd::Payment._notification": "screen: resize",
 	"scripts/ui/DraftParts.gd::Places._notification": "screen: resize",
 	"scripts/ui/DraftParts.gd::SameLine._notification": "screen: a line that is freed no longer counts in its list",
-	"scripts/ui/DraftParts.gd::Turn._input": "screen: takes every press while the turn board is up, and the first ends it",
 	"scripts/ui/FormationView.gd::_notification": "screen: resize",
 	"scripts/ui/Main.gd::_notification": "screen: resize",
 	"scripts/ui/MatchPoster.gd::CrestRoom._notification": "screen: the guernsey drawn as large as its room",
@@ -922,7 +922,11 @@ func _career_over_at_offseason() -> bool:
 		_state.season.round_index = _state.season.fixture.size()
 		_state.ensure_finals()
 		_state.season.finals["done"] = true
+		# As a save from before 31 December 2026 has it: since then the off-season waits
+		# while someone can carry the career on (Heirs.choosing).
+		_state.board["sacked"] = false
 		_state.open_offseason()
+		_state.board["sacked"] = true
 		_spare_players()
 		_state.save_career()
 		_fixture[OFFSEASON] = CareerSave.export_bytes(_state.save_path)

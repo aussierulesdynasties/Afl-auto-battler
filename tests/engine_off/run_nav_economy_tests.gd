@@ -289,11 +289,9 @@ func _small_targets(scene: Node) -> Array:
 		var b := n as BaseButton
 		if not b.is_visible_in_tree() or b.disabled or b.mouse_filter == Control.MOUSE_FILTER_IGNORE:
 			continue
-		# Where a tap lands can be taller than what is drawn (Team selection's cards on a short phone).
-		var tall: float = (b.call("tap_rect") as Rect2).size.y if b.has_method("tap_rect") else b.size.y
-		if tall < MIN_TARGET - 0.5:
+		if b.size.y < MIN_TARGET - 0.5:
 			var words: String = (b as Button).text if b is Button else ""
-			out.append("%s \"%s\" %.0f px" % [b.name, words.strip_edges().left(20), tall])
+			out.append("%s \"%s\" %.0f px" % [b.name, words.strip_edges().left(20), b.size.y])
 	return out
 
 

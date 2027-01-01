@@ -236,16 +236,6 @@ static func foot_of(part: Node) -> Node:
 	return part
 
 
-## Turns the open profile to one of its tabs ("ratings", "season", "club", "career"), so what stands
-## on it can be tapped. Nothing when the profile has no such tab.
-static func turn_profile(t: SceneTree, key: String, under: Node = null) -> void:
-	var tab := S.find(t, "ProfileTab_" + key, under, true) as Button
-	if tab != null:
-		tab.pressed.emit()
-		await t.process_frame
-		await t.process_frame
-
-
 static func trust_words(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TrustWords", under, hidden)
 

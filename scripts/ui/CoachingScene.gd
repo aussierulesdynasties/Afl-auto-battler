@@ -72,9 +72,9 @@ func _build() -> void:
 	if not is_inside_tree():
 		return
 	UiKit.clear(_root)
-	_root.add_child(UiKit.top_bar("Coaching", true))
 	var high := UiKit.view_height(self)
 	_wide = ScreenLayout.roomy(UiKit.view_width(self), high)
+	_root.add_child(UiKit.top_bar("Coaching", true, HeirPage.way_in(self, _build) if _wide else null))
 	_low = _wide and high < LOW
 	var page: Container
 	if not _wide:
@@ -598,6 +598,9 @@ func _board() -> VBoxContainer:
 		why.name = "BoardWhy"
 		v.add_child(UiParts.point(why))
 	_president(v)
+	# A PC's page fits its window: there it is a sheet, from the top bar.
+	if not _wide:
+		v.add_child(HeirPage.retiring(_build, true))
 	return v
 
 

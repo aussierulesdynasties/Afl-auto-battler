@@ -42,14 +42,16 @@ static func facts(p: Dictionary, store: Dictionary, club: String, with_us: Dicti
 	var out := []
 	if club == "":
 		return out
+	# What he won under the coach before you is on his sheet, and not yours to say (Heirs).
+	var since := Heirs.since(GameState)
 	for y in with_us.get("flags", []):
 		out.append(_f(int(y) * 1000 + 200, TIER_FLAG, "Premiership, %d." % int(y),
-				"He was with you for the %d premiership." % int(y), "flag:%d" % int(y)))
+				"He was with you for the %d premiership." % int(y) if int(y) >= since else "", "flag:%d" % int(y)))
 	var bf_name := BestAndFairest.award_name(club)
 	var bf_said := BestAndFairest.won_phrase(club, "your best and fairest")
 	for y in with_us.get("bf", []):
 		out.append(_f(int(y) * 1000 + 150, TIER_BF, "%s, %d." % [bf_name, int(y)],
-				"He won %s in %d." % [bf_said, int(y)], "bf:%d" % int(y)))
+				"He won %s in %d." % [bf_said, int(y)] if int(y) >= since else "", "bf:%d" % int(y)))
 	var d := Firsts.get_one(p, "debut")
 	var g := Firsts.get_one(p, "goal")
 	var same := not d.is_empty() and not g.is_empty() and int(d.get("year", 0)) == int(g.get("year", 0)) \
@@ -59,11 +61,11 @@ static func facts(p: Dictionary, store: Dictionary, club: String, with_us: Dicti
 		var and_goal := ", and kicked his first goal" if same else ""
 		out.append(_f(_time(int(d.get("year", 0)), str(d.get("label", ""))), TIER_DEBUT,
 				"Debuted %s%s%s." % [Firsts.when_text(d), on_run, and_goal],
-				"He debuted for you %s%s%s." % [Firsts.when_text(d), on_run, and_goal], "debut"))
+				"He debuted for you %s%s%s." % [Firsts.when_text(d), on_run, and_goal] if int(d.get("year", 0)) >= since else "", "debut"))
 	if not g.is_empty() and not same:
 		out.append(_f(_time(int(g.get("year", 0)), str(g.get("label", ""))), TIER_LATER,
 				"First goal %s." % Firsts.when_text(g),
-				"He kicked his first goal for you %s." % Firsts.when_text(g)))
+				"He kicked his first goal for you %s." % Firsts.when_text(g) if int(g.get("year", 0)) >= since else ""))
 	for e in Backing.ledger(p):
 		var made_at := str(e.get("club", ""))
 		if made_at != "" and made_at != club:

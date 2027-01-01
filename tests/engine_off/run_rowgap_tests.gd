@@ -411,7 +411,7 @@ func _wide_sheet(sheet: Node, tag: String, size: Vector2i) -> void:
 
 
 ## A phone's scorer rows lead from the name to its figure (the PR's own near_figure rule), not across an
-## empty screen: no gap over MAX_GAP between the two.
+## empty screen: his name, a bar, and the figure at the bar's end, no gap between two of them over MAX_GAP.
 func _phone_scorers(sheet: Node, tag: String) -> void:
 	var worst := 0.0
 	var seen := 0
@@ -421,13 +421,14 @@ func _phone_scorers(sheet: Node, tag: String) -> void:
 		if parts.is_empty():
 			continue
 		seen += 1
-		var gap := _text_start(parts[1]) - _text_end(parts[0])
+		var bar := (parts[1] as Control).get_global_rect()
+		var gap := maxf(bar.position.x - _text_end(parts[0]), _text_start(parts[2]) - bar.end.x)
 		if gap > worst:
 			worst = gap
 			who = (parts[0] as Label).text
 	_check(seen >= 4, tag + ": scorer rows found (%d)" % seen)
 	print("SCORERS %s: %d rows, widest gap on the way from name to figure %d px ('%s')" % [tag, seen, int(worst), who])
-	_check(worst <= MAX_GAP, tag + ": a scorer's name and figure %d px apart ('%s')" % [int(worst), who])
+	_check(worst <= MAX_GAP, tag + ": a scorer's name, bar and figure %d px apart ('%s')" % [int(worst), who])
 
 
 ## How far under a row of heads its cells are looked for.
