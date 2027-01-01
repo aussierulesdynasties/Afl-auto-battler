@@ -74,6 +74,20 @@ func _awards(e: Dictionary) -> Dictionary:
 	return e
 
 
+## The light crossing the opened premiers' poster, a picture a step, when --film asks for it: the last one
+## kept is the light halfway.
+func _film(size: String) -> void:
+	await _shot(size + "_open_still")
+	var large := root.find_child("SeasonPosterLarge", true, false) as Control
+	var shine := (large.material as ShaderMaterial).duplicate()
+	large.material = shine
+	for n in (48 if "--film" in OS.get_cmdline_user_args() else 0):
+		shine.set_shader_parameter("at", lerpf(-0.35, 1.35, n / 47.0))
+		await _wait(2)
+		root.get_viewport().get_texture().get_image().save_png("%s_film_%02d.png" % [out, n])
+	shine.set_shader_parameter("at", 0.55)
+
+
 func _drawing() -> bool:
 	var frames = load("res://scripts/ui/SeasonPosterFrame.gd")
 	if is_instance_valid(frames.drawer):
@@ -154,5 +168,7 @@ func _run() -> void:
 	await _shot(size + "_almanac")
 	for i in [0, 3]:
 		wall.open(almanac, load("res://scripts/sim/Almanac.gd").rows(gs.almanac, gs.honour_roll), i, almanac._about)
+		if i == 0:
+			await _film(size)
 		await _shot("%s_open_%d" % [size, i])
 	quit()

@@ -38,9 +38,13 @@ const SKIN_MOST := 0.115
 const DRAINED := Color("a7acb0")
 ## The ground of a club in black and white.
 const BLACK_WHITE := Color("4b555c")
+## The hues that are too near gold for gold to stand on (OK HSL).
+const WARM := [0.1, 0.31]
 
 ## The widest the painted words run (m), and the tallest they stand; where their foot is on the ground.
 const WORDS_W := 17.2
+## The same inside the premiers' gold edge.
+const WORDS_IN_EDGE := 15.6
 const WORDS_TALL := 8.4
 const WORDS_FOOT := 5.25
 ## The middle of the one huddle, and how far up and down the ground the bunches stand otherwise (m, up the
@@ -117,6 +121,18 @@ static func ground_colour(club: String, share: float) -> Color:
 		if own.ok_hsl_s > 0.2 and own.ok_hsl_l > 0.1 and own.ok_hsl_l < 0.93:
 			return DRAINED.lerp(Color.from_ok_hsl(own.ok_hsl_h, minf(own.ok_hsl_s, 0.6), clampf(own.ok_hsl_l, 0.52, 0.64)), share)
 	return DRAINED.lerp(BLACK_WHITE, share)
+
+
+## The ground under the premiers' gold: the club's own, or dark for a club in gold or orange itself, whose
+## word would not show: its black where it has one, else its own brown.
+static func gold_ground(club: String) -> Color:
+	var c := ground_colour(club, 1.0)
+	if c.ok_hsl_h < WARM[0] or c.ok_hsl_h > WARM[1]:
+		return c
+	for own: Color in GameDB.club_colours(club).slice(0, 2):
+		if own.get_luminance() < 0.3 and own.s < 0.2:
+			return BLACK_WHITE
+	return Color.from_ok_hsl(c.ok_hsl_h, c.ok_hsl_s, 0.36)
 
 
 ## The men on the page (kept when the season closed), else men of the club's own kind for an older page.
@@ -254,7 +270,7 @@ func _stage() -> void:
 	ground.mesh = flat
 	var turf := ShaderMaterial.new()
 	turf.shader = preload("res://scripts/ui/season_poster_turf.gdshader")
-	turf.set_shader_parameter("grass", ground_colour(club, float(how["colour"])))
+	turf.set_shader_parameter("grass", gold_ground(club) if ending(entry) == "flag" else ground_colour(club, float(how["colour"])))
 	ground.material_override = turf
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	oval.add_child(ground)
@@ -283,7 +299,7 @@ func _paint(words: String) -> MeshInstance3D:
 	m.curve_step = 1.0
 	m.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var bb := m.get_aabb()
-	var k := minf(WORDS_W / bb.size.x, WORDS_TALL / bb.size.y)
+	var k := minf((WORDS_IN_EDGE if ending(entry) == "flag" else WORDS_W) / bb.size.x, WORDS_TALL / bb.size.y)
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	mi.rotation.x = -PI / 2.0
@@ -296,6 +312,9 @@ func _paint(words: String) -> MeshInstance3D:
 	lime.metallic_specular = 0.0
 	lime.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = lime
+	if ending(entry) == "flag":
+		# The premiers' word is gold leaf (director, 2027-01-02: "gilded, like a shiny footy card").
+		mi.material_override = _foil(preload("res://scripts/ui/gold_paint.gdshader"))
 	return mi
 
 
@@ -355,12 +374,26 @@ func _words() -> void:
 	page.size = SIZE
 	_view.add_child(page)
 	var top := 1306.0
-	_line(page, GameDB.club_name(str(entry.get("club", ""))), PAINT, 76, Vector2(54, top), false)
-	_line(page, str(int(entry.get("year", 0))), PAINT, 76, Vector2(54, top), true)
+	var side := 54.0
+	if ending(entry) == "flag":
+		var edge := ColorRect.new()
+		edge.size = SIZE
+		edge.material = _foil(preload("res://scripts/ui/gold_edge.gdshader"))
+		page.add_child(edge)
+		top = 1272.0
+		side = 88.0
+	_line(page, GameDB.club_name(str(entry.get("club", ""))), PAINT, 76, Vector2(side, top), false)
+	_line(page, str(int(entry.get("year", 0))), PAINT, 76, Vector2(side, top), true)
 	var y := top + 92.0
 	for l in lines(entry):
-		_line(page, l, PLAIN, 35, Vector2(54, y), false)
+		_line(page, l, PLAIN, 35, Vector2(side, y), false)
 		y += 48.0
+
+
+static func _foil(shader: Shader) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	return m
 
 
 ## One line of words on the poster, from the left edge or to the right one, smaller where it would not fit.

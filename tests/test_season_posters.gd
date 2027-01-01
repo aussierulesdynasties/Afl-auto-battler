@@ -21,7 +21,7 @@ func run(tree: SceneTree) -> void:
 	# A phone.
 	tree.root.size = Vector2i(390, 844)
 	for t in ["_test_endings", "_test_last_line", "_test_long_year", "_test_places", "_test_kept_at_the_close",
-			"_test_old_page", "_test_file_names", "_test_almanac", "_test_said_once", "_test_review"]:
+			"_test_old_page", "_test_file_names", "_test_gold", "_test_almanac", "_test_said_once", "_test_review"]:
 		await Ran.one(self, t, [])
 	SeasonPoster.stand_in = false
 	GameState.reset()
@@ -159,6 +159,25 @@ func _test_file_names() -> void:
 	_check(SeasonPosterFrame.file(a) != SeasonPosterFrame.file(_page({"year": 2032})), "Two seasons keep two pictures")
 	_check(SeasonPosterFrame.file(a) != SeasonPosterFrame.file(_page({SeasonPosters.KEY: {"coach": "Jo"}})),
 			"The same season in another career keeps its own")
+
+
+## Only the premiers are in gold, on a ground that gold shows on, and the light runs over them alone.
+func _test_gold() -> void:
+	for club in GameDB.CLUB_ORDER + ["TAS", "CANB"]:
+		var c := SeasonPoster.gold_ground(club)
+		var near := c.ok_hsl_h > SeasonPoster.WARM[0] and c.ok_hsl_h < SeasonPoster.WARM[1]
+		_check(not near or c.ok_hsl_l < 0.4, "%s: gold shows on its ground (%s)" % [club, c.to_html(false)])
+	Feel.test_motion = true
+	for flag in [true, false]:
+		var frame := SeasonPosterFrame.new(_page({"flag": flag, "finals_tag": "GF"}), 100.0)
+		_tree.root.add_child(frame)
+		frame._show(Image.create(108, 162, false, Image.FORMAT_RGB8))
+		_is(frame.material != null, flag, "Light runs over the poster, a flag %s" % str(flag))
+		await _tree.create_timer(1.0).timeout
+		if flag:
+			_check(float((frame.material as ShaderMaterial).get_shader_parameter("at")) > -0.3, "It moves")
+		frame.queue_free()
+	Feel.test_motion = false
 
 
 func _scene(path: String) -> Control:

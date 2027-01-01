@@ -12,7 +12,10 @@ signal shown
 const DIR := "user://season_posters/"
 const KEEP := 80
 ## The look they were drawn in. Raise it when SeasonPoster draws them differently, and each is drawn again.
-const LOOK := 1
+const LOOK := 2
+## The light over a premiers' gold poster: how long one crossing takes, and how long until the next (s).
+const CROSS := 1.7
+const REST := 4.5
 
 ## The frame whose poster is being drawn now: one that left the screen halfway no longer counts.
 static var drawer: SeasonPosterFrame
@@ -74,8 +77,25 @@ func _show(img: Image) -> void:
 		img.resize(most_wide, roundi(most_wide * float(SeasonPoster.SIZE.y) / SeasonPoster.SIZE.x), Image.INTERPOLATE_LANCZOS)
 	img.generate_mipmaps()
 	picture = ImageTexture.create_from_image(img)
+	if SeasonPoster.ending(entry) == "flag":
+		_gleam()
 	queue_redraw()
 	shown.emit()
+
+
+## Light crosses the premiers' gold now and then, as on a card turned in the hand (director, 2027-01-02).
+## Nothing moves with reduced motion on, and nothing is drawn again between two crossings.
+func _gleam() -> void:
+	var shine := ShaderMaterial.new()
+	shine.shader = preload("res://scripts/ui/foil_shine.gdshader")
+	shine.set_shader_parameter("at", -0.35)
+	material = shine
+	if not UiKit.motion_on():
+		return
+	var t := create_tween().set_loops()
+	t.tween_interval(0.4)
+	t.tween_property(shine, "shader_parameter/at", 1.35, CROSS).from(-0.35)
+	t.tween_interval(REST)
 
 
 ## The name its picture is kept under: another season, or the same one told another way, has another.
