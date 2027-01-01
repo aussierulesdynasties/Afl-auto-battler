@@ -236,6 +236,7 @@ father, brother or cousin the game knows is given no made-up brother (`PlayerRel
 each with an empty default, runs `Bonds.ensure`, migrates an old story calendar
 (`StoryEngine.is_old_calendar`, `migrate_calendar`), then `StoryEngine.ensure`, `Council.ensure`
 and `Ambitions.ensure`. Temperament and ambition save with the player dictionary.
+The TV show about a club saves as `documentary`, and an older save starts with none.
 
 ## What other systems it touches
 
@@ -260,6 +261,7 @@ and `Ambitions.ensure`. Temperament and ambition save with the player dictionary
 | run_opinion_tests | Permanent part, fading marks, old saves, round marks, morale drift (tests/opinion_body.gd). |
 | run_temperament_tests | test_temperament.gd: data, one or two with no clash, same each start, levers, save. |
 | run_bonds_tests | Seeding, both sides, cap, fallout, season turn, save, match dice untouched. |
+| run_documentary_tests | test_documentary.gd: the TV show about a club, what it films and what it changes. |
 | run_feuds_tests | test_feuds.gd: how a feud starts, grows and ends, the card and each answer, rivals, trades closing on a promise, save. |
 | run_promises_tests | test_promises.gd: one door, coach_word, Respect and Authority at every club. |
 | run_council_tests | Seats, loyalty, pitches, side reading, walk-outs, sway, save, a real tap, dice untouched. |
