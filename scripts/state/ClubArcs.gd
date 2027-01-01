@@ -294,6 +294,8 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 			f[k] = ""
 	f.merge(Nemesis.live(gs, club), true)
 	f["old_here"] = OldAssistants.here(gs, str(rec.get("mem", {}).get("old_id", "")), club)
+	if not f.has("old_met"):
+		f["old_met"] = "last season"
 	for k in ["flag_year", "flag_years_on"]:
 		if not f.has(k):
 			f[k] = 0

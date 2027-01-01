@@ -23,6 +23,7 @@ func run() -> void:
 	_t("_test_new_rival_coach_starts_again")
 	_t("_test_captain_never_replaces_himself")
 	_t("_test_bulldogs")
+	_t("_test_the_game_it_was")
 	_t("_test_named_once_a_season")
 	_t("_test_a_new_leader")
 	_t("_test_who_is_fringe")
@@ -104,6 +105,25 @@ func _test_captain_never_replaces_himself() -> void:
 func _test_bulldogs() -> void:
 	_check(StoryEngine.fill("{opp}'s assistant has had a crack", {"opp": "Western Bulldogs"}) == "Western Bulldogs' assistant has had a crack", "Western Bulldogs' assistant")
 	_check(StoryEngine.fill("{opp}'s assistant has had a crack", {"opp": "West Coast"}) == "West Coast's assistant has had a crack", "West Coast's assistant")
+
+## The papers' last word on meeting your old club comes at season's end, when you may have met it
+## again: the line says which game it was.
+func _test_the_game_it_was() -> void:
+	var st := {"active": {"reunion": {"flags": {}, "mem": {"old_club": "Sydney", "old_code": THEM}}}}
+	var before: Array = GameState.season.results
+	GameState.season.results = [[{"home": CLUB, "away": THEM, "score": [60, 90]}]]
+	ClubMoves.record_reunion(GameState, st)
+	var rec: Dictionary = st["active"]["reunion"]
+	var when := "in %s, %d" % [GameState.season.round_name(0), GameState.season_year]
+	_check((rec["flags"] as Dictionary).has("lost") and str(rec["mem"]["old_met"]) == when, "It remembers the game: %s" % str(rec["mem"]))
+	GameState.season.results = before
+	var def := CoachArcs.by_id(CoachArcs.all(), "reunion")
+	for key in def["endings"]:
+		_check(str(def["endings"][key]["line"]).contains("{old_met}"), "The '%s' line says which game" % str(key))
+	var facts := {"old_club": "Sydney", "old_met": when}
+	var line := StoryEngine.fill(str(def["endings"]["enjoyed"]["line"]), facts)
+	_check(line == "Sydney got the better of their old coach %s, and enjoyed every minute of it." % when, line)
+
 
 # ---------------------------------------------------------------------------
 # Unhappy groups (Factions.gd)

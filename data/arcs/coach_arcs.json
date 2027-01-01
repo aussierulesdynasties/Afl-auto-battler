@@ -3118,16 +3118,16 @@
   ],
   "endings": {
    "remembered": {
-    "line": "You beat {old_club}, and {club} will bring it up at every meeting from now on."
+    "line": "You beat {old_club} {old_met}, and {club} will bring it up at every meeting from now on."
    },
    "level": {
-    "line": "You and {old_club} finished level. Honours shared."
+    "line": "You and {old_club} finished level {old_met}. Honours shared."
    },
    "reconciled": {
-    "line": "{old_club} got the better of the day, but you and {old_chairman} are on speaking terms again."
+    "line": "{old_club} beat you {old_met}, but you and {old_chairman} are on speaking terms again."
    },
    "enjoyed": {
-    "line": "{old_club} got the better of their old coach, and enjoyed every minute of it."
+    "line": "{old_club} got the better of their old coach {old_met}, and enjoyed every minute of it."
    }
   }
  },

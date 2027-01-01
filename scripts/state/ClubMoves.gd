@@ -931,6 +931,8 @@ static func record_reunion(gs, st: Dictionary) -> void:
 		var mine := int(s[side])
 		var theirs := int(s[1 - side])
 		flags["won" if mine > theirs else ("drew" if mine == theirs else "lost")] = gs.story_week()
+		# The ending is told months later, and the clubs may have met again by then.
+		rec["mem"]["old_met"] = "in " + Grudges.when_words(gs.season.round_name((gs.season.results as Array).size() - 1), int(gs.season_year))
 
 
 ## The year the coach's last spell at club `code` began, or 0 if he never coached there.
