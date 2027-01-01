@@ -11,8 +11,11 @@ const OVR_SD := 1.584
 const POT_SD := 2.52
 ## The largest error, in spreads.
 const ERROR_CLAMP := 2.4
-## The spread of a combine ability read.
-const COMBINE_NOISE := 4.0
+## The spread of the read of one skill, in its own points: give or take 6 on
+## each (director, docs/RATING_REBUILD.md §4, "±6 per attribute at full
+## uncertainty"), so about two reads in three land within 6 and a few miss by
+## more.
+const SKILL_SD := 6.0
 
 
 ## How wide a club's read on a prospect is once it has seen him play in its
@@ -58,9 +61,7 @@ static func projection(p: Dictionary, club: String, seed: int, uncertainty_mult 
 	var certainty := _certainty(p)
 	# A club that saw him in its pre-season match reads him more tightly
 	# (seen_mult; 1.0 for everyone else).
-	var u := maxf(0.25, float(uncertainty_mult) * seen_mult(p, club))
-	if p.has("intl"):
-		u *= InternationalProspects.SCOUT_UNCERTAINTY   # raw and unfamiliar: a wider read
+	var u := _spread(p, club, uncertainty_mult)
 	var ov_mid := clampi(int(round(float(ov) + _normal(_key(p, club, seed, "ovr")) * OVR_SD * certainty * u)), 1, 99)
 	var pot_mid := clampi(int(round(float(pot) + _normal(_key(p, club, seed, "pot")) * POT_SD * certainty * u)), ov_mid, 99)
 	# The half widths in OVR points (2|3 and 3|4 before the 12 Dec rescale).
@@ -74,6 +75,96 @@ static func projection(p: Dictionary, club: String, seed: int, uncertainty_mult 
 		"overall": [maxi(1, ov_mid - ov_half), mini(99, ov_mid + ov_half)],
 		"potential": [maxi(ov_mid, pot_mid - pot_half), mini(99, pot_mid + pot_half)],
 	}
+
+
+## How sure or unsure this club is of him: the share of a full read's spread
+## that its OVR, POT and skill reads all take.
+static func _spread(p: Dictionary, club: String, uncertainty_mult: float) -> float:
+	var u := maxf(0.25, float(uncertainty_mult) * seen_mult(p, club))
+	if p.has("intl"):
+		u *= InternationalProspects.SCOUT_UNCERTAINTY   # raw and unfamiliar: a wider read
+	return u
+
+
+## His skills as this club's scouts read them: each one out by an error of its
+## own (SKILL_SD), on the same uncertainty as the OVR read, so a kid's best
+## skill can be the wrong one and a weakness can go unseen. The skills always
+## make the OVR the club reads (projection's "overall_mid"): each error is drawn
+## on its own, then what is left between them and the OVR read is shared out by
+## how much each skill counts at his position. One read for everything a club
+## says of his football: his best skills, what the scouts saw, draft fit.
+## {} without a football model. The prospect underneath never changes.
+## Example: read at 68, a 66 whose Kicking is 55 and Speed 60 can be seen as a
+## 63 kick with 54 pace.
+static func read_skills(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
+	var a: Dictionary = p.get("attr", {})
+	if a.is_empty():
+		return {}
+	var apos := Rating.apos_of(p)
+	var target := int(projection(p, club, seed, uncertainty_mult)["overall_mid"]) - Rating.utility_bonus(p)
+	var sd := skill_sd(p, club, uncertainty_mult)
+	var most := ERROR_CLAMP * sd
+	var seen := {}
+	var lowest := {}
+	var highest := {}
+	for k in a:
+		var v := float(a[k])
+		lowest[k] = maxf(1.0, v - most)
+		highest[k] = minf(99.0, v + most)
+		# No wider below a skill than above it, so one near 1 or 99 is not read
+		# better or worse than it is on the whole.
+		var room := minf(v - 1.0, 99.0 - v)
+		seen[k] = v + clampf(_normal(_key(p, club, seed, "skill_" + str(k))) * sd, -room, room)
+	_settle(seen, apos, Rating.unstretch(float(target), apos), lowest, highest)
+	for k in seen:
+		seen[k] = roundi(float(seen[k]))
+	# Whole points can leave the OVR one off: a point at a time on the skills
+	# that count most until it reads the scouts' number.
+	var order: Array = (Rating.WEIGHTS[apos] as Dictionary).keys()
+	order.sort_custom(func(x, y): return float(Rating.WEIGHTS[apos][x]) > float(Rating.WEIGHTS[apos][y]))
+	for i in range(4 * order.size()):
+		var gap := target - Rating.of_attrs(seen, apos)
+		if gap == 0:
+			break
+		var k: String = order[i % order.size()]
+		seen[k] = clampi(int(seen.get(k, 1)) + signi(gap), 1, 99)
+	return seen
+
+
+## The spread of this club's read of one of his skills.
+static func skill_sd(p: Dictionary, club: String, uncertainty_mult := 1.0) -> float:
+	return SKILL_SD * _certainty(p) * _spread(p, club, uncertainty_mult)
+
+
+## Moves `seen` until its weighted sum at `apos` is `raw`, each skill by its
+## weight's share of the gap; a skill that reaches its `lowest` or `highest`
+## (ERROR_CLAMP spreads out, within 1-99) leaves its share to the rest.
+static func _settle(seen: Dictionary, apos: String, raw: float, lowest: Dictionary, highest: Dictionary) -> void:
+	var w: Dictionary = Rating.WEIGHTS[apos]
+	for _pass in range(8):
+		var gap := raw - Rating.raw_of(seen, apos)
+		if absf(gap) < 0.01:
+			return
+		var room := 0.0
+		for k in w:
+			if seen.has(k) and (float(seen[k]) < float(highest[k]) if gap > 0.0 else float(seen[k]) > float(lowest[k])):
+				room += float(w[k]) * float(w[k]) / 10000.0
+		if room <= 0.0:
+			return
+		for k in w:
+			if seen.has(k):
+				seen[k] = clampf(float(seen[k]) + gap * float(w[k]) / 100.0 / room, float(lowest[k]), float(highest[k]))
+
+
+## The prospect as this club's scouts read him: his skills (read_skills) and his
+## POT in place of his own.
+static func seen_copy(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
+	var q := p.duplicate(true)
+	if (p.get("attr", {}) as Dictionary).is_empty():
+		return q
+	q["attr"] = read_skills(p, club, seed, uncertainty_mult)
+	q["potential"] = int(projection(p, club, seed, uncertainty_mult)["potential_mid"])
+	return q
 
 
 ## The club's OVR midpoint for him.
@@ -148,7 +239,9 @@ static func pot_for(p: Dictionary, scouts: Dictionary) -> int:
 
 ## A prospect as `club`'s scouts read him (projection): the same kid with every
 ## ability moved to their OVR and their POT in place of his. What a club prices
-## this year's picks on in a trade. The prospect underneath never changes.
+## this year's picks on in a trade: a price reads his OVR, POT and durability, so
+## his skills move together here, not each by its own error (read_skills). The
+## prospect underneath never changes.
 static func read_copy(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
 	if (p.get("attr", {}) as Dictionary).is_empty():
 		return p
@@ -171,10 +264,10 @@ static func range_text(values: Array) -> String:
 
 
 ## A short Combine report built only from attributes the football model
-## actually uses. We deliberately do not invent fake 20m-sprint seconds or
+## actually uses, as the club's scouts read them (read_skills). We deliberately do not invent fake 20m-sprint seconds or
 ## vertical-jump centimetres that the simulation does not model.
 static func combine_lines(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Array:
-	var a: Dictionary = p.get("attr", {})
+	var a := read_skills(p, club, seed, uncertainty_mult)
 	if a.is_empty():
 		return []
 	var movement := 0.65 * float(a.get("speed", 50)) + 0.35 * float(a.get("pressure", 50))
@@ -199,23 +292,16 @@ static func combine_lines(p: Dictionary, club: String, seed: int, uncertainty_mu
 			craft = 0.70 * float(a.get("ruck", 50)) + 0.20 * float(a.get("contested_ball", 50)) + 0.10 * height_score
 			aerial = 0.45 * float(a.get("ruck", 50)) + 0.30 * float(a.get("contested_ball", 50)) + 0.15 * float(a.get("contested_marking", 50)) + 0.10 * height_score
 	return [
-		_line("Movement", movement, p, club, seed, "move", uncertainty_mult),
-		_line("Repeat effort", repeat, p, club, seed, "repeat", uncertainty_mult),
-		_line("Aerial / contest", aerial, p, club, seed, "aerial", uncertainty_mult),
-		_line(craft_label, craft, p, club, seed, "craft", uncertainty_mult),
+		_line("Movement", movement),
+		_line("Repeat effort", repeat),
+		_line("Aerial / contest", aerial),
+		_line(craft_label, craft),
 	]
 
 
 ## One scouting line: its label and the club's grade.
-static func _line(label: String, score: float, p: Dictionary, club: String, seed: int, suffix: String,
-		uncertainty_mult := 1.0) -> Dictionary:
-	return {"label": label, "grade": _grade(_seen(score, p, club, seed, suffix, uncertainty_mult))}
-
-
-## The scouts' read of one ability: the true score plus this club's error.
-static func _seen(score: float, p: Dictionary, club: String, seed: int, suffix: String,
-		uncertainty_mult := 1.0) -> float:
-	return clampf(score + _normal(_key(p, club, seed, suffix)) * COMBINE_NOISE * maxf(0.25, uncertainty_mult), 1.0, 99.0)
+static func _line(label: String, score: float) -> Dictionary:
+	return {"label": label, "grade": _grade(score)}
 
 
 ## The scouts' read (0-100) of the three abilities the Combine also tests -
@@ -225,10 +311,10 @@ static func _seen(score: float, p: Dictionary, club: String, seed: int, suffix: 
 static func combine_seen(p: Dictionary, club: String, seed: int, uncertainty_mult := 1.0) -> Dictionary:
 	if (p.get("attr", {}) as Dictionary).is_empty():
 		return {}
-	var r := Combine.reads(p)
-	return {"move": _seen(float(r["move"]), p, club, seed, "move", uncertainty_mult),
-			"repeat": _seen(float(r["repeat"]), p, club, seed, "repeat", uncertainty_mult),
-			"aerial": _seen(float(r["aerial"]), p, club, seed, "aerial", uncertainty_mult)}
+	var q := p.duplicate()
+	q["attr"] = read_skills(p, club, seed, uncertainty_mult)
+	var r := Combine.reads(q)
+	return {"move": r["move"], "repeat": r["repeat"], "aerial": r["aerial"]}
 
 
 ## A score's grade, "Standout" to "Below average".
