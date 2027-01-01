@@ -30,7 +30,7 @@ const MOST_YEARS := 4
 ## Lost Grand Finals that make a man still without a flag worth saying so.
 const STILL_WAITING := 2
 ## What goes first when a chapter has too much to say.
-const WEIGHT := {"coty": 1, "last": 2, "high": 2, "finals": 3, "never_low": 3, "first_pos": 3, "under_you": 4, "top": 4, "played": 2}
+const WEIGHT := {"coty": 1, "last": 2, "high": 2, "finals": 3, "never_low": 3, "first_pos": 3, "under_you": 4, "top": 4, "played": 2, "turn": 5}
 
 static var _bank: Dictionary = {}
 
@@ -82,6 +82,7 @@ static func tell(ctx: Dictionary) -> Array:
 	for ch in _chapters(ctx):
 		var beats := _open(ch, ctx)
 		beats.append_array(_results(ch, ctx))
+		beats.append_array(_turns(ch, ctx))
 		beats.append_array(_ending(ch, ctx))
 		told = told or not (ch["seasons"] as Array).is_empty() or not (ch["aside"] as Array).is_empty()
 		var lines := _say(_fit(beats), str(ch["name"]), Coaches.pronouns(ctx["coach"]))
@@ -575,6 +576,23 @@ static func _let_go(c: Dictionary, club: String) -> int:
 static func _sacked_before(ctx: Dictionary, club: String, y: int) -> bool:
 	var at := int((ctx["coach"].get("sacked_by", {}) as Dictionary).get(club, 0))
 	return at > 0 and at < y
+
+
+## How what happened to him changed the way he treats his players (CoachTurns): the last two times.
+static func _turns(ch: Dictionary, ctx: Dictionary) -> Array:
+	var said: Callable = ctx["club_name"]
+	return CoachTurns.at_club(ctx["coach"], str(ch["club"]), int(ch["from"]), int(ch["to"])).slice(-2).map(func(e):
+		var f := {"club": str(said.call(ch["club"])), "name": ch["name"], "who": "", "him": "", "year": int(e["y"])}
+		if e.has("years"):
+			f["one"] = int(e["years"][0])
+			f["two"] = int(e["years"][1])
+		if e.has("left"):
+			f["left"] = DraftClasses._and(e["left"])
+		if e.has("from"):
+			f["old"] = str(said.call(e["from"]))
+			f["owner"] = CopyRules.possessive(f["old"])
+			f["when"] = int(e["when"])
+		return _beat("turn_" + str(e["k"]), f, "turn"))
 
 
 # ---------------------------------------------------------------------------

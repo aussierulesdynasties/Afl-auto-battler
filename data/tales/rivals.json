@@ -413,6 +413,18 @@
 			"slots": ["name", "old", "last"],
 			"coach": ["{name} was then an assistant coach at {old} until {last}."]
 		},
+		"turn_heed": {
+			"slots": ["who", "one", "two", "left", "year", "name"],
+			"coach": ["{who} said no to unhappy players in {one} and {two}, and {left} left the club. In {year} {name} started saying yes."]
+		},
+		"turn_sacked": {
+			"slots": ["old", "owner", "name", "when", "him", "club", "year"],
+			"coach": ["{old} had sacked {name} in {when} after {owner} players turned on {him}. At {club}, in {year}, {name} gave unhappy players what they asked for."]
+		},
+		"turn_tough": {
+			"slots": ["who", "one", "two", "club", "year", "name"],
+			"coach": ["{who} said yes to every group of players that asked for something in {one} and {two}, and {club} missed the finals both years. In {year} {name} started saying no."]
+		},
 		"no_job": {
 			"slots": ["who"],
 			"coach": ["{who} never got another job."]

@@ -166,7 +166,7 @@ static func standing(gs, keep := false, club := "") -> Dictionary:
 		var arch := _arch_p(code)
 		if arch == "" and not keep:
 			return {"respect": START, "authority": START, "base": [START, START], "log": []}
-		var base := base_for(arch)
+		var base := CoachTurns.base(gs, club, base_for(arch))
 		s["base"] = base
 		s["respect"] = int(base[0])
 		s["authority"] = int(base[1])
