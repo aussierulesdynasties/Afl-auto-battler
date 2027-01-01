@@ -17,7 +17,7 @@ extends RefCounted
 ##          coach's when he was traded or delisted; "free_agent" and
 ##          "retired" were the player's own
 ##   asked  he had asked for a trade: TradeRequests' reason ("home", "games",
-##          "unsettled", "story", "brother", "mate"), else ""
+##          "unsettled", "story", "brother", "mate", "pay"), else ""
 ##   why    "refused": he would not re-sign with you, else ""
 ##   got    what the club got in a trade, `with` who and what went with him:
 ##          a player's id, or a pick as "pick:2029:1:MEL#4=ND_12": its year,

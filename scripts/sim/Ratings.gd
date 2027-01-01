@@ -369,11 +369,12 @@ static func key_posts(ground: Array) -> void:
 			ground[at[k]] = laid[k]
 
 
-## True when a player can take the field (not injured, suspended or rested).
+## True when a player can take the field (not injured, suspended, rested or staying home over his pay).
 static func available(p: Dictionary) -> bool:
 	return int(p.get("injury_weeks", 0)) <= 0 \
 			and int(p.get("suspension_weeks", 0)) <= 0 \
 			and not p.has("season_ban") \
+			and not p.has("away_pay") \
 			and not bool(p.get("rested", false))
 
 

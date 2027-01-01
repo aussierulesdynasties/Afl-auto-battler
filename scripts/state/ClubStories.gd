@@ -782,7 +782,7 @@ static func player_facts(gs) -> Array:
 static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_rank: int, cap_room: int, all_rank := 99) -> Dictionary:
 	var id := str(p["id"])
 	var name := GameDB.player_display_name(p)
-	var fit := int(p.get("injury_weeks", 0)) <= 0
+	var fit := int(p.get("injury_weeks", 0)) <= 0 and not Standoffs.away(p)
 	var case := ClubLife.talk_case(p, i) if fit else ""
 	var kpi := str(i.get("kpi", ""))
 	var need_line := "What a %s has to show: %s." % [str(i.get("job", "player")), str(i.get("need", ""))]
