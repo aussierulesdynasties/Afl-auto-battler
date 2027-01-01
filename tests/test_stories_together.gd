@@ -24,6 +24,7 @@ func run() -> void:
 	_t("_test_captain_never_replaces_himself")
 	_t("_test_bulldogs")
 	_t("_test_the_game_it_was")
+	_t("_test_who_you_supported")
 	_t("_test_named_once_a_season")
 	_t("_test_a_new_leader")
 	_t("_test_who_is_fringe")
@@ -123,6 +124,18 @@ func _test_the_game_it_was() -> void:
 	var facts := {"old_club": "Sydney", "old_met": when}
 	var line := StoryEngine.fill(str(def["endings"]["enjoyed"]["line"]), facts)
 	_check(line == "Sydney got the better of their old coach %s, and enjoyed every minute of it." % when, line)
+
+
+## You support the man running against your president and he wins. The news a week later names him,
+## not whoever might run against him next.
+func _test_who_you_supported() -> void:
+	var ran := Presidents.challenger(GameState, CLUB)
+	var rec := {"id": "president_vote", "mem": {"ran": ran}, "start": GameState.season_year, "flags": {}}
+	Presidents.take_over(GameState, CLUB, true)
+	_check(Presidents.name_of(GameState, CLUB) == ran and Presidents.challenger(GameState, CLUB) != ran, "%s is president now" % ran)
+	var facts := ClubArcs._facts(GameState, ClubArcs._st(GameState), rec, {"club": GameDB.club_name(CLUB), "opp": ""})
+	var line := StoryEngine.fill(str(CoachArcs.by_id(CoachArcs.all(), "president_vote")["endings"]["backed"]["line"]), facts)
+	_check(line == "You supported %s in the vote for president of %s." % [ran, GameDB.club_name(CLUB)], line)
 
 
 # ---------------------------------------------------------------------------

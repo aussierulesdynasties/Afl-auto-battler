@@ -263,6 +263,9 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	f.merge(st["people"], true)
 	f.merge(Presidents.facts(gs), true)
 	f.merge(rec.get("mem", {}), false)
+	# The man this vote was about. Once he wins, the next one to run is somebody else.
+	if str(rec.get("mem", {}).get("ran", "")) != "":
+		f["challenger"] = str(rec["mem"]["ran"])
 	# The club that wants you says who you would work for, before you answer.
 	var suitor := str(rec.get("mem", {}).get("suitor_code", ""))
 	f["suitor_wants"] = Presidents.wants(gs, suitor) if suitor != "" else ""
