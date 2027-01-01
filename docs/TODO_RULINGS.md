@@ -73,7 +73,7 @@ Settled answers that are not build rows. The bible stays as it is unless he cons
 - The coaching-style press interview comes before the draft ("its meant to go before the draft"), in every start mode; Continue returns to the draft board (row 141).
 
 - Concussion: "if a player gets 5 or more concussions within a 5 year period, they should have to pass a medical retirement check". The check is "Flat odds each time"; the panel sits "Straight after the fifth", so a fail ends the career that week (row 154).
-- Stretch goal, not assigned: "smart phone/social media hub including contacts, a folder for players screenshots, perhaps a home for stats and news too" (row 153, section F).
+- Stretch goal (scope settled 2027-01-01, bible 166a): "smart phone/social media hub including contacts, a folder for players screenshots, perhaps a home for stats and news too" (row 153, section F).
 
 - Stretch goal, not assigned: Club Opinion, each rival club's opinion of the coach, separate from the Board (row 155, section F).
 

@@ -184,6 +184,7 @@ static func go(gs, club: String, id: String, how: String) -> Dictionary:
 	if how == "quiet":
 		_remember(gs, r, who)
 		_offers_off(gs, club, id)
+		PhoneTexts.caught(gs, club, p)
 	r["stays"] = gs._ask_to_stay(id)
 	gs.mark_dirty()
 	if bool(r["stays"]):

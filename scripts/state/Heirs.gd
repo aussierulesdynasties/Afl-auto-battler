@@ -825,6 +825,7 @@ static func _hand_over(gs, who: Dictionary) -> void:
 		if str(k).begins_with("coach|"):
 			gs.milestone_log["seen"].erase(k)
 	gs.coach_name = str(who["name"])
+	PhoneTexts.new_phone(gs)
 	gs.coach_arch = {}
 	CoachEffects.my_arch = {}
 	for k in (gs.media_memory as Dictionary).keys():
