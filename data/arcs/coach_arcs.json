@@ -343,7 +343,7 @@
      "{chairman} sets the line"
     ],
     "text": [
-     "The president wants it on the table before another game is played: this is the season you keep your job or lose it. The board's goal for the year is the line."
+     "{chairman} meets you before our next game and tells you that your job is in danger. To keep it, you have to reach the goal that the board set for this season."
     ],
     "choices": [
      {
@@ -1590,7 +1590,7 @@
         "d": 3
        }
       ],
-      "result": "One more week."
+      "result": "You tell the players how close they are to winning a flag. They walk out of the room fired up."
      },
      {
       "key": "calm",
@@ -1670,7 +1670,7 @@
      "{first}'s manager calls"
     ],
     "text": [
-     "{name}'s manager says {first} is open to a move, and wants every talk to go through the manager. {list_manager_name} says that's how it's done."
+     "{name}'s manager rings to say that {first} is thinking about leaving the club. The manager doesn't want you to talk to {first} directly, and our list manager, {list_manager_name}, agrees."
     ],
     "choices": [
      {
@@ -1910,7 +1910,7 @@
         "why": "You took a weekly radio spot"
        }
       ],
-      "result": "Mondays on air. The board likes the coverage, and the players see where your Mondays go.",
+      "result": "You go on {journalist}'s radio station every Monday. The board likes the publicity, but the players reckon you ought to be at the club on Mondays.",
       "arc": {
        "flag": "radio"
       }
@@ -2622,7 +2622,7 @@
         "why": "You were still on the phone to your old club's players"
        }
       ],
-      "result": "You talk for an hour. {former} misses the old plan."
+      "result": "You and {former} talk for an hour about {old_club}. Your players at {club} hear about the call, and some of them wonder if you wish you were still coaching {old_club}."
      },
      {
       "key": "leave",
