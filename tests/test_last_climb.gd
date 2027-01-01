@@ -17,6 +17,8 @@ var _to := ""
 var _tree: SceneTree
 ## The save made at the sacking: a career's start and close is most of the suite's time.
 var _sacking := PackedByteArray()
+## The save made once he is back in the AFL.
+var _back := PackedByteArray()
 
 
 func run(tree: SceneTree) -> void:
@@ -29,6 +31,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_take_it")
 	_t("_test_strong_season_is_not_enough")
 	_t("_test_premiership")
+	await _t("_test_letter_fits")
 	_t("_test_once_only")
 	_t("_test_sacked_there")
 	_t("_test_second_chance_is_unchanged")
@@ -249,6 +252,30 @@ func _test_premiership() -> void:
 	_check(GameState.start_next_season(), "The season rolls on")
 	_check(str(ClubArcs._st(GameState)["active"].get("way_back", {}).get("mem", {}).get("old_code", "")) == CLUB, "The way back story starts, about Richmond")
 	_check(GameState.save_career(), "(setup) saved back in the AFL")
+	_back = FileAccess.get_file_as_bytes(GameState.save_path)
+
+
+## The letter's two buttons stay inside a phone's page whatever the clubs are called.
+func _test_letter_fits() -> void:
+	_sacked()
+	ClubMoves.take_state_job(GameState, str(ClubMoves.state_offers(GameState)[0]["code"]))
+	GameState.state_job["club"] = "PTM"
+	GameState.state_job["letter"] = {"year": int(GameState.season_year), "code": "NTH", "name": GameDB.club_name("NTH"), "answer": "", "president": "Sam Doyle",
+			"finish": 12, "clubs": 18, "goal": "Make the finals", "list": ""}
+	_tree.root.size = Vector2i(360, 740)
+	var router: Node = _tree.root.get_node("Router")
+	router.replace("state_hub")
+	await _idle()
+	for n in ["StateLetterStay", "StateLetterTake", "StateLetterRisk", "StateHubNews"]:
+		var c := S.find(_tree, n) as Control
+		_check(c != null and c.get_global_rect().end.x <= UiKit.view_width(c), "%s fits across the page (%s)" % [n, c.get_global_rect() if c != null else "missing"])
+	router.replace("main")
+	await _idle()
+	_check(StateJob.letter_open(GameState), "(setup) the letter was open")
+	# Back to the save the next test reads.
+	var f := FileAccess.open(GameState.save_path, FileAccess.WRITE)
+	f.store_buffer(_back)
+	f.close()
 
 
 func _test_once_only() -> void:

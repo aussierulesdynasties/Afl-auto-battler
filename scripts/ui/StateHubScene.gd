@@ -576,6 +576,14 @@ func _letter_card() -> Control:
 			_saved_then_next())))
 	for b: Button in row.get_children():
 		UiKit.edged(b)
+	# Two long names side by side would push a phone's page past its edge: then one stands over the other.
+	if row is HBoxContainer and row.get_combined_minimum_size().x > _content_width() - SCROLL_LANE - 2.0 * UiKit.Space.PAD:
+		var stack := UiKit.vbox(UiKit.GAP)
+		for b in row.get_children():
+			row.remove_child(b)
+			stack.add_child(b)
+		row.free()
+		row = stack
 	v.add_child(row)
 	return card
 
