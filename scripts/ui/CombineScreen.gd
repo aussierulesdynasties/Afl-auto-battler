@@ -630,7 +630,7 @@ func _face(prefix: String, p: Dictionary, rank: String) -> UiParts.RowButton:
 func _kind_ways(p: Dictionary, short := "") -> PackedStringArray:
 	var id := str(p.get("id", ""))
 	if not draft.has(id):
-		var kind := PlayerProfile.player_type(p)
+		var kind := PlayerProfile.player_type(draft.scouted_copy(p))   # as his sheet has it
 		return PackedStringArray([kind, kind.replace("midfielder", "mid"), short])
 	var pick := "Pick %d" % int(draft.pick_details(id).get("pick", 0))
 	var went := draft.drafted_by(id)

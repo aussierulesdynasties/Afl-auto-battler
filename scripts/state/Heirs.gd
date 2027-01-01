@@ -546,9 +546,10 @@ static func retire_afl(gs) -> void:
 # Who can take over
 # ---------------------------------------------------------------------------
 
-## The career is over: nothing more to coach as this man.
+## The career is over: nothing more to coach as this man, or only a state league job he can leave for the
+## next coach instead (LastClimb).
 static func over(gs) -> bool:
-	return StateJob.over(gs) or (str(gs.my_club) != "" and ClubMoves.career_over(gs))
+	return StateJob.over(gs) or LastClimb.choosing(gs) or (str(gs.my_club) != "" and ClubMoves.career_over(gs))
 
 
 ## The career is over and someone can carry it on: the off-season waits while he chooses.
@@ -824,6 +825,7 @@ static func _hand_over(gs, who: Dictionary) -> void:
 		if str(k).begins_with("coach|"):
 			gs.milestone_log["seen"].erase(k)
 	gs.coach_name = str(who["name"])
+	PhoneTexts.new_phone(gs)
 	gs.coach_arch = {}
 	CoachEffects.my_arch = {}
 	for k in (gs.media_memory as Dictionary).keys():

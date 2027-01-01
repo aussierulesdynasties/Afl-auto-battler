@@ -1,0 +1,203 @@
+{
+	"contract": {
+		"from": "manager",
+		"lines": ["{player}'s contract with {club} runs out at the end of this year."],
+		"bad": ["{club} won {games} last year. Why would {first} sign with you again?"],
+		"good": ["{club} won {games} last year, and {first} wants to stay. Don't make {first} wait for an offer."],
+		"even": ["What do I tell {first} about next year?"],
+		"voice": {
+			"tully": "If you promise {first} anything, keep your promise. I never forget a broken one.",
+			"rakic": "And don't bother sending me a low offer. You know how I feel about low offers.",
+			"sayers": "Offer {first} what he's worth the first time, and you and I will get along.",
+			"stavrou": "If {first} ever asks you for a trade, I want you to let him go.",
+			"pruitt": "I don't care what happened between you and me years ago. I care what you do this year.",
+			"costigan": "I look after young players, and I want to see {first} in the senior side this year."
+		},
+		"replies": [
+			{"say": "{first} will get a fair offer from me.", "back": "Good. I'll tell {first}, and I'll hold you to it.", "them": 3, "fair": true, "why": "You told {who} in {year} that {player} would get a fair offer"},
+			{"say": "{first} is a big part of what we're building here.", "back": "Then your offer will show it. I'll be waiting.", "him": 2, "why": "You told {who} in {year} that {player} is a big part of your plans"},
+			{"say": "If {first} wants to leave, he can leave.", "back": "I'll tell {first} you said that. He won't be happy.", "them": -6, "him": -4, "why": "You told {who} in {year} that {player} could leave"}
+		]
+	},
+	"low": {
+		"from": "manager",
+		"lines": ["I've just seen your offer for {player}. {first} is insulted, and so am I."],
+		"promised": ["You told me {first} would get a fair offer. That wasn't one."],
+		"replies": [
+			{"say": "Sorry. I'll come back with a better offer for {first}.", "back": "You'd want to. {first} is worth a lot more than that.", "them": 3, "why": "You said sorry to {who} in {year} for a low offer to {player}"},
+			{"say": "That's what I think {first} is worth.", "back": "Then you and I see {first} very differently."},
+			{"say": "Good luck finding {first} a better offer.", "back": "I'll find {first} one. And I'll remember you said that.", "them": -5, "him": -3, "why": "You told {who} in {year} that nobody would offer {player} more"}
+		]
+	},
+	"broke": {
+		"from": "manager",
+		"lines": ["That's it. {player} and I are done talking to {club}."],
+		"replies": [
+			{"say": "I'm sorry we couldn't get it done. I wanted {first} here.", "back": "I'll pass that on to {first}. Thanks for telling me.", "them": 2, "him": 2, "why": "You told {who} in {year} that you had wanted {player}"},
+			{"say": "{first} wanted more than we could pay.", "back": "Another club will pay it."},
+			{"say": "We'll be fine without {first}.", "back": "We'll see about that.", "them": -3, "him": -3, "why": "You told {who} in {year} that you'd be fine without {player}"}
+		]
+	},
+	"kids": {
+		"from": "manager",
+		"lines": ["Thanks for playing {player} this year. {first} played {games} for you, and he hasn't stopped talking about it."],
+		"replies": [
+			{"say": "{first} earned every one of those games.", "back": "I'll tell {first} you said that. It'll make his week.", "them": 2, "him": 3, "why": "You told {who} in {year} that {player} had earned his games"},
+			{"say": "{first} still has a lot to learn.", "back": "Then keep playing him, and he'll learn it."}
+		]
+	},
+	"full": {
+		"from": "manager",
+		"lines": ["Thank you for paying {player} what he asked for. I've told my other players how you did it."],
+		"replies": [
+			{"say": "{first} is worth every cent.", "back": "{first} will love hearing that.", "them": 2, "him": 2, "why": "You told {who} in {year} that {player} was worth every cent"},
+			{"say": "I expect {first} to play like it.", "back": "So does {first}."}
+		]
+	},
+	"sent": {
+		"from": "manager",
+		"lines": ["{player} asked you for a trade to {to}, and you got it done. Thank you."],
+		"replies": [
+			{"say": "I hope {first} does well at {to}.", "back": "{first} always liked that about you.", "them": 2, "him": 3, "why": "You told {who} in {year} that you hoped {player} did well"},
+			{"say": "{first} will wish he had stayed.", "back": "I won't tell {first} you said that.", "them": -2, "why": "You told {who} in {year} that {player} would wish he had stayed"}
+		]
+	},
+	"fell": {
+		"from": "coach",
+		"lines": ["{club} won {games0} in {year0} and {games} in {year1}. What happened over there?"],
+		"replies": [
+			{"say": "We got some things wrong. We'll be better this year.", "back": "I've been there. Good luck, and I'll see you in Round 1.", "them": 3, "why": "You had a good yarn with {who} before the {year} season"},
+			{"say": "Come and ask me again after Round 1.", "back": "I might just do that."},
+			{"say": "Worry about {them}, not us.", "back": "Suit yourself. I was only asking.", "them": -3, "why": "You told {who} in {year} to worry about {them} instead"}
+		]
+	},
+	"rose": {
+		"from": "coach",
+		"lines": ["{club} won {games0} in {year0} and {games} in {year1}. What did you change over there?"],
+		"replies": [
+			{"say": "The players did it. I just stayed out of their way.", "back": "I don't believe that for a second. Well done.", "them": 3, "why": "You had a good yarn with {who} before the {year} season"},
+			{"say": "You'll find out in Round 1.", "back": "I had a feeling you'd say that."},
+			{"say": "We got a better coach than {them} did.", "back": "I'll show that text to my players before Round 1.", "them": -3, "why": "You told {who} in {year} that you were the better coach"}
+		]
+	},
+	"above": {
+		"from": "coach",
+		"lines": ["You finished {pos} last year and we finished {theirs}. My players haven't forgotten it. See you in Round 1."],
+		"replies": [
+			{"say": "Good luck this year. I hope your players stay fit.", "back": "You too. I'll buy you a beer after the game.", "them": 3, "why": "You wished {who} luck before the {year} season"},
+			{"say": "See you in Round 1.", "back": "Looking forward to it."},
+			{"say": "You'd want to get used to looking up at us.", "back": "I'll put that one on the whiteboard.", "them": -3, "why": "You told {who} in {year} to get used to finishing below you"}
+		]
+	},
+	"below": {
+		"from": "coach",
+		"lines": ["We finished {theirs} last year and you finished {pos}. I hope your players are ready for us in Round 1."],
+		"replies": [
+			{"say": "You had a great year. We'll try to make a game of it.", "back": "I'm sure you will. Good luck this year.", "them": 3, "why": "You wished {who} luck before the {year} season"},
+			{"say": "My players will be ready.", "back": "Good. I don't want an easy one."},
+			{"say": "You got lucky last year.", "back": "Then I hope I get lucky again in Round 1.", "them": -3, "why": "You told {who} in {year} that {them} got lucky"}
+		]
+	},
+	"gift": {
+		"from": "coach",
+		"lines": ["We're very happy with that trade. {got} will fit in well here. I owe you one."],
+		"replies": [
+			{"say": "Look after {got} for me.", "back": "I will. You have my word.", "them": 3, "why": "You asked {who} to look after {got} in {year}"},
+			{"say": "I'll remember you said that.", "back": "So will I. Ring me when you need something."},
+			{"say": "You robbed us and you know it.", "back": "You said yes to it, mate.", "them": -3, "why": "You told {who} in {year} that {them} robbed you"}
+		]
+	},
+	"fair": {
+		"from": "coach",
+		"lines": ["Thanks for doing that trade with us. I think both clubs did well out of it. {got} will get a real chance here."],
+		"replies": [
+			{"say": "You were easy to deal with. Let's do it again.", "back": "Any time. You have my number.", "them": 3, "why": "You told {who} in {year} that {them} were easy to deal with"},
+			{"say": "Look after {got}.", "back": "I will."},
+			{"say": "I think we got the better of you there.", "back": "We'll see who's laughing in September.", "them": -3, "why": "You told {who} in {year} that you got the better of {them}"}
+		]
+	},
+	"caught": {
+		"from": "coach",
+		"lines": ["I know you rang {player} behind my back. I won't trade with you this year, and now you know why."],
+		"replies": [
+			{"say": "I'm sorry I didn't ring you first.", "back": "Thanks for saying so. Ring me first next time.", "them": 4, "why": "You said sorry to {who} in {year} for ringing {player}"},
+			{"say": "You would have done the same thing.", "back": "No, I wouldn't have."},
+			{"say": "{first} wouldn't have listened if he was happy there.", "back": "Don't ever ring one of my players again.", "them": -5, "why": "You told {who} in {year} that {player} wasn't happy there"}
+		]
+	},
+	"old_good": {
+		"from": "coach",
+		"lines": ["I'm the new senior coach at {them}. I learnt a lot working for you, and I wanted to say thanks."],
+		"replies": [
+			{"say": "You earned it. Ring me any time.", "back": "I will. I'll still try to beat you, though.", "them": 4, "why": "You told {who} the top job was well earned"},
+			{"say": "Don't use my game plan against me.", "back": "I'm not making any promises."}
+		]
+	},
+	"old_bad": {
+		"from": "coach",
+		"lines": ["I'm the new senior coach at {them}. I haven't forgotten how things ended between you and me."],
+		"replies": [
+			{"say": "I got that wrong. Congratulations on the job.", "back": "It took you long enough to say so. Thanks.", "them": 5, "why": "You told {who} you got it wrong"},
+			{"say": "Congratulations on the job.", "back": "See you when we play."},
+			{"say": "I'd make the same call again.", "back": "I can't wait to play {club}.", "them": -5, "why": "You told {who} you'd make the same call again"}
+		]
+	},
+	"flag": {
+		"from": "coach",
+		"lines": ["Congratulations on the flag. {club} were too good for us in the Grand Final."],
+		"replies": [
+			{"say": "You pushed us all the way. It could have been you.", "back": "It'll be us next year. Enjoy it.", "them": 3, "why": "You were kind to {who} after the {year} Grand Final"},
+			{"say": "Thanks. See you there next year.", "back": "You'd better believe it."},
+			{"say": "It wasn't much of a contest, was it?", "back": "I won't forget you said that.", "them": -4, "why": "You rubbed it in with {who} after the {year} Grand Final"}
+		]
+	},
+	"sack_story": {
+		"from": "journalist",
+		"who": "muckraker",
+		"lines": ["I'm writing a story that says {club} will sack you if you start the season badly. Do you want to say anything before I run it?"],
+		"replies": [
+			{"say": "Ring me and I'll answer anything you ask.", "back": "Good on you. Most coaches would have hung up on me.", "them": 1},
+			{"say": "I've got nothing to say about that.", "back": "Then I'll write that you had nothing to say."},
+			{"say": "Write what you like. Nobody reads it.", "back": "They'll read this one.", "them": -1}
+		]
+	},
+	"come_on": {
+		"from": "journalist",
+		"who": "bogan",
+		"lines": ["Will you come on my radio show this week? Every second caller wants to talk about {club}."],
+		"replies": [
+			{"say": "I'll be there. Tell them to ask me anything.", "back": "You little ripper. I'll put the kettle on.", "them": 1},
+			{"say": "Not this week, Kev. I've got a side to pick.", "back": "Fair enough. I'll ask you again."},
+			{"say": "I don't do talkback radio.", "back": "I'll let the callers know you said that.", "them": -1}
+		]
+	},
+	"tip_flag": {
+		"from": "journalist",
+		"who": "sycophant",
+		"lines": ["I'm telling my viewers that {club} will win the flag this year. Have I got that right?"],
+		"replies": [
+			{"say": "You have. This is the best side I've coached.", "back": "I'm putting that on the show tonight.", "them": 1},
+			{"say": "Ask me again in September.", "back": "I will. Good luck this year."},
+			{"say": "Please leave us out of it.", "back": "Oh. I thought you'd be pleased.", "them": -1}
+		]
+	},
+	"wants_out": {
+		"from": "journalist",
+		"who": "muckraker",
+		"lines": ["{player} has asked {club} for a trade. What do you want to say about it?"],
+		"replies": [
+			{"say": "I want {first} to stay, and I've told him that.", "back": "I'll print that.", "him": 3, "them": 1, "hwhy": "You told the papers you wanted him to stay"},
+			{"say": "That's between {first} and me.", "back": "You know I'll find out anyway."},
+			{"say": "If {first} doesn't want to be here, he can go.", "back": "That's tomorrow's headline. Thanks.", "him": -4, "them": 1, "hwhy": "You told the papers he could go"}
+		]
+	},
+	"won_flag": {
+		"from": "journalist",
+		"who": "bogan",
+		"lines": ["You've won {club} the flag. What do you want to say to the fans who are listening?"],
+		"replies": [
+			{"say": "This flag is theirs as much as ours.", "back": "I've got grown men crying on the phone here. Good on you.", "them": 1},
+			{"say": "We're going to win it again next year.", "back": "I'm writing that one down."}
+		]
+	}
+}

@@ -148,7 +148,7 @@ func _build() -> void:
 	# The whole list is a tab of its own on a PC, and a sheet from Contracts on a phone.
 	if _tab == "list" and not wide:
 		_tab = "contracts"
-	var bar := UiKit.top_bar("Off-season", true)
+	var bar := UiKit.top_bar("Off-season", true, PhoneKit.entry())
 	_root.add_child(bar)
 	if wide:
 		_news_in_bar(bar)
@@ -224,6 +224,7 @@ func _feud_row() -> void:
 		return
 	var b := UiParts.link_row(str(card["title"]), "You have until trades close to answer", "", UiKit.label_ink())
 	b.name = "FeudRow"
+	UiParts.whole_title(b)
 	b.pressed.connect(_open_feud)
 	_root.add_child(b)
 
@@ -1865,6 +1866,7 @@ func _star_row(body: VBoxContainer) -> void:
 		return
 	var b := UiParts.link_row(str(card["title"]), "You could ring his manager on the quiet", "", UiKit.club_ink(str(card["club"]), UiKit.PANEL_ALT))
 	b.name = "TradeStar"
+	UiParts.whole_title(b)
 	b.pressed.connect(_open_star)
 	body.add_child(b)
 
@@ -2844,28 +2846,32 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 		var b := UiParts.player_row(p, code, _kind_age(p), status)
 		b.name = prefix + id
 		var stays := MateMoves.holds_tag(GameState, p) if status == "" else ""
+		var sl: Label = null
 		if stays != "":
 			# A sentence, so it wraps under his name and leaves his ratings their room.
-			var sl := UiKit.lbl(stays, UiKit.SECONDARY, UiKit.TEXT)
+			sl = UiKit.lbl(stays, UiKit.SECONDARY, UiKit.TEXT)
 			sl.name = "RowStays"
 			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.find_child("Who", true, false).add_child(sl)
+			if _wide():
+				b.find_child("Who", true, false).add_child(sl)
 		var pot := str(GameState.pot_view(p)["text"])
 		if UiKit.text_scale > 1.0:
 			# Larger words leave the plates no room beside his name: his figures go under it.
 			b.find_child("Who", true, false).add_child(UiParts.fact_line([["OVR", str(int(Rating.ovr(p)))], ["POT", pot]]))
 		else:
 			b.row.add_child(Deal.plates(p, pot))
+		if not _wide():
+			_phone_pick(b, sl)
 		if chosen.has(id):
 			UiKit.paint_choice(b, true)
 		var key := UiKit.text_action("Profile", UiKit.FINE)
 		key.name = "Profile_" + id
-		key.custom_minimum_size.x = maxf(NameLink.PROFILE_W, key.get_combined_minimum_size().x)
+		key.custom_minimum_size.x = maxf(NameLink.PROFILE_W if _wide() else PICK_KEY_W, key.get_combined_minimum_size().x)
 		key.size_flags_horizontal = Control.SIZE_SHRINK_END
 		key.add_theme_color_override("font_color", UiKit.MUTED)
 		key.pressed.connect(func(): NameLink.open(b, id))
-		b.inset(UiKit.Space.ROOM, int(key.custom_minimum_size.x), UiKit.Space.CLOSE)
+		b.inset(UiKit.Space.ROOM if _wide() else UiKit.Space.CLOSE, int(key.custom_minimum_size.x), UiKit.Space.CLOSE)
 		b.disabled = tag != "" and not chosen.has(id)
 		b.pressed.connect(_toggle.bind(chosen, id))
 		var both := MarginContainer.new()
@@ -2873,6 +2879,33 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 		both.add_child(b)
 		both.add_child(key)
 		body.add_child(both)
+
+
+## On a phone, the least the Profile key at the end of a player's row is wide, and how wide his rating's plate.
+const PICK_KEY_W := 44.0
+const PICK_OVR_W := 42
+
+## A player's row on a phone: its parts stand closer, so the longest position ("Inside midfielder,
+## 26") and both ratings end before the Profile key, and `says` (null for none) runs under his name
+## and his ratings, where his name's own column is too narrow for a sentence.
+func _phone_pick(b: UiParts.RowButton, says: Label) -> void:
+	b.row.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+	var ovr := b.find_child("RowOvr", true, false) as Control
+	if ovr != null:
+		ovr.custom_minimum_size.x = UiKit.px(PICK_OVR_W)
+	if says == null:
+		return
+	var him := UiKit.hbox(UiKit.Space.CLOSE)
+	var lines := UiKit.vbox(UiKit.Space.THIN)
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	for part in b.row.get_children().slice(1):
+		part.reparent(him, false)
+	lines.add_child(him)
+	lines.add_child(says)
+	for box in [him, lines]:
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.row.add_child(lines)
 
 
 ## Add or take out one player or pick; a side holds at most GameState.TRADE_MAX.

@@ -100,7 +100,12 @@ func _build() -> void:
 	settings.custom_minimum_size = Vector2(64, 44)
 	settings.add_theme_color_override("font_color", UiKit.MUTED)
 	settings.pressed.connect(func(): _settings = OptionsSheet.open(self, true))
-	_root.add_child(UiKit.top_bar("Pre-season", false, settings))
+	var tools := UiKit.hbox(UiKit.Space.TIGHT)
+	var phone := PhoneKit.entry()
+	if phone != null:
+		tools.add_child(phone)
+	tools.add_child(settings)
+	_root.add_child(UiKit.top_bar("Pre-season", false, tools))
 
 	var page := UiKit.vbox(UiKit.Space.PAD)
 	page.name = "PreSeasonPage"
