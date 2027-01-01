@@ -25,6 +25,7 @@ func run() -> void:
 	_t("_test_bulldogs")
 	_t("_test_the_game_it_was")
 	_t("_test_who_you_supported")
+	_t("_test_a_drought_after_a_flag")
 	_t("_test_named_once_a_season")
 	_t("_test_a_new_leader")
 	_t("_test_who_is_fringe")
@@ -136,6 +137,14 @@ func _test_who_you_supported() -> void:
 	var facts := ClubArcs._facts(GameState, ClubArcs._st(GameState), rec, {"club": GameDB.club_name(CLUB), "opp": ""})
 	var line := StoryEngine.fill(str(CoachArcs.by_id(CoachArcs.all(), "president_vote")["endings"]["backed"]["line"]), facts)
 	_check(line == "You supported %s in the vote for president of %s." % [ran, GameDB.club_name(CLUB)], line)
+
+
+## A coach can have a drought at a club he has won a flag at: no line says he never won one.
+func _test_a_drought_after_a_flag() -> void:
+	var def := CoachArcs.by_id(CoachArcs.all(), "drought")
+	for line in [str(def["start_line"]), str(def["season_line"]), str(def["endings"]["goes_on"]["line"])]:
+		var said := StoryEngine.fill(line, {"club": "Geelong", "drought": 5, "chairman": "Kevin Mitchell"})
+		_check(not said.contains("no flag") and said.contains("without a flag") and said.contains("Geelong"), said)
 
 
 # ---------------------------------------------------------------------------

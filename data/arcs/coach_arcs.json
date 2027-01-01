@@ -1465,7 +1465,7 @@
   },
   "max_seasons": 40,
   "cooldown_seasons": 2,
-  "start_line": "{drought} seasons with you in charge and no flag. {chairman} is counting.",
+  "start_line": "{club} have gone {drought} seasons without a flag under you. {chairman} is counting.",
   "beats": [
    {
     "id": "arc_drought_bust",
@@ -1637,14 +1637,14 @@
     "board": -8
    },
    "goes_on": {
-    "line": "Still no flag at {club}. The drought goes on."
+    "line": "Another season at {club} without a flag. The drought goes on."
    },
    "moved_on": {
     "line": "You leave {club} without the flag the drought was about."
    }
   },
   "runs_on": true,
-  "season_line": "{drought} seasons at {club} and still no flag. The drought goes on."
+  "season_line": "{club} have gone {drought} seasons without a flag under you. The drought goes on."
  },
  {
   "id": "star_wants_out",
