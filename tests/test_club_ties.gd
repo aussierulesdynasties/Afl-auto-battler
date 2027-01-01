@@ -270,13 +270,13 @@ func _test_grudge() -> void:
 			_check(str(v["code"]) != "trade_grudge", "A deal it never liked is no grudge: %s" % v)
 	_check(lost > 0, "It turns down deals another club would take: %d" % lost)
 	# Its price for a player goes up too.
-	# The first from the 21st man down that it names a price for either way: one who won't leave
+	# The first from its 13th-lowest rated man up that it names a price for either way: one who won't leave
 	# without his brother has none, whatever it thinks of you.
 	var angry: Dictionary = GameState.club_ties
 	var id := ""
 	var dear := {"ok": false, "line": "", "mine": []}
 	var usual := dear
-	for p in _men(THEM).slice(20):
+	for p in _men(THEM).slice(12):
 		id = str(p["id"])
 		GameState.club_ties = angry
 		dear = GameState.ask_price(THEM, id)

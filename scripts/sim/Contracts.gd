@@ -1173,7 +1173,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 		var v := TradeValue.value(p, {"phase": phase, "bars": bars, "proj": TradeValue.selection_bars(side, true, scouts),
 				"games": int(games.get(str(p["id"]), -1)), "scouts": scouts})
 		in_values.append(float(v["total"]))
-		if TradeValue.fit(p, bars, scouts) < 0.5 and benchwarmer == "":
+		if TradeValue.room(p, bars, scouts) < 0.5 and benchwarmer == "":
 			benchwarmer = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))
 		side.append(p)
 	var prospects: Dictionary = ctx.get("prospects", {})

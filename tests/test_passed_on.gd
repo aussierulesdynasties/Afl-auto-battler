@@ -146,7 +146,9 @@ func _career() -> void:
 		d.auto_until_user_turn()
 		while not d.is_finished() and guard < 500:
 			guard += 1
-			d.pick_for_me()
+			# No cap room for the pick: Pick for me has nobody to take, and the coach passes.
+			if not d.pick_for_me():
+				d.user_pass()
 			d.auto_until_user_turn()
 		GameState.finish_intake_draft()
 	_check(GameState.save_career(), "(setup) the career saves")
