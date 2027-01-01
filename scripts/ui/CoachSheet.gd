@@ -27,13 +27,16 @@ static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) 
 		if part != null:
 			past.add_child(part)
 			lines += part.get_child(1).get_child_count()
+	# A senior coach's career as a story: over the list of his jobs, and ahead of his grades on a phone.
+	var story := CoachStory.rival(c)
 	past.visible = lines > 0
 	var stands := _standing(c)
-	var brief := lines <= BRIEF
+	var brief := lines <= BRIEF and story == null
 	# One column of larger text would run past a short window.
 	var tall := UiKit.view_height(host) < 640.0 and UiKit.text_scale > 1.0
-	var wide := roomy and (not brief or stands != null or (tall and past.visible))
-	var box := UiKit.modal_box(host, 880.0 if wide else 520.0, 0.0)
+	var gone := c.has("left") and not c.has("skills")
+	var wide := roomy and not gone and (not brief or stands != null or (tall and past.visible))
+	var box := UiKit.modal_box(host, 880.0 if wide else (CoachStory.READ_W if gone else 520.0), 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "CoachProfile"
 	UiKit.close_on_outside_tap(box, on_close)
@@ -46,10 +49,16 @@ static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) 
 	for col in [first, second]:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		both.add_child(col)
+	if story != null and not wide:
+		first.add_child(story)
+	elif story != null:
+		past.add_child(story)
+		past.move_child(story, 0)
 	if stands != null:
 		first.add_child(stands)
 	var under := wide and brief and stands != null
-	(second if under else first).add_child(_skills(c, roomy and UiKit.text_scale <= 1.0))
+	if not gone:
+		(second if under else first).add_child(_skills(c, roomy and UiKit.text_scale <= 1.0))
 	(first if under else second).add_child(past)
 	second.visible = under or past.visible
 	var close := UiKit.btn("Close", UiKit.NAME)
@@ -69,7 +78,7 @@ static func _who(c: Dictionary) -> VBoxContainer:
 	var where := Parts.where(c, UiKit.PANEL, UiKit.NAME)
 	where.name = "CoachWhere"
 	v.add_child(where)
-	if Coaches.office(c) != "":
+	if Coaches.office(c) != "" or not c.has("skills"):
 		return v
 	var facts := UiParts.fact_line([["Specialty", Parts.specialty(c)]], UiKit.BODY)
 	if bool(c.get("former_sc", false)) and str(c.get("job", "")) != "SC":
@@ -236,7 +245,8 @@ static func _coaching(c: Dictionary) -> Control:
 	list.name = "CoachCareer"
 	v.add_child(list)
 	for s in stints:
-		list.add_child(_stint(s))
+		if int(s[3]) == 0 or int(s[3]) >= int(s[2]):   # not a job he was signed for and never started
+			list.add_child(_stint(s))
 	add_coty(list, c.get("coty", []), GameState.coach_of_year_reasons(str(c.get("cid", ""))))
 	if str(c.get("origin", "")) == "seed":
 		v.add_child(UiKit.lbl("Records begin at Round 1, 2026.", UiKit.FINE, UiKit.MUTED))

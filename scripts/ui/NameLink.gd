@@ -239,7 +239,7 @@ static func _on_meta(meta: Variant, label: RichTextLabel) -> void:
 	var s := str(meta)
 	# A trait's name (TraitLink) or a club's (ClubLink) in the same line takes the
 	# same tap; its id keeps its scheme.
-	var other := s.begins_with(TraitLink.SCHEME) or s.begins_with(ClubLink.SCHEME)
+	var other := s.begins_with(TraitLink.SCHEME) or s.begins_with(ClubLink.SCHEME) or s.begins_with(PastCoaches.SCHEME)
 	if not (s.begins_with(SCHEME) or other):
 		return
 	var id := s if other else s.substr(SCHEME.length())
@@ -273,6 +273,8 @@ static func open(from: Node, id: String) -> Control:
 		return TraitLink.open(from, id.substr(TraitLink.SCHEME.length()))
 	if id.begins_with(ClubLink.SCHEME):
 		return ClubLink.open(from, id.substr(ClubLink.SCHEME.length()))
+	if id.begins_with(PastCoaches.SCHEME):
+		return PastCoaches.open_coach(ClubLink.host_of(from), id.substr(PastCoaches.SCHEME.length()))
 	var p := find(id)
 	if p.is_empty() or from == null or not from.is_inside_tree():
 		return null

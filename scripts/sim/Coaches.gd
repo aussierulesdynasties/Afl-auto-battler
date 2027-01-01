@@ -259,6 +259,8 @@ static func staff(coaches: Dictionary, club: String) -> Dictionary:
 
 ## Where he is now, in words: "Forwards coach, Carlton", "Available", ...
 static func whereabouts(c: Dictionary) -> String:
+	if c.has("left") and not c.has("status"):   # put away once he was done (CoachMarket._prune)
+		return "Retired" if RivalTale.retired(c, int(c["left"]) - 1) else "No longer coaching"
 	match str(c.get("status", "")):
 		"club":
 			var job := str(c.get("job", ""))

@@ -136,7 +136,8 @@ static func _type(host: Control, code: String, lines: Array, games: Array, cross
 		left += small + UiKit.Space.PAD
 		for words in told:
 			left += StatsSide.wrapped_tall(words, w, big[0])
-	if code == GameState.my_club and not ClubEras.of(GameState, code).is_empty():
+	var rows := (2 if code == GameState.my_club else 1) + (0 if ClubEras.of(GameState, code).is_empty() else 1) + (0 if PastCoaches.of(code).is_empty() else 1)
+	if rows > 2:
 		left += 56.0 + UiKit.Space.PAD
 	if code != GameState.my_club:
 		for words in _view_words(code):
@@ -286,12 +287,12 @@ static func _man(p: Dictionary, id: String) -> String:
 	return NameLink.url(_esc(GameDB.player_display_name(p)).replace(" ", "\u00a0"), id)
 
 
-## The club's senior coach's name ("You" at your club, "Not named" for none).
+## The club's senior coach's name, a tap to his page ("You" at your club, "Not named" for none).
 static func _coach(code: String, mine: bool) -> String:
 	if mine:
 		return "You"
 	var sc: Dictionary = GameState.club_staff(code).get("SC", {})
-	return _esc(GameDB.player_display_name(sc)) if not sc.is_empty() else "Not named"
+	return PastCoaches.url(_esc(GameDB.player_display_name(sc)).replace(" ", "\u00a0"), str(sc["cid"])) if not sc.is_empty() else "Not named"
 
 
 ## Captain and vice-captain, or two or more of them, as _fact()'s [what, who, node], each name a
@@ -332,19 +333,30 @@ static func _rooms(host: Control, code: String, mine: bool, wide: bool, type: Ar
 			# Each has half the column, less its edge and air, its picture and its arrow.
 			var words := (_column(host) - UiKit.Space.PAD) * 0.5 - StatsSide.EDGE - 4.0 * UiKit.Space.ROOM - 40.0 - StatsSide.wide("\u203a", UiKit.NUMBER)
 			StatsSide.company(trophies.find_child("Detail", true, false), words, type[1])
+	var more := []
 	var named := ClubEras.of(GameState, code)
-	if named.is_empty():
+	if not named.is_empty():
+		var eras := _room("Eras", EraCards.holds(named), ErasMark.new(code), ink, type)
+		eras.name = "ErasLink"
+		eras.pressed.connect(func(): open_eras(host, code))
+		more.append(eras)
+	var men := PastCoaches.of(code)
+	if not men.is_empty():
+		var coaches := _room("Past coaches", PastCoaches.holds(men), PastCoaches.Board.new(code), ink, type)
+		coaches.name = "PastCoachesLink"
+		coaches.pressed.connect(func(): open_coaches(host, code))
+		more.append(coaches)
+	# No more than two stand side by side: what is left goes under them.
+	while not more.is_empty() and (not wide or rooms.get_child_count() < 2):
+		rooms.add_child(more.pop_front())
+	if more.is_empty():
 		return rooms
-	var eras := _room("Eras", EraCards.holds(named), ErasMark.new(code), ink, type)
-	eras.name = "ErasLink"
-	eras.pressed.connect(func(): open_eras(host, code))
-	if not (wide and mine):
-		rooms.add_child(eras)
-		return rooms
-	# Three do not fit side by side: the eras go under the other two.
 	var both := UiKit.vbox(UiKit.Space.PAD)
 	both.add_child(rooms)
-	both.add_child(eras)
+	var under := UiKit.hbox(UiKit.Space.PAD)
+	both.add_child(under)
+	for row in more:
+		under.add_child(row)
 	return both
 
 
@@ -459,6 +471,17 @@ static func open_eras(host: Control, code: String) -> Control:
 	body.add_child(_head(code, GameDB.club_name(code), "ErasTitle", SHEET_CREST, UiKit.lbl("Eras", UiKit.BODY, UiKit.TEXT, true)))
 	body.add_child(EraCards.build(code, false))
 	_close(host, box, "CloseEras")
+	return overlay
+
+
+## The club's past senior coaches over its page, each a tap to his career (PastCoaches).
+static func open_coaches(host: Control, code: String) -> Control:
+	var box := UiKit.modal_box(host, EraCards.READ_W, 0.0, _wash(code))
+	var overlay := _over(host, box, PastCoaches.SHEET_NAME)
+	var body: VBoxContainer = box["body"]
+	body.add_child(_head(code, GameDB.club_name(code), "PastCoachesTitle", SHEET_CREST, UiKit.lbl("Past coaches", UiKit.BODY, UiKit.TEXT, true)))
+	body.add_child(PastCoaches.build(host, code))
+	_close(host, box, "ClosePastCoaches")
 	return overlay
 
 
