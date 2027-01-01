@@ -284,6 +284,12 @@ static func walked_out(gs, from: String, to: String) -> void:
 	gs.add_news("club", "%s are furious with you for leaving to coach %s." % [GameDB.club_name(from), GameDB.club_name(to)])
 
 
+## You texted `club`'s coach something its people will remember (PhoneTexts.reply): `v` for what it
+## is worth, `why` in words with no full stop.
+static func texted(gs, club: String, v: float, why: String) -> void:
+	_add(gs, club, YOU, {"k": "text", "y": int(gs.season_year), "v": v, "club": str(gs.my_club), "why": why})
+
+
 ## Files a mark.
 static func _add(gs, club: String, whom: String, m: Dictionary) -> void:
 	var of: Dictionary = gs.club_ties.get("of", {})
@@ -386,6 +392,8 @@ static func reasons(gs, club: String, most_of := 3) -> Array:
 ## One mark as a sentence.
 static func _reason(club: String, m: Dictionary) -> String:
 	var name := GameDB.club_name(club)
+	if str(m["k"]) == "text":
+		return str(m["why"]) + "."
 	if str(m["k"]) == "left":
 		return "You walked out on %s in %d to coach %s." % [name, int(m["y"]), GameDB.club_name(str(m["to"]))]
 	var deal := "In %d %s traded %s to %s for %s" % [int(m["y"]), name, _and(m["gave"]), GameDB.club_name(str(m["club"])), _and(m["got"])]

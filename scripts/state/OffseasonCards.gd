@@ -372,6 +372,7 @@ static func _answer_star(gs, card: Dictionary, key: String) -> String:
 	for o in gs.trade_offers:
 		if str(o["status"]) == "open" and str(o["club"]) == club:
 			o["status"] = "withdrawn"
+	PhoneTexts.caught(gs, club, p)
 	gs.add_news("trade", "%s found out you rang %s manager behind their back. They won't trade with us again this off-season." % [them, CopyRules.possessive(who)])
 	return "%s found out you rang %s. They're angry, and they won't trade with us again this off-season." % [them, boss]
 

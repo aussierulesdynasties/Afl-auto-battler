@@ -335,6 +335,7 @@ func _test_sacked_to_assistant() -> void:
 	sa["rep"] = 95
 	sa["real_name"] = "Real Person"
 	ClubArcs._st(GameState)["coach"]["reprieves"] = 0
+	ClubArcs._st(GameState)["coach"]["climbed"] = 2024
 	GameState.board["confidence"] = 0
 	GameState.board["warned"] = true
 	_close(18)
@@ -426,6 +427,7 @@ func _test_old_saves() -> void:
 	_check(str(Heirs.son(GameState)["name"]).contains(" "), "A coach who never gave a name has a son with one")
 	_fresh("")
 	ClubArcs._st(GameState)["coach"]["reprieves"] = 0
+	ClubArcs._st(GameState)["coach"]["climbed"] = 2024
 	GameState.board["confidence"] = 0
 	GameState.board["warned"] = true
 	_close(18)
