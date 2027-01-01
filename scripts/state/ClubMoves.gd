@@ -7,8 +7,10 @@ extends RefCounted
 ##   season_close  (after the season's close and the coaching offseason): a
 ##                 coach who took a rival's offer (arc "poached") is going
 ##                 there. A sacked coach with a reprieve left is offered a few
-##                 clubs with a job open (coach_arcs.offers); he takes one
-##                 (take_job) or retires (retire_coach). With no reprieve left
+##                 clubs with a job open (coach_arcs.offers), and one job in
+##                 each state league (coach_arcs.state_offers, TODO row 128);
+##                 he takes one (take_job, take_state_job) or retires
+##                 (retire_coach). With no reprieve left
 ##                 his coaching career is over (TODO T5.r22, Director Bible
 ##                 5.2.19-5.2.22). Every running arc ends at the old club, and
 ##                 the move waits in coach_arcs.move.
@@ -46,6 +48,7 @@ static func season_close(gs) -> void:
 	if not ClubArcs.on(gs) or gs.season == null:
 		return
 	var st := ClubArcs._st(gs)
+	ClubArcs.keep_games(gs, st)
 	var year := int(gs.season_year)
 	var sacked := bool(gs.board.get("sacked", false))
 	# A premiership earns back a second chance, one at most ("a premiership
@@ -95,19 +98,22 @@ static func season_close(gs) -> void:
 static func _sacked(gs, st: Dictionary) -> void:
 	var year := int(gs.season_year)
 	var heir_id := str((st["active"].get("assistant", {}) as Dictionary).get("mem", {}).get("assistant_id", ""))
-	var jobs := _jobs_after_sack(gs, st) if int(st["coach"]["reprieves"]) > 0 else []
+	var again := int(st["coach"]["reprieves"]) > 0
+	var jobs := _jobs_after_sack(gs, st) if again else []
+	var state_jobs := StateJob.jobs_after_afl_sack(gs) if again else []
 	_assistant_leaves(gs, st)
 	_close_for_move(gs, st)
 	st["sack"] = {"from": str(gs.my_club), "year": year, "heir": heir_id}
 	st["offers"] = jobs
+	st["state_offers"] = state_jobs
 	st["coach"]["sackings"] = int(st["coach"]["sackings"]) + 1
 	var club := GameDB.club_name(gs.my_club)
-	if jobs.is_empty():
+	if jobs.is_empty() and state_jobs.is_empty():
 		CoachArcs.log_line(st, year, "Season end", "move", "Sacked by %s. His coaching career is over." % club)
 		gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s, your coaching career is over." % club)
 		return
 	var names := PackedStringArray()
-	for o in jobs:
+	for o in jobs + state_jobs:
 		names.append(str(o["name"]))
 	CoachArcs.log_line(st, year, "Season end", "move", "Sacked by %s. Jobs open at %s." % [club, ", ".join(names)])
 	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s. %s have a senior job open." % [club, _and_list(names)])
@@ -127,6 +133,19 @@ static func offers(gs) -> Array:
 	return ClubArcs._st(gs)["offers"]
 
 
+## The state league clubs with a job open for him after a sacking ([] when none):
+## StateJob.jobs_after_afl_sack, beside the AFL clubs of offers().
+static func state_offers(gs) -> Array:
+	if not ClubArcs.on(gs) or not (gs.coach_arcs is Dictionary):
+		return []
+	return ClubArcs._st(gs)["state_offers"]
+
+
+## Sacked, with a job to choose: the off-season waits for him.
+static func choosing(gs) -> bool:
+	return gs.is_sacked() and not (offers(gs).is_empty() and state_offers(gs).is_empty())
+
+
 ## Second chances he has left: a sacking with one left brings job offers.
 static func reprieves(gs) -> int:
 	if not (gs.coach_arcs is Dictionary) or gs.coach_arcs.is_empty():
@@ -137,7 +156,7 @@ static func reprieves(gs) -> int:
 ## Sacked with no job to take (no reprieve left, or he retired): the save is a
 ## finished career.
 static func career_over(gs) -> bool:
-	return gs.is_sacked() and offers(gs).is_empty()
+	return gs.is_sacked() and not choosing(gs)
 
 
 ## He takes the job at `code`, one of his offers, and moves now (apply_move, as
@@ -161,6 +180,7 @@ static func take_job(gs, code: String) -> bool:
 	var from := str(sk.get("from", gs.my_club))
 	st["move"] = {"to": code, "why": "sacked", "from": from, "year": year, "heir": str(sk.get("heir", ""))}
 	st["offers"] = []
+	st["state_offers"] = []
 	st["coach"]["reprieves"] = maxi(0, int(st["coach"]["reprieves"]) - 1)
 	CoachArcs.log_line(st, year, "Season end", "move", "Takes the senior job at %s." % GameDB.club_name(code))
 	gs.board["sacked"] = false
@@ -177,11 +197,64 @@ static func take_job(gs, code: String) -> bool:
 	return true
 
 
+## He takes the job at state league club `code`, one of his state_offers, and
+## fights his way back from there (TODO row 128, director 2026-11-08: "can take a
+## job at alower league if they lose their afl job and fight their way back").
+## The reprieve is spent, as at an AFL club. The club that sacked him names its
+## new senior coach and plays out this off-season under its own staff
+## (GameState.offseason_by_staff), and from here the career is a state coach's
+## (StateJob.after_sack): a strong season there brings an AFL board's letter.
+static func take_state_job(gs, code: String) -> bool:
+	var st := ClubArcs._st(gs)
+	var pick := {}
+	for o in st["state_offers"]:
+		if str(o.get("code", "")) == code:
+			pick = o
+	if pick.is_empty():
+		return false
+	var sk: Dictionary = st["sack"]
+	var year := int(sk.get("year", gs.season_year))
+	var from := str(sk.get("from", gs.my_club))
+	var league := str(pick["league"])
+	st["offers"] = []
+	st["state_offers"] = []
+	st["coach"]["reprieves"] = maxi(0, int(st["coach"]["reprieves"]) - 1)
+	CoachArcs.log_line(st, year, "Season end", "move", "Takes the senior job at %s, in the %s." % [GameDB.club_name(code), league])
+	gs.board["sacked"] = false
+	gs.board["verdict"] = "Sacked. You have taken the senior job at %s." % GameDB.club_name(code)
+	OldAssistants.you_leave(gs, from)
+	# The job he leaves: the assistant who was after it, else the best coach
+	# out of work who would take it.
+	var heir := _heir(gs, st, str(sk.get("heir", "")), from, year)
+	var nemesis := Nemesis.for_your_job(gs, from, {}, year)
+	if heir.is_empty() and not nemesis.is_empty():
+		Nemesis.take_your_job(gs, nemesis, from, year)
+	elif heir.is_empty():
+		CoachMarket.fill_club_job(gs.coaches, from, "SC", year, int(gs.career_seed),
+				ClubMoney.wage_limit(gs, from, gs.money_year()))
+	else:
+		var job := str(heir.get("job", "SA"))
+		CoachMarket._appoint(heir, from, "SC", year, int(gs.career_seed))
+		if not gs._vacancy_open(job):
+			gs.staff_vacancies.append({"job": job, "reason": "Filled from within: his old job is open."})
+	gs.offseason_by_staff()
+	_leave_club(st, from, year, "sacked")
+	st["coach"]["club"] = ""
+	st["coach"]["moved"] = {"year": year, "why": "sacked", "from": from, "to": code}
+	Nemesis.you_moved(gs, from, "", {}, year)
+	HonourBoard.change_club(gs, from, "")
+	StateJob.after_sack(gs, code, from, year)
+	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s, you are the new senior coach of %s, in the %s. %s" % [
+			GameDB.club_name(from), GameDB.club_name(code), league, successor_line(gs, from, code, year)])
+	return true
+
+
 ## He retires instead: the career is over, and the save stays a finished one.
 static func retire_coach(gs) -> void:
 	var st := ClubArcs._st(gs)
 	var year := int(gs.season_year)
 	st["offers"] = []
+	st["state_offers"] = []
 	st["coach"]["retired"] = year
 	gs.board["sacked"] = true
 	CoachArcs.log_line(st, year, "Season end", "move", "Retires from coaching.")
@@ -327,6 +400,10 @@ static func _jobs_after_sack(gs, st: Dictionary) -> Array:
 	var asst: Dictionary = st["active"].get("assistant", {})
 	if (asst.get("flags", {}) as Dictionary).has("backed"):
 		sacked_him[str(asst.get("mem", {}).get("assistant_code", ""))] = true
+	# Nor one that can't stand him (ClubTies; director 2026-11-11, "or even employ you").
+	for row in table:
+		if ClubTies.band(gs, str(row["code"]), ClubTies.YOU) == "hates":
+			sacked_him[str(row["code"])] = true
 	var finish := {}
 	for i in range(table.size()):
 		finish[str(table[i]["code"])] = i + 1
@@ -571,6 +648,7 @@ static func _assistant_leaves(gs, st: Dictionary) -> void:
 	var sc := _senior_coach(gs, to)
 	if not sc.is_empty():
 		CoachMarket._leave_job(sc, year)
+	OldAssistants.gone(gs, str(asst.get("cid", "")), "backed")
 	CoachMarket._appoint(asst, to, "SC", year, int(gs.career_seed))
 	if not gs._vacancy_open(job):
 		gs.staff_vacancies.append({"job": job, "reason": "%s has left %s to coach %s." % [str(mem.get("assistant", "")),
@@ -580,6 +658,30 @@ static func _assistant_leaves(gs, st: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 # The rollover: the move
 # ---------------------------------------------------------------------------
+## The assistant (his id `id`) who won the job the coach leaves at `from` this
+## off-season (arc "assistant", ending "took_job"), or {}: only while he is
+## still on staff there.
+static func _heir(gs, st: Dictionary, id: String, from: String, year: int) -> Dictionary:
+	var a: Dictionary = st["done"].get("assistant", {})
+	if str(a.get("ending", "")) != "took_job" or int(a.get("year", 0)) != year:
+		return {}
+	var heir: Dictionary = gs.coaches.get(id, {})
+	if str(heir.get("status", "")) != "club" or str(heir.get("club", "")) != from:
+		return {}
+	return heir
+
+
+## Closes his record's open spell at `from` in `year` (`why` he left), with the
+## chairman of the day.
+static func _leave_club(st: Dictionary, from: String, year: int, why: String) -> void:
+	for h in st["coach"]["clubs"]:
+		if str(h.get("code", "")) == from and int(h.get("to", 0)) == 0:
+			h["to"] = year
+			h["why_left"] = why
+			h["chairman"] = str(st["people"].get("chairman", ""))
+	st["people"].erase("chairman")
+
+
 ## Carries out a decided move (an unanswered letter is settled as a no first).
 ## The new club's senior coach makes way: he, or the assistant who won the job,
 ## takes the old club's chair. The coach's record closes the old club and opens
@@ -603,31 +705,29 @@ static func apply_move(gs) -> void:
 	var seed := int(gs.career_seed)
 	# The new club's senior coach makes way: he takes the job left open, or
 	# the assistant who was after it does and he is let go.
+	OldAssistants.you_leave(gs, from)
 	var theirs := _senior_coach(gs, to)
-	var heir := {}
-	var a: Dictionary = st["done"].get("assistant", {})
-	if str(a.get("ending", "")) == "took_job" and int(a.get("year", 0)) == year:
-		heir = gs.coaches.get(str(mv.get("heir", "")), {})
-		# Only while he is still on staff at the club he would take over.
-		if str(heir.get("status", "")) != "club" or str(heir.get("club", "")) != from:
-			heir = {}
+	var heir := _heir(gs, st, str(mv.get("heir", "")), from, year)
+	# Your nemesis goes for it too, on the same hiring score as the man making way.
+	var nemesis := Nemesis.for_your_job(gs, from, theirs, year)
 	if not heir.is_empty():
 		CoachMarket._appoint(heir, from, "SC", year, seed)
 		if not theirs.is_empty():
 			CoachMarket._leave_job(theirs, year)
+	elif not nemesis.is_empty():
+		if not theirs.is_empty():
+			CoachMarket._leave_job(theirs, year)
+		Nemesis.take_your_job(gs, nemesis, from, year)
 	elif not theirs.is_empty():
 		CoachMarket._appoint(theirs, from, "SC", year, seed)
+	if str(mv.get("why", "")) != "sacked":
+		ClubTies.walked_out(gs, from, to)
 	# His record: the club he leaves, the club he joins.
 	var c: Dictionary = st["coach"]
-	for h in c["clubs"]:
-		if str(h.get("code", "")) == from and int(h.get("to", 0)) == 0:
-			h["to"] = year
-			h["why_left"] = str(mv.get("why", ""))
-			h["chairman"] = str(st["people"].get("chairman", ""))
+	_leave_club(st, from, year, str(mv.get("why", "")))
 	(c["clubs"] as Array).append({"code": to, "name": GameDB.club_name(to), "from": year + 1, "to": 0, "why": str(mv.get("why", ""))})
 	c["club"] = to
 	c["moved"] = {"year": year, "why": str(mv.get("why", "")), "from": from, "to": to}
-	st["people"].erase("chairman")
 	st["move"] = {}
 	# The club he joins: a fresh board (its history of his seasons kept), and
 	# nothing left over from the old club's office.
@@ -636,6 +736,7 @@ static func apply_move(gs) -> void:
 	# The old club's honour board is put away and the new club's taken up.
 	HonourBoard.change_club(gs, from, to)
 	gs.my_club = to
+	Comebacks.new_coaches(gs)
 	gs.board = {"confidence": ClubLife.START_CONFIDENCE, "warned": false, "sacked": false, "history": hist}
 	# The old board's press move stays with the old board: nothing of it fades
 	# into, or stacks on, the new one (bug-bash 2).
@@ -645,9 +746,12 @@ static func apply_move(gs) -> void:
 	gs.trade_requests = {}
 	gs.week_events = []
 	gs.add_news(ClubArcs.NEWS_KIND, "You are the new senior coach of %s. %s" % [GameDB.club_name(to), successor_line(gs, from, to, year)])
+	Nemesis.you_moved(gs, from, to, theirs, year)
 	# The reprieve, said plainly at the new club (rule 60).
 	if str(mv.get("why", "")) == "sacked":
 		gs.add_news(ClubArcs.NEWS_KIND, reprieve_line(gs))
+	# His new players' good years were with the coach before him.
+	GoodYears.drop_old_coaches(gs)
 
 
 ## The senior coach on staff at club `code`, or {}.
@@ -695,7 +799,7 @@ static func poach_trigger(gs, st: Dictionary, tr: Dictionary, season_start: bool
 	pool.sort()
 	var code: String = pool[_roll(gs, "suitor|%d" % int(gs.season_year), pool.size())]
 	return {"mem": {"suitor": GameDB.club_name(code), "suitor_code": code,
-			"suitor_president": ClubArcs._gen_name(int(gs.career_seed), "president|" + code)}}
+			"suitor_president": Presidents.name_of(gs, code)}}
 
 
 ## Arc 7: this week's opponent is a club he coached before (not while the way
@@ -858,7 +962,7 @@ static func _rival_letter(gs, st: Dictionary) -> void:
 	var half := maxi(1, table.size() / 2)
 	for i in range(table.size()):
 		var code := str(table[i]["code"])
-		if not_him.has(code) or _senior_coach(gs, code).is_empty():
+		if not_him.has(code) or _senior_coach(gs, code).is_empty() or ClubTies.band(gs, code, ClubTies.YOU) == "hates":
 			continue
 		if why_open.has(code):
 			open.append(code)
@@ -874,7 +978,7 @@ static func _rival_letter(gs, st: Dictionary) -> void:
 	var mine: Dictionary = gs.team_outlook(str(gs.my_club))
 	var l := {"year": year, "code": code, "name": GameDB.club_name(code), "from": str(gs.my_club),
 			"my_list": _list_line(mine), "board": gs.board_confidence(),
-			"president": ClubArcs._gen_name(int(gs.career_seed), "president|" + code), "answer": ""}
+			"president": Presidents.name_of(gs, code), "answer": ""}
 	if joining.has(code):
 		l.merge(_new_club_offer(gs, code, year, table.size()))
 	else:

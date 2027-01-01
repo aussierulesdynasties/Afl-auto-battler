@@ -1375,7 +1375,7 @@ func _check_forge_dna(spec: Dictionary) -> void:
 	for d in p.get("dna", []):
 		dormant = dormant and bool(d["locked"]) and str(d["tier"]) == "Bronze"
 	_check((p.get("dna", []) as Array).size() == 2 and dormant
-			and PlayerDNA.of(p).map(func(d): return PlayerDNA.label(d)) == ["Goalsneak, dormant", "Playmaker, dormant"],
+			and PlayerDNA.of(p).map(func(d): return PlayerDNA.label(d)) == ["Goalsneak", "Playmaker"],
 			"He enters with the DNA picked, each dormant (%s)" % str(p.get("dna", [])))
 	var old := spec.duplicate(true)
 	old.erase("dna")
@@ -1618,8 +1618,9 @@ func _test_real_lists_start() -> void:
 	var real_size := 0
 	for code in active:
 		real_size += GameDB.club_list(code).size() + GameDB.club_additions(code).size()
-	# 807 on DraftGuru's 2026 lists (Kobe McDonald, St Kilda's Category B rookie, included 17 Dec 2026).
-	_check(real_size == 809, "The real lists are complete: 809 registered players, the 807 of 2026 and two signed in the trade period (%d)" % real_size)
+	# 807 on DraftGuru's 2026 lists (Kobe McDonald, St Kilda's Category B rookie, included 17 Dec 2026)
+	# and Patrick Carr, whom Richmond signed on 28 May 2026; Finnbarr Roarty (Collingwood) signed in October.
+	_check(real_size == 811, "The real lists are complete: 811 registered players, the 808 of 2026 and three signed before the draft (%d)" % real_size)
 	var untried: Array = GameDB.club_additions("GEE")
 	var all_ok := untried.size() == 12
 	for q in untried:
@@ -1802,7 +1803,7 @@ func _test_real_lists_after_draft() -> void:
 			and who.get("Cochrane", "") == "PAD" and who.get("Burrows", "") == "MEL",
 			"Knevitt (delisted by Geelong) is a Swan, Ugle-Hagan back at Gold Coast, Cochrane at Port, Burrows at Melbourne (%s)" % str(who))
 	# Everyone who joined a list after the draft (data/list_signings_2026.csv,
-	# the clubs' lists as they stood on 17 Dec 2026): on the list that took
+	# the clubs' lists as they stood on 28 Dec 2026): on the list that took
 	# him, once, and neither a free agent nor a passed-over prospect.
 	var signed: Array = GameDB.list_signings
 	var found := {}
@@ -1817,9 +1818,9 @@ func _test_real_lists_after_draft() -> void:
 						off.append("%s %s at %s" % [row["first"], row["last"], code])
 	var loose := (GameState.free_agents + GameState.draftee_pool).filter(func(q):
 			return signed.any(func(row): return str(row["key"]) == GameDB._look_key(q)))
-	_check(signed.size() == 27 and found.size() == signed.size() and found.values().all(func(n): return n == 1)
+	_check(signed.size() == 47 and found.size() == signed.size() and found.values().all(func(n): return n == 1)
 			and off.is_empty() and loose.is_empty(),
-			"All 27 who joined a list after the draft open on it, once (%d of %d placed, wrong: %s, still loose: %d)" % [
+			"All 33 who joined a list after the draft and the 14 upgraded rookies open on it, once (%d of %d placed, wrong: %s, still loose: %d)" % [
 				found.size(), signed.size(), str(off), loose.size()])
 	var at := {}
 	for code in GameState.league_lists:
@@ -1845,6 +1846,17 @@ func _test_real_lists_after_draft() -> void:
 			and int(parker.get("drafted_pick", 0)) == 15 and not parker.has("stats_year")
 			and str(at.get("Kobe McDonald", {}).get("club", "")) == "STK",
 			"New to the game: Liam Jones on Gold Coast's list, rated on his 2024 season; Kai Parker, Brisbane's pick 15, as a prospect; Kobe McDonald a Saint")
+	# The eight Category B rookies the clubs announced that DraftGuru's lists still lacked
+	# on 28 Dec 2026 (Roarty and Carr signed before the draft, so they are list additions).
+	var late := {"Kobe Williams": "ADE FWD", "Josh Edwards": "BRL RUCK", "Noah Byrne": "BRL MID", "Jai Leach": "CAR RUCK",
+			"Finnbarr Roarty": "COL DEF", "Evan Boyle": "RIC DEF", "Patrick Carr": "RIC RUCK", "Cooper Craig-Peters": "WBD MID"}
+	var late_at := {}
+	for code in GameState.league_lists:
+		for q in GameState.league_lists[code] as Array:
+			var who_is := str(q.get("real_name", ""))
+			if late.has(who_is) and not bool(q.get("generated", false)) and str(q.get("list_type", "")) == "cat_b":
+				late_at[who_is] = "%s %s" % [code, q["role"]]
+	_check(late_at == late, "The eight late Category B rookies are at their real clubs (%s)" % str(late_at))
 	var nums_ok := true
 	for code in GameState.league_lists:
 		var seen := {}
@@ -1887,6 +1899,32 @@ func _test_real_lists_after_draft() -> void:
 			and bool(rd.get("done", false)) and (rd.get("picks", []) as Array).is_empty() and short.is_empty(),
 			"The 2027 pre-season starts with no Rookie Draft, every list at least %d (lists %d to %d, short: %s)" % [
 				Contracts.min_list(), lo, hi, str(short)])
+	# The 14 rookies the clubs moved up for 2027 (director 2026-12-28, "Yes, move them all up"),
+	# and with them every club inside the AFL's 2027 Category B rule.
+	var up := {}
+	for row in signed:
+		if str(row["kind"]) == "upgraded":
+			up[str(row["key"])] = true
+	var seen_up := 0
+	var still := []
+	var outside := []
+	var b_at := {}
+	for code in (GameState.season.lists if GameState.season != null else {}):
+		var arr: Array = GameState.season.lists[code]
+		b_at[code] = RookieList.cat_b_count(arr)
+		if not RookieList.cat_b_fits(arr):
+			outside.append("%s %d" % [code, b_at[code]])
+		for q in arr:
+			if not bool(q.get("generated", false)) and up.has(GameDB._look_key(q)):
+				seen_up += 1
+				if RookieList.is_rookie(q):
+					still.append("%s %s" % [code, q.get("real_name", "?")])
+	_check(up.size() == 14 and seen_up == 14 and still.is_empty(),
+			"All 14 upgraded rookies start 2027 on the senior list (%d found; still rookies: %s)" % [seen_up, str(still)])
+	_check(RookieList.cat_b_spots() == 3 and b_at.size() == 18 and outside.is_empty(),
+			"Every club starts inside the 2027 Category B rule (outside: %s; %s)" % [str(outside), str(b_at)])
+	_check(int(b_at.get("BRL", 0)) == 2 and int(b_at.get("STK", 0)) == 2 and int(b_at.get("GWS", 0)) == 3 and int(b_at.get("RIC", 0)) == 3,
+			"Brisbane and St Kilda start with two Category B rookies, GWS and Richmond with three (%s)" % str(b_at))
 	GameState.real_after_draft = false
 	GameState.replay_seed = 0
 

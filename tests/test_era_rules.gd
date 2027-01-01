@@ -212,7 +212,7 @@ func _test_rule_table() -> void:
 		2021: [4, 1, true, 38, 6, 2, true, true, true],
 		2025: [4, 1, true, 38, 6, 2, true, true, true],
 		2026: [5, 0, false, 38, 6, 2, true, true, true],
-		2027: [5, 0, false, 38, 6, 2, true, true, true],
+		2027: [5, 0, false, 38, 6, 3, true, true, true],
 	}
 	for y in rows:
 		var want: Array = rows[y]
@@ -242,7 +242,7 @@ func _test_today_is_untouched() -> void:
 				and Contracts.max_list() == Contracts.MAX_LIST
 				and RookieList.senior_spots() == RookieList.SENIOR_SPOTS
 				and RookieList.cat_a_spots() == RookieList.CAT_A_SPOTS
-				and RookieList.cat_b_spots() == RookieList.CAT_B_SPOTS
+				and RookieList.cat_b_spots() == RookieList.CAT_B_SPOTS + (0 if y == 2026 else 1)
 				and RookieList.in_force() and EraRules.on("free_agency") and EraRules.on("midseason_draft"),
 				"%d: bench, lists and switches are the game's" % y)
 	_career(GAME_YEAR)

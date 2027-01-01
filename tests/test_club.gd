@@ -626,7 +626,11 @@ func _test_event_decisions() -> void:
 	sad["morale"] = 20
 	var mood_card := StoryDeck.by_id(StoryDeck.all(), "selection_unhappy")
 	var uctx := ClubStories.context(GameState)
-	uctx["players"] = [ClubStories.player_fact(GameState, sad, false, {}, 21, 0)]
+	# He comes on a low opinion of you and a short fuse (row 214), not on his mood.
+	var dirty := ClubStories.player_fact(GameState, sad, false, {}, 21, 0)
+	dirty["trust"] = -30
+	dirty["temperament"] = ["fiery"]
+	uctx["players"] = [dirty]
 	var recent := StoryEngine.new_state()
 	recent["subj"][str(sad["id"])] = 8
 	var rng := RandomNumberGenerator.new()
@@ -2165,12 +2169,14 @@ func _test_fact_talks() -> void:
 	for o in card["options"]:
 		said += (str(o["label"]) + " " + str(o["detail"])).to_lower() + " "
 	_check(not said.contains("best") and not said.contains("you should"), "The answers never tell you what to do")
-	# A fact beats a low mood, and the low mood is still the fallback.
+	# A fact comes first; a man who is dirty on you and quick to blow is the fallback (row 214).
 	var sad: Dictionary = GameState.my_list[5]
 	sad["morale"] = 20
 	var tctx := ClubStories.context(GameState)
 	tctx["players"] = [ClubStories.player_fact(GameState, p, false, vet, 4, 0),
 			ClubStories.player_fact(GameState, sad, false, {}, 6, 0)]
+	tctx["players"][1]["trust"] = -30
+	tctx["players"][1]["temperament"] = ["mercurial"]
 	var opened_on := ""
 	var fallback := ""
 	for tid in ["selection_talk_dropped", "selection_unhappy"]:
@@ -2181,7 +2187,7 @@ func _test_fact_talks() -> void:
 		elif str(who.get("id", "")) == str(sad["id"]):
 			fallback = "mood"
 	_check(opened_on == "dropped", "When something happened, the card opens on it (%s)" % opened_on)
-	_check(fallback == "mood", "With nothing behind it, a low mood still brings the old card")
+	_check(fallback == "mood", "With nothing behind it, a low opinion of you still brings the old card")
 	# Real matches: the round he last played, weeks without a game, his numbers.
 	_advance_mine()
 	_advance_mine()

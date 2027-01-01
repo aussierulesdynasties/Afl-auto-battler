@@ -8,6 +8,9 @@ extends RefCounted
 ##
 ##   begin         the career's start, after the first draft: his club, its
 ##                 board (open_board).
+##   after_sack    the other way in: an AFL coach sacked at the season's close
+##                 takes one of the state jobs open to him
+##                 (jobs_after_afl_sack, ClubMoves.take_state_job).
 ##   play_match    his club's matches, on the full engine (StateSeason.decide).
 ##   after_week    his board hears each result (as the AFL board does,
 ##                 GameState's after-match update) and, the week his state
@@ -72,13 +75,53 @@ static func begin(gs, code: String) -> bool:
 	var id := str(GameDB.state_clubs.get(code, {}).get("league", ""))
 	if id == "" or not standalone(id).has(code) or str(gs.my_club) != "" or on(gs) or over(gs):
 		return false
-	gs.state_job = {"club": code, "league": id, "since": int(gs.season_year), "reprieves": 1,
-			"sackings": 0, "sacked_by": {}, "board": {}, "finish": {}, "history": [],
-			"letter": {}, "offers": [], "selection": {}, "over": 0, "joins": ""}
+	gs.state_job = _fresh(code, id, int(gs.season_year), 1)
 	StateLists.ensure(gs)
 	open_board(gs)
 	gs.add_news("career", "You are the new senior coach of %s, in the %s." % [GameDB.club_name(code), id])
 	return true
+
+
+## A new state job at `code` of league `id`, from season `since`, with `reprieves` second chances left.
+static func _fresh(code: String, id: String, since: int, reprieves: int) -> Dictionary:
+	return {"club": code, "league": id, "since": since, "reprieves": reprieves,
+			"sackings": 0, "sacked_by": {}, "board": {}, "finish": {}, "history": [],
+			"letter": {}, "offers": [], "selection": {}, "over": 0, "joins": ""}
+
+
+## The state jobs open to an AFL coach sacked at this season's close: one in
+## each state league with a season on (none in a year without them), by the
+## state sacking's own rule (_low_jobs), never a club that has sacked him.
+static func jobs_after_afl_sack(gs) -> Array:
+	var out := []
+	for id in GameDB.STATE_LEAGUE_IDS:
+		if (gs.state_seasons as Dictionary).has(id):
+			out.append_array(_low_jobs(gs, str(id), 1, "aflsack|%s|%d" % [id, int(gs.season_year)]))
+	return out
+
+
+## An AFL coach sacked by `from` in `year` starts at state club `code` next
+## season (ClubMoves.take_state_job): a fresh board there, his reprieves and
+## any earlier state seasons kept, no AFL club and nothing left over from its
+## office. His AFL board's verdicts wait here for his return (_become_afl_coach).
+static func after_sack(gs, code: String, from: String, year: int) -> void:
+	var was: Dictionary = gs.state_job
+	var id := str(GameDB.state_clubs[code]["league"])
+	var sj := _fresh(code, id, year + 1, ClubMoves.reprieves(gs))
+	sj["sacked_by"] = was.get("sacked_by", {})
+	sj["history"] = was.get("history", [])
+	sj["board"] = {"confidence": ClubLife.START_CONFIDENCE, "warned": false, "sacked": false, "poor_seasons": 0}
+	var table: Array = (gs.state_seasons[id] as StateSeason).ladder_sorted()
+	for i in range(table.size()):
+		sj["finish"][str(table[i]["code"])] = i + 1
+	sj["from_afl"] = {"club": from, "year": year, "position": int(gs.my_position()), "clubs": (gs.season.ladder as Dictionary).size()}
+	sj["afl_board"] = gs.board.get("history", [])
+	gs.my_club = ""
+	gs.my_list = []
+	gs.board = {}
+	gs.media_memory.erase("board_lift")
+	gs.state_job = sj
+	StateLists.ensure(gs)
 
 
 ## Each club of league `id` by where its side ranks on paper (1 the best),
@@ -321,28 +364,35 @@ static func _sacked(gs) -> void:
 
 ## The jobs open to him after a sacking (see _sacked), lowest finish last.
 static func _offers(gs) -> Array:
-	var s := season_of(gs)
+	return _low_jobs(gs, league(gs), ClubMoves.OFFERS, "statejob|%d" % int(gs.season_year))
+
+
+## `n` senior jobs at standalone clubs of league `id`, picked (seeded by `key`)
+## from the bottom ClubMoves.SACKED_FROM_BOTTOM of them on its ladder, never his
+## own or one that sacked him; best finish first. Facts only: the finish and the
+## goal the board would set.
+static func _low_jobs(gs, id: String, n: int, key: String) -> Array:
+	var s: StateSeason = (gs.state_seasons as Dictionary).get(id, null)
 	if s == null:
 		return []
-	var sj: Dictionary = gs.state_job
-	var year := int(gs.season_year)
+	var sacked_by: Dictionary = gs.state_job.get("sacked_by", {})
 	var table: Array = s.ladder_sorted()
-	var ok := standalone(league(gs))
+	var ok := standalone(id)
 	var finish := {}
 	var bottom := []
 	for i in range(table.size() - 1, -1, -1):
 		var code := str(table[i]["code"])
 		finish[code] = i + 1
-		if code == club(gs) or (sj["sacked_by"] as Dictionary).has(code) or not ok.has(code):
+		if code == club(gs) or sacked_by.has(code) or not ok.has(code):
 			continue
 		if bottom.size() < ClubMoves.SACKED_FROM_BOTTOM:
 			bottom.append(code)
-	var picked := ClubMoves._pick(gs, bottom, ClubMoves.OFFERS, "statejob|%d" % year)
+	var picked := ClubMoves._pick(gs, bottom, n, key)
 	picked.sort_custom(func(a, b): return int(finish[a]) < int(finish[b]))
-	var r := ranks(gs, league(gs))
+	var r := ranks(gs, id)
 	var out := []
 	for code in picked:
-		out.append({"code": code, "name": GameDB.club_name(code), "finish": int(finish[code]), "clubs": table.size(),
+		out.append({"code": code, "name": GameDB.club_name(code), "league": id, "finish": int(finish[code]), "clubs": table.size(),
 				"goal": str(ClubLife.board_goal(int(r.get(code, ClubLife.default_rank(table.size()))), int(finish[code]),
 						table.size(), s.finalists()).get("text", ""))})
 	return out
@@ -351,7 +401,8 @@ static func _offers(gs) -> Array:
 ## An AFL board's letter after a strong state season, by the rival-board letter
 ## rule (ClubMoves._rival_letter): a club joining next season writes first,
 ## then a club whose senior coach has gone, else one from the bottom half of
-## the AFL ladder, each with a senior coach on staff; one is picked, seeded.
+## the AFL ladder, each with a senior coach on staff and none that has sacked
+## him; one is picked, seeded.
 static func _letter(gs) -> void:
 	var year := int(gs.season_year)
 	if gs.season == null or int((gs.state_job["letter"] as Dictionary).get("year", 0)) == year:
@@ -360,25 +411,30 @@ static func _letter(gs) -> void:
 	var finish := {}
 	for i in range(table.size()):
 		finish[str(table[i]["code"])] = i + 1
+	var sacked_him := {}
+	if gs.coach_arcs is Dictionary:
+		for h in ClubArcs._st(gs)["coach"]["clubs"]:
+			if str(h.get("why_left", "")) == "sacked":
+				sacked_him[str(h["code"])] = true
 	var why_open := ClubMoves._coaches_gone(gs, year)
 	var open := []
 	var bottom := []
 	var half := maxi(1, table.size() / 2)
 	for i in range(table.size()):
 		var code := str(table[i]["code"])
-		if ClubMoves._senior_coach(gs, code).is_empty():
+		if sacked_him.has(code) or ClubMoves._senior_coach(gs, code).is_empty():
 			continue
 		if why_open.has(code):
 			open.append(code)
 		elif i + 1 > half:
 			bottom.append(code)
-	var joining := ClubMoves.joining_clubs(gs)
+	var joining := ClubMoves.joining_clubs(gs).filter(func(c): return not sacked_him.has(c))
 	var pool := joining if not joining.is_empty() else (open if not open.is_empty() else bottom)
 	if pool.is_empty():
 		return
 	var code: String = pool[ClubMoves._roll(gs, "stateletter|%d" % year, pool.size())]
 	var l := {"year": year, "code": code, "name": GameDB.club_name(code), "from": club(gs),
-			"board": confidence(gs), "president": ClubArcs._gen_name(int(gs.career_seed), "president|" + code),
+			"board": confidence(gs), "president": Presidents.name_of(gs, code),
 			"answer": ""}
 	if joining.has(code):
 		l.merge(ClubMoves._new_club_offer(gs, code, year, table.size()))
@@ -486,17 +542,25 @@ static func _become_afl_coach(gs, code: String) -> void:
 	var c: Dictionary = st["coach"]
 	c["club"] = code
 	(c["clubs"] as Array).append({"code": code, "name": GameDB.club_name(code), "from": year + 1, "to": 0, "why": "letter"})
-	c["start"] = year + 1
-	c["seen"] = year
+	# Back after an AFL sacking, his record carries on from his first AFL
+	# season; a first AFL job starts it.
+	if int(c["start"]) == 0:
+		c["start"] = year + 1
+		c["seen"] = year
 	c["reprieves"] = int(sj["reprieves"])
 	c["moved"] = {"year": year, "why": "letter", "from": from, "to": code}
+	var gone: Dictionary = sj.get("from_afl", {})
+	if not gone.is_empty():
+		c["moved"]["sacked_from"] = str(gone["club"])
+	HonourBoard.change_club(gs, "", code)
 	gs.my_club = code
-	gs.board = {"confidence": ClubLife.START_CONFIDENCE, "warned": false, "sacked": false, "history": []}
+	Comebacks.new_coaches(gs)
+	gs.board = {"confidence": ClubLife.START_CONFIDENCE, "warned": false, "sacked": false, "history": sj.get("afl_board", [])}
 	gs.staff_vacancies = []
 	gs.coach_approaches = []
 	gs.trade_requests = {}
 	gs.week_events = []
-	gs.state_job = {"club": "", "history": sj["history"], "left": {"year": year, "from": from, "to": code}}
+	gs.state_job = {"club": "", "history": sj["history"], "sacked_by": sj["sacked_by"], "left": {"year": year, "from": from, "to": code}}
 	gs.add_news("career", "You are the new senior coach of %s, from %s." % [GameDB.club_name(code), GameDB.club_name(from)])
 
 

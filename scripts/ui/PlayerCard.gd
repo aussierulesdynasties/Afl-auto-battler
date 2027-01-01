@@ -518,7 +518,7 @@ static func _dna(v: VBoxContainer, p: Dictionary, paired: bool, wide: bool) -> v
 				box.add_child(UiKit.rule())
 			var line := UiKit.hbox(UiKit.Space.GUTTER)
 			for d in list.slice(i, i + across):
-				line.add_child(_dna_row(p, d))
+				line.add_child(_dna_row(d))
 			box.add_child(line)
 		v.add_child(box)
 	var others := PlayerDNA.other_traits(p)
@@ -542,14 +542,18 @@ static func _dna(v: VBoxContainer, p: Dictionary, paired: bool, wide: bool) -> v
 
 
 ## One DNA: its name, its tier close beside it in the tier's ink (under it where the row is too
-## narrow), and a chevron. A tap says what it does, and what wakes a dormant one.
-static func _dna_row(p: Dictionary, d: Dictionary) -> Control:
+## narrow), and a chevron. A dormant one is its name greyed out with nothing beside it (director,
+## 31 Dec 2026). A tap says what it does.
+static func _dna_row(d: Dictionary) -> Control:
 	var title := PlayerDNA.name_of(d)
-	var ink := UiKit.dna_tier_ink(d)
 	var row := UiKit.hbox(0)
 	row.name = "DNA_" + title.replace(" ", "")
 	row.custom_minimum_size.y = UiKit.px(DNA_H)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	TraitLink.tappable(row, PlayerDNA.key(d))
+	if PlayerDNA.dormant(d):
+		row.add_child(UiKit.figure(title, UiKit.H1, UiKit.MUTED))
+		return row
 	var flow := HFlowContainer.new()
 	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -557,39 +561,16 @@ static func _dna_row(p: Dictionary, d: Dictionary) -> Control:
 	flow.add_theme_constant_override("h_separation", UiKit.Space.PAD)
 	flow.add_theme_constant_override("v_separation", 0)
 	row.add_child(flow)
-	flow.add_child(UiKit.figure(title, UiKit.H1, UiKit.MUTED if PlayerDNA.dormant(d) else UiKit.TEXT))
+	flow.add_child(UiKit.figure(title, UiKit.H1, UiKit.TEXT))
 	var end := UiKit.hbox(UiKit.GAP)
 	end.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tier := UiKit.line(PlayerDNA.tier_of(d), UiKit.NAME, ink, not PlayerDNA.dormant(d))
+	var tier := UiKit.line(PlayerDNA.tier_of(d), UiKit.NAME, UiKit.dna_tier_ink(d), true)
 	tier.name = "Tier"
 	tier.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	end.add_child(tier)
 	end.add_child(UiKit.chevron())
 	flow.add_child(end)
-	TraitLink.tappable(row, PlayerDNA.key(d))
-	var wakes := PlayerDNA.wake_line(p, d)
-	if wakes != "":
-		row.gui_input.connect(func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton and not ev.is_pressed():
-				_say_wake(row, wakes))
 	return row
-
-
-## Under what a dormant DNA does, in the sheet its row has just opened (TraitLink), what wakes it
-## (PlayerDNA.wake_line). Nothing when no sheet opened: the press was a swipe.
-static func _say_wake(row: Control, says: String) -> void:
-	var top: Node = row
-	while top.get_parent() != null and not top.get_parent() is Window:
-		top = top.get_parent()
-	var sheet := top.get_node_or_null(TraitLink.SHEET_NAME)
-	if sheet == null or sheet.find_child("DNAWake", true, false) != null:
-		return
-	var title := sheet.find_child("TraitTitle", true, false)
-	if title == null:
-		return
-	var l := UiKit.lbl(says, UiKit.BODY, UiKit.TEXT, true)
-	l.name = "DNAWake"
-	title.get_parent().get_parent().add_child(l)
 
 
 # --- the pages behind the tabs ---

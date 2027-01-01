@@ -16,6 +16,16 @@
 			},
 			"pick": "random"
 		},
+		"actor_b": {
+			"role": "teammate",
+			"where": {
+				"fit": true,
+				"age_max": 24
+			},
+			"pick": "random",
+			"required": false,
+			"fallback": "one of the young blokes"
+		},
 		"title": [
 			"{first} is homesick"
 		],
@@ -41,9 +51,14 @@
 						"op": "slow_start",
 						"chance": 10,
 						"on": "week"
+					},
+					{
+						"op": "bond",
+						"kind": "mate",
+						"s": 1
 					}
 				],
-				"result": "{first} moves in with a family near the club. The first week is all boxes and a new bed, and he's unsettled."
+				"result": "{first} moves in with a family near the club, round the corner from {first_b}. The first week is all boxes and a new bed, and he's unsettled."
 			},
 			{
 				"key": "parent",
@@ -614,13 +629,21 @@
 				"fit": true,
 				"intl": true
 			},
-			"pick": "random"
+			"pick": "random",
+			"prefer": {
+				"temperament_any": [
+					"mercenary"
+				]
+			}
 		},
+		"advisors": [
+			"list_manager"
+		],
 		"title": [
 			"A rugby club has rung about {first}"
 		],
 		"text": [
-			"A rugby club in {from} has offered him more money. His manager has told us."
+			"A rugby club in {from} has offered him more money. His manager has told us. {list_manager_name} wants him signed now."
 		],
 		"choices": [
 			{
@@ -629,6 +652,12 @@
 				"effects": [
 					{
 						"op": "extend_early"
+					},
+					{
+						"op": "council",
+						"seat": "list_manager",
+						"do": "agenda_served",
+						"why": "You went to {name} early with a new deal"
 					}
 				]
 			},

@@ -59,7 +59,7 @@ static func _who(v: VBoxContainer, p: Dictionary) -> void:
 ## His DNA, each with its tier, dormant ones greyed (director 18 Dec 2026), `across` side by side,
 ## then what else he carries.
 static func _dna(v: VBoxContainer, p: Dictionary, across := 1, row_h := 40.0) -> void:
-	var dna := UiKit.dna_block(p, UiKit.BODY, UiKit.SMALL, true, across, row_h)
+	var dna := UiKit.dna_block(p, UiKit.BODY, across, row_h)
 	if dna.get_child_count() > 0:
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		v.add_child(dna)
@@ -404,6 +404,13 @@ static func _off_field(v: VBoxContainer, p: Dictionary, host: Control) -> Contro
 	var family := FamilyLine.make(p, host)
 	if family != null:
 		box.add_child(family)
+	# A son of a man you coached, not on your list yet: what he makes of you (once he is, _trust says it).
+	var son := Sons.line(GameState, p) if str(p.get("club", "")) != GameState.my_club else ""
+	if son != "":
+		var sl := UiKit.lbl(son, UiKit.SMALL, UiKit.TEXT)
+		sl.name = "ProfileSon"
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(sl)
 	var later := _identity(box, p)
 	_trust(box, p)
 	if box.get_child_count() == 0:
@@ -783,8 +790,20 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 			dl.name = "Temperament_" + str(t["key"])
 			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			block.add_child(dl)
+	# What he was before a coach changed him, any club's man (TemperTurns).
+	for was in TemperTurns.history(GameState.career_facts, id, GameDB.player_display_name(p)):
+		var hl := UiKit.lbl(str(was), UiKit.SMALL, UiKit.TEXT)
+		hl.name = "TemperamentWas"
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(hl)
 	if mine:
 		_opinion(block, p, temps)
+	elif Comebacks.page_line(GameState, p) != "":
+		# You let him go, and he would bring it back with him.
+		var hurt := UiKit.lbl(Comebacks.page_line(GameState, p), UiKit.SMALL, UiKit.TEXT)
+		hurt.name = "ProfileHurt"
+		hurt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(hurt)
 	# What he wants from his season (Ambitions), and where it stands.
 	if not want.is_empty():
 		_ambition(block, want)
@@ -818,12 +837,25 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 			row.add_child(nl)
 			bl.add_child(row)
 		block.add_child(bl)
+		# Who he won't be traded without this season (MateMoves).
+		var stays := MateMoves.wont_split(GameState, [p])
+		if stays != "":
+			var sl := UiKit.lbl(stays, UiKit.SMALL, UiKit.TEXT)
+			sl.name = "ProfileWontSplit"
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			block.add_child(sl)
 	# Your word to him, beyond a run (Backing says that one above).
 	for w in words:
 		var wl := UiKit.lbl(str(w), UiKit.SMALL, UiKit.TEXT)
 		wl.name = "ProfilePromise"
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		block.add_child(wl)
+	# He is the kind of man who would not forgive it (TemperTurns).
+	if not words.is_empty() and TemperTurns.risk_line(GameState, p, "word") != "":
+		var rl := UiKit.lbl("%s will find it hard to forgive you if you break your promise." % GameDB.player_display_name(p), UiKit.SMALL, UiKit.TEXT)
+		rl.name = "PromiseTurn"
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		block.add_child(rl)
 
 
 ## Your player's opinion of you out of 100, with Why: the rule, what is
@@ -877,7 +909,9 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	# listed with what he remembers.
 	_lines(list, "OpinionMarks", "Fading", o["marks"].filter(func(m): return int(m["weeks"]) >= 0)
 			.map(func(m): return str(m["text"])))
-	_lines(list, "OpinionScars", "Scars: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0)
+	_lines(list, "OpinionGoodYears", "Good years: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0 and int(m["points"]) > 0)
+			.map(func(m): return str(m["text"])), true)
+	_lines(list, "OpinionScars", "Scars: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0 and int(m["points"]) <= 0)
 			.map(func(m): return str(m["text"])), true)
 	_lines(list, "OpinionMemory", "He remembers", o["reasons"])
 	if not temps.is_empty():
@@ -1027,6 +1061,13 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 		var cl := UiKit.lbl("Created by you at the start of this career.", UiKit.SMALL, UiKit.TEXT, true)
 		cl.name = "ProfileCreatedByYou"
 		v.add_child(cl)
+	# The club great whose number he was given (GreatNumbers).
+	var worn := GreatNumbers.profile_line(GameState, p)
+	if worn != "":
+		var wl := UiKit.lbl(worn, UiKit.SMALL, UiKit.TEXT)
+		wl.name = "ProfileGreatNumber"
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(wl)
 	# The club he followed as a kid (FL-005): a sourced fact for a real player,
 	# else "Not recorded" - never a guess.
 	var fav := FictionalIdentity.favourite_club(p)

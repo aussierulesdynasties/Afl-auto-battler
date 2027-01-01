@@ -21,8 +21,10 @@ const SONS_PATH := "res://data/past_fathers_sons.csv"
 
 static var _rows: Array = []
 static var _by_id := {}
+static var _with_sons := {}
 static var _dna := {}
 static var _son_of := {}
+static var _sons := {}
 static var _best := {}
 static var _loaded := false
 
@@ -53,10 +55,12 @@ static func _load() -> void:
 				"last_season": int(str(cells[idx["last_season"]])),
 				"club": str(stints[0][0]) if not stints.is_empty() else "",
 				"fs": FamilyTies.fs_clubs({"stints": stints}),
-				"clubs": stints.map(func(st): return str(st[0])),
+				"clubs": stints.map(func(st): return str(st[0])), "stints": stints,
 				"real_sons": str(cells[idx["real_sons"]]).strip_edges() if idx.has("real_sons") else ""}
 		_rows.append(row)
 		_by_id[row["id"]] = row
+		if str(row["real_sons"]) != "":
+			_with_sons[key(str(row["first"]), str(row["last"]), str(row["dob"]))] = true
 	f.close()
 	_dna = {}
 	var d := FileAccess.open(DNA_PATH, FileAccess.READ)
@@ -76,8 +80,12 @@ static func _load() -> void:
 		(_dna[id] as Array).append(str(cells[didx["dna"]]))
 	d.close()
 	_son_of = {}
+	_sons = {}
 	_best = {}
 	for r in _csv(SONS_PATH):
+		if not _sons.has(str(r["father_id"])):
+			_sons[str(r["father_id"])] = []
+		(_sons[str(r["father_id"])] as Array).append({"first": str(r["first"]), "last": str(r["last"]), "dob": str(r["dob"])})
 		_son_of[key(str(r["first"]), str(r["last"]), str(r["dob"]))] = str(r["father_id"])
 
 
@@ -143,6 +151,12 @@ static func card(id: String) -> Dictionary:
 			"first": str(r["first"]), "last": str(r["last"])}
 
 
+## Whether this man (by name and birth date) has real sons in the AFL.
+static func has_real_sons(first: String, last: String, born: String) -> bool:
+	_load()
+	return _with_sons.has(key(first, last, born))
+
+
 ## The birth date ("YYYY-MM-DD") of the past father with id `id`, or "".
 static func dob(id: String) -> String:
 	_load()
@@ -160,8 +174,26 @@ static func dna(id: String) -> Array:
 ## The id of the past father whose real AFL son `p` is (SONS_PATH, by his
 ## name and birth date), or "" for a man who is nobody's son on file.
 static func father_of(p: Dictionary) -> String:
+	return father_of_key(key(str(p.get("first", "")), str(p.get("last", "")), str(p.get("dob", ""))))
+
+
+## father_of for a man by his key() (name and birth date).
+static func father_of_key(k: String) -> String:
 	_load()
-	return str(_son_of.get(key(str(p.get("first", "")), str(p.get("last", "")), str(p.get("dob", ""))), ""))
+	return str(_son_of.get(k, ""))
+
+
+## The real AFL sons of the past father with id `id`, each {"first", "last", "dob"}.
+static func sons_of(id: String) -> Array:
+	_load()
+	return _sons.get(id, [])
+
+
+## The whole row of the past father with id `id` ({"id", "first", "last", "dob", "last_season", "club",
+## "stints" [[club, 0, 0, games], ...]}), or {}.
+static func row(id: String) -> Dictionary:
+	_load()
+	return _by_id.get(id, {})
 
 
 ## The DNA (names) of the past father `id` in his best form (director, 21 Dec

@@ -22,3 +22,4 @@ ball_carrier   # the run with the ball (assets/oval3d/carry_clips.glb)
 mark_turn      # the clip itself (mark_turn_clips.glb) is private; without it only the staging is checked
 set_off        # the starts, turns and stops themselves (moves_clips.glb) are private
 lead_mark      # the lead mark's clip on the footballer (assets/oval3d/lead_mark_clips.glb)
+ball_flight    # the footballer, the crowd and the ball in his hands (assets/oval3d/player_mh.glb, crowd_set.res)

@@ -451,6 +451,7 @@ func _test_pass_and_pick_for_me(size: Vector2i) -> void:
 		draft.auto_until_user_turn()
 	ui.call("_refresh")
 	await _settle()
+	await _close_bid_news(ui, _db.club_name(draft.user_club), tag)
 	if draft.is_user_turn():
 		_check(not pass_b.disabled, "Pass is live once the list reaches the minimum (%s)" % tag)
 		var taken: int = draft.count()
@@ -1423,6 +1424,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	# name is read like any pick of yours.
 	if draft.is_user_turn() and draft.pass_block_reason() == "":
 		var tie: Dictionary = draft.call("_unclaimed_tie", str(draft.user_club))
+		await _close_bid_news(ui, "Fremantle", tag)
 		await _press(DraftBoard.pass_button(self, ui, true), "Pass (%s)" % tag)
 		await _settle()
 		if tie.is_empty():

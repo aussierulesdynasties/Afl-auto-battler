@@ -99,6 +99,10 @@ static func _index(lists: Array) -> Dictionary:
 		out.erase(k)
 		out.erase("#" + str(k))
 	_add_clubs(out)
+	# Your nemesis has cards of his own: a player who shares half his name doesn't colour it.
+	var nemesis := str(Nemesis.rec(GameState).get("name", ""))
+	if nemesis != "" and not out.has(nemesis):
+		out[nemesis] = ""
 	return out
 
 

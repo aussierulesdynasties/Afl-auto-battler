@@ -392,8 +392,8 @@ static func real_slack(p: Dictionary) -> int:
 ## simulated season, so the 2026 small-sample confidence shrink lifts. His
 ## rating moves only by what he earns (Growth): no age step, no free points,
 ## no growth toward his potential in the summer (director, 2026-11-17).
-static func age_player(p: Dictionary, _year: int) -> float:
-	p["age"] = float(p.get("age", 26.0)) + 1.0
+static func age_player(p: Dictionary, year: int) -> float:
+	DraftAges.turn_year(p, year)
 	if bool(p.get("projected", false)):
 		p["sample"] = 16.0
 	else:
@@ -402,21 +402,22 @@ static func age_player(p: Dictionary, _year: int) -> float:
 
 
 ## Age the undrafted pool between seasons. Prospects re-enter next year's
-## draft a year older; past draft age they drop out of the pool.
+## draft a year older; past draft age they drop out of the pool. A
+## career's own draft prospect reads his age on the draft night of `year` (DraftAges): a class made
+## for that draft is already that old, so its year in the pool adds nothing.
 static func age_pool(pool: Array, year: int, drafted: Dictionary) -> Array:
 	var out := []
 	for p in pool:
 		var id := str(p["id"])
 		if drafted.has(id):
 			continue
-		if int(p.get("draft_year", 0)) == year:
-			# A generated class is made a year ahead; that year in the pool ages it but does not
-			# develop it, so it is drafted at the rating it was made with, as the real 2026 class
-			# is (row 65: one pool year of growth put picks 1-5 at 65-69, above the 4.Q9 bands).
-			# A prospect passed over in his own draft grows from then on, like anyone else.
-			p["age"] = float(p.get("age", 18.0)) + 1.0
-		else:
+		# A class is made a year ahead; that year in the pool does not develop it, so it is drafted
+		# at the rating it was made with, as the real 2026 class is (row 65: one pool year of growth
+		# put picks 1-5 at 65-69, above the 4.Q9 bands).
+		# A prospect passed over in his own draft grows from then on, like anyone else.
+		if int(p.get("draft_year", 0)) != year:
 			age_player(p, year)
+		DraftAges.set_waiting(p, year)
 		# A real class's mature-age pick (a Legacy career) is in his own draft
 		# whatever his age; passed over, he ages out like anyone else.
 		var own_real := bool(p.get("real_class", false)) and int(p.get("draft_year", 0)) == year
@@ -478,7 +479,7 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 		var m := rng.randi_range(1, 12)
 		var dd := rng.randi_range(1, 28)
 		p["dob"] = "%04d-%02d-%02d" % [birth_year, m, dd]
-		p["age"] = float(days_between(str(p["dob"]), "%d-11-20" % year)) / 365.25
+		p["age"] = DraftAges.on_day(str(p["dob"]), DraftAges.DRAFT_DAY % year)
 		# ^ drafted mid-November; the whole class shares one reference date.
 		var team: Array = JUNIOR_TEAMS[rng.randi_range(0, JUNIOR_TEAMS.size() - 1)]
 		p["club"] = str(team[0])
@@ -681,7 +682,7 @@ static func make_custom(spec: Dictionary, year: int, career_seed: int) -> Dictio
 	p["role2"] = str(spec.get("role2", ""))
 	p["height_cm"] = float(spec["height_cm"])
 	p["dob"] = str(spec.get("dob", "%04d-06-15" % (year - 18)))
-	p["age"] = float(days_between(str(p["dob"]), "%d-11-20" % year)) / 365.25
+	p["age"] = DraftAges.on_day(str(p["dob"]), DraftAges.DRAFT_DAY % year)
 	var team: Array = JUNIOR_TEAMS[rng.randi_range(0, JUNIOR_TEAMS.size() - 1)]
 	p["club"] = str(team[0])
 	p["draft_team"] = str(team[0])

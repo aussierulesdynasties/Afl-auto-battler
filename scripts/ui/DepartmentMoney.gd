@@ -834,7 +834,7 @@ static func coaches(body: VBoxContainer, tight := false, across := 1) -> void:
 	var ending := gs.expiring_staff()
 	# Each: the row's name, who, his job, his wage, a note under it and the note's name.
 	var rows := [["Wage_SC", "You", "senior coach", ClubMoney.counted(ClubMoney.YOUR_WAGE, "SC"), "" if across > 1 else _your_wage(), "WageYours"]]
-	for job in Coaches.JOBS:
+	for job in Coaches.ALL_JOBS:
 		if job == "SC":
 			continue
 		if not staff.has(job):
