@@ -26,6 +26,7 @@ func run() -> void:
 	_t("_test_the_game_it_was")
 	_t("_test_who_you_supported")
 	_t("_test_a_drought_after_a_flag")
+	_t("_test_no_headlines_after_your_season")
 	_t("_test_named_once_a_season")
 	_t("_test_a_new_leader")
 	_t("_test_who_is_fringe")
@@ -145,6 +146,18 @@ func _test_a_drought_after_a_flag() -> void:
 	for line in [str(def["start_line"]), str(def["season_line"]), str(def["endings"]["goes_on"]["line"])]:
 		var said := StoryEngine.fill(line, {"club": "Geelong", "drought": 5, "chairman": "Kevin Mitchell"})
 		_check(not said.contains("no flag") and said.contains("without a flag") and said.contains("Geelong"), said)
+
+
+## The papers don't say the cameras are outside training in Grand Final week when you finished 16th.
+func _test_no_headlines_after_your_season() -> void:
+	var before: Dictionary = GameState.season.finals
+	GameState.season.finals = {}
+	_check(not CultureCrisis._played_out(GameState), "Your season is still on before the finals are drawn")
+	GameState.season.finals = {"top": [THEM, "COL"], "slots": {}}
+	_check(CultureCrisis._played_out(GameState), "You missed the finals")
+	GameState.season.finals = {"top": [THEM, CLUB], "slots": {}}
+	_check(not CultureCrisis._played_out(GameState), "You are in the finals")
+	GameState.season.finals = before
 
 
 # ---------------------------------------------------------------------------
