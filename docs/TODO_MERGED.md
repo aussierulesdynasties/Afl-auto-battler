@@ -485,3 +485,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 214: Merged #2872: Four new event cards: the mate, the bench, the veteran and the culture crisis (row 214).
 - 214: Merged #2875: Old event cards on the new systems, and staff lines that fit the card (row 214).
 - 214: Merged #2887: How you treat a player can change who he is, and good years with a coach last.
+- T3.R9: Merged #2855: Match day, team selection, player profile and draft night, redrawn plainer.
