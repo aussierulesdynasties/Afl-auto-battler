@@ -97,7 +97,7 @@ const FOR_HIM := [
 const AGAINST_HIM := [
 	"{name} gets {pay} a year to kick a footy. I'd turn up to training for a pie and a parking spot.",
 	"{name} is on {pay} a year and he's too upset to go to training. I'd love to be that upset.",
-	"I once stayed home until my boss gave me a pay rise. He gave me the sack. Somebody should tell {name}.",
+	"I once stayed home until my boss gave me a pay rise. He gave me the sack. Don't try it, {name}.",
 ]
 
 
@@ -480,7 +480,7 @@ static func card(gs, p: Dictionary, over: Dictionary) -> Dictionary:
 	var manager := str((PlayerManagers.ALL.get(PlayerManagers.of(p), {}) as Dictionary).get("name", ""))
 	var rings := "%s manager, %s, rings you." % [CopyRules.possessive(n), manager] if manager != "" else "%s manager rings you." % CopyRules.possessive(n)
 	var opts := []
-	var back := _does("gain", "games", "%s trains tomorrow" % f, "%s is back at training tomorrow, and he doesn't miss a game over this." % n)
+	var back := _does("gain", "running", "%s trains tomorrow" % f, "%s is back at training tomorrow, and he doesn't miss a game over this." % n)
 	if can_pay(gs, club, p):
 		var left := years(p)
 		var pays := [back, _opinion_does(gs, p, PAID),
@@ -515,7 +515,7 @@ static func card(gs, p: Dictionary, over: Dictionary) -> Dictionary:
 			"Most players come back within three weeks. There is a %d%% chance that %s stays home until after the season starts and misses up to the first %s rounds." % [
 			odds, n, MatchNotes.count_word(MISSES)], "%d%% chance" % odds))
 	wait.append(_does("cost", "leaves", "%s asks for a trade after this season" % f,
-			"%s asks for a trade when the season ends, unless he likes you a lot more by then." % n))
+			"%s asks for a trade when the season ends, unless he likes you a lot more by then." % n, "unless you win him back"))
 	opts.append({"key": "wait", "label": "Make %s wait" % f, "effects": wait})
 	return {"tid": TID, "category": "contracts", "player_id": str(p["id"]), "facts": {}, "coach_only": true,
 			"title": "%s hasn't turned up to training" % n,
