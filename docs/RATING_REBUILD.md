@@ -269,7 +269,7 @@ derived OVR (`Rating.ovr`, from #2239). A search of `scripts/` for the old model
 | Trades | `TradeValue::value` = (phase weights × now + future) × `contract_factor` × durability factor; `now_rating` takes 0.2 Form, −0.72 a year past 30; `curve` ((r − 27.6) ÷ 50.4)^5 (#2372; (r ÷ 70)^5 before the 12 Dec rescale) | Done |
 | Draft ranking | `Draft::_worth`, `DraftScouting::scouted_worth`: OVR·(1−w) + POT·w, `AI_POT_WEIGHT_LEAGUE` 0.25, `AI_POT_WEIGHT_INTAKE` 0.65 (older code, now on `Rating.ovr`) | Done, but on a fogged OVR, not fogged attributes (next row) |
 | Scouting blur | Tiers `ClubBudget.SCOUT_UNCERTAINTY` [1.25, 1.00, 0.80, 0.65] (#208). `DraftScouting::projection` blurs the derived OVR (`OVR_SD` 1.58) and POT (`POT_SD` 2.52); no ±6 per attribute, no OVR from fogged attributes | Left |
-| AI selection | `Ratings::select_22` → `_line_order` → `line_rating` → `Rating::at_line`: OVR at the slot (#2372). Form is not in it (order = OVR × `Workload.selection_factor`); the ruck is picked on the Ruck attribute then OVR (`Ratings::by_ruck`), not Ruck OVR | Slot OVR done; Form 0.2 and ruck by Ruck OVR left |
+| AI selection | `Ratings::select_22` → `_line_order` → `line_rating` → `Rating::at_line`: OVR at the slot (#2372). Form is not in it (order = OVR × `Workload.selection_factor`); the ruck is picked by Ruck OVR, listed rucks first (`Ratings::by_ruck`, 1 Jan 2027) | Slot OVR and ruck done; Form 0.2 left |
 
 Not checked: whether the draft, contract and trade suites (Phase 5's proof) were re-read against these formulas.
 
