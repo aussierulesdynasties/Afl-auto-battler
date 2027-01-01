@@ -38,6 +38,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_fade")
 	_t("_test_new_faces")
 	_t("_test_fair_trade")
+	_t("_test_rung_behind")
 	_t("_test_gift")
 	_t("_test_favour")
 	_t("_test_grudge")
@@ -161,6 +162,45 @@ func _deal(least: float, most: float) -> Array:
 		if bool(v["ok"]) and float(v["in"]) >= float(v["out"]) * least and float(v["in"]) < float(v["out"]) * most:
 			return d
 	return []
+
+
+## A club that finds out you rang its player behind its back likes you less, and so does one a rival rings behind.
+func _test_rung_behind() -> void:
+	GameState.club_ties = {}
+	GameState.raids = {}
+	var y := _year()
+	ClubTies.rang(GameState, THEM, ME, "Al Moss")
+	_check(ClubTies.band(GameState, THEM, ClubTies.YOU) == "sour", "A club with no view of you is unhappy with you")
+	_check(ClubTies.stance(GameState, THEM, ME)["ask"] == ClubTies.SOUR_ASK, "and wants more in a trade")
+	_check(ClubTies.trade_line(GameState, THEM) == "You rang Al Moss in %d without telling Geelong. Geelong are unhappy with you, and want more from us than they would from another club." % y,
+			ClubTies.trade_line(GameState, THEM))
+	_check(ClubTies.trade_line(GameState, THEM, true) == "Geelong are unhappy with you, and will want more from us than they would from another club.", ClubTies.trade_line(GameState, THEM, true))
+	GameState.season_year = y + 2
+	_check(ClubTies.band(GameState, THEM, ClubTies.YOU) == "sour", "Two years on it still is")
+	ClubTies.rang(GameState, THEM, ME, "Cam Dow", true)
+	_check(ClubTies.band(GameState, THEM, ClubTies.YOU) == "hates", "Do it again and it can't stand you")
+	_check(ClubTies.reasons(GameState, THEM)[0] == "You rang Cam Dow's manager in %d without telling Geelong." % (y + 2), str(ClubTies.reasons(GameState, THEM)))
+	GameState.season_year = y + 7
+	_check(ClubTies.score(GameState, THEM, ClubTies.YOU) == 0.0, "Grudges die")
+	GameState.season_year = y
+	_mark("COL", "gift", y, 45.0)
+	_mark("COL", "gift", y, 45.0)
+	ClubTies.rang(GameState, "COL", ME, "Al Moss")
+	_check(ClubTies.band(GameState, "COL", ClubTies.YOU) == "sour", "A club that was close to you is unhappy with you as well")
+	ClubTies.rang(GameState, ME, "COL", "Al Moss")
+	_check(ClubTies.marks(GameState, ME, ClubTies.who(GameState, "COL")).is_empty(), "Your own club keeps no view: who you deal with is your call")
+	ClubTies.rang(GameState, "SYD", "CAR", "Al Moss")
+	_check(ClubTies.stance(GameState, "SYD", "CAR")["ask"] == ClubTies.SOUR_ASK and ClubTies.band(GameState, "SYD", ClubTies.YOU) == "",
+			"A club a rival rings behind holds it against that rival's coach, not you")
+	# What it gets for the man you rang doesn't make up for it.
+	var man := str(_men(THEM)[20]["id"])
+	GameState.raids = {"past": [{"y": y, "by": ME, "club": THEM, "id": man, "name": "Al Moss", "got": false}]}
+	var mine: Array = [GameState._find_player(str(_men(ME)[-1]["id"]))]
+	_check(ClubTies._of_trade(GameState, THEM, ME, [GameState._find_player(man)], mine).is_empty()
+			and not ClubTies._of_trade(GameState, THEM, ME, [GameState._find_player(str(_men(THEM)[19]["id"]))], mine).is_empty(),
+			"No thanks for a deal it was pushed into, only for one it wanted")
+	GameState.raids = {}
+	GameState.club_ties = {}
 
 
 func _test_gift() -> void:
