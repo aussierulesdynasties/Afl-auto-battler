@@ -2651,7 +2651,7 @@
      "{old_club} this week"
     ],
     "text": [
-     "The first game against the club that sacked you. {old_chairman} will be in the box."
+     "This week you play the club that sacked you. {old_chairman} will be in the box."
     ],
     "choices": [
      {
