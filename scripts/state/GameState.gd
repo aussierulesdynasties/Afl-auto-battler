@@ -435,6 +435,9 @@ var feuds := {}
 ## Players of a group that gave up on its coach, and who has gone after them
 ## (Raids.gd). Saved; a save without it has none.
 var raids := {}
+## The documentary crew: the club she is filming, its scenes, and the last show (Documentary.gd).
+## Saved; a save without it has none until its next season starts.
+var documentary := {}
 ## The trade period and draft night event cards of this off-season (OffseasonCards.gd).
 ## Saved; a save without it has none.
 var offseason_cards := {}
@@ -1325,6 +1328,7 @@ func _save_state() -> Dictionary:
 		"factions": factions,
 		"feuds": feuds,
 		"raids": raids,
+		"documentary": documentary,
 		"offseason_cards": offseason_cards,
 		"story": story,
 		"media_conference": media_conference,
@@ -1680,6 +1684,7 @@ func _restore_career(state: Dictionary) -> bool:
 	factions = state.get("factions", {}) if state.get("factions") is Dictionary else {}
 	feuds = state.get("feuds", {}) if state.get("feuds") is Dictionary else {}
 	raids = state.get("raids", {}) if state.get("raids") is Dictionary else {}
+	documentary = state.get("documentary", {}) if state.get("documentary") is Dictionary else {}
 	offseason_cards = state.get("offseason_cards", {}) if state.get("offseason_cards") is Dictionary else {}
 	var raw_story: Variant = state.get("story", {})
 	var old_calendar := StoryEngine.is_old_calendar(raw_story)
@@ -2627,6 +2632,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	factions = {}
 	feuds = {}
 	raids = {}
+	documentary = {}
 	offseason_cards = {}
 	story = StoryEngine.new_state()
 	media_conference = {}
@@ -10634,6 +10640,8 @@ func open_offseason(keep_staff := false) -> void:
 	LegacyRollover.canon_offseason(self)
 	# A new club's approaches are settled first: it had first call.
 	ExpansionBuild.resolve(self)
+	# The documentary goes on TV before any club deals (Documentary.gd).
+	Documentary.air(self)
 	# Two teammates who can't stand each other: one says "him or me" (Feuds.gd).
 	Feuds.season_end(self)
 	# No rating or injury moves while rivals re-sign: each list's best 22 only
@@ -14434,6 +14442,8 @@ func _request_line(p: Dictionary, ask: Dictionary) -> String:
 	if str(ask.get("word", "")) != "":
 		return "%s (%s) has asked for a trade because %s broke their promise to give him %s. He wants to go to %s." % [who, at, at, str(ask["word"]), to] + put
 	if str(ask["why"]) == "unsettled":
+		if str(ask.get("over", "")) != "":
+			return "%s (%s) has asked for a trade because he can't stand his teammate %s: %s." % [who, at, str(ask["over"]), to] + put
 		return "%s (%s) has asked for a trade after falling out with the coach: %s." % [who, at, to] + put
 	return "%s (%s) has asked for a trade to get a game: %s." % [who, at, to] + put
 
@@ -18117,6 +18127,7 @@ func _opinion_after_round(results: Array) -> void:
 					apply_bond_fallout(id, "drop", club_of)
 	# Teammates who are rivals: a week apart or a win together (Feuds.gd).
 	Feuds.after_round(self, results)
+	Documentary.after_round(self, results)
 	_round_no_room = {}
 	_players_now = {}
 	_factions_after_round()
@@ -18167,6 +18178,7 @@ func _factions_after_round() -> void:
 			var f: Dictionary = ev["f"]
 			match str(ev["e"]):
 				"demand":
+					Documentary.group(self, club, f)
 					_culture_move(club, "together", int((Factions.cfg()["together"] as Dictionary).get("demanding", 0)),
 							"%s want something from the coach" % str(Factions.kind_cfg(str(f["k"]))["group_word"]).capitalize())
 					if mine:
@@ -18857,6 +18869,7 @@ func _next_week_event() -> void:
 	LegacyRollover.week(self)
 	CareerEnd.week(self)
 	Heirs.week(self)
+	Documentary.week(self)
 
 
 ## Skip to the end of the season (director, 2026-11-07: "We need to bring back
@@ -19097,6 +19110,8 @@ func resolve_card(index: int, choice: int) -> String:
 	var ended := CareerEnd.answered(self, card, choice)
 	if ended == "":
 		ended = Heirs.answered(self, card, choice)
+	if ended == "":
+		ended = Documentary.answered(self, card, choice)
 	if ended != "":
 		out = ended
 		card["outcome"] = out

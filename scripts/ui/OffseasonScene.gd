@@ -236,10 +236,14 @@ func _open_feud() -> void:
 			_build())
 
 
-## The first time the off-season opens, his card is on the page, behind nothing else.
+## The first time the off-season opens, the TV show about us comes first (Documentary), then his card,
+## behind nothing else.
 func _feud_news() -> void:
 	if not is_inside_tree() or not GameState.event_sheets or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self) \
-			or OffseasonCardSheet.is_open(self):
+			or OffseasonCardSheet.is_open(self) or DocumentarySheet.is_open(self):
+		return
+	if not Documentary.unseen(GameState).is_empty():
+		DocumentarySheet.open(self, _build)
 		return
 	var card := Feuds.waiting(GameState)
 	if not card.is_empty() and not bool(card.get("seen", false)):
@@ -799,7 +803,7 @@ func _close_release() -> void:
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):
 		return true
-	if FeudSheet.back(self) or OffseasonCardSheet.back(self):
+	if DocumentarySheet.back(self) or FeudSheet.back(self) or OffseasonCardSheet.back(self):
 		return true
 	if is_instance_valid(_info_overlay):
 		_close_info()
@@ -1240,8 +1244,10 @@ func _talk_promise(v: VBoxContainer, p: Dictionary) -> void:
 	var tap := EventCardView.tap_to_read(0, 0, short, said, v)
 	tap.name = "PromiseWhy"
 	box.add_child(tap)
-	if RecruitPromises.share(GameState, GameState.my_club) < 1.0:
-		var half := _para("You broke a promise to another player in %d, so %s only half believes this one." % [RecruitPromises.broke_year(GameState, GameState.my_club), GameDB.player_display_name(p)], UiKit.SECONDARY, UiKit.BAD)
+	var believed := RecruitPromises.share(GameState, GameState.my_club)
+	if believed != 1.0:
+		var said_of_us := RecruitPromises.believed_line(GameState, GameDB.player_display_name(p))
+		var half := _para(said_of_us, UiKit.SECONDARY, UiKit.BAD if believed < 1.0 else UiKit.GOOD)
 		half.name = "PromiseHalf"
 		box.add_child(half)
 
@@ -1881,7 +1887,7 @@ func _open_star() -> void:
 ## The first time the Trade tab opens this off-season: a rival's star's card.
 func _star_news() -> void:
 	if not is_inside_tree() or not GameState.event_sheets or _tab != "trade" or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self) \
-			or FeudSheet.is_open(self):
+			or FeudSheet.is_open(self) or DocumentarySheet.is_open(self):
 		return
 	var card := OffseasonCards.waiting(GameState, "star")
 	if not card.is_empty() and not bool(card.get("seen", false)):

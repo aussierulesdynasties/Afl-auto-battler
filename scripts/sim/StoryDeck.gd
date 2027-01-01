@@ -235,6 +235,8 @@ const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "w
 		# The club decks: your deck and this week's opponent's (ClubStories.deck_code),
 		# and whether the Controversies switch is on (1) or off (0).
 		"club_deck", "opp_deck", "controversies",
+		# A documentary crew is at the club this season (Documentary): 1, else 0.
+		"filming",
 		# A line or development coach gone restless (Council.restless): 1 when there is
 		# one, 1 when he is backing one of the club's groups of unhappy players, and
 		# what that group is called.

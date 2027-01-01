@@ -106,7 +106,8 @@ COLOUR_CUES = {
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
         ["margin_colour(worth > 0.0)", "the signed +/- points", 1],
         ["bool(f[2])", "the legs word", 1]],
-    "OffseasonScene.gd": [["UiKit.GOOD if points > 0 else UiKit.BAD)", "the points beside the words say up or down", 1],
+    "OffseasonScene.gd": [
+        ["UiKit.BAD if believed < 1.0", "the line says he half believes the promise, or that it means more to him", 1],["UiKit.GOOD if points > 0 else UiKit.BAD)", "the points beside the words say up or down", 1],
         ["var ink: Color = UiKit.GOOD if side > 0 else (UiKit.BAD if side < 0 else UiKit.label_ink())", "the words beside the bar say his opinion and whether his players cost more or less", 1],
         
         ["room >= 0 else UiKit.BAD", "cap room / over the cap by", 1],

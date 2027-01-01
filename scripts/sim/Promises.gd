@@ -312,6 +312,7 @@ static func settle(gs, p: Dictionary, kind: String, out: String) -> void:
 	if not (out in ["kept", "broken", "lapsed"]):
 		return
 	_log_word(gs, p, kind, out)
+	Documentary.word(gs, str(gs.my_club), p, kind, out)
 	# A finish is promised in public, not to the board.
 	var who := GameDB.player_display_name(p) if not p.is_empty() else ("the press" if kind == "finish" else "the board")
 	var what: String = KIND_WORDS.get(kind, "a promise")

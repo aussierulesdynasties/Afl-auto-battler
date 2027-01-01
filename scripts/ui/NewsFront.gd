@@ -271,6 +271,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": 90 if item.has("club") else 66,
 				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == Documentary.KIND:
+		# The documentary crew (Documentary): who she is filming, a scene cut, and the show going on TV.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "trade":
 		s["weight"] = 35
 	elif kind == "own_prospect":
