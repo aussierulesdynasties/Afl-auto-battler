@@ -246,7 +246,7 @@ static func take_state_job(gs, code: String) -> bool:
 		var job := str(heir.get("job", "SA"))
 		CoachMarket._appoint(heir, from, "SC", year, int(gs.career_seed))
 		if not gs._vacancy_open(job):
-			gs.staff_vacancies.append({"job": job, "reason": "Filled from within: his old job is open."})
+			gs.staff_vacancies.append({"job": job, "reason": Coaches.said("Filled from within: his old job is open.", heir)})
 	gs.offseason_by_staff()
 	_leave_club(st, from, year, "sacked")
 	st["coach"]["club"] = ""
@@ -593,7 +593,7 @@ static func why_open_line(gs, code: String, year: int) -> String:
 		return "The %s board wants to replace %s." % [club, GameDB.player_display_name(now)]
 	var line := _gone_line(gone, code, year)
 	if _signed_at(now, code, year):
-		line += " %s was signed to replace him, but the board wants you instead." % GameDB.player_display_name(now)
+		line += " %s was signed to replace %s, but the board wants you instead." % [GameDB.player_display_name(now), Coaches.pronouns(gone)["him"]]
 	return line
 
 
@@ -641,8 +641,8 @@ static func successor_line(gs, from: String, to: String, year: int) -> String:
 		return "%s have promoted your old assistant %s to replace you." % [old, who]
 	if not prev.is_empty() and str(prev[0]) == to and str(prev[1]) == "SC":
 		if int(prev[2]) == year + 1:
-			return "%s have appointed %s to replace you. %s had just signed him." % [old, who, GameDB.club_name(to)]
-		return "%s have appointed %s to replace you. He makes way for you at %s." % [old, who, GameDB.club_name(to)]
+			return "%s have appointed %s to replace you. %s had just signed %s." % [old, who, GameDB.club_name(to), Coaches.pronouns(c)["him"]]
+		return "%s have appointed %s to replace you. %s makes way for you at %s." % [old, who, Coaches.said("He", c), GameDB.club_name(to)]
 	return "%s have appointed %s to replace you." % [old, who]
 
 

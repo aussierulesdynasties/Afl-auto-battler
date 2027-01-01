@@ -3103,14 +3103,14 @@ func _offer_title(a: Dictionary) -> String:
 func _offer_facts(i: int) -> Array[Control]:
 	var a: Dictionary = GameState.coach_approaches[i]
 	var c: Dictionary = GameState.coaches.get(str(a["cid"]), {})
-	var why := UiKit.lbl("Our %s. They have offered him the %s job." % [
+	var why := UiKit.lbl(Coaches.said("Our %s. They have offered him the %s job.", c) % [
 			CoachMarket._job_word(str(a["from_job"])), CoachMarket._job_word(str(a["job"]))], UiKit.BODY, UiKit.TEXT)
 	# What they pay him, and what paying over his ask does to his weighing.
 	var ask := ClubMoney.coach_ask(c, str(a["job"]))
 	var over := float(a.get("over", 0.0))
 	var year := GameState.season_year + 1
 	var pay := UiKit.lbl("They offer %s a season." % ClubMoney.text(ClubMoney.offer(ask, over), year) if over <= 0.0
-			else "They offer %s a season, %d%% over his ask. That takes %d points off staying." % [
+			else Coaches.said("They offer %s a season, %d%% over his ask. That takes %d points off staying.", c) % [
 			ClubMoney.text(ClubMoney.offer(ask, over), year), int(round(over * 100.0)),
 			ClubMoney.over_ask_points(over)], UiKit.BODY, UiKit.TEXT)
 	pay.name = "Approach_%d_wage" % i
@@ -3128,7 +3128,7 @@ func _offer_answers(i: int, after: Callable) -> Array[Control]:
 	var out: Array[Control] = []
 	if GameState.approach_promote_block(i) == "":
 		out.append(_approach_option(i, "promote", "Senior assistant now",
-				"The job is his next season on %s a season. He's on %s now. His %s job opens for you to fill." % [
+				Coaches.said("The job is his next season on %s a season. He's on %s now. His %s job opens for you to fill.", c) % [
 					ClubMoney.text(ClubMoney.coach_ask(c, "SA"), year), ClubMoney.text(int(c.get("wage", 0)), year), job_word], after))
 	elif not Coaches.staff(GameState.coaches, GameState.my_club).has("SA") and str(a["from_job"]) != "SA" \
 			and not Coaches.OFFICE_JOBS.has(str(a["from_job"])):
@@ -3137,10 +3137,10 @@ func _offer_answers(i: int, after: Callable) -> Array[Control]:
 		out.append(cannot)
 	if GameState.approach_promise_block(i) == "":
 		out.append(_approach_option(i, "promise", "Promise the job",
-				"Senior assistant by %d. Give the job to anyone else or miss the date, and every later offer to him weighs %d less." % [
+				Coaches.said("Senior assistant by %d. Give the job to anyone else or miss the date, and every later offer to him weighs %d less.", c) % [
 					by, int(round(CoachMarket.BROKEN_TRUST * 100.0))], after))
-	out.append(_approach_option(i, "stay", "Ask him to stay", "Nothing promised, nothing owed.", after))
-	out.append(_approach_option(i, "go", "Let him go", "He leaves after the season and his %s job opens." % job_word, after))
+	out.append(_approach_option(i, "stay", Coaches.said("Ask him to stay", c), "Nothing promised, nothing owed.", after))
+	out.append(_approach_option(i, "go", Coaches.said("Let him go", c), Coaches.said("He leaves after the season and his %s job opens.", c) % job_word, after))
 	return out
 
 
@@ -3367,17 +3367,18 @@ func _approach_option(i: int, choice: String, text: String, what: String, after:
 		GameState.answer_approach(i, choice)
 		after.call())
 	var says := []
+	var c: Dictionary = GameState.coaches.get(str(GameState.coach_approaches[i]["cid"]), {})
 	if choice != "go":
 		# How he weighs it as a bar, with the mark he has to reach to stay.
 		var w := GameState.approach_weight(i, choice)
 		var weighs := UiKit.vbox(UiKit.Space.TIGHT)
 		var bar := int(CoachMarket.STAY_BAR * 100.0)
-		var odds := UiKit.lbl("He weighs it %d out of 100: %s" % [w, "stays" if w >= bar else "goes"],
+		var odds := UiKit.lbl(Coaches.said("He weighs it %d out of 100: %s", c) % [w, "stays" if w >= bar else "goes"],
 				UiKit.BODY, UiKit.TEXT, true)
 		odds.name = "Approach_%d_%s_weight" % [i, choice]
 		weighs.add_child(odds)
 		weighs.add_child(UiKit.meter(w / 100.0, UiKit.label_ink(), 8.0, CoachMarket.STAY_BAR))
-		weighs.add_child(UiKit.lbl("The mark is %d. Under it, he leaves." % bar, UiKit.SECONDARY, UiKit.TEXT))
+		weighs.add_child(UiKit.lbl(Coaches.said("The mark is %d. Under it, he leaves.", c) % bar, UiKit.SECONDARY, UiKit.TEXT))
 		says.append(weighs)
 	says.append(UiKit.lbl(what, UiKit.BODY, UiKit.TEXT))
 	return UiParts.answer_box(b, says)

@@ -252,7 +252,7 @@ static func top_jobs(gs, before: Dictionary) -> Array:
 		var name := GameDB.player_display_name(c)
 		out.append({"cid": cid, "club": code,
 				"plain": ["%s have appointed %s as senior coach." % [club, name], "%s have promoted %s to senior coach." % [club, name]],
-				"headline": "%s is %s new senior coach" % [name, CopyRules.possessive(club)], "line": headline_line(sp, code)})
+				"headline": "%s is %s new senior coach" % [name, CopyRules.possessive(club)], "line": Coaches.said(headline_line(sp, code), c)})
 	return out
 
 
@@ -292,5 +292,5 @@ static func facts(c: Dictionary, sp: Dictionary) -> Dictionary:
 	var how := str(sp["how"])
 	return {"old_id": str(c.get("cid", "")), "old_name": GameDB.player_display_name(c),
 			"old_job": CoachBoard.job_words(str(sp["job"])), "old_from": GameDB.club_name(str(sp["club"])),
-			"old_year": int(sp["year"]), "old_how": how, "old_side": str(SIDE.get(how, "moved")), "old_until": until(sp),
+			"old_year": int(sp["year"]), "old_how": how, "old_side": str(SIDE.get(how, "moved")), "old_until": Coaches.said(until(sp), c),
 			"old_said": str((c.get("you_met", {}) as Dictionary).get("said", ""))}

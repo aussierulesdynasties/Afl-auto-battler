@@ -7468,9 +7468,9 @@ func opponent_report(code: String) -> Array:
 	if sq.ai_plans:
 		var sc: Dictionary = club_staff(code).get("SC", {})
 		coach.append(RivalRead.coach_line(GameDB.player_display_name(sc) if not sc.is_empty() else "",
-				sq.coach_style))
+				sq.coach_style, sc))
 		coach.append(RivalRead.box_line(sq.tactics_read, has_tagger))
-		coach.append(RivalRead.counter_line())
+		coach.append(RivalRead.counter_line(sc))
 	var out := []
 	var seen := {}
 	for part in [["How they play", play], ["Who matters", people], ["Their coach", coach]]:
@@ -19856,11 +19856,11 @@ func approach_promise_block(i: int) -> String:
 		return "No such approach."
 	var a: Dictionary = coach_approaches[i]
 	if str(a["from_job"]) == "SA":
-		return "He is already our senior assistant."
+		return Coaches.said("He is already our senior assistant.", a)
 	if Coaches.OFFICE_JOBS.has(str(a["from_job"])):
 		return "He isn't a coach."
 	if CoachMarket.holds_promise(coaches.get(str(a["cid"]), {}), my_club):
-		return "You have already promised him that job."
+		return Coaches.said("You have already promised him that job.", a)
 	return ""
 
 
@@ -19887,14 +19887,14 @@ func approach_promote_block(i: int) -> String:
 		return "No such approach."
 	var a: Dictionary = coach_approaches[i]
 	if str(a["from_job"]) == "SA":
-		return "He is already our senior assistant."
+		return Coaches.said("He is already our senior assistant.", a)
 	if Coaches.OFFICE_JOBS.has(str(a["from_job"])):
 		return "He isn't a coach."
 	var staff := Coaches.staff(coaches, my_club)
 	if staff.has("SA"):
 		var sa: Dictionary = coaches.get(str(staff["SA"]), {})
 		return "%s is our senior assistant." % _coach_name(sa)
-	return "We can't pay him, even with every department at Minimal." if approach_promote_short(i) else ""
+	return Coaches.said("We can't pay him, even with every department at Minimal.", a) if approach_promote_short(i) else ""
 
 
 ## Whether his senior assistant's wage is past what we could pay next season with every
@@ -19922,7 +19922,7 @@ func answer_approach(i: int, choice: String) -> String:
 		return approach_promise_block(i)
 	a["choice"] = choice
 	if choice == "go":
-		a["text"] = "%s will join %s after the season. You wished him well." % [who, rival]
+		a["text"] = "%s will join %s after the season. You wished %s well." % [who, rival, Coaches.pronouns(c)["him"]]
 	elif CoachMarket.stays(c, choice, str(a["job"]), season_year, career_seed, _my_coach_result(), _approach_points(a)):
 		a["kept"] = true
 		if choice == "promote":
@@ -19933,8 +19933,8 @@ func answer_approach(i: int, choice: String) -> String:
 			a["text"] = "%s turns %s down to become our senior assistant." % [who, rival]
 		elif choice == "promise":
 			CoachMarket.make_promise(c, season_year)
-			a["text"] = "%s turns %s down. You have promised him the senior assistant's job by %d." % [
-					who, rival, season_year + CoachMarket.PROMISE_SEASONS]
+			a["text"] = "%s turns %s down. You have promised %s the senior assistant's job by %d." % [
+					who, rival, Coaches.pronouns(c)["him"], season_year + CoachMarket.PROMISE_SEASONS]
 		else:
 			a["text"] = "%s turns %s down and stays on." % [who, rival]
 	else:
@@ -20110,7 +20110,7 @@ func auto_fill_staff(job: String) -> void:
 	_close_vacancy(job)
 	OldPlayers.hired(self, job, str(Coaches.staff(coaches, my_club).get(job, "")), left != "")
 	if left != "":
-		staff_vacancies.append({"job": left, "reason": "Filled from within: his old job is open."})
+		staff_vacancies.append({"job": left, "reason": Coaches.said("Filled from within: his old job is open.", club_staff(my_club).get(job, {}))})
 	_dirty = true
 
 
@@ -20185,7 +20185,7 @@ func resign_staff(cid: String) -> void:
 func _settle_staff_contracts() -> void:
 	for c in expiring_staff():
 		if coach_short(str(c["cid"]), str(c["job"])) > 0:
-			add_news("coaching", "%s leaves: his new deal was more than our football department had left." % _coach_name(c))
+			add_news("coaching", "%s leaves: %s new deal was more than our football department had left." % [_coach_name(c), Coaches.pronouns(c)["his"]])
 			release_staff(str(c["cid"]), "unpaid")
 			continue
 		CoachMarket.resign(c, season_year)

@@ -133,7 +133,7 @@ func _member(m: Dictionary) -> Control:
 	var says := ["%s · Pushes to %s" % [_job(str(m["role"])), Council.agenda_label(str(m["agenda"])).to_lower()]]
 	var why := RelationsView.why(GameState.relations, str(m["key"]))
 	if why != "":
-		says.append(why)
+		says.append(Coaches.said(why, m["coach"]))
 	var coach: Dictionary = m["coach"]
 	return _person("Council_" + str(m["job"]), str(m["name"]), Council.loyalty_word(loyal), Parts.loyalty_ink(loyal), str(loyal),
 			says, Callable() if coach.is_empty() else func(): _sheet = CoachSheet.open(self, coach))

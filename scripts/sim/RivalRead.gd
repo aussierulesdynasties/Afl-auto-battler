@@ -80,9 +80,9 @@ static func fire_clause(style: String) -> String:
 
 
 ## "Craig McRae goes by the scoreboard: ... He fires them up ...". `name`
-## is his name, or "" for none (said "Their coach").
-static func coach_line(name: String, style: String) -> String:
-	return "%s %s. %s" % [name if name != "" else "Their coach", habit(style), fire_clause(style)]
+## is his name, or "" for none (said "Their coach"); `c` his record.
+static func coach_line(name: String, style: String, c := {}) -> String:
+	return "%s %s" % [name if name != "" else "Their coach", Coaches.said("%s. %s" % [habit(style), fire_clause(style)], c)]
 
 
 ## How sharply his box reads the game (Squad.tactics_read: a sharper box is
@@ -105,9 +105,9 @@ static func box_line(read: float, tagger: bool) -> String:
 ## your plan, and the two things that stop him (his side playing the answer
 ## much worse, COUNTER_GIVE; the scoreboard, whose mood ai_tactics reads
 ## first). A plan nothing beats (no COUNTER entry) gets no answer.
-static func counter_line() -> String:
-	return ("From %s he answers our last quarter's plan with the one that beats it,"
-			+ " if his side can play it nearly as well, unless the scoreboard forces his hand.") % \
+static func counter_line(c := {}) -> String:
+	return Coaches.said("From %s he answers our last quarter's plan with the one that beats it,"
+			+ " if his side can play it nearly as well, unless the scoreboard forces his hand.", c) % \
 			str(BREAKS.get(MatchSim.COUNTER_Q, "quarter time"))
 
 

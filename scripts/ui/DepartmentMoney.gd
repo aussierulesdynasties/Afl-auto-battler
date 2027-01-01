@@ -841,7 +841,7 @@ static func coaches(body: VBoxContainer, tight := false, across := 1) -> void:
 			rows.append(["Wage_" + str(job), str(Coaches.JOB_LABEL[job]), "vacant", 0, "", ""])
 			continue
 		var c: Dictionary = staff[job]
-		var ask := "" if not ending.has(c) else "His contract is up. To re-sign he asks %s a season." % ClubMoney.text(ClubMoney.coach_ask(c, str(job)), year)
+		var ask := "" if not ending.has(c) else Coaches.said("His contract is up. To re-sign he asks %s a season.", c) % ClubMoney.text(ClubMoney.coach_ask(c, str(job)), year)
 		rows.append(["Wage_" + str(job), GameDB.player_display_name(c), CoachBoard.job_words(str(job)), int(c.get("wage", 0)), ask, "WageAsk_" + str(job)])
 	var who_w := 0.0
 	for r in rows:
