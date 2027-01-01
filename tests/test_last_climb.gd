@@ -262,15 +262,16 @@ func _test_letter_fits() -> void:
 	GameState.state_job["club"] = "PTM"
 	GameState.state_job["letter"] = {"year": int(GameState.season_year), "code": "NTH", "name": GameDB.club_name("NTH"), "answer": "", "president": "Sam Doyle",
 			"finish": 12, "clubs": 18, "goal": "Make the finals", "list": ""}
-	_tree.root.size = Vector2i(360, 740)
 	var router: Node = _tree.root.get_node("Router")
-	router.replace("state_hub")
-	await _idle()
-	for n in ["StateLetterStay", "StateLetterTake", "StateLetterRisk", "StateHubNews"]:
-		var c := S.find(_tree, n) as Control
-		_check(c != null and c.get_global_rect().end.x <= UiKit.view_width(c), "%s fits across the page (%s)" % [n, c.get_global_rect() if c != null else "missing"])
-	router.replace("main")
-	await _idle()
+	for wide in [360, 390]:
+		_tree.root.size = Vector2i(wide, 844)
+		router.replace("state_hub")
+		await _idle()
+		for n in ["StateLetterStay", "StateLetterTake", "StateLetterRisk", "StateHubNews"]:
+			var c := S.find(_tree, n) as Control
+			_check(c != null and c.get_global_rect().end.x <= UiKit.view_width(c) - 12.0, "%s fits across a %d page (%s)" % [n, wide, c.get_global_rect() if c != null else "missing"])
+		router.replace("main")
+		await _idle()
 	_check(StateJob.letter_open(GameState), "(setup) the letter was open")
 	# Back to the save the next test reads.
 	var f := FileAccess.open(GameState.save_path, FileAccess.WRITE)

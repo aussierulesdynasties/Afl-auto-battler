@@ -565,7 +565,10 @@ func _letter_card() -> Control:
 	_job(v, l, "Their board's goal")
 	if LastClimb.on(GameState):
 		v.add_child(_said(LastClimb.letter_risk(GameState, str(l["name"])), "StateLetterRisk", UiKit.BAD))
-	var row: BoxContainer = UiKit.vbox(UiKit.GAP) if UiParts.one_column() else UiKit.hbox(UiKit.GAP)
+	# Side by side, or one over the other where two long names would push a phone's page past its edge.
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", UiKit.GAP)
+	row.add_theme_constant_override("v_separation", UiKit.GAP)
 	row.add_child(_button("Stay at %s" % GameDB.club_short(StateJob.club(GameState)), "StateLetterStay", func():
 		ScreenTransition.run(_offseason_line(), func():
 			StateJob.decline_letter(GameState)
@@ -576,14 +579,6 @@ func _letter_card() -> Control:
 			_saved_then_next())))
 	for b: Button in row.get_children():
 		UiKit.edged(b)
-	# Two long names side by side would push a phone's page past its edge: then one stands over the other.
-	if row is HBoxContainer and row.get_combined_minimum_size().x > _content_width() - SCROLL_LANE - 2.0 * UiKit.Space.PAD:
-		var stack := UiKit.vbox(UiKit.GAP)
-		for b in row.get_children():
-			row.remove_child(b)
-			stack.add_child(b)
-		row.free()
-		row = stack
 	v.add_child(row)
 	return card
 
