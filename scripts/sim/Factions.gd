@@ -509,8 +509,8 @@ static func news_line(club_name: String, f: Dictionary, how: String, leader_name
 
 ## What an answer does, as a card's choice lists it ([kind, words], "gain" or
 ## "cost"): the sizes come from the files, so the gate says exactly what
-## happens. Each man's temperament sizes his own mark, hence "about". `turned`: enough of the side
-## is in it for a rival to come looking (Raids.turned).
+## happens. Each man's temperament sizes his own mark, hence "about". `turned`: the group
+## turned on the coach himself, so a rival may come looking (Raids.turned).
 static func effect_parts(how: String, size: int, late: bool, turned := false) -> Array:
 	var key: String = {"meet": "met_late" if late else "met", "refuse": "refused", "split": "split"}.get(how, "")
 	if key == "":

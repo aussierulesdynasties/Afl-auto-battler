@@ -5,10 +5,10 @@ extends RefCounted
 ##
 ## The spark is a group of unhappy players that gives up on its coach, or that he
 ## breaks up (Factions.gd, every club by the same rules, in the papers since then):
-## the senior players, or men who no longer take his word, with at least SIDE of the
-## club's best 18 among them. Anything less is no revolt: in test careers played with
-## the old match engine nearly every club had a group of some kind give up each season,
-## and this happened at about one club in the league a year.
+## the senior players, or men who no longer take his word, whoever they are. (It once
+## took four of the club's best 18. Since good years with a coach last, GoodYears.gd, men
+## picked every week mostly like him, and that rule left 16 of 24 test off-seasons with
+## nobody to raid, against 1 without it; director, 2027-01-01: "Drop the rule".)
 ## Its leader asks for a trade, as before. When trades open, one more of that group
 ## can be got at:
 ##   you      at one rival, once an off-season. Ring him on the quiet, and he asks to
@@ -32,8 +32,6 @@ extends RefCounted
 ##            and with "rival": true, who a rival ("by") rang
 ## "by" is otherwise the club you coached. A save without it has none.
 
-## How many of the club's best 18 have to be in it.
-const SIDE := 4
 ## The ways to go about it.
 const WAYS := ["quiet", "front"]
 ## Other clubs he names when you go through his club.
@@ -53,7 +51,7 @@ const RIVALS_KEPT := 40
 ## A group has given up on its coach, or he broke it up (GameState.faction_answer).
 ## A second in one season at a club takes the first one's place.
 static func note(gs, club: String, f: Dictionary) -> void:
-	if not turned(gs, club, f):
+	if not turned(f):
 		return
 	var all: Dictionary = gs.raids.get("groups", {})
 	var ids: Array = (f.get("members", []) as Array).duplicate()
@@ -62,15 +60,9 @@ static func note(gs, club: String, f: Dictionary) -> void:
 	gs.raids["groups"] = all
 
 
-## Is this group a side turning on its coach: the right kind, with SIDE of the best 18 in it?
-static func turned(gs, club: String, f: Dictionary) -> bool:
-	if not Factions.TURNED.has(str(f.get("k", ""))) or gs.season == null or not gs.season.lists.has(club):
-		return false
-	var n := 0
-	for q in Ratings.select_22(gs.season.lists[club])["ground"]:
-		if (f["members"] as Array).has(str(q["id"])):
-			n += 1
-	return n >= SIDE
+## Has this group turned on the coach himself? Men who only want a game haven't.
+static func turned(f: Dictionary) -> bool:
+	return Factions.TURNED.has(str(f.get("k", "")))
 
 
 ## The group that gave up on its coach at `club` this season, or {}.
