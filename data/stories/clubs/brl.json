@@ -32,7 +32,7 @@
 		"choices": [
 			{"key": "rooms", "label": "Sing it in the rooms and tell the kids its story",
 			 "effects": [{"op": "board", "d": 4, "was": "members"}, {"op": "forgo_xp", "d": 3, "who": "side"}],
-			 "result": "The Fitzroy faithful hear the players took it on. Tuesday's meeting goes on history, not vision."},
+			 "result": "Old Fitzroy supporters are thrilled that the players are learning their song. You spend Tuesday's team meeting on Fitzroy's history, so the players don't get to watch any match vision."},
 			{"key": "ground", "label": "Play it at the ground, keep the rooms as they are",
 			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "odds", "chance": 50, "hit": [{"op": "board", "d": -2, "was": "funds"}], "hit_result": "The sponsors wanted their slot back."}],
 			 "result": "The supporters hear it at the ground. The routine stays."},
