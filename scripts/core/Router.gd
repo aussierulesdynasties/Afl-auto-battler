@@ -31,6 +31,7 @@ const SCENES := {
 	"state_pick": "res://scenes/StatePickScene.tscn",
 	"state_hub": "res://scenes/StateHubScene.tscn",
 	"club_night": "res://scenes/ClubNightScene.tscn",
+	"phone": "res://scenes/PhoneScene.tscn",
 }
 
 ## Screens whose opening takes a while on a phone (their _ready builds a lot):

@@ -148,7 +148,7 @@ func _build() -> void:
 	# The whole list is a tab of its own on a PC, and a sheet from Contracts on a phone.
 	if _tab == "list" and not wide:
 		_tab = "contracts"
-	var bar := UiKit.top_bar("Off-season", true)
+	var bar := UiKit.top_bar("Off-season", true, PhoneKit.entry())
 	_root.add_child(bar)
 	if wide:
 		_news_in_bar(bar)

@@ -124,14 +124,35 @@ static func note(gs, code: String, p: Dictionary, kind: String) -> void:
 	entry["t"] = clampi(before + size(mid, kind) * Opinion.PER_POINT, -MOST * Opinion.PER_POINT, MOST * Opinion.PER_POINT)
 	log.append({"y": year, "w": "Off-season" if gs.offseason_open() else str(gs.last_label), "d": size(mid, kind) * Opinion.PER_POINT,
 			"o": size(mid, kind), "why": SAID[kind] % [GameDB.player_display_name(p), year], "k": kind, "id": id})
-	if log.size() > LOG_KEEP:
-		var least := 0
-		for i in range(log.size()):
-			if absi(int(log[i]["o"])) < absi(int(log[least]["o"])):
-				least = i
-		log.remove_at(least)
+	_trim(log)
 	entry["log"] = log
 	gs.relations[k] = entry
+	if coach == Departures.YOU:
+		PhoneTexts.talks(gs, p, kind)
+
+
+## You texted him something that moves his opinion of you by `d` points (PhoneTexts.reply).
+static func told(gs, mid: String, d: int, why: String) -> void:
+	var k := key(mid, Departures.YOU)
+	var entry: Dictionary = gs.relations.get(k, {"t": 0, "log": []})
+	entry["t"] = clampi(int(entry["t"]) + d * Opinion.PER_POINT, -MOST * Opinion.PER_POINT, MOST * Opinion.PER_POINT)
+	var log: Array = entry["log"]
+	log.append({"y": int(gs.season_year), "w": "Off-season" if gs.offseason_open() else str(gs.last_label),
+			"d": d * Opinion.PER_POINT, "o": d, "why": why, "k": "text", "id": ""})
+	_trim(log)
+	entry["log"] = log
+	gs.relations[k] = entry
+
+
+## Keeps a log to LOG_KEEP: the smallest goes first.
+static func _trim(log: Array) -> void:
+	if log.size() <= LOG_KEEP:
+		return
+	var least := 0
+	for i in range(log.size()):
+		if absi(int(log[i]["o"])) < absi(int(log[least]["o"])):
+			least = i
+	log.remove_at(least)
 
 
 ## What a thing of `kind` moves this manager's opinion, in points.

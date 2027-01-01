@@ -710,10 +710,22 @@ func _build() -> void:
 	search.custom_minimum_size = Vector2(64, 44)
 	search.add_theme_color_override("font_color", UiKit.MUTED)
 	search.pressed.connect(func(): HubSearch.open(self))
+	# The phone shares this bar now. Where the words don't all fit, a picture stands in for Search.
+	if PhoneKit.tight():
+		search.text = ""
+		search.tooltip_text = "Search"
+		search.custom_minimum_size.x = 44
+		PhoneKit.pictured(search, "search", UiKit.MUTED)
 	var bar_tools := UiKit.hbox(UiKit.Space.TIGHT)
+	var phone := PhoneKit.entry()
+	if phone != null:
+		bar_tools.add_child(phone)
 	bar_tools.add_child(search)
 	bar_tools.add_child(settings)
-	_root.add_child(UiKit.top_bar(_week_title(season), false, bar_tools))
+	var bar := UiKit.top_bar(_week_title(season), false, bar_tools)
+	if PhoneKit.tight() and UiKit.text_scale > 1.0:
+		UiKit.set_font_size(bar.get_child(0), UiKit.SECTION_HEAD)
+	_root.add_child(bar)
 	if GameState.is_sacked():
 		# The jobs on offer and the record run past a phone's height: it scrolls.
 		var sp := UiKit.vbox(UiKit.SECTION)
