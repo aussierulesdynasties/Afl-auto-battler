@@ -69,8 +69,8 @@ func _ask(club: String, i := 0, state := "demand", k := "fringe") -> String:
 
 
 ## The season ends with `finals` in the finals, and the next one starts without `gone` at `club`.
-func _next(club: String, finals: bool, gone := []) -> void:
-	GameState.honour_roll.append({"year": GameState.season_year, "premier": "COL", "runner_up": "BRI", "ladder_order": [], "finalists": ["COL", "BRI"] + ([club] if finals else [])})
+func _next(club: String, finals: bool, gone := [], premier := "COL") -> void:
+	GameState.honour_roll.append({"year": GameState.season_year, "premier": premier, "runner_up": "BRI", "ladder_order": [], "finalists": [premier, "BRI"] + ([club] if finals else [])})
 	CoachTurns.season_end(GameState)
 	Promises.season_end(GameState)
 	for id in gone:
@@ -137,6 +137,13 @@ func _test_winning_changes_nothing() -> void:
 		_next(THEM, true, [leader] if i == 0 else [])
 	_stand(THEM, true)
 	_check(_ask(THEM, 5) == "refuse", "He made the finals both years, so he still says no")
+	# One bad season and a flag is winning too.
+	var out := _id("CAR", 0)
+	for i in 2:
+		_stand("CAR", true)
+		_ask("CAR", i * 3, "ultimatum")
+		_next("CAR", i == 1, [out] if i == 0 else [], "CAR" if i == 1 else "COL")
+	_check(str(_boss("CAR")[CoachTurns.KEY]["due"].get("k", "")) == "", "A coach who has just won the flag stays as he is")
 
 
 ## Nobody left: nothing has happened to him.
@@ -177,6 +184,11 @@ func _test_sacked() -> void:
 	_check(_news(had).has(want), "The news says why: %s, not %s" % [want, _news(had)])
 	var back := CoachTurns.line(c, {"k": "sacked", "from": THEM, "club": THEM, "when": year, "who": "fringe"})
 	_check(back.contains("This season, back at Sydney, "), "The club that sacked him can have him back: %s" % back)
+	# Nothing is said years later when his first answer there was still no.
+	c[CoachTurns.KEY]["due"] = {"k": "sacked", "from": THEM, "when": year}
+	_stand(NEXT, true)
+	_ask(NEXT, 4)
+	_check((c[CoachTurns.KEY]["due"] as Dictionary).is_empty(), "A first answer that shows no change ends the story")
 	# It is where he starts, not a rule: a standing that turns on him still says no.
 	_stand(NEXT, true)
 	_check(_ask(NEXT, 3) == "refuse", "He can still say no later")

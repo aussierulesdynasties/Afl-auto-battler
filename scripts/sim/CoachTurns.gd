@@ -6,7 +6,7 @@ extends RefCounted
 ## a group anything.
 ##
 ##   losing players  he says no two seasons running, a man he told to go has gone, and the club has not made
-##                   the finals in both: he says yes to the next group to ask, and goes on saying it
+##                   the finals in both or won a flag: he says yes to the next group to ask, and goes on saying it
 ##   getting sacked  his players turned on him in that season or the one before: at his next club he starts
 ##                   with the Respect and Authority of a coach who gives ground
 ##   losing games    he has only ever said yes for two seasons, and both missed the finals: he says no
@@ -82,6 +82,8 @@ static func answered(gs, club: String, f: Dictionary, how: String, leader: Dicti
 		(t["gone"] as Array).append([str(leader["id"]), GameDB.player_display_name(leader), int(y)])
 	var due: Dictionary = t["due"]
 	if due.is_empty() or (said == "yes") == (str(due["k"]) == "tough"):
+		if not due.is_empty() and str(due["k"]) == "sacked":
+			t["due"] = {}   # his first answer at the new club is the old one: nothing to tell
 		return ""
 	t["due"] = {}
 	if str(due["k"]) == "heed":
@@ -141,7 +143,8 @@ static func season_start(gs) -> void:
 		for i in SEASONS:
 			no += 1 if _said(t, last - i) == "no" else 0
 			winning += 1 if _finals(gs, str(code), last - i) == 1 else 0
-		if no < SEASONS or winning == SEASONS:
+			winning += SEASONS if _flag(gs, str(code), last - i) else 0
+		if no < SEASONS or winning >= SEASONS:
 			continue
 		var left := []
 		for m in t["gone"]:
@@ -155,6 +158,11 @@ static func season_start(gs) -> void:
 
 static func _said(t: Dictionary, year: int) -> String:
 	return str((t["said"] as Dictionary).get(str(year), ""))
+
+
+## `club` won the premiership in `year`.
+static func _flag(gs, club: String, year: int) -> bool:
+	return gs.honour_roll.any(func(e): return e is Dictionary and int(e.get("year", 0)) == year and str(e.get("premier", "")) == club)
 
 
 ## 1 when `club` made the finals in `year`, 0 when it did not, -1 when the save can't say.
