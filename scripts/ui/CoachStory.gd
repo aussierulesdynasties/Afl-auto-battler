@@ -47,6 +47,41 @@ static func open(host: Control, story: Array) -> void:
 	UiParts.foot(box["footer"], null, [done], UiKit.view_width(host) >= 700.0)
 
 
+## The coaches you were before this one (Heirs.past), each with a button to his record and his story.
+static func before(host: Control, v: Control) -> void:
+	var past := Heirs.past(GameState)
+	if past.is_empty():
+		return
+	v.add_child(UiKit.section("The coaches before you"))
+	var box := UiKit.vbox(UiKit.GAP)
+	box.name = "CoachesBefore"
+	v.add_child(box)
+	for i in past.size():
+		var c: Dictionary = past[i]
+		var b := UiKit.btn(Heirs.title(c), UiKit.NAME)
+		b.name = "CoachBefore_%d" % i
+		b.pressed.connect(func(): _open_past(host, c))
+		box.add_child(b)
+
+
+## One of them in a sheet: his record, then his chapters.
+static func _open_past(host: Control, c: Dictionary) -> void:
+	var box := UiKit.modal_box(host, 640.0)
+	var overlay: Control = box["overlay"]
+	overlay.name = "PastCoachSheet"
+	var body: VBoxContainer = box["body"]
+	body.add_child(UiKit.sheet_title(Heirs.title(c)))
+	for text in c["record"]:
+		body.add_child(UiKit.lbl(str(text), UiKit.BODY, UiKit.TEXT))
+	if not (c["story"] as Array).is_empty():
+		body.add_child(UiKit.section("His story"))
+		body.add_child(_chapters(c["story"], ""))
+	var done := UiKit.btn("Close", UiKit.NAME)
+	done.name = "PastCoachClose"
+	done.pressed.connect(func(): overlay.queue_free())
+	UiParts.foot(box["footer"], null, [done], UiKit.view_width(host) >= 700.0)
+
+
 static func _chapters(story: Array, closing: String) -> Control:
 	var list := UiKit.vbox(UiKit.Space.COLUMN)
 	list.name = "CoachStory"

@@ -55,6 +55,10 @@ static func season_close(gs) -> void:
 	# restores it", T5.r22).
 	if gs.premier() == str(gs.my_club):
 		st["coach"]["reprieves"] = maxi(int(st["coach"]["reprieves"]), 1)
+	# His last season, by his own word or his age (Heirs): no job offer or letter follows it.
+	if Heirs.finishing(gs):
+		Heirs.retire_afl(gs)
+		return
 	var poach: Dictionary = st["active"].get("poached", {})
 	var to := ""
 	if not poach.is_empty() and (poach.get("flags", {}) as Dictionary).has("taking"):
@@ -302,7 +306,7 @@ static func record(gs) -> Dictionary:
 		var why := str(h.get("why_left", ""))
 		if to == 0 and gs.is_sacked() and code == str(sk.get("from", "")):
 			to = int(sk.get("year", gs.season_year))
-			why = "sacked"
+			why = str(sk.get("why", "sacked"))
 		(out["clubs"] as Array).append({"code": code, "name": GameDB.club_name(code), "from": int(h.get("from", 0)),
 				"to": to, "why": why})
 	if (out["clubs"] as Array).is_empty() and str(gs.my_club) != "":
@@ -348,7 +352,7 @@ static func record_lines(gs) -> PackedStringArray:
 		var span := str(from) if to == 0 or to == from else "%d to %d" % [from, to]
 		if to == 0:
 			span += " on"
-		var left := str({"sacked": "sacked", "poached": "left for another job"}.get(str(h["why"]), ""))
+		var left := str({"sacked": "sacked", "poached": "left for another job", "retired": "retired"}.get(str(h["why"]), ""))
 		out.append("%s, %s%s" % [str(h["name"]), span, (", " + left) if left != "" and to != 0 else ""])
 	return out
 

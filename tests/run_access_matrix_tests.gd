@@ -922,7 +922,11 @@ func _career_over_at_offseason() -> bool:
 		_state.season.round_index = _state.season.fixture.size()
 		_state.ensure_finals()
 		_state.season.finals["done"] = true
+		# As a save from before 31 December 2026 has it: since then the off-season waits
+		# while someone can carry the career on (Heirs.choosing).
+		_state.board["sacked"] = false
 		_state.open_offseason()
+		_state.board["sacked"] = true
 		_spare_players()
 		_state.save_career()
 		_fixture[OFFSEASON] = CareerSave.export_bytes(_state.save_path)

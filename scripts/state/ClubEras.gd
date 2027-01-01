@@ -152,6 +152,31 @@ static func _mark_sackings(gs, year: int) -> void:
 			row["sacked"] = true
 
 
+## You are another coach from now on (Heirs): what the old one did goes under his own `name`, as `was`, and
+## what the new one did as the senior coach `cid` is yours. The written lines say so too.
+static func new_you(gs, was: String, name: String, cid: String) -> void:
+	_ready_book(gs)
+	_mark_sackings(gs, int(gs.season_year))
+	var his := ""
+	for y in gs.club_eras["years"]:
+		for row in (gs.club_eras["years"][y] as Dictionary).values():
+			if str(row["cid"]) == "you":
+				row["cid"] = was
+				row["coach"] = name
+			elif cid != "" and str(row["cid"]) == cid:
+				row["cid"] = "you"
+				his = str(row["coach"])
+	var you := RegEx.create_from_string("\\b[Yy]ou\\b")
+	for code in gs.club_eras["eras"]:
+		for era in gs.club_eras["eras"][code]:
+			for i in (era["lines"] as Array).size():
+				var line := you.sub(str(era["lines"][i]), name, true)
+				line = line.left(1).to_upper() + line.substr(1)
+				if his != "":
+					line = ("You" + line.trim_prefix(his) if line.begins_with(his + " ") else line).replace(his, "you")
+				era["lines"][i] = line
+
+
 # ---------------------------------------------------------------------------
 # The rules
 # ---------------------------------------------------------------------------
