@@ -286,7 +286,6 @@ STORY_PASS = {
 ## prospect takes the place of "our weakest player in his line", never a "starter".
 DRAFT_PASS = {
     "scripts/ui/DraftScene.gd": [[
-        "Testing is one part of our scouts' read. Junior football still counts.",
         "Our scouts' read. Each rating can be out as far as his OVR range.", "\"On our list\"", "\"Our list\"",
         "Every pick shows here, from all %d rival clubs too. The newest come first.", "\"Our pick\"",
         "Our list starts here.", "Take a player from the pool. Tap a position to find the cover we lack.",
