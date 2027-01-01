@@ -764,6 +764,7 @@ static func apply_move(gs) -> void:
 	# The reprieve, said plainly at the new club (rule 60).
 	if str(mv.get("why", "")) == "sacked":
 		gs.add_news(ClubArcs.NEWS_KIND, reprieve_line(gs))
+	OldPlayers.sync(gs)
 	# His new players' good years were with the coach before him.
 	GoodYears.drop_old_coaches(gs)
 
