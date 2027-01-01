@@ -298,10 +298,10 @@
 		"text": ["On live radio you're asked whether the board is meddling in football decisions. It is, a little, and the players know it."],
 		"choices": [
 			{"key": "straight", "label": "Say it straight",
-			 "effects": [{"op": "morale", "d": 4, "who": "all"}, {"op": "board", "d": -5}],
+			 "effects": [{"op": "morale", "d": 4, "who": "all"}, {"op": "board", "d": -5}, {"op": "trust", "d": 3, "who": "leaders", "temper": "backed", "why": "You stuck up for the football department on radio"}],
 			 "result": "You say the football department ought to run the football. The players love it. The board does not."},
 			{"key": "page", "label": "Say we're all on the same page",
-			 "effects": [{"op": "board", "d": 2}, {"op": "morale", "d": -2, "who": "side"}],
+			 "effects": [{"op": "board", "d": 2}, {"op": "morale", "d": -2, "who": "side"}, {"op": "standing", "r": -1, "why": "You dodged the question about the board"}],
 			 "result": "A safe answer. The senior players hear you dodge it."}
 		]
 	},
@@ -316,10 +316,10 @@
 		"text": ["A poor start, and the talk is that Carlton eats its coaches. The press ask if you've been given a guarantee."],
 		"choices": [
 			{"key": "president", "label": "Tell them to ask the president",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The group saw a coach who wasn't rattled"}, {"op": "board", "d": -1}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The group saw a coach who wasn't rattled"}, {"op": "board", "d": -1}, {"op": "trust", "d": 3, "who": "leaders", "temper": "backed", "why": "You didn't flinch when the press came for your job"}],
 			 "result": "\"Coach under siege\" is the headline. The players see you unbothered."},
 			{"key": "support", "label": "Ask the board for a public show of support",
-			 "effects": [{"op": "odds", "chance": 60, "hit": [{"op": "board", "d": 2}, {"op": "morale", "d": 2, "who": "all"}], "miss": [{"op": "board", "d": -3}, {"op": "morale", "d": -2, "who": "all"}], "hit_result": "The president backs you on the steps of the club.", "miss_result": "The board says it doesn't comment on contracts. Everyone reads it the same way."}],
+			 "effects": [{"op": "odds", "chance": 60, "hit": [{"op": "board", "d": 2}, {"op": "morale", "d": 2, "who": "all"}], "miss": [{"op": "board", "d": -3}, {"op": "morale", "d": -2, "who": "all"}], "hit_result": "The president backs you on the steps of the club.", "miss_result": "The board says it doesn't comment on contracts. Everyone reads it the same way."}, {"op": "standing", "a": -1, "why": "You asked the board to save you in public"}],
 			 "result": "You ask the question in public. Now the board has to answer it."}
 		]
 	},

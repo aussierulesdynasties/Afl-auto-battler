@@ -1,0 +1,138 @@
+{
+ "caller": {
+  "label": "The caller",
+  "who": "Play by play. Calls it as he sees it, excitable, fair, friendly.",
+  "gender": "Male",
+  "first": "Good afternoon, and welcome to the footy.",
+  "last": "And that's the end of the list.",
+  "moods": {
+   "calm": {
+    "label": "Settled",
+    "tone": "Australian accent. Male football commentator in his forties calling a live match on television. Bright, clear, friendly voice, fair to both teams. Relaxed and conversational, medium pace, talking to people at home between plays. Natural broadcast Australian, not exaggerated. Each line is a separate remark. Leave a clear one second silence between lines. Read every line once, exactly as written. Dry studio booth, close microphone, no echo, no crowd. Speech only. No singing. No background music. No sound effects. Australian accent from first word to last."
+   },
+   "play": {
+    "label": "In play",
+    "tone": "Australian accent. Male football commentator in his forties calling a live match on television. Bright, clear, friendly voice, fair to both teams. Quick and punchy, leaning forward, energy up but never shouting, as if the ball is moving. Natural broadcast Australian, not exaggerated. Each line is a separate call. Leave a clear one second silence between lines. Read every line once, exactly as written. Dry studio booth, close microphone, no echo, no crowd. Speech only. No singing. No background music. No sound effects. Australian accent from first word to last."
+   },
+   "big": {
+    "label": "Big moment",
+    "tone": "Australian accent. Male football commentator in his forties calling a live match on television. Bright, clear, friendly voice, fair to both teams. Thrilled. Voice lifts and gets louder at the best moment of the match, full of joy, still clear, never screaming. Natural broadcast Australian, not exaggerated. Each line is a separate call. Leave a clear one second silence between lines. Read every line once, exactly as written. Dry studio booth, close microphone, no echo, no crowd. Speech only. No singing. No background music. No sound effects. Australian accent from first word to last."
+   },
+   "names": {
+    "label": "Names and numbers, in play",
+    "tone": "Australian accent. Male football commentator in his forties calling a live match on television. Bright, clear, friendly voice, fair to both teams. Each line is one name or number, called quickly and cleanly as that player gets the ball. The voice falls at the end, like a finished sentence. Natural broadcast Australian, not exaggerated. Each line is a separate call. Leave a clear one second silence between lines. Read every line once, exactly as written. Dry studio booth, close microphone, no echo, no crowd. Speech only. No singing. No background music. No sound effects. Australian accent from first word to last."
+   },
+   "names_big": {
+    "label": "Names, big moment",
+    "tone": "Australian accent. Male football commentator in his forties calling a live match on television. Bright, clear, friendly voice, fair to both teams. Each line is the name of a player who has just kicked a goal. Thrilled, loud and proud, still clear, never screaming. Natural broadcast Australian, not exaggerated. Each line is a separate call. Leave a clear one second silence between lines. Read every line once, exactly as written. Dry studio booth, close microphone, no echo, no crowd. Speech only. No singing. No background music. No sound effects. Australian accent from first word to last."
+   }
+  },
+  "test_mood": "play",
+  "test": [
+   "Gets it out the front.",
+   "Has it.",
+   "It's loose.",
+   "Daicos.",
+   "Bontempelli.",
+   "Number twenty-three.",
+   "Takes off.",
+   "Kicks it long down the line.",
+   "Marks.",
+   "Reads it perfectly.",
+   "Petracca.",
+   "Inside fifty.",
+   "Gets a fist to it.",
+   "It spills.",
+   "Brings him down.",
+   "Free kick to",
+   "Collingwood.",
+   "Will have a shot.",
+   "Straight in front.",
+   "In he comes.",
+   "Misses.",
+   "Kick-in.",
+   "Number eight."
+  ]
+ },
+ "stats": {
+  "label": "The stats man",
+  "who": "Dry, educational, makes predictions from the quarters so far.",
+  "gender": "Male",
+  "first": "Good afternoon. I've brought the notes.",
+  "last": "That's all I have on that page.",
+  "moods": {
+   "dry": {
+    "label": "Dry",
+    "tone": "Australian accent. Male football analyst in his fifties on television. Dry, low, even voice, precise, with a hint of deadpan humour. Steady medium pace, calm on every line, like a patient teacher who enjoys being right and admits it when he's wrong. Natural broadcast Australian, not exaggerated. Each line is a separate remark. Leave a clear one second silence between lines. Read every line once, exactly as written. Dry studio booth, close microphone, no echo, no crowd. Speech only. No singing. No background music. No sound effects. Australian accent from first word to last."
+   }
+  },
+  "test_mood": "dry",
+  "test": [
+   "Good to be here. I've brought more paper than I'll need.",
+   "I can't split them. Neither can the ladder.",
+   "Fourteen inside fifties for the quarter.",
+   "They've had the entries. They haven't had the marks.",
+   "Nine clearances for the quarter.",
+   "That's where the game's being won, at the stoppages.",
+   "They're twelve up in contested ball.",
+   "Twenty scoring shots.",
+   "They've barely missed. The usual rate is a bit over half.",
+   "That's thirty disposals for him.",
+   "He's had a lot of it across half-back. It hasn't hurt anybody.",
+   "The tag's working. He's hardly had a clean possession.",
+   "From straight in front they kick about three in every four of these.",
+   "That's why I only gave you the odds.",
+   "A lead like that at the last change wins about nine times in ten.",
+   "A quick goal at the other end and you can ignore me.",
+   "I did mention that at the break.",
+   "I got that wrong. The numbers were good and the football was better.",
+   "Percentage is what they're playing for now.",
+   "I said it was unlikely. I'd like to stress unlikely."
+  ]
+ },
+ "boundary": {
+  "label": "The boundary rider",
+  "who": "Special comments. Injuries, milestone games, the ladder. Warm, just the facts.",
+  "gender": "Female",
+  "first": "Good afternoon from the boundary line.",
+  "last": "That's all from down here for now.",
+  "moods": {
+   "warm": {
+    "label": "Reports",
+    "tone": "Australian accent. Female sports reporter in her thirties on live television. Warm, clear, professional voice, composed and factual. Relaxed medium pace, friendly, pleased to share the news, never gushing. Natural broadcast Australian, not exaggerated. Each line is a separate report. Leave a clear one second silence between lines. Read every line once, exactly as written. Dry studio booth, close microphone, no echo, no crowd. Speech only. No singing. No background music. No sound effects. Australian accent from first word to last."
+   },
+   "steady": {
+    "label": "Injuries",
+    "tone": "Australian accent. Female sports reporter in her thirties on live television. Warm, clear, professional voice, composed and factual. Calm and steady, a little slower, concerned but never dramatic. Natural broadcast Australian, not exaggerated. Each line is a separate report. Leave a clear one second silence between lines. Read every line once, exactly as written. Dry studio booth, close microphone, no echo, no crowd. Speech only. No singing. No background music. No sound effects. Australian accent from first word to last."
+   },
+   "names": {
+    "label": "Names and numbers",
+    "tone": "Australian accent. Female sports reporter in her thirties on live television. Warm, clear, professional voice, composed and factual. Each line is one name or number, said clearly at a medium pace, the voice falling at the end like a finished sentence. Natural broadcast Australian, not exaggerated. Each line is a separate name. Leave a clear one second silence between lines. Read every line once, exactly as written. Dry studio booth, close microphone, no echo, no crowd. Speech only. No singing. No background music. No sound effects. Australian accent from first word to last."
+   }
+  },
+  "test_mood": "warm",
+  "test": [
+   "Hello from the boundary. Both teams have had a full warm-up.",
+   "The wind's stronger down here than it looks. You notice it at the point post.",
+   "The official crowd is just over fifty thousand.",
+   "Daicos.",
+   "Is playing his one hundredth game.",
+   "His teammates let him run out on his own.",
+   "Bontempelli.",
+   "Has just kicked his two hundredth goal.",
+   "Number twenty-three.",
+   "Makes his debut today, and he'll remember all of it.",
+   "Collingwood.",
+   "Have won their last five.",
+   "Started the day fourth on the ladder.",
+   "The top six get the first week of finals off. That's what is at stake here.",
+   "Has come off slowly, and he's with the trainers.",
+   "They're looking at his hamstring.",
+   "Has gone off for a concussion test. The earliest we'd see him is fifteen minutes.",
+   "Is right to go, and he's heading back out.",
+   "Has been ruled out for the rest of the match.",
+   "The club says it's a hamstring strain.",
+   "I'll keep you posted."
+  ]
+ }
+}

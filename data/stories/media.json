@@ -40,10 +40,16 @@
 						"op": "trust",
 						"d": -6,
 						"why": "You dropped him after the papers pushed",
-						"scar": true
+						"scar": true,
+						"temper": "dropped"
+					},
+					{
+						"op": "standing",
+						"r": -1,
+						"why": "You dropped {name} because the papers wanted it"
 					}
 				],
-				"result": "{name} sits out this week."
+				"result": "{name} sits out this week. The rooms know who made the call."
 			},
 			{
 				"key": "back",
@@ -56,7 +62,8 @@
 					{
 						"op": "trust",
 						"d": 10,
-						"why": "You kept him in when the papers wanted him out"
+						"why": "You kept him in when the papers wanted him out",
+						"temper": "backed"
 					},
 					{
 						"op": "flag",
@@ -259,30 +266,46 @@
 		"id": "media_team_leak",
 		"category": "media",
 		"subject": {
-			"kind": "club"
+			"kind": "player",
+			"where": {
+				"fit": true,
+				"trust_max": -20
+			},
+			"pick": "lowest:trust"
 		},
 		"title": [
 			"The Siren has our side before it's announced"
 		],
 		"text": [
-			"Someone at the club is talking to Gary Haddon."
+			"Someone at the club is talking to Gary Haddon. {name} is dirty on you, and the boys reckon it's him."
 		],
 		"choices": [
 			{
 				"key": "hunt",
-				"label": "Find the leak",
+				"label": "Have it out with {first}",
 				"effects": [
+					{
+						"op": "trust",
+						"d": -4,
+						"temper": "discipline",
+						"why": "You accused him of leaking the side"
+					},
 					{
 						"op": "morale",
 						"d": -3,
-						"who": "all"
+						"who": "others"
 					},
 					{
 						"op": "board",
 						"d": 3
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You went after the leak"
 					}
 				],
-				"result": "You go looking and nobody owns up. Everyone feels watched."
+				"result": "{first} says it wasn't him. The leaks stop, and everyone feels watched."
 			},
 			{
 				"key": "let",
@@ -296,12 +319,18 @@
 						"op": "culture",
 						"strand": "together",
 						"d": 1,
-						"why": "Nobody in the group was put under suspicion over the leak"
+						"why": "Nobody in the group was accused over the leak"
+					},
+					{
+						"op": "standing",
+						"a": -1,
+						"why": "You let the leak go"
 					}
 				],
 				"result": "You let it go."
 			}
-		]
+		],
+		"private": true
 	},
 	{
 		"id": "media_cameras_in_rooms",
@@ -923,6 +952,14 @@
 					{
 						"op": "board",
 						"d": -3
+					},
+					{
+						"op": "own_up"
+					},
+					{
+						"op": "standing",
+						"r": -1,
+						"why": "You owned up to the finish you got wrong"
 					}
 				],
 				"result": "You tell the press you got it wrong. The players see you wear it, not them."
@@ -941,7 +978,7 @@
 						"d": -2
 					}
 				],
-				"result": "You tell the press the season is not over."
+				"result": "You tell the press the season is not over. Your words still stand."
 			}
 		],
 		"default": -1
@@ -1109,6 +1146,13 @@
 						"strand": "standards",
 						"d": -1,
 						"why": "No spot was put on notice after the prelim"
+					},
+					{
+						"op": "trust",
+						"d": 3,
+						"who": "leaders",
+						"temper": "backed",
+						"why": "You told the press this group isn't done"
 					}
 				],
 				"result": "\"We'll be back here, and we'll go one better.\""
@@ -1127,6 +1171,18 @@
 						"op": "morale",
 						"d": -5,
 						"who": "all"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You told the press nobody's spot was safe"
+					},
+					{
+						"op": "trust",
+						"d": -2,
+						"who": "leaders",
+						"temper": "authority",
+						"why": "You told the press nobody's spot was safe"
 					}
 				],
 				"result": "\"We'll look hard at the list and at how we play. Nobody's spot is safe.\" The players read every word."

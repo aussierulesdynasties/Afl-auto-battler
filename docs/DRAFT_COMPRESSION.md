@@ -13,7 +13,7 @@ Every season is played through the shipped `Season` → `MatchSim`.
 > draft.
 
 The generated tables are in
-[`docs/draft_compression_report.md`](draft_compression_report.md). The
+`docs/draft_compression_report.md` (removed 31 Dec 2026; in git history). The
 harness itself is described in [LEAGUE_BALANCE.md](LEAGUE_BALANCE.md).
 
 ## Method

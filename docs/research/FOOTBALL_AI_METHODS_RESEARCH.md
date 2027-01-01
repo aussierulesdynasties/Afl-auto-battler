@@ -212,7 +212,7 @@ Not read; the most targeted practitioner source if bought.
   ([EurekAlert](https://www.eurekalert.org/news-releases/671145), via search summary).
 - **Lessons.** Idealised agents look wrong: too perfect and too early. Believable play needs delay and mistakes.
   Learned ghosts need data we do not have (AFL tracking is not public; see
-  [FOOTY_DATA_SOURCES_2026-11-16.md](FOOTY_DATA_SOURCES_2026-11-16.md) if it covers this).
+  FOOTY_DATA_SOURCES_2026-11-16.md (removed 31 Dec 2026; in git history) if it covers this).
 
 ### 2.6 RoboCup simulation league
 - **SBSP (Reis, Lau, Oliveira 2001).** Each player either has an active job or goes to a strategic position. That

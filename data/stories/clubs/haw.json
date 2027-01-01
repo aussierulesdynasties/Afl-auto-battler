@@ -203,10 +203,10 @@
 		"text": ["The press says your defensive zone is choking the life out of footy, and supporters on talkback agree."],
 		"choices": [
 			{"key": "defend", "label": "Defend the method",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The coach backed the way we play"}, {"op": "morale", "d": 2, "who": "side"}, {"op": "board", "d": -2, "was": "members"}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The coach backed the way we play"}, {"op": "morale", "d": 2, "who": "side"}, {"op": "board", "d": -2, "was": "members"}, {"op": "standing", "a": 1, "why": "You stood by the way we play"}],
 			 "result": "The players back the method. Talkback keeps at it."},
 			{"key": "open", "label": "Promise to open it up",
-			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "slow_start", "chance": 20, "who": "side"}],
+			 "effects": [{"op": "board", "d": 3, "was": "members"}, {"op": "slow_start", "chance": 20, "who": "side"}, {"op": "standing", "r": -1, "why": "You changed the game plan because talkback wanted it"}],
 			 "result": "The supporters like the sound of it. The players aren't sure of the plan."}
 		]
 	},
@@ -324,10 +324,10 @@
 		"text": ["At the best and fairest, {name} wants to use his speech to call out the side's standards in front of the families and sponsors."],
 		"choices": [
 			{"key": "let", "label": "Let him say it",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "A leader called out the standards in public"}, {"op": "morale", "d": -3, "who": "side"}, {"op": "board", "d": -1}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "A leader called out the standards in public"}, {"op": "morale", "d": -3, "who": "side"}, {"op": "board", "d": -1}, {"op": "trust", "d": 3, "who": "leaders", "temper": "backed", "why": "You let {name} call out the standards"}],
 			 "result": "The room goes quiet. Everyone heard it."},
 			{"key": "celebrate", "label": "Ask him to keep it a celebration",
-			 "effects": [{"op": "morale", "d": 2, "who": "side"}, {"op": "trust", "d": -4, "why": "You softened your message"}],
+			 "effects": [{"op": "morale", "d": 2, "who": "side"}, {"op": "trust", "d": -4, "why": "You softened your message", "temper": "discipline"}, {"op": "standing", "a": 1, "why": "You decided what got said on best and fairest night"}],
 			 "result": "A happy night. {first} thinks something needed saying."}
 		]
 	},
@@ -338,14 +338,15 @@
 		"category": "board",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
+		"advisors": ["line_coach"],
 		"title": ["They want your assistant"],
-		"text": ["Hawthorn assistants keep becoming senior coaches elsewhere. A rival club wants your best line coach as its senior coach."],
+		"text": ["Hawthorn assistants keep becoming senior coaches elsewhere. Now a rival club wants {line_coach_name}, your midfield coach."],
 		"choices": [
 			{"key": "bless", "label": "Give him your blessing",
-			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The club was proud to see one of its own go up"}, {"op": "board", "d": 2}, {"op": "forgo_xp", "d": 4, "who": "side"}],
-			 "result": "He goes with the club's blessing. His line loses his work."},
-			{"key": "keep", "label": "Try to keep him with a bigger role",
-			 "effects": [{"op": "board", "d": -2, "was": "funds"}, {"op": "odds", "chance": 60, "hit": [{"op": "xp", "d": 4, "who": "side"}], "miss": [{"op": "culture", "strand": "together", "d": -1, "why": "He left anyway, and it ended badly"}], "hit_result": "He stays, and his line keeps improving.", "miss_result": "He goes anyway, and the parting is cold."}],
+			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The club was proud to see one of its own go up"}, {"op": "board", "d": 2}, {"op": "forgo_xp", "d": 4, "who": "side"}, {"op": "standing", "r": 1, "why": "You gave {line_coach_name} your blessing to go for a senior job"}],
+			 "result": "{line_coach_name} goes for the job with the club's blessing. The midfield loses work while it's sorted."},
+			{"key": "keep", "label": "Offer a bigger role to stay",
+			 "effects": [{"op": "board", "d": -2, "was": "funds"}, {"op": "odds", "chance": 60, "hit": [{"op": "xp", "d": 4, "who": "side"}, {"op": "council", "seat": "line_coach", "do": "agenda_served", "why": "You gave {line_coach_name} a bigger role"}], "miss": [{"op": "culture", "strand": "together", "d": -1, "why": "{line_coach_name} went for the other job anyway, and it got ugly"}, {"op": "council", "seat": "line_coach", "do": "agenda_crossed", "why": "It got ugly when you tried to keep {line_coach_name}"}], "hit_result": "{line_coach_name} takes it, and the midfield keeps improving.", "miss_result": "{line_coach_name} goes for the other job anyway, and it turns cold."}],
 			 "result": "A bigger role and a bigger pay packet on the table."}
 		]
 	},

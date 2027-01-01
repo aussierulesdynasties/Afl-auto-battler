@@ -669,6 +669,9 @@ static func drop_preview(p: Dictionary) -> Control:
 		for i in range((cost["broken"] as Array).size()):
 			var b = cost["broken"][i]
 			lines.append(["DropBroken_%d" % i, "It breaks: %s" % str(b).trim_suffix(".") + "."])
+	# What it risks making of him (TemperTurns).
+	for cause in cost["turns"]:
+		lines.append(["DropTurn_" + str(cause), str(cost["turns"][cause])])
 	for f in cost["fallout"]:
 		var tie := ", his " + str(f["what"]) if str(f.get("what", "")) != "" else ""
 		lines.append(["DropFallout_" + str(f["id"]), "%s%s: opinion of you %+d." % [str(f["name"]), tie, int(f["opinion"])]])

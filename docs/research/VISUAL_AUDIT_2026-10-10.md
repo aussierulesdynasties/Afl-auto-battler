@@ -31,8 +31,8 @@ Fresh captures of every screen were taken on this PC with the project's Mobile r
 | [pc_1920x1080.png](https://github.com/aussierulesdynasties/afl-review-archive/blob/main/docs/research/visual_audit_2026-10-10/pc_1920x1080.png) | main menu, new career, hub, list on a PC window |
 
 Earlier evidence this audit leans on: the 6 October style audit
-([AFL_UI_STYLE_AUDIT_AND_RESEARCH.md](AFL_UI_STYLE_AUDIT_AND_RESEARCH.md)), the art agent's
-measured animation proposal ([ANIMATION_PIPELINE_PROPOSAL.md](../archive/research/ANIMATION_PIPELINE_PROPOSAL.md)),
+(AFL_UI_STYLE_AUDIT_AND_RESEARCH.md (removed 31 Dec 2026; in git history)), the art agent's
+measured animation proposal (ANIMATION_PIPELINE_PROPOSAL.md (removed 31 Dec 2026; in git history)),
 the [performance baseline](PERF_BASELINE.md), the pipeline repo's `docs/tripo_research.md`, and
 today's PC captures in the lead's handoff folder.
 

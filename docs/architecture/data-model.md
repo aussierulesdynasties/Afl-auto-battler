@@ -128,7 +128,7 @@ Loading decodes with `get_var` and `bytes_to_var` with objects not allowed (the 
 
 ### Career (the `state` root)
 
-The career root is the dict `scripts/state/GameState.gd::_save_state` builds: 147 top-level keys. `scripts/state/GameState.gd::_restore_career` reads each key back with a default, so a save without a key loads with that key's default. It checks only that the dataset ships (`Datasets.ready`) and the container type of some keys (`is Dictionary`, `is Array`). It checks no ranges or enums.
+The career root is the dict `scripts/state/GameState.gd::_save_state` builds: 148 top-level keys. `scripts/state/GameState.gd::_restore_career` reads each key back with a default, so a save without a key loads with that key's default. It checks only that the dataset ships (`Datasets.ready`) and the container type of some keys (`is Dictionary`, `is Array`). It checks no ranges or enums.
 
 Core keys in full:
 
@@ -171,19 +171,20 @@ Core keys in full:
 | `coaches` | Dictionary cid -> coach record | none | | See Coach |
 | `season_stats` | Dictionary (packed book) | none | | See "View models vs stored shapes" |
 | `career_version` | int (`CAREER_VERSION`, 2) | none | | Marks saves whose players carry `p["career"]` |
+| `class_ages` | int (always 2) | below 2 puts draft prospects' ages right once on load (`DraftAges.mend`) | | |
 | `names_real` | int (always 1) | below 1 runs `RealNamesSwap` once on load | | |
 | `sim_ahead`, `sim_ahead_to` | bool, int | not in `_save_state`; only a pre-made history has them (`write_history`) | state | A history stops where Choose your club opens |
 
-The other 110 keys, grouped by the script that owns their meaning (key names are as written in `_save_state`; "only when set" means the key is left out while empty or default):
+The other 111 keys, grouped by the script that owns their meaning (key names are as written in `_save_state`; "only when set" means the key is left out while empty or default):
 
 | Area | Owner (`##` comment on each `var`) | Keys | Count |
 |---|---|---|---|
 | Round just played | `GameState.gd` | `last_phase`, `last_label`, `last_match`, `last_pos_before`, `season_log`, `last_injuries`, `last_mro`, `last_medical`, `medical_retired`, `last_side`, `losing_streak` | 11 |
 | Drafts and intake | `GameState.gd`, `MidseasonDraft.gd`, `RookieList.gd` | `midseason`, `drafted_draftees`, `intake_assignments`, `intake_summary`, `db_draftees`, `db_late_draftees`, `db_alias_next`, `class_tiers`, `draft_meeting_year`, `real_after_draft`, `rookie_draft` (only when set) | 11 |
 | Training and form | `GameState.gd`, `TrainingReport.gd`, `ReservesForm.gd` | `last_training_report`, `default_train_plan`, `club_plan`, `form_log`, `reserves_log`, `role_trial`, `trial_result`, `pos_ratings`, `pos_ovrs`, `conditioning`, `preseason`, `training_block`, `training_report` (F-045), `preseason_run_debt` (only when set), `user_dual_ruck` | 15 |
-| Stats, awards and records | `GameState.gd`, `Awards.gd`, `AwardsCount.gd`, `Almanac.gd`; see [Stats and awards](../systems/STATS_AND_AWARDS.md) | `season_tally`, `season_stats_from`, `season_team`, `season_awards`, `rising_star_noms`, `coach_of_year`, `award_counts`, `honour_roll`, `almanac`, `honour_board`, `honour_boards`, `records`, `rivalry_history`, `finals_counted_since`, `achievements`, `career_facts`, `milestone_log`, `last_finish`, `departed_names`, `club_records` (only when set), `match_stories` (only when set), `match_story_digest` (only when set) | 22 |
-| Off-season, trades and staff | `GameState.gd`, `Contracts.gd`, `CoachMarket.gd` | `offseason_staff`, `season_wrap`, `offseason_log`, `trade_offers`, `trade_declined`, `trade_table`, `trade_requests`, `coach_archive`, `staff_vacancies`, `coach_approaches`, `coach_approach_year`, `club_expect`, `club_goals`, `captaincy`, `scouting_list` | 15 |
-| Club life and people | `GameState.gd`, `Opinion.gd`, `Bonds.gd`, `Council.gd`, `Factions.gd`, `StoryEngine.gd`; see [Relationships](../systems/RELATIONSHIPS.md) | `relations`, `coach_word`, `coach_standing`, `club_standing`, `bonds`, `council`, `factions`, `story`, `media_conference`, `backing_talk`, `media_memory`, `week_events`, `week_checks`, `year_events`, `news`, `sir_doug` (only when set), `coach_arcs` (only when set), `coach_name` (only when set), `coach_arch` (only when set) | 19 |
+| Stats, awards and records | `GameState.gd`, `Awards.gd`, `AwardsCount.gd`, `Almanac.gd`, `DraftClasses.gd`; see [Stats and awards](../systems/STATS_AND_AWARDS.md) | `season_tally`, `season_stats_from`, `season_team`, `season_awards`, `rising_star_noms`, `coach_of_year`, `award_counts`, `honour_roll`, `almanac`, `honour_board`, `honour_boards`, `draft_classes`, `records`, `rivalry_history`, `finals_counted_since`, `achievements`, `career_facts`, `milestone_log`, `last_finish`, `departed_names`, `club_records` (only when set), `match_stories` (only when set), `match_story_digest` (only when set) | 23 |
+| Off-season, trades and staff | `GameState.gd`, `Contracts.gd`, `CoachMarket.gd` | `offseason_staff`, `season_wrap`, `offseason_log`, `trade_offers`, `trade_declined`, `trade_table`, `trade_requests`, `coach_archive`, `staff_vacancies`, `coach_approaches`, `coach_approach_year`, `club_expect`, `club_goals`, `captaincy`, `scouting_list`, `offseason_cards` | 16 |
+| Club life and people | `GameState.gd`, `Opinion.gd`, `Bonds.gd`, `Council.gd`, `Factions.gd`, `StoryEngine.gd`; see [Relationships](../systems/RELATIONSHIPS.md) | `relations`, `coach_word`, `coach_standing`, `club_standing`, `bonds`, `council`, `factions`, `feuds`, `story`, `media_conference`, `backing_talk`, `media_memory`, `week_events`, `week_checks`, `year_events`, `news`, `sir_doug` (only when set), `coach_arcs` (only when set), `coach_name` (only when set), `coach_arch` (only when set) | 20 |
 | Options kept with the career | `GameState.gd` | `tutorials`, `controversies`, `supplements`, `postseason_intro_seen`, `best23`, `shortlist`, `sim_orders` | 7 |
 | Historical starts and new clubs | `GameState.gd`, `ExpansionBuild.gd`, `LegacyRollover.gd`; see [Historical starts](../systems/HISTORICAL_STARTS.md) | `merger_cut_due`, `my_first_season`, `expansion` (only when set), `canberra_on` (only when false), `expansion_from` (only when set), `legacy` (only when set) | 6 |
 | Club Forge prospect | `OwnProspect.gd` | `custom_prospect_story` (only when set) | 1 |
@@ -223,7 +224,7 @@ Core keys in full (types as the writers set them):
 | `real_name` | String | none | | `first + " " + last` for a real player, `""` for a generated one. Denormalised from `first` and `last` |
 | `name`, `generic_name` | String | none | | The fictional alias pool's label; shown only for a generated player (`scripts/core/GameDB.gd::player_display_name`) |
 | `dob` | String `YYYY-MM-DD` | the players file must have the column (`_load_players`) | | |
-| `age` | float (years) | must be above 0 at load, or no players load (`_load_players`) | | Taken at the first season's start (`scripts/core/GameDB.gd::age_at_start`); aged each rollover |
+| `age` | float (years) | must be above 0 at load, or no players load (`_load_players`) | | Taken at the first season's start (`scripts/core/GameDB.gd::age_at_start`); aged each rollover. A prospect of a career's own draft classes has his from his birth date: draft night while he waits, 1 March once listed (`scripts/sim/DraftAges.gd`) |
 | `height_cm`, `weight_kg` | float | none | | |
 | stat keys (`gm`, `ki`, `mk`, ... 24 keys, `Ratings.STATS_ZERO_KEYS`) | float | none | | The data season's numbers; `blank` (Array) lists the ones not recorded |
 | `src` | int | none | | The season the numbers come from |
@@ -233,6 +234,7 @@ Core keys in full (types as the writers set them):
 | `potential` | int | clamped to his OVR .. `Potential.MAX_POT` (97) where Potential writes it | | Removed and re-derived on re-projection (`Prospects.gd`) |
 | `contract_years` | int | 1 to 4 for a first contract (`scripts/sim/Contracts.gd::assign_initial`), `ROOKIE_YEARS` (2) for a draftee (`draftee_deal`); 0 when his club releases him | state, money | Seasons left, counting the current one (`Contracts.gd` header). Written by Contracts, GameState (re-signing, trades), RookieList, MidseasonDraft, ExpansionBuild, LegacyRollover, Challenge, ClubStories, YearEvents |
 | `salary` | int (dollars a year) | When a list is over its cap, `scripts/sim/Contracts.gd::fit_to_cap` cuts every new first contract by the same share, never under the senior minimum | money | Same writers as `contract_years` |
+| `manager` | String | Absent until he is one of his club's five best (`scripts/sim/PlayerManagers.gd::ensure`), then his for good | | Which player manager looks after him |
 | `list_type` | String | "rookie", "cat_b" or `""` (senior) from the data files | state | How the real club listed him at the start (`scripts/core/GameDB.gd::_apply_list_types`) |
 | `rookie_list` | String "A" or "B", key absent for a senior player | not checked | state | Category A or B rookie (`RookieList.gd` header). `scripts/state/LegacyRollover.gd::_new_player` writes `true` instead (F-044) |
 | `injury_weeks`, `injury_kind` | int, String | none | state | Set by `Injuries.gd`; counted down by his club's matches |
@@ -256,7 +258,7 @@ Every other key, grouped by the script that writes it. Found with `grep -rnoE '\
 | Development | `Growth.gd`, `GameState.gd`, `YearEvents.gd`, `Potential.gd` | `xp_match`, `xp_split`, `train_plan`, `train_focus`, `train_focus_year`, `project`, `project_year`, `learned`, `season_gains`, `season_start_ov`, `breakouts`, `decline_n`, `career_last`, `age_carry`, `top_up`, `rehab`, `tested`, `dev_talk` | 18 |
 | Availability | `Injuries.gd`, `Workload.gd`, `ClubStories.gd`, `GameState.gd` | `games_missed_injured`, `cond_injury`, `workload`, `workload_week`, `sore`, `rested`, `last_game` | 7 |
 | Retirement | `Retirement.gd`, `CareerEnd.gd`, `LegacyRollover.gd` | `retire_talk`, `end_talk`, `play_on`, `talked_round`, `old_legs` | 5 |
-| People and stories | `Ambitions.gd`, `Backing.gd`, `MediaConference.gd`, `FamilyTies.gd`, `TeamFamiliarity.gd`, `ClubStories.gd`, `GameState.gd` | `ambition`, `backed`, `back_asked`, `press_lift`, `press_wait`, `family`, `family_real_last`, `team_fam`, `team_fam_first`, `team_fam_kind`, `expects_game`, `chasers`, `seen` | 13 |
+| People and stories | `Ambitions.gd`, `Backing.gd`, `MediaConference.gd`, `FamilyTies.gd`, `Sons.gd`, `TeamFamiliarity.gd`, `ClubStories.gd`, `GameState.gd` | `ambition`, `backed`, `back_asked`, `press_lift`, `press_wait`, `family`, `family_real_last`, `team_fam`, `team_fam_first`, `team_fam_kind`, `expects_game`, `chasers`, `seen`, `son`, `no_nomination` | 15 |
 | Records and DNA | `CareerHighs.gd`, `Firsts.gd`, `Almanac.gd`, `PlayerDNA.gd`, `Traits.gd`, `Roles.gd`, `GameState.gd`; DNA in [DNA.md](../DNA.md) (the old Football DNA keys `dna_curated`, `dna_finals_seen`, `dna_marks`, `dna_stats` retired 21 Dec 2026; an old save's are ignored) | `highs`, `firsts`, `honours`, `dna`, `basketball`, `line`, `brownlow_ineligible`, `brownlow_ineligible_cases` | 8 |
 | Scouting | `ScoutingList.gd` | `watch` | 1 |
 
@@ -331,12 +333,16 @@ One record per coach in `GameState.coaches`, keyed by `cid` (`Coaches.gd` header
 | `cid` | String | see above | | |
 | `real_name`, `generic_name` | String | none | | |
 | `former_player_id` | String (player id) or `""` | none | | |
-| `skills` | Dictionary `{teach, tactics, manage}` | 55 to 92 (comment) | | Never shown as numbers |
+| `skills` | Dictionary `{teach, tactics, manage}`; `{list}` or `{fitness}` for an `office` record | 55 to 92 (comment) | | Never shown as numbers |
+| `office` | String | LM, HP, or absent for a coach | | A list manager or head of high performance; he never holds a coaching job |
 | `spec` | String | MID, RUCK, FWD, DEF, DEV or `""` (comment) | | |
 | `status` | String | club, free, away, out (comment); retired (set by `CoachMarket.offseason`, F-051) | state | |
 | `club`, `job` | String | `""` when not at a club | | |
 | `free_from` | int | none | state | When an "out" coach is available |
 | `stints` | Array `[[club, job, from, to], ...]` | `to` 0 means still there | | |
+| `left_you` | Array `[{club, year, how}, ...]` | Absent until he leaves your staff (`OldAssistants.gone`) | | How his time as your coach ended |
+| `you_met` | Dictionary `{n, said, year}` | Absent until you're asked about him (`OldAssistants.said`) | | What you last said about him |
+| `shuns` | String | Only on your nemesis while the feud runs (`Nemesis.gd`) | | The club he won't work for: yours |
 
 `coach_archive` keeps slim records of notable coaches who have left (`CoachMarket`).
 

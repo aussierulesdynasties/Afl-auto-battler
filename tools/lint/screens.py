@@ -62,7 +62,12 @@ COLOUR_CUES = {
         ["\"WinLine\", \"up\", UiKit.GOOD", "the headings: How we win / How we get beaten", 1],
         ["\"hot\", \"up\", UiKit.GOOD", "the headings: In good form / In poor form", 1],
         ["UiKit.TEXT if room >= 0 else UiKit.BAD", "under the cap / over the cap", 1],
-        ["UiKit.GOOD if at >= 3", "the job security word itself", 1]],
+        ["UiKit.GOOD if at >= 3", "the job security word itself", 1],
+        ["UiKit.BAD if Presidents.at_risk", "the sentence itself: He's turned on you", 1]],
+    "InnerCircleScene.gd": [
+        ["return UiKit.GOOD if shown", "an opinion: its word stands beside the name (Trusts you, Wary of you)", 1],
+        ["return UiKit.GOOD if state", "an ambition: its line says He got it or It has gone sour", 1],
+        ["str(g[\"word\"])", "a group: the words are Want an answer, Knocked back or Final word", 1]],
     "StaffScene.gd": [["\"Broken_\", UiKit.BAD]", "the line says You broke a promise to him", 1]],
     "DraftScene.gd": [
         ["Traits.is_bad(str(t))", "the weakness mark", 1],
@@ -100,9 +105,10 @@ COLOUR_CUES = {
     "MatchScene.gd": [
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
         ["margin_colour(worth > 0.0)", "the signed +/- points", 1],
-        ["bool(f[2])", "the legs word", 1],
-        ["margin_colour(false)", "Won by / Lost by", 1]],
-    "OffseasonScene.gd": [
+        ["bool(f[2])", "the legs word", 1]],
+    "OffseasonScene.gd": [["UiKit.GOOD if points > 0 else UiKit.BAD)", "the points beside the words say up or down", 1],
+        ["var ink: Color = UiKit.GOOD if side > 0 else (UiKit.BAD if side < 0 else UiKit.label_ink())", "the words beside the bar say his opinion and whether his players cost more or less", 1],
+        
         ["room >= 0 else UiKit.BAD", "cap room / over the cap by", 1],
         ["UiKit.BAD if over", "cap room / over the cap", 2],
         ["UiKit.BAD if room < 0", "cap room / over the cap", 1],
@@ -137,6 +143,9 @@ COLOUR_CUES = {
         ["UiKit.MUTED if mine == the", "the block points up for a win and down for a loss", 1],
         ["ink = UiKit.TEXT if by == 0", "the word itself: Won, Lost or Drew", 1]],
     "TeamBuilder.gd": [
+        ["_key_words([[key[1][0]", "the line is the key's own words: Carrying a load / Needs a break, Above season / Below season", 1],
+        ["and said == \"0\"", "the figure itself, 0, and the key on the ground: 0 is fresh", 1],
+        ["UiKit.BAD if cold", "his Form figure itself, and the key on the ground: Rating a game / Below season", 1],
         ["start_note != \"\"", "the note in words", 1],
         ["UiKit.GOOD if fresh", "the word Fresh after the 0", 1],
         ["fill.color = UiKit.BAD", "his Form figure beside the bar, well below his season's (director, 2026-11-25)", 1]],

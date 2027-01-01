@@ -11,9 +11,9 @@ extends RefCounted
 
 
 ## Keys that hold the name of an invented person who is not a player or coach
-## (ClubArcs: the chairman and the journalist, drawn from the same name lists
+## (ClubArcs and Presidents: the presidents and the journalist, drawn from the same name lists
 ## as a real coach's hidden label, so the two can meet).
-const PEOPLE_KEYS := ["chairman", "old_chairman", "journalist"]
+const PEOPLE_KEYS := ["chairman", "old_chairman", "journalist", "president"]
 
 
 ## Every string in `state` (a decoded save) has each real person's generated
