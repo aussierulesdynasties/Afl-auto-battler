@@ -142,12 +142,15 @@ func _test_what_counts() -> void:
 	var side: Array = load("res://scripts/sim/Ratings.gd").select_22(_gs.season.lists[THEM])["ground"]
 	var on := _ids(side)
 	var off: Array = _ids(_gs.season.lists[THEM]).filter(func(i): return not on.has(i))
-	var f := {"k": "senior", "members": on.slice(0, 3) + off.slice(0, 5), "leader": on[0], "state": "ultimatum"}
-	_check(not _raids.turned(_gs, THEM, f), "Three of the best 18 and a few reserves is no revolt")
-	f["members"] = on.slice(0, 4)
-	_check(_raids.turned(_gs, THEM, f), "Four of them is")
+	var f := {"k": "senior", "members": off.slice(0, 4), "leader": off[0], "state": "ultimatum"}
+	_raids.note(_gs, THEM, f)
+	_check((_raids.group(_gs, THEM)["ids"] as Array) == off.slice(0, 4), "Senior men who aren't in the side count as well")
+	_gs.raids = {}
+	f["k"] = "broken_word"
+	_check(_raids.turned(f), "So do men he broke his word to")
 	f["k"] = "fringe"
-	_check(not _raids.turned(_gs, THEM, f), "Men who only want a game haven't turned on him")
+	_raids.note(_gs, THEM, f)
+	_check(not _raids.turned(f) and _raids.group(_gs, THEM).is_empty(), "Men who only want a game haven't turned on him")
 	var factions: GDScript = load("res://scripts/sim/Factions.gd")
 	var warns := func(turned: bool) -> bool:
 		return factions.effect_parts("split", 5, true, turned).any(func(x): return str(x[1]).contains("Another club could try to trade"))
