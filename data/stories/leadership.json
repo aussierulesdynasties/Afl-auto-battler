@@ -92,7 +92,7 @@
 			"{name} has offered to run a session for the young players"
 		],
 		"text": [
-			"Skills, standards, how to go about it. {first}'s way."
+			"{name} wants to take a training session with our young players, to teach them his skills and show them how hard they have to work."
 		],
 		"choices": [
 			{
@@ -395,7 +395,7 @@
 					}
 				],
 				"result": "",
-				"rule": "The players follow a captain whose Leadership rating is {holds_at} or better. If {name} rates you {holds_opinion_at} out of 100 or better, {holds_trust_at} is enough. {name}: Leadership {leadership}, rates you {opinion} out of 100."
+				"rule": "The players will listen to {name} if his Leadership rating is {holds_at} or more. If his opinion of you is {holds_opinion_at} out of 100 or more, a Leadership rating of {holds_trust_at} is enough. Right now, {name}'s Leadership rating is {leadership} and his opinion of you is {opinion} out of 100."
 			},
 			{
 				"key": "coaches",
@@ -514,7 +514,7 @@
 					}
 				],
 				"result": "",
-				"rule": "The players follow a captain whose Leadership rating is {holds_at} or better. If {name} rates you {holds_opinion_at} out of 100 or better, {holds_trust_at} is enough. {name}: Leadership {leadership}, rates you {opinion} out of 100."
+				"rule": "The players will listen to {name} if his Leadership rating is {holds_at} or more. If his opinion of you is {holds_opinion_at} out of 100 or more, a Leadership rating of {holds_trust_at} is enough. Right now, {name}'s Leadership rating is {leadership} and his opinion of you is {opinion} out of 100."
 			}
 		],
 		"cooldown": 50,
@@ -606,7 +606,7 @@
 					}
 				],
 				"result": "",
-				"rule": "The players follow a captain whose Leadership rating is {holds_at} or better. If {name} rates you {holds_opinion_at} out of 100 or better, {holds_trust_at} is enough. {name}: Leadership {leadership}, rates you {opinion} out of 100."
+				"rule": "The players will listen to {name} if his Leadership rating is {holds_at} or more. If his opinion of you is {holds_opinion_at} out of 100 or more, a Leadership rating of {holds_trust_at} is enough. Right now, {name}'s Leadership rating is {leadership} and his opinion of you is {opinion} out of 100."
 			}
 		],
 		"cooldown": 40,
@@ -816,7 +816,7 @@
 					}
 				],
 				"result": "",
-				"rule": "The players follow a captain whose Leadership rating is {holds_at} or better. If {name} rates you {holds_opinion_at} out of 100 or better, {holds_trust_at} is enough. {name}: Leadership {leadership}, rates you {opinion} out of 100."
+				"rule": "The players will listen to {name} if his Leadership rating is {holds_at} or more. If his opinion of you is {holds_opinion_at} out of 100 or more, a Leadership rating of {holds_trust_at} is enough. Right now, {name}'s Leadership rating is {leadership} and his opinion of you is {opinion} out of 100."
 			},
 			{
 				"key": "me",
@@ -1895,7 +1895,7 @@
 					}
 				],
 				"result": "",
-				"rule": "The players follow a captain whose Leadership rating is {holds_at} or better. If {name} rates you {holds_opinion_at} out of 100 or better, {holds_trust_at} is enough. {name}: Leadership {leadership}, rates you {opinion} out of 100."
+				"rule": "The players will listen to {name} if his Leadership rating is {holds_at} or more. If his opinion of you is {holds_opinion_at} out of 100 or more, a Leadership rating of {holds_trust_at} is enough. Right now, {name}'s Leadership rating is {leadership} and his opinion of you is {opinion} out of 100."
 			}
 		]
 	},
@@ -1956,7 +1956,7 @@
 					}
 				],
 				"result": "",
-				"rule": "The players follow a captain whose Leadership rating is {holds_at} or better. If {name} rates you {holds_opinion_at} out of 100 or better, {holds_trust_at} is enough. {name}: Leadership {leadership}, rates you {opinion} out of 100."
+				"rule": "The players will listen to {name} if his Leadership rating is {holds_at} or more. If his opinion of you is {holds_opinion_at} out of 100 or more, a Leadership rating of {holds_trust_at} is enough. Right now, {name}'s Leadership rating is {leadership} and his opinion of you is {opinion} out of 100."
 			},
 			{
 				"key": "me",
@@ -2332,7 +2332,7 @@
 			"Some of the group say your word means nothing"
 		],
 		"text": [
-			"{name} speaks for {faction_size} players who watched you break a promise. They want you to front them and own it. {advisor_name} has heard the same in the rooms."
+			"{name} has come to see you on behalf of {faction_size} players who stopped trusting you after you broke a promise. They want you to meet them and admit that you broke it. {advisor_name} has heard players complaining about it too."
 		],
 		"choices": [
 			{
@@ -2387,7 +2387,7 @@
 			"The group that stopped believing you wants it settled"
 		],
 		"text": [
-			"{name} says the {faction_size} of them are done waiting. Own it, or he wants out."
+			"{name} and the other players who stopped trusting you are sick of waiting for you to admit that you broke a promise. If you don't admit it now, {first} will ask for a trade."
 		],
 		"choices": [
 			{
@@ -2619,7 +2619,7 @@
 						"do": "called_out"
 					}
 				],
-				"result": "You put your side to the board before the whispers do. {restless_name} knows you know."
+				"result": "You tell the board your side of the story. {restless_name} knows that you've found out about the talks with the board."
 			},
 			{
 				"key": "back",
@@ -2634,7 +2634,7 @@
 						"d": -2
 					}
 				],
-				"result": "You bring {restless_name} into the tent. The board has heard the grumbles, and it remembers them."
+				"result": "You sort things out with {restless_name}. But the board has already heard {restless_name} complain about you, and it won't forget."
 			}
 		]
 	},
@@ -2691,7 +2691,7 @@
 						"why": "You gave ground to keep {restless_name} onside"
 					}
 				],
-				"result": "You give {restless_name} more say. The players notice who moved."
+				"result": "You give {restless_name} more say in how the team is run. The players can see that you were the one who backed down."
 			}
 		]
 	},

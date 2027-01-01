@@ -173,7 +173,7 @@
 			 "result": "A proven midfielder arrives. The young players see one fewer spot to fight for."},
 			{"key": "keep", "label": "Keep the pick",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club backed its own pathway"}, {"op": "board", "d": -3}],
-			 "result": "The pick stays. The board wanted the window pushed."}
+			 "result": "We keep our first-round pick. The board is disappointed, because it wanted the midfielder who could help us win a flag now."}
 		]
 	},
 	{

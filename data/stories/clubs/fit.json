@@ -153,7 +153,7 @@
 		"choices": [
 			{"key": "all", "label": "Send the whole list",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 3, "why": "The group sat with the club's premiership men"}, {"op": "morale", "d": 3, "who": "all"}, {"op": "board", "d": 2, "was": "members"}, {"op": "slow_start", "who": "side", "chance": 15, "on": "week"}],
-			 "result": "The history lands. It's a late Thursday."},
+			 "result": "The players love hearing stories from the old premiership players. But they get home late on Thursday night, and there's a game that weekend."},
 			{"key": "leaders", "label": "Send the captain and a few leaders",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "A balanced week before the game"}, {"op": "culture", "strand": "together", "d": -1, "why": "The legends noticed the empty seats"}],
 			 "result": "A smaller night. The legends notice who isn't there."}

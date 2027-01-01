@@ -84,7 +84,7 @@
 			 "result": "The motto goes up. Every player touches it on the way out."},
 			{"key": "players", "label": "Leave it to the players",
 			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The players were trusted to set their own standards"}, {"op": "culture", "strand": "standards", "d": -1, "why": "Nobody owned the standards"}],
-			 "result": "The leaders run with it their own way. It drifts a bit."}
+			 "result": "You let the leaders look after the motto. Some players start to slacken off, because nobody is making them live up to it."}
 		]
 	},
 	{

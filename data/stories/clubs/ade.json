@@ -53,7 +53,7 @@
 			 "result": "The phones stay quiet until the final hour."},
 			{"key": "take", "label": "Take the deal on the table",
 			 "effects": [{"op": "culture", "strand": "together", "d": 2, "why": "The group moved on clean"}, {"op": "board", "d": -2, "was": "members"}],
-			 "result": "It's done, below value. Supporters reckon the club rolled over."},
+			 "result": "You trade {name} for less than he's worth. Our supporters reckon you gave in too easily."},
 			{"key": "public", "label": "Go public about his contract",
 			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "trust", "d": -5, "temper": "backed", "why": "You aired his contract in public"}, {"op": "culture", "strand": "together", "d": -1, "why": "The list saw how the club treats a player who wants out"}],
 			 "result": "The members side with the club. The rest of the list takes note."}

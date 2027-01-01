@@ -120,7 +120,7 @@
 			 "result": "Money comes in. The old guard grumble."},
 			{"key": "keep", "label": "Keep the list",
 			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "Long-time members kept their exclusive badge"}, {"op": "board", "d": -2, "was": "funds"}],
-			 "result": "The badge stays exclusive. Revenue is left on the table."}
+			 "result": "We don't sell any extra memberships. Our long-time members are happy, but the club misses out on the money."}
 		]
 	},
 	{
