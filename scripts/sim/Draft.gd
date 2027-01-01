@@ -694,6 +694,8 @@ func pick_for_me() -> bool:
 		# rate him worth the pick.
 		var b := pending_bid
 		return answer_bid(rates_worth(user_club, _pool_player(str(b["id"])), int(b["pick"])))
+	if _no_room_for_pick():
+		return user_pass()
 	var p := _best_ai_pick(user_club)
 	if p.is_empty():
 		# Nothing left the club would take (a fourth ruck): pass, as a rival
@@ -714,9 +716,15 @@ func pick_for_me() -> bool:
 
 
 ## Your pick, made for you, would be a pass: at a National Draft with nothing
-## left your club would take, and a list long enough to pass.
+## left your club would take, and a list long enough to pass, or no cap room for the pick's wage.
 func pick_for_me_passes() -> bool:
-	return intake_mode and is_user_turn() and pass_block_reason() == "" and _best_ai_pick(user_club).is_empty()
+	return intake_mode and is_user_turn() and pass_block_reason() == "" \
+			and (_no_room_for_pick() or _best_ai_pick(user_club).is_empty())
+
+
+## Your cap has no room for the wage of the pick on the clock, whoever you took with it.
+func _no_room_for_pick() -> bool:
+	return intake_mode and pick_wage() > room_left(user_club)
 
 
 ## Makes rival picks until your turn or the end, unless rivals are held (hold_rivals).

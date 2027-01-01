@@ -2149,6 +2149,7 @@ func _test_draft_checks_the_cap() -> void:
 	_check(why == "Not enough cap room: pick %d is paid %s.\nWe have %s left." % [draft.pick_index + 1, Contracts.money(wage), Contracts.money(wage - 1000)],
 			"A pick we have no room for is refused in words (%s)" % why)
 	_check(draft.pass_block_reason() == "", "Short of the minimum with no room, we may pass (%s)" % draft.pass_block_reason())
+	_check(draft.pick_for_me_passes(), "Pick for me passes when the cap has no room for the wage")
 	draft.club_room[me] = spent + wage
 	_check(not draft.pick_block_reason(p).contains("cap room"), "With the room, the pick is not refused for room (%s)" % draft.pick_block_reason(p))
 	_check(draft.pass_block_reason() != "", "With the room, the minimum holds: no pass")
