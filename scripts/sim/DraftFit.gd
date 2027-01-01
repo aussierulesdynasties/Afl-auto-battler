@@ -9,12 +9,14 @@ extends RefCounted
 ##
 ## Each held archetype marks MARKED prospects (director 2026-11-10: 6 a class),
 ## the top of the class by your scouts' read of what that archetype values, so
-## a prospect can carry one mark from each set. Your read uses the same noise
-## as the Combine report (DraftScouting), narrowed by your recruiting budget
-## and by seeing him in your pre-season match.
+## a prospect can carry one mark from each set. Your read is the same one the
+## prospect's sheet shows (DraftScouting.read_skills), narrowed by your
+## recruiting budget and by seeing him in your pre-season match.
 
 ## How many of the closest reads are marked.
 const MARKED := 6
+## The half width of the range a mark shows, in spreads of the read.
+const RANGE := 1.5
 
 ## What each archetype values: attribute weights (Strategic weights are
 ## PlanFit.NEEDS for his plan). FATH and GAMB read the projection instead.
@@ -86,7 +88,6 @@ static func marks(pool: Array, held: Dictionary, club: String, seed: int, mult :
 ## Your scouts' read of one prospect for archetype `id`: {"arch", "value",
 ## "half", "text", "rank"}; {} when he has no football model to read.
 static func read(p: Dictionary, id: String, club: String, seed: int, mult := 1.0) -> Dictionary:
-	var u := maxf(0.25, float(mult) * DraftScouting.seen_mult(p, club))
 	if id == "FATH" or id == "GAMB":
 		var view := DraftScouting.projection(p, club, seed, mult)
 		var pot := int(view["potential_mid"])
@@ -98,18 +99,30 @@ static func read(p: Dictionary, id: String, club: String, seed: int, mult := 1.0
 		return {"arch": id, "value": pot, "rated": ov, "half": half, "rank": float(pot - ov),
 				"text": "%s: rated %s now, ceiling %s" % [SUITS[id][0],
 						DraftScouting.range_text(view["overall"]), DraftScouting.range_text(view["potential"])]}
-	var a: Dictionary = p.get("attr", {})
-	if a.is_empty() or not WEIGHTS.has(id):
+	if (p.get("attr", {}) as Dictionary).is_empty() or not WEIGHTS.has(id):
 		return {}
-	var score := 0.0
+	var a := DraftScouting.read_skills(p, club, seed, mult)
+	var seen := 0.0
 	for k in WEIGHTS[id]:
-		score += float(WEIGHTS[id][k]) * Attributes.value(a, k)
-	var seen := clampf(score + DraftScouting._normal(DraftScouting._key(p, club, seed, "fit_" + id))
-			* DraftScouting.COMBINE_NOISE * u, 1.0, 99.0)
+		seen += float(WEIGHTS[id][k]) * Attributes.value(a, k)
 	var value := int(round(seen))
-	var half := maxi(2, int(round(1.5 * DraftScouting.COMBINE_NOISE * u)))
+	var half := maxi(2, int(round(RANGE * DraftScouting.skill_sd(p, club, mult) * _blend(WEIGHTS[id]))))
 	return {"arch": id, "value": value, "half": half, "rank": seen,
 			"text": _text(id, value, half)}
+
+
+## How much of one skill's error is left in a blend of them: two skills' errors
+## partly cancel, one's does not ({"pressure": 1.0} 1.0).
+static func _blend(weights: Dictionary) -> float:
+	var sum := 0.0
+	for k in weights:
+		var w := float(weights[k])
+		if k == "disposal":   # Kicking and Handballing (Attributes.disposal_of)
+			var h := Attributes.HANDBALL_SHARE
+			sum += w * w * (h * h + (1.0 - h) * (1.0 - h))
+		else:
+			sum += w * w
+	return sqrt(sum)
 
 
 ## "Presses like your side: pressure 72-84": the read as a range, as OVR and POT are.
