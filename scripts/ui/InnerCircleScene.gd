@@ -263,8 +263,12 @@ func _tie(kind: String, pair: Array) -> Control:
 	flow.add_child(_name(str(pair[0])))
 	var says := UiKit.line("mentors" if kind == "mentor" else "and", UiKit.SECONDARY, UiKit.MUTED)
 	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	flow.add_child(says)
-	flow.add_child(_name(str(pair[1]), ", his " + str(pair[2]) if str(pair[2]) != "" else ""))
+	# The word between them goes with the second name, so where both don't fit on a line the next one
+	# starts "and Callum Coleman-Jones" and never looks like another pair.
+	var other := UiKit.hbox(UiKit.Space.CLOSE)
+	other.add_child(says)
+	other.add_child(_name(str(pair[1]), ", his " + str(pair[2]) if str(pair[2]) != "" else ""))
+	flow.add_child(other)
 	return flow
 
 
