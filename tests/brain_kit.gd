@@ -352,6 +352,24 @@ func _choice_world(h: int, there: Array):
 	return w
 
 
+## A world after the hit (or with `hit` false, with the throw up) with the men in `there` ([man, place])
+## standing where it says and the rest far off, null with a failed check when it can't be built. Geelong v Hawthorn
+## unless `sides` is given.
+func _after_the_hit(there: Array, hit := true, sides := []):
+	var w = _whole(_world(_players(sides), WORLD_SEED, null, sides), "a scene")
+	if w == null:
+		return null
+	var all: Array = there.duplicate()
+	for i in 36:
+		if not there.any(func(t): return int(t[0]) == i):
+			all.append([i, Vector2(-45.0 if i < 18 else 45.0, 24.0 - 2.5 * float(i % 18))])
+	_stand(w, all)
+	w.happen("throwup")
+	if hit:
+		w.happen("hitout", w.HOME_RUCK)
+	return w
+
+
 ## The rest of the 36 men in `there` ([man, place, ...]) too, each far from the middle, 50 for everything.
 func _and_the_rest(there: Array) -> Array:
 	var all := there.duplicate()
