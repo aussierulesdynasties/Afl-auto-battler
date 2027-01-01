@@ -75,18 +75,18 @@ func _test_auto_matches_select_22() -> void:
 			"With no selection the side is exactly the automatic best 22")
 
 
-## Automatic selection treats ruck as a specialist position. A higher-OVR
-## recognised ruck must not start ahead of a clearly better tap player.
+## Automatic selection starts the best Ruck rating, not the best tap player
+## (docs/RATING_REBUILD.md §4; the live suite is tests/test_ruck_selection.gd).
 func _test_ruck_selection_integrity() -> void:
 	var list: Array = []
 	var ruck_ids := []
 	for src in GameDB.players:
 		var p: Dictionary = src.duplicate(true)
 		list.append(p)
-		if Ratings.plays_role(p, "RUCK"):
+		if str(p["role"]) == "RUCK":
 			ruck_ids.append(str(p["id"]))
 			p["attr"]["ruck"] = 40
-	_check(ruck_ids.size() >= 2, "The league pool contains two recognised rucks for the selection test")
+	_check(ruck_ids.size() >= 2, "The league pool contains two listed rucks for the selection test")
 	if ruck_ids.size() < 2:
 		return
 	var high_ovr: String = str(ruck_ids[0])
@@ -104,8 +104,8 @@ func _test_ruck_selection_integrity() -> void:
 		if str(p["role"]) == "RUCK":
 			starter = str(p["id"])
 			break
-	_check(starter == tapper,
-			"Auto-pick starts the best tap ruck, not the highest-OVR recognised ruck")
+	_check(starter == high_ovr,
+			"Auto-pick starts the best-rated ruck, not the one with the better taps alone")
 
 
 ## The team builder places a selection on the field: the centre square is

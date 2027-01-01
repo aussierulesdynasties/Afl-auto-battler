@@ -67,6 +67,10 @@ var coach_style := "balanced"
 
 ## Role-group strengths
 var ruck := 45.0
+## The ruck's full rating as a ruck (Rating.at), which selection picks him on
+## (Ratings.by_ruck): what `contest` weighs, so a club is never marked down for
+## playing its better ruck.
+var ruck_rating := 45.0
 ## The centre midfielders' contested ball (wingers left out): the stoppage-win strength.
 var mid_contest := 45.0
 ## All the midfielders' disposal.
@@ -170,6 +174,7 @@ func _aggregate() -> void:
 	# The ruck contest reads Ruck and Strength (MatchSim._ruck_of).
 	ruck = ((1.0 - Attributes.STRENGTH_SHARE) * _mean(rucks, "ruck")
 			+ Attributes.STRENGTH_SHARE * _mean(rucks, "strength"))
+	ruck_rating = 45.0 if rucks.is_empty() else float(Rating.at(rucks[0], "Ruck"))
 	mid_contest = _mean(centre, "contested_ball")
 	mid_disposal = _mean(mids, "disposal")
 	mid_carry = _mean(mids, "work_rate")   # the running game
@@ -186,7 +191,7 @@ func _aggregate() -> void:
 
 	# Star power is gone (OVR's job): the other three keep their proportions
 	# (RATING_REBUILD §2).
-	contest = 0.48 * mid_contest + 0.27 * ruck + 0.25 * mid_disposal
+	contest = 0.48 * mid_contest + 0.27 * ruck_rating + 0.25 * mid_disposal
 	attack = (0.40 * fwd_goal + 0.26 * mid_carry + 0.20 * fwd_create
 			+ 0.14 * fwd_mark)
 	defence = (0.50 * def_pressure + 0.32 * def_intercept
