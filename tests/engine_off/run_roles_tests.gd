@@ -435,7 +435,7 @@ func _test_selection_narrow_phones() -> void:
 				and Selection.save_best_23_button(self, ui) == null,
 				"%s: a real tap picks him and his line takes the foot's place (%s, line %s, foot %s)" % [tag, why, str(bar.get_global_rect()) if bar else "none", str(foot_at)])
 		var says := Selection.lane_says(self, ui)
-		_check(says != null and says.text.contains("Tap who he swaps with"), "%s: the list's edge says what to tap next (%s)" % [tag, says.text if says else "none"])
+		_check(says != null and says.text.contains("%s who he swaps with" % load("res://scripts/core/ScreenLayout.gd").tap_word()), "%s: the list's edge says what to tap next (%s)" % [tag, says.text if says else "none"])
 		_check(pitch.get_global_rect().is_equal_approx(oval_at), "%s: the oval does not move when you pick" % tag)
 		_check(_no_scroll(Selection.scroll(self, ui, true)), "%s: the page does not scroll with a player picked" % tag)
 		# Pulled up with a real tap: the filter row heads the list, his line keeps the foot.
@@ -540,8 +540,8 @@ func _test_selection_pages_tests() -> void:
 				and Selection.bench_spots(self, ui, true).size() == 5,
 				"Phone: the 18 and the bench are all on the page (%s)" % tag)
 		var phone_hint: Label = Selection.hint(self, ui, true)
-		_check(phone_hint != null and phone_hint.text.contains("Tap two of our players to swap them. Or drag one onto the other.")
-				and not phone_hint.text.contains("Click"), "Phone: the help line says Tap, not Click (%s)" % tag)
+		_check(phone_hint != null and phone_hint.text.contains("%s two of our players to swap them. Or drag one onto the other." % load("res://scripts/core/ScreenLayout.gd").tap_word()),
+				"Phone size: the help line says how to swap (%s)" % tag)
 		var inter := Selection.interchange_row(self, ui, true)
 		var save: Button = Selection.save_best_23_button(self, ui, true)
 		_check(inter != null and save != null and _in_foot(ui, save)

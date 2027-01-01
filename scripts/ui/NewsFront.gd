@@ -183,6 +183,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
 				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == HallOfFame.NEWS_KIND:
+		# The Australian Football Hall of Fame: who went in, and who missed out.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "match_story":
 		# Your match's hero: "<headline>. <hero>: <his game>."
 		m = _re("hero", "^((.+) stars as (.+?) (?:beat|and) .+?)\\. (.+)$").search(text)
@@ -221,6 +226,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 	elif kind == Nemesis.NEWS_KIND:
 		# Your nemesis (Nemesis.gd): his headline and what he had to say.
 		s.merge({"club": str(item.get("club", "")), "weight": 74, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
+	elif kind == Standoffs.KIND:
+		# A star who won't train until he is paid (Standoffs): what he did, or what a journalist makes of it.
+		s.merge({"club": str(item.get("club", "")), "name": str(item.get("name", "")), "weight": 72, "headline": str(item.get("headline", text)),
 				"standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
 	elif kind == OldPlayers.NEWS_KIND:
@@ -274,6 +284,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 	elif kind == LifetimeKid.KIND:
 		# The once-in-a-lifetime kid (LifetimeKid): a rumour a year, then his name on draft night.
 		s.merge({"club": str(item.get("club", "")), "weight": 90 if item.has("club") else 66,
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
+	elif kind == Documentary.KIND:
+		# The documentary crew (Documentary): who she is filming, a scene cut, and the show going on TV.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
 				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
 	elif kind == "trade":

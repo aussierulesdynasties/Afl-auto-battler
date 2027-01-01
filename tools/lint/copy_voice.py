@@ -139,7 +139,7 @@ HUB = "scripts/ui/HubScene.gd"
 HUB_NEW = [
     "Our week", "This is home base. Who we play next is up top.",
     "Pick the side in Team. Set how we play in Coaching.",
-    "The week's open jobs sit here. Tap one to go to it; it ticks when done.",
+    "The week's open jobs sit here. %s one to go to it; it ticks when done.",
     "The list is a guide, never a gate. Play match or Sim the week, jobs left or not.",
     "Our list is set", "Start the season", "No game for us in %s.",
     "We have a week off while the rest of the series plays on.",
@@ -288,7 +288,7 @@ DRAFT_PASS = {
     "scripts/ui/DraftScene.gd": [[
         "Our scouts' read. Each rating can be out as far as his OVR range.", "\"On our list\"", "\"Our list\"",
         "Every pick shows here, from all %d rival clubs too. The newest come first.", "\"Our pick\"",
-        "Our list starts here.", "Take a player from the pool. Tap a position to find the cover we lack.",
+        "Our list starts here.", "Take a player from the pool. %s a position to find the cover we lack.",
         "Our side so far, against the league", "Waiting for our next pick.",
         "We're short of %s. Others will fill in.", "Our list is ready. Time for Round 1.",
         "We have passed: no more picks", "Our list is full: %s %s will pass", "We take no more players in this draft.",
@@ -311,7 +311,7 @@ DRAFT_PASS = {
         "Each player we take costs his salary. Our list must fit under the cap. It must have at least one ruck.",
         "The position counts show where we're short.", "Four tests on the day. Every club sees the same results.",
         "They tell us about the athlete: speed, running, spring, kicking. They don't tell us he can play.",
-        "His junior numbers are on his sheet, with our scouts' guess at OVR and POT. Tap a name to weigh him up.",
+        "His junior numbers are on his sheet, with our scouts' guess at OVR and POT. %s a name to weigh him up.",
         "The weeks before Round 1. Get our squad fit and try our ideas out.",
     ], ["carry your club", "When your pick comes up", "Each player you take", "where you're short",
         "They tell you about", "your scouts' guess", "try your ideas out"]],
@@ -367,7 +367,7 @@ CONTRACTS_PASS = {
         "Choose a club. Put players or picks on each side.", "To buy, add one of theirs alone and Ask their price.",
         "Contenders want help now. Rebuilders want youth and picks.",
         "Tonight only picks change hands, from this draft and the next two.",
-        "When a club bids for our pick", "The draft waits while we deal. Tap Back to the draft when done.",
+        "When a club bids for our pick", "The draft waits while we deal. %s Back to the draft when done.",
     ], ["\"Your staff\"", "draft you rebuild:", "players you want to keep", "insulted: it counts", "Want one of theirs?",
         "help now; rebuilders", "change hands: this draft", "bids for your pick", "your own deal", "this sheet is open"]],
     "scripts/state/GameState.gd": [[
@@ -537,8 +537,8 @@ def check(root, allow=None, sources=None, tales=None):
     return out
 
 
-## Phone first: a line of copy says "tap", never "click". A screen that names the pointer by
-## device asks ScreenLayout.tap_word() (a one-word literal, so the scan passes it).
+## A finger taps and a mouse clicks, so a line that tells the player to press something writes
+## neither word: it takes ScreenLayout.tap_word() (one-word literals, so the scan passes them).
 CLICK = re.compile(r"(?i)(?<![A-Za-z])click(s|ed|ing)?(?![A-Za-z])")
 
 
@@ -552,7 +552,29 @@ def check_no_click(root, sources=None):
             continue  # copy-voice reports the broken JSON
         for n, s in strings:
             if CLICK.search(s):
-                out.append(Finding(path, n, "no-click", "copy says 'tap', not 'click': \"%s\"" % s[:90]))
+                out.append(Finding(path, n, "no-click", "write \"%%s\" and ScreenLayout.tap_word(), not 'click': \"%s\"" % s[:90]))
+    return out
+
+
+## "Tap" as something to do with a finger. The football word passes: "Tap ruck", "the tap", "our ruck's tap".
+TAP = re.compile(r"(?i)(?<![A-Za-z])(?<!the )(?<!ruck's )tap(s|ped|ping)?(?![A-Za-z])(?!\s+ruck)")
+## The brain's own notes and problem lists, never shown: its rucks tap the ball.
+TAP_NOT_SHOWN = "scripts/sim/brain/"
+
+
+def check_no_tap(root, sources=None):
+    """No copy source tells the player to "tap": a mouse would read it too (docs/TODO.md row 171)."""
+    out = []
+    for path in copy_paths(root, sources):
+        if path.startswith(TAP_NOT_SHOWN):
+            continue
+        try:
+            strings = source_strings(path, read(root, path))
+        except ValueError:
+            continue  # copy-voice reports the broken JSON
+        for n, s in strings:
+            if TAP.search(s):
+                out.append(Finding(path, n, "no-tap", "write \"%%s\" and ScreenLayout.tap_word(), not 'tap': \"%s\"" % s[:90]))
     return out
 
 

@@ -14,6 +14,7 @@ const THEM := "SYD"
 var _gs: Node
 var _db: Node
 var _cards: GDScript
+var _ties: GDScript
 var _opinion: GDScript
 var _council: GDScript
 var _promises: GDScript
@@ -41,6 +42,7 @@ func _run() -> void:
 	_gs = root.get_node("GameState")
 	_db = root.get_node("GameDB")
 	_cards = load("res://scripts/state/OffseasonCards.gd")
+	_ties = load("res://scripts/state/ClubTies.gd")
 	_opinion = load("res://scripts/sim/Opinion.gd")
 	_council = load("res://scripts/sim/Council.gd")
 	_promises = load("res://scripts/sim/Promises.gd")
@@ -265,11 +267,14 @@ func _test_star_rung() -> void:
 			var after: Dictionary = _gs.evaluate_trade(THEM, mine, [id])
 			_check(float(after["out"]) < float(before["out"]) * 0.75, "He costs a lot less (%.0f, then %.0f)" % [float(before["out"]), float(after["out"])])
 			_check(not _cards.shut(_gs, THEM), "and his club still deals with us")
+			_check(_ties.band(_gs, THEM, _ties.YOU) == "", "and thinks no less of us")
 			if got == 1:
 				print(out, "\n", _cards.wants_line(_gs, p))
 		else:
 			shut += 1
 			_check(_cards.shut(_gs, THEM), "Found out, his club is shut to us")
+			_check(_ties.band(_gs, THEM, _ties.YOU) == "sour" and str(_ties.reasons(_gs, THEM)[0]).contains(" manager in "), "and likes us less (%s)" % str(_ties.reasons(_gs, THEM)))
+			_gs.club_ties = {}
 			_check(str(_gs.evaluate_trade(THEM, mine, [id])["code"]).begins_with("trade_shut"), "and turns every deal down (%s)" % str(_gs.evaluate_trade(THEM, mine, [id])))
 			_check(str(_gs.evaluate_trade("CAR", mine, [str(_gs.season.lists["CAR"][0]["id"])]).get("code", "")) != "trade_shut", "Other clubs still deal")
 			_gs.season_year += 1

@@ -381,7 +381,8 @@
 			}
 		],
 		"when": {
-			"winning_run_min": 3
+			"winning_run_min": 3,
+			"filming": 0
 		}
 	},
 	{

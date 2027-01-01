@@ -18,6 +18,8 @@ extends RefCounted
 ## one from him arrives. No one texts twice about one thing in a season, and only MOST_AT_ONCE arrive
 ## on one day. The sizes are the agent's, the director's to change.
 ##
+## What you tell a journalist, he posts on Social (PhoneSocial.quoted).
+##
 ## gs.phone = {"threads": {who: {"name", "role", "club", "msgs": [{"me", "t", "y", "w"}], "ask": {"kind",
 ## "facts", "replies": [index]}, "new": bool, "at": n}}, "n": texts so far, "sent": {"kind|who|what": year},
 ## "fair": {player id: year}}. `who` is "m:<manager>", "c:<cid>" or "j:<journalist>". A save without
@@ -413,6 +415,8 @@ static func reply(gs, who: String, i: int) -> bool:
 	_put(gs, t, false, str(r["back"]).format(facts))
 	gs.phone["n"] = int(gs.phone.get("n", 0)) + 1
 	t["at"] = int(gs.phone["n"])
+	if who.begins_with("j:"):
+		PhoneSocial.quoted(gs, who, str(ask["kind"]), i, facts)
 	var why := str(r.get("why", "")).format(facts)
 	if bool(r.get("fair", false)):
 		var fair: Dictionary = gs.phone.get("fair", {})
@@ -445,6 +449,7 @@ static func _feels(gs, who: String, d: int, why: String) -> void:
 				ClubTies.texted(gs, _club_of(gs, who), float(d) * CLUB_POINT, why)
 
 
-## Someone else has your job now (Heirs): a new coach has a new phone.
+## Someone else has your job now (Heirs): a new coach has a new phone, with nobody's texts on it. What
+## everyone has posted is there for anyone to read.
 static func new_phone(gs) -> void:
-	gs.phone = {}
+	gs.phone = {"social": gs.phone["social"]} if gs.phone.has("social") else {}
