@@ -295,6 +295,7 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 		for w in words:
 			f["%s_%s" % [pair[0], w]] = words[w]
 		f["%s_He" % pair[0]] = str(words["he"]).capitalize()
+	f["old_whom"] = Coaches.whom({"cid": str(rec.get("mem", {}).get("old_id", ""))}, str(rec.get("mem", {}).get("old_name", "")))
 	f.merge(Nemesis.live(gs, club), true)
 	for k in ["flag_year", "flag_years_on"]:
 		if not f.has(k):

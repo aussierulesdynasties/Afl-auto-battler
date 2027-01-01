@@ -3337,7 +3337,7 @@
        "old_said": "credit",
        "old_side": "cut"
       },
-      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played {old_him} you gave {old_him} {old_his} due. {old_He}'s coaching {opp} again this week, and {journalist} asks if you regret how it ended."
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played {old_him} you gave {old_whom} {old_his} due. {old_He}'s coaching {opp} again this week, and {journalist} asks if you regret how it ended."
      },
      {
       "when": {
@@ -3404,7 +3404,7 @@
      },
      {
       "key": "due_cut",
-      "label": "Give {old_him} {old_his} due",
+      "label": "Give {old_whom} {old_his} due",
       "when": {
        "old_side": "cut"
       },

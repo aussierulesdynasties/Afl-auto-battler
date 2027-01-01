@@ -855,6 +855,7 @@ static func about(text: String, name: String, c := {}) -> String:
 	var who := first_of(name) if name != "the old coach" else "the coach"
 	var out := text
 	for v in ["gave", "sacked", "handed", "got", "put", "without"]:
+		out = out.replace("%s you your" % v, "%s %s your" % [v, Coaches.whom(c, name)])
 		out = out.replace("%s you" % v, "%s %s" % [v, Coaches.pronouns(c)["him"]])
 	out = out.replace("became your", "became %s" % CopyRules.possessive(who))
 	var re := RegEx.new()

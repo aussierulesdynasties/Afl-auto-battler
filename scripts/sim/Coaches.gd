@@ -269,6 +269,11 @@ static func pronouns(c: Dictionary) -> Dictionary:
 	return {"he": "he", "him": "him", "his": "his"}
 
 
+## The word before "his": "gave him his due". A woman goes by her surname there, never "gave her her due".
+static func whom(c: Dictionary, name: String) -> String:
+	return Heirs.short(name) if SHE.has(str(c.get("cid", ""))) else "him"
+
+
 static var _HE: RegEx = null
 
 

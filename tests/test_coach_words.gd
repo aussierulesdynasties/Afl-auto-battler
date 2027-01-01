@@ -99,7 +99,8 @@ func _both(what: String, scene: Callable) -> void:
 		if was == now:
 			continue
 		moved += 1
-		_check(now == Coaches.said(was, {"cid": HER}), "%s: only those words change (\"%s\" and \"%s\")" % [what, was, now])
+		# "gave him his due" has her name in it, so it never reads "gave her her due".
+		_check(now == Coaches.said(was, {"cid": HER}).replace("her her ", "McMillan her "), "%s: only those words change (\"%s\" and \"%s\")" % [what, was, now])
 		if OS.get_environment("PRINT") != "":
 			print("LINE|%s|%s|%s" % [what, was, now])
 	_check(moved > 0, "%s: a line that used to say \"he\" is among them" % what)
