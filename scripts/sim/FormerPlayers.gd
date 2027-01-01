@@ -9,9 +9,10 @@ extends RefCounted
 ##   in this career                one of those spells runs past
 ##                                 Career.BEFORE_GAME (a real-life spell that
 ##                                 ended before the game began does not count)
-##   how he left                   last off-season's wrap (GameState.season_wrap
-##                                 "outs"), the only place the move is kept;
-##                                 "" for an older move
+##   how he left, and when         his career facts (Departures), for good; a
+##                                 move from before they were kept is only in
+##                                 last off-season's wrap (GameState.season_wrap
+##                                 "outs"), and "" once that is gone
 ##   his role now                  his club's captaincy record
 ##   his best and fairests for you GameState.honour_roll (your club's winner)
 ##
@@ -26,19 +27,21 @@ const REPORT_MINUTES := 60
 const MATCH_MINUTES := 120
 
 ## How a player left, in words, by the move's kind.
-const HOW_WORDS := {"trade": "traded", "delisted": "delisted"}
+const HOW_WORDS := {"trade": "traded", "traded": "traded", "delisted": "delisted", "free_agent": "left as a free agent"}
 
 
 ## The ex-players in `opp_list` (the opposition's players), the most games for
 ## you first: {"id", "p", "games", "goals", "from", "to", "how", "role", "bf"}.
 ##   how    "traded", "delisted", "left as a free agent" or "" (not kept)
+##   left   his last departure from you (Departures.last_from), {} if not kept
 ##   moved  true when he left in the off-season just gone
 ##   role   "captain", "vice-captain" or ""
 ##   bf     the years he won your best and fairest
 ## `wrap` is GameState.season_wrap, `year` the season being played,
-## `captaincy` the opposition's Captaincy record, `honour_roll` GameState's.
+## `captaincy` the opposition's Captaincy record, `honour_roll` GameState's,
+## `facts` GameState.career_facts.
 static func against(opp_list: Array, my_club: String, year: int, wrap: Dictionary = {},
-		captaincy: Dictionary = {}, honour_roll: Array = []) -> Array:
+		captaincy: Dictionary = {}, honour_roll: Array = [], facts: Dictionary = {}) -> Array:
 	var out := []
 	if my_club == "":
 		return out
@@ -76,6 +79,10 @@ static func against(opp_list: Array, my_club: String, year: int, wrap: Dictionar
 		if moved:
 			var raw := str(left_how[id])
 			how = HOW_WORDS.get(raw, "left as a free agent" if raw.begins_with("free agent") else "")
+		var left := Departures.last_from(facts, id, my_club)
+		if not left.is_empty():
+			moved = int(left["y"]) == year - 1
+			how = str(HOW_WORDS.get(left["how"], ""))
 		var bf := []
 		for e in honour_roll:
 			if str((e as Dictionary).get("my_club", "")) != my_club:
@@ -84,7 +91,7 @@ static func against(opp_list: Array, my_club: String, year: int, wrap: Dictionar
 			if not w.is_empty() and str((w[0] as Dictionary).get("id", "")) == id:
 				bf.append(int((e as Dictionary).get("year", 0)))
 		out.append({"id": id, "p": p, "games": games, "goals": goals, "from": first, "to": last,
-				"how": how, "moved": moved, "role": _role(captaincy, id), "bf": bf})
+				"how": how, "moved": moved, "left": left, "role": _role(captaincy, id), "bf": bf})
 	out.sort_custom(func(a, b):
 		if int(a["games"]) != int(b["games"]):
 			return int(a["games"]) > int(b["games"])
@@ -104,7 +111,8 @@ static func _role(rec: Dictionary, id: String) -> String:
 
 ## The pre-match line for one of them: "Sam Walsh, 142 games for us, now
 ## Carlton's captain." / "Sam Walsh, traded to Carlton last year, lines up
-## against us." / "Sam Walsh, 142 games for us, now plays for Carlton."
+## against us." / "Sam Walsh, 142 games for us until we delisted him in 2029, now
+## plays for Carlton." / "Sam Walsh, 142 games for us, now plays for Carlton."
 ## `name` is his display name, `club` his club's name as the sheet says it.
 static func poster_line(row: Dictionary, name: String, club: String) -> String:
 	var role := str(row.get("role", ""))
@@ -114,7 +122,8 @@ static func poster_line(row: Dictionary, name: String, club: String) -> String:
 		return "%s, %s, now %s's %s." % [name, games, club, role]
 	if bool(row.get("moved", false)) and str(row.get("how", "")) == "traded":
 		return "%s, traded to %s last year, lines up against us." % [name, club]
-	return "%s, %s, now plays for %s." % [name, games, club]
+	var until := Departures.until_words(row.get("left", {}))
+	return "%s, %s%s, now plays for %s." % [name, games, " " + until if until != "" else "", club]
 
 
 ## The report line: "Sam Walsh against his old side: 31 touches, 1 goal."

@@ -31,9 +31,10 @@ extends RefCounted
 ## what is being decided, so reloading never rerolls an offseason.
 
 ## Each job's level for promotions and moves: senior coach 4, senior assistant 3, the line coaches 2, development 1.
-const LEVEL := {"SC": 4, "SA": 3, "MID": 2, "FWD": 2, "DEF": 2, "DEV": 1}
+## The two office jobs stand beside the line coaches: nobody steps up to or down from them (Coaches.holds).
+const LEVEL := {"SC": 4, "SA": 3, "MID": 2, "FWD": 2, "DEF": 2, "DEV": 1, "LM": 2, "HP": 2}
 ## Vacancies are filled top-down, so a promotion's vacancy is filled after it.
-const FILL_ORDER := ["SC", "SA", "MID", "FWD", "DEF", "DEV"]
+const FILL_ORDER := ["SC", "SA", "MID", "FWD", "DEF", "DEV", "LM", "HP"]
 
 ## Seasons a coach must hold his role before an ordinary step up (a senior assistant stepping up at his own club needs it too).
 const MIN_TENURE := 2               # seasons in a role before an ordinary promotion
@@ -59,6 +60,14 @@ const POOL_MIN := 34               # available + away coaches kept in the market
 const POOL_TOP := 40
 ## The lowest a top-up's target may fall once former players in the pathways are taken off it.
 const POOL_FLOOR := 20             # generated top-up never lets the pool fall below this
+## List managers, and heads of high performance, out of work that a top-up keeps:
+## about POOL_TOP's share of 18 jobs, and one more in the year before a new club enters.
+const OFFICE_POOL := 6
+## The spread of the first list managers' and heads of high performance's skill,
+## either side of its middle: the seeded coaches' (most Good, a quarter Strong or better).
+const OFFICE_SPREAD := 18.0
+## The middle of that spread (see the comment above OFFICE_SPREAD).
+const OFFICE_CENTRE := 72.0
 ## The most coaching news lines one offseason returns.
 const NEWS_CAP := 8
 
@@ -119,6 +128,11 @@ static func tenure(c: Dictionary, year: int) -> int:
 
 ## Will this coach take this job? `year` is the season just finished.
 static func would_take(c: Dictionary, club: String, job: String, year: int) -> bool:
+	if not Coaches.holds(c, job):
+		return false
+	# Your nemesis won't work for you (Nemesis.gd).
+	if club != "" and str(c.get("shuns", "")) == club:
+		return false
 	var status := str(c.get("status", ""))
 	if status == "club":
 		# Employed coaches only move up, and not straight out of a new role.
@@ -191,7 +205,7 @@ static func would_step_down(inc: Dictionary, year: int) -> bool:
 static func step_down_job(inc: Dictionary, open: Array) -> String:
 	var mine := level(str(inc.get("job", "")))
 	for job in FILL_ORDER:
-		if job != "SC" and open.has(job) and level(job) < mine:
+		if job != "SC" and open.has(job) and level(job) < mine and Coaches.holds(inc, job):
 			return job
 	return ""
 
@@ -559,9 +573,10 @@ static func settle_promises(coaches: Dictionary, club: String, job: String, appo
 
 
 ## What a club offers to keep him: a succession promise to a line coach, a plea
-## to a senior assistant or a coach already promised the job.
+## to a senior assistant, a coach already promised the job, or a list manager or head
+## of high performance, who can't hold it.
 static func club_answer(c: Dictionary) -> String:
-	return "stay" if str(c.get("job", "")) == "SA" or c.has("promise") else "promise"
+	return "stay" if str(c.get("job", "")) == "SA" or c.has("promise") or Coaches.office(c) != "" else "promise"
 
 
 ## The steps a club may go over a coach's ask (director 2026-12-12: up to 20%).
@@ -653,6 +668,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 		ensure_fields(coaches[cid], year)
 
 	_develop(coaches, year, seed)
+	_develop_offices(coaches, year, seed)
 	_reputation(coaches, results, str(ctx.get("premier", "")), year)
 
 	# Retirements.
@@ -694,7 +710,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 			c["protect_to"] = year + PREMIER_PROTECTION
 		var protected := int(c.get("protect_to", 0)) > year
 		var fails := int(c["fail_streak"])
-		if not protected and not first and (fails >= 2 or (fails >= 1 and bool(r.get("severe", false))
+		if not protected and not first and (str(r.get("president", "")) != "" or fails >= 2 or (fails >= 1 and bool(r.get("severe", false))
 				and year - int(c.get("sc_since", year)) >= 2)):
 			sack_list.append([fails + (1 if bool(r.get("severe", false)) else 0), cid])
 		elif int(c.get("contract_to", year + 1)) <= year:
@@ -732,7 +748,9 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 		c["rep"] = maxi(20, int(c.get("rep", 50)) - 8)
 		_leave_job(c, year)
 		log["sackings"] += 1
-		news.append([2, "%s have sacked senior coach %s." % [GameDB.club_name(club), _name(c)]])
+		# His president's doing, when it was (Presidents.sack_reason).
+		var why := str((results.get(club, {}) as Dictionary).get("president", ""))
+		news.append([2, "%s have sacked senior coach %s.%s" % [GameDB.club_name(club), _name(c), "" if why == "" else " %s." % why]])
 
 	# Coaches you released are already free; nothing else to do for them.
 
@@ -888,6 +906,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 
 	_prune(coaches, archive, year, my_club, log)
 	_top_up(coaches, year, seed, log, clubs)
+	_top_up_offices(coaches, year, seed, log, clubs)
 
 	news.sort_custom(func(a, b): return int(a[0]) < int(b[0]))
 	var texts: Array = []
@@ -1058,10 +1077,11 @@ static func staff_new_clubs(coaches: Dictionary, clubs: Array, my_club: String, 
 	var filled := []
 	var log := {"generated": 0}
 	for club in clubs:
-		if not Coaches.staff(coaches, club).is_empty():
+		var held := Coaches.staff(coaches, club)
+		if Coaches.JOBS.any(func(j): return held.has(j)):
 			continue
 		for job in FILL_ORDER:
-			if job == "SC" and club == my_club:
+			if held.has(job) or (job == "SC" and club == my_club):
 				continue
 			if job == "SC":
 				var first := _foundation_coach(coaches, str(club), year)
@@ -1190,7 +1210,7 @@ static func _develop(coaches: Dictionary, year: int, seed: int) -> void:
 	for cid in coaches:
 		var c: Dictionary = coaches[cid]
 		var status := str(c.get("status", ""))
-		if status == "retired" or CoachPathway.in_pathway(c):
+		if status == "retired" or CoachPathway.in_pathway(c) or Coaches.office(c) != "":
 			continue
 		var sk: Dictionary = c["skills"]
 		var r: Callable = func(k: String) -> float: return _roll(seed, "dev|%d|%s|%s" % [year, cid, k])
@@ -1218,7 +1238,7 @@ static func _develop(coaches: Dictionary, year: int, seed: int) -> void:
 	var n := 0
 	for cid in coaches:
 		var c: Dictionary = coaches[cid]
-		if str(c.get("status", "")) == "retired" or CoachPathway.in_pathway(c):
+		if str(c.get("status", "")) == "retired" or CoachPathway.in_pathway(c) or Coaches.office(c) != "":
 			continue
 		for k in ["teach", "tactics", "manage"]:
 			total += float(c["skills"].get(k, 70))
@@ -1229,10 +1249,39 @@ static func _develop(coaches: Dictionary, year: int, seed: int) -> void:
 	var step := int(round(clampf(shift, -1.0, 1.0)))
 	for cid in coaches:
 		var c: Dictionary = coaches[cid]
-		if CoachPathway.in_pathway(c):
+		if CoachPathway.in_pathway(c) or Coaches.office(c) != "":
 			continue
 		for k in ["teach", "tactics", "manage"]:
 			c["skills"][k] = clampi(int(c["skills"].get(k, 70)) + step, SKILL_MIN, SKILL_MAX)
+
+
+## The same season for the list managers, and then for the heads of high
+## performance: the one skill grows, drifts and declines as a coach's main one
+## does, and each group is held to ANCHOR_MEAN by itself. No slowing near the top:
+## with one skill to a man that emptied the Elite grade within a few seasons.
+static func _develop_offices(coaches: Dictionary, year: int, seed: int) -> void:
+	for job in Coaches.OFFICE_JOBS:
+		var k := str(Coaches.OFFICE_SKILL[job])
+		var them := []
+		var total := 0.0
+		for cid in coaches:
+			var c: Dictionary = coaches[cid]
+			if Coaches.office(c) != job or str(c.get("status", "")) == "retired":
+				continue
+			var r: Callable = func(what: String) -> float: return _roll(seed, "dev|%d|%s|%s" % [year, cid, what])
+			var v := Coaches.skill(c, k)
+			if str(c.get("status", "")) == "club":
+				v += int(r.call("main") * 2.5)
+			elif r.call("drift") < 0.3:
+				v -= 1
+			if age(c, year + 1) >= 60 and r.call("old" + k) < 0.4:
+				v -= 1
+			c["skills"][k] = v
+			total += v
+			them.append(c)
+		var step := 0 if them.is_empty() else int(round(clampf(ANCHOR_MEAN - total / them.size(), -1.0, 1.0)))
+		for c in them:
+			c["skills"][k] = clampi(int(c["skills"][k]) + step, SKILL_MIN, SKILL_MAX)
 
 
 ## Reputation follows results for senior coaches and service for assistants;
@@ -1319,7 +1368,7 @@ static func _top_up(coaches: Dictionary, year: int, seed: int, log: Dictionary, 
 	var pool := 0
 	for cid in coaches:
 		var s := str(coaches[cid].get("status", ""))
-		if s == "free" or s == "away":
+		if (s == "free" or s == "away") and Coaches.office(coaches[cid]) == "":
 			pool += 1
 	var target := POOL_TOP
 	for club in clubs:
@@ -1339,10 +1388,86 @@ static func _top_up(coaches: Dictionary, year: int, seed: int, log: Dictionary, 
 		pool += 1
 
 
+## Keeps OFFICE_POOL list managers and as many heads of high performance out of
+## work, one more each before a new club enters.
+static func _top_up_offices(coaches: Dictionary, year: int, seed: int, log: Dictionary, clubs: Array) -> void:
+	var coming := clubs.filter(func(club): return GameDB.enter_year(club) == year + 2).size()
+	for job in Coaches.OFFICE_JOBS:
+		var pool := 0
+		for cid in coaches:
+			if Coaches.office(coaches[cid]) == job and str(coaches[cid].get("status", "")) in ["free", "away"]:
+				pool += 1
+		while pool < OFFICE_POOL + coming:
+			_generate(coaches, year, seed, log, job)
+			pool += 1
+
+
+## A list manager or head of high performance (`job`) as a new record: a made-up
+## name, never a real person's (none is researched), and the one skill, `centre`
+## with `spread` either side, most near the middle. He is out of work until appointed.
+static func _new_office(coaches: Dictionary, cid: String, job: String, year: int, seed: int,
+		centre: float, spread: float) -> Dictionary:
+	var v := centre + (_roll(seed, "gen|%s|s1" % cid) + _roll(seed, "gen|%s|s2" % cid) - 1.0) * spread
+	var c := {
+		"cid": cid, "real_name": "", "generic_name": _gen_name(cid, seed), "former_player_id": "",
+		"office": job, "skills": {str(Coaches.OFFICE_SKILL[job]): clampi(int(round(v)), SKILL_MIN, SKILL_MAX)},
+		"spec": "", "status": "free", "club": "", "job": "", "free_from": 0, "stints": [],
+		"former_sc": false, "note": "", "origin": "generated", "played": {}, "unemployed_since": year + 1,
+	}
+	coaches[cid] = c
+	return c
+
+
+## Every club in `clubs` its list manager and head of high performance, where it has
+## none and `skip` (our open jobs) doesn't hold the job for us, and the first of them
+## out of work when there are none at all: a career's start, or a save from before they
+## joined the market. `old` is the Council's record of who held them in such a save,
+## {club: {job: {id, name, agenda, manner, since}}}: they stay who they were. `year` is
+## the season being played. Returns how many jobs were filled.
+static func open_offices(coaches: Dictionary, clubs: Array, my_club: String, skip: Array, year: int, seed: int,
+		old := {}) -> int:
+	var added := 0
+	for job in Coaches.OFFICE_JOBS:
+		if not coaches.values().any(func(c): return Coaches.office(c) == job):
+			for i in OFFICE_POOL:
+				var spare := _new_office(coaches, "O_G%d_%s_%d" % [year, job, i], job, year - 1, seed, OFFICE_CENTRE, OFFICE_SPREAD)
+				ensure_fields(spare, year)
+		for club in clubs:
+			if Coaches.staff(coaches, club).has(job) or (club == my_club and skip.has(job)):
+				continue
+			var was: Dictionary = (old.get(club, {}) as Dictionary).get(job, {})
+			var cid := str(was.get("id", "O_%s_%s" % [club, job]))
+			while coaches.has(cid):
+				cid += "b"
+			var c := _new_office(coaches, cid, job, year - 1, seed, OFFICE_CENTRE, OFFICE_SPREAD)
+			for k in ["agenda", "manner"]:
+				if was.has(k):
+					c[k] = was[k]
+			if was.has("name"):
+				c["generic_name"] = was["name"]
+			c.erase("unemployed_since")
+			c["status"] = "club"
+			c["club"] = club
+			c["job"] = job
+			c["since"] = int(was.get("since", year - 1))
+			c["stints"] = [[club, job, int(c["since"]), 0]]
+			ensure_fields(c, year)
+			added += 1
+	return added
+
+
 ## A generated coach from outside the AFL: 32-48, skills 58-74, a plausible
 ## specialty. `for_job` biases the specialty when he is made to fill a job.
 static func _generate(coaches: Dictionary, year: int, seed: int, log: Dictionary, for_job: String) -> Dictionary:
 	var n := 0
+	if Coaches.OFFICE_JOBS.has(for_job):
+		while coaches.has("O_G%d_%s_%d" % [year + 1, for_job, n]):
+			n += 1
+		log["generated"] = int(log.get("generated", 0)) + 1
+		var o := _new_office(coaches, "O_G%d_%s_%d" % [year + 1, for_job, n], for_job, year, seed,
+				CoachPathway.SKILL_CENTRE, CoachPathway.SKILL_SPREAD)
+		ensure_fields(o, year + 1)
+		return o
 	while coaches.has("C_G%d_%d" % [year + 1, n]):
 		n += 1
 	var cid := "C_G%d_%d" % [year + 1, n]
@@ -1408,7 +1533,7 @@ static func _broken_line(c: Dictionary) -> String:
 
 ## A job in lower-case words for the news ("senior coach", "forwards coach").
 static func _job_word(job: String) -> String:
-	return str(Coaches.JOB_LABEL.get(job, job)).to_lower() + ("" if job == "SC" or job == "SA" else " coach")
+	return Coaches.job_name(job)
 
 
 ## The same words as _job_word.
@@ -1426,7 +1551,7 @@ static func _enter_from_pathway(coaches: Dictionary, year: int, my_club: String,
 	var pool := 0
 	for cid in coaches:
 		var st := str(coaches[cid].get("status", ""))
-		if st == "free" or st == "away":
+		if (st == "free" or st == "away") and Coaches.office(coaches[cid]) == "":
 			pool += 1
 	var target := POOL_TOP
 	for club in clubs:

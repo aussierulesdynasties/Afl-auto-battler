@@ -96,11 +96,11 @@ static func _dead(p: Dictionary) -> int:
 
 
 ## The "Re-sign him for a year" option, with his asking price in its rule. No effects listed.
-static func _resign_option(p: Dictionary) -> Dictionary:
+static func _resign_option(gs, p: Dictionary) -> Dictionary:
 	var who := _who(p)
 	return {"label": "Re-sign him for a year", "effects": [],
 		"rule": "%s stays one season at his asking price, %s. After that his career runs on his form like anyone's." % [
-			who, Contracts.money(Contracts.asking_salary(p))],
+			who, Contracts.money(Contracts.asking_salary(p, gs.resign_off(str(gs.my_club), p)))],
 		"result": ""}
 
 
@@ -131,18 +131,18 @@ static func card(gs, p: Dictionary) -> Dictionary:
 		"options": [
 			{"label": "Ask him to retire", "effects": [], "rule": ask_rule, "result": ""},
 			_delist_option(p),
-			_resign_option(p)],
+			_resign_option(gs, p)],
 		"unanswered": {"hint": "Leave it and %s is let go at season's end." % who,
 			"text": "%s is let go at season's end." % who},
 		"coach_only": true, "facts": {}}
 
 
 ## The second card, after he refuses to retire.
-static func refused_card(_gs, p: Dictionary) -> Dictionary:
+static func refused_card(gs, p: Dictionary) -> Dictionary:
 	var who := _who(p)
 	return {"tid": TID_AFTER, "player_id": str(p["id"]), "title": "%s won't retire" % who,
 		"text": "%s has said no: he wants to play on. It's delist him or re-sign him." % who,
-		"options": [_delist_option(p), _resign_option(p)],
+		"options": [_delist_option(p), _resign_option(gs, p)],
 		"unanswered": {"hint": "Leave it and %s is let go at season's end." % who,
 			"text": "%s is let go at season's end." % who},
 		"coach_only": true, "facts": {}}

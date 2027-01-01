@@ -53,14 +53,12 @@ Game code is under `scripts/` (core, sim, state, ui), scenes under `scenes/`, th
 - [Analytics events](operations/analytics-events.md): the game sends no analytics; the one telemetry sender is an editor addon.
 
 ### Intake records
-- [Findings](intake-findings.md): every issue intake found (F-001 onward), with severity, status and tests.
-- [Existing docs](intake-existing-docs.md): the docs the project already had, mapped to these topics and checked against the code.
-- [Checklist](intake-checklist.md): intake's progress, item by item, with the evidence for each.
+- Intake's findings, existing-docs map and checklist were removed on 31 Dec 2026 (they are in git history). Of the 79 findings, the two still open are rows 229 and 230 of [TODO.md](TODO.md).
 - `docs/intake-findings-restricted.md` is a local, git-ignored file. It holds the reproduction detail for security findings and is not in the repo, so it is not linked here. Keep a copy wherever intake ran.
 
 ### Owner docs
 
-Written by the project before intake. Intake never edits them; a wrong claim is a finding in [intake-findings.md](intake-findings.md).
+Written by the project before intake. Intake never edits them; a wrong claim was a finding (F-numbers below) in its findings list.
 
 Checked claim by claim:
 - [README.md](../README.md) (root): owner-written; open findings F-001, F-002, F-003, F-004, F-005, F-006, F-007, F-008, F-009, F-011, F-012
@@ -74,8 +72,6 @@ Checked claim by claim:
 - [LEAGUE_BALANCE.md](LEAGUE_BALANCE.md): owner-written; open findings none
 - [DRAFT_EVALUATION.md](DRAFT_EVALUATION.md): owner-written; open findings none
 - [COMPETITIVE_BALANCE.md](COMPETITIVE_BALANCE.md): owner-written; open findings F-014
-- [SYSTEM_REALITY_AUDIT.md](SYSTEM_REALITY_AUDIT.md): owner-written; open findings F-015
-- [DESIGN_AUDIT.md](DESIGN_AUDIT.md): owner-written; open findings none
 - [systems/README.md](systems/README.md): owner-written; open findings none
 - [systems/FOOTBALL_DNA.md](systems/FOOTBALL_DNA.md): owner-written; open findings none
 - [systems/HISTORICAL_STARTS.md](systems/HISTORICAL_STARTS.md): owner-written; open findings none
@@ -102,15 +98,15 @@ Checked for broken paths only:
 - [Project skills](../.claude/skills/) (`afl-*/SKILL.md`, 10 files): owner-written; open findings none
 - [Agent briefs](../.claude/agents/) (3 files): owner-written; open findings none
 
-Listed, not checked (rulings, plans, dated evidence and archives); the full list is in [intake-existing-docs.md](intake-existing-docs.md):
+Listed, not checked (rulings, plans, dated evidence and archives):
 - Roadmap side files: [TODO_MERGED.md](TODO_MERGED.md), [TODO_RULINGS.md](TODO_RULINGS.md)
 - Dated evidence and measurements: the `*_EVIDENCE_*.md` files, [KEY_MATCHUPS_AUDIT_2026-10-06.md](KEY_MATCHUPS_AUDIT_2026-10-06.md), [DRAFT_COMPRESSION.md](DRAFT_COMPRESSION.md), [PHONE_3D_BUDGET.md](PHONE_3D_BUDGET.md)
 - 3D plans and art standards: the `3D_*.md` files, [MCG_STANDARD.md](MCG_STANDARD.md), [MCG_ERAS.md](MCG_ERAS.md), [CREDITS_3D.md](CREDITS_3D.md)
-- Research and team notes: [GENRE_ENJOYMENT_RESEARCH.md](GENRE_ENJOYMENT_RESEARCH.md), [CI_RUNNER.md](CI_RUNNER.md), [agents/](agents/), [research/](research/), [brainstorms/](brainstorms/)
+- Research and team notes: [GENRE_ENJOYMENT_RESEARCH.md](GENRE_ENJOYMENT_RESEARCH.md), [CI_RUNNER.md](CI_RUNNER.md), [research/](research/), [brainstorms/](brainstorms/)
 - Real footy, beat by beat: [research/REAL_AFL_GF2026_Q4_STUDY.md](research/REAL_AFL_GF2026_Q4_STUDY.md) (the 2026 Grand Final last quarter: how the ball is won, crowding, clock, set shots, umpires, broadcast camera). Read it before match-engine, 3D match view, replay camera or commentary work.
 - Real footy, a whole game: [research/REAL_AFL_GF2021_HIGHLIGHTS_STUDY.md](research/REAL_AFL_GF2021_HIGHLIGHTS_STUDY.md) (the 2021 Grand Final TV highlights: every way a goal was kicked, set-shot routines, celebrations, score flow, broadcast graphics). A highlights edit, so never take pace or scoring rate from it; read it after the 2026 study.
-- Handoffs, faults and capture notes: [handoff/](handoff/), [faults/](faults/), [captures/](captures/)
-- Archived docs: [archive/](archive/)
+- Handoffs and faults: [handoff/](handoff/), [faults/](faults/)
+- Archived: [archive/](archive/) (the relationship-overhaul handoff and card audits, and AFLW rosters; the other archived docs are in git history)
 - Ground build notes: [tools/grounds/](../tools/grounds/)
 - Asset notes: [assets/audio/](../assets/audio/) and the other asset READMEs
 
@@ -122,7 +118,6 @@ Listed, not checked (rulings, plans, dated evidence and archives); the full list
 4. [architecture/file-tree.md](architecture/file-tree.md), then [domain/features.md](domain/features.md) and [domain/glossary.md](domain/glossary.md).
 5. [flows/user-flow.md](flows/user-flow.md) and [architecture/data-model.md](architecture/data-model.md).
 6. [operations/configuration.md](operations/configuration.md) and [tests/README.md](../tests/README.md) before you change a setting or a test.
-7. [intake-findings.md](intake-findings.md) for the known issues in the area you are about to touch.
 
 ## Accuracy audit
 
@@ -131,7 +126,7 @@ Listed, not checked (rulings, plans, dated evidence and archives); the full list
 - Every link in this file was checked to exist with a script that resolves each relative target from `docs/`. Folder links (`agents/`, `research/`, `archive/` and the rest) point at folders that exist.
 - Commands: `tools/run_tests.sh` and its `--quick`, `GODOT` and suite arguments are taken from the script's header and option parsing; the Godot version from `GODOT_VERSION` in `.github/workflows/tests.yml`; the main scene from `project.godot` `run/main_scene`; lint from `tools/lint/README.md` and the "Install gdlint" step in tests.yml; `tools/prepush.sh` from its header; the asset fetch commands from the root README and the top of `tools/run_tests.sh`. `bash tools/list_suites.sh` listed 156 suites, and `python3 -I tools/lint/lint.py --list` named 16 rules ending in gdlint. No Godot suite was run, at the owner's direction, because `tools/run_tests.sh` fetches private assets and writes Godot's shared user folder; the test command is grounded in the script and in CI instead.
 - No build or signing command is shown here. Builds are left to [operations/configuration.md](operations/configuration.md).
-- Owner docs and their finding ids come from the inventory in [intake-existing-docs.md](intake-existing-docs.md) and the `Location:` lines in [intake-findings.md](intake-findings.md); F-043 and F-050 were raised after the inventory and are added to `DESIGN.md` and `DIRECTOR_BIBLE.md`.
+- Owner docs and their finding ids come from the inventory in intake-existing-docs.md and the `Location:` lines in intake-findings.md; F-043 and F-050 were raised after the inventory and are added to `DESIGN.md` and `DIRECTOR_BIBLE.md`.
 - Human-voice pass made by hand; the human-voice command is not available here.
 - Findings raised: none.
 

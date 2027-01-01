@@ -189,8 +189,8 @@ static func real_class(year: int) -> Array:
 		p["weight_kg"] = 0.0
 		var dob := str(r.get("dob", ""))
 		p["dob"] = dob if dob.length() >= 10 else "%04d-07-01" % (year - 18)
-		# age_pool adds the year a class waits in the pool: he arrives at his
-		# age at the next season's start, as the real 2026 class is aged.
+		# The age his ceiling is worked out at (Potential.assign, below). His age on
+		# draft night and after it comes from his birth date (DraftAges).
 		p["age"] = float(Prospects.days_between(str(p["dob"]), "%d-03-01" % (year + 1))) / 365.25 - 1.0
 		p["real_class"] = true
 		var role := str(r.get("role", ""))
@@ -328,7 +328,8 @@ static func _new_player(code: String, year: int, n: int, r: Dictionary) -> Dicti
 	p["weight_kg"] = 0.0
 	var dob := str(r.get("dob", ""))
 	p["dob"] = dob
-	# Aged at his first season's start, as the league has just been aged.
+	# His age as the club's first season starts, which he is rated at. Until then
+	# ExpansionBuild.ensure_foundation gives him his age today (DraftAges).
 	p["age"] = float(Prospects.days_between(dob, "%d-03-01" % year)) / 365.25 if dob.length() >= 10 else 22.0
 	p["debut"] = ""
 	p["height_source"] = "club list" if p["height_cm"] > 0.0 else ""
@@ -540,6 +541,7 @@ static func _merge(gs, to_draft: bool) -> void:
 	var taken := []
 	for i in range(ranked.size()):
 		var p: Dictionary = ranked[i]
+		gs.note_left(MERGED, p, "merged", MERGED_INTO if i < LIONS_TAKE else "")
 		if i < LIONS_TAKE:
 			p["club"] = MERGED_INTO
 			p["joined"] = TALKS_YEAR + 1
@@ -591,7 +593,7 @@ static func _sweep_leftovers(gs) -> void:
 	var keep := []
 	for p in gs.draftee_pool:
 		if bool(p.get("fitzroy_left", false)) and not gs.drafted_draftees.has(str(p["id"])) \
-				and float(p.get("age", 30.0)) + 1.0 >= 22.0 and not p.has("relisted"):
+				and DraftAges.next_draft(p, int(gs.season_year)) >= 22.0 and not p.has("relisted"):
 			# One who really played on waits for the Rookie Draft first.
 			if career_ahead(p, int(gs.season_year)):
 				p["relisted"] = int(gs.season_year)

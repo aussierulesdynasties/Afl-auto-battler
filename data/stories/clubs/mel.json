@@ -392,13 +392,13 @@
 		"text": ["A report claims some players use illicit drugs. No names, no proof, and the papers are calling."],
 		"choices": [
 			{"key": "review", "label": "Order an independent review",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club opened its doors to a review"}, {"op": "morale", "d": -2, "who": "all"}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club opened its doors to a review"}, {"op": "morale", "d": -2, "who": "all"}, {"op": "standing", "a": 1, "why": "You ordered an outside review"}, {"op": "trust", "d": -2, "who": "leaders", "temper": "discipline", "why": "You put the whole group under review"}],
 			 "result": "Seen as responsible. Months of headlines follow."},
 			{"key": "deny", "label": "Deny it flatly",
 			 "effects": [{"op": "board", "d": 2}, {"op": "odds", "chance": 40, "hit": [{"op": "board", "d": -8}], "miss": [], "hit_result": "It blows up later, and the denial is replayed."}],
 			 "result": "The story may die."},
 			{"key": "welfare", "label": "Bring in the players' association",
-			 "effects": [{"op": "morale", "d": 3, "who": "all"}, {"op": "board", "d": -3}],
+			 "effects": [{"op": "morale", "d": 3, "who": "all"}, {"op": "board", "d": -3}, {"op": "standing", "r": 1, "why": "You put the players' welfare first"}, {"op": "trust", "d": 3, "who": "leaders", "temper": "backed", "why": "You stood by the players when the papers called"}],
 			 "result": "Welfare first, and the group trusts the club. The press says it's dodging."}
 		]
 	}

@@ -1,11 +1,13 @@
 extends SceneTree
 ## League news front page and its hub card (needs a real renderer):
-##   godot --path . --script tools/visual/capture_newsfront.gd -- --size 1280x720 --out PREFIX --mode r1|mid|flag|fresh|call [--club MEL] [--premier STK]
+##   godot --path . --script tools/visual/capture_newsfront.gd -- --size 1280x720 --out PREFIX --mode r1|mid|flag|fresh|call|preview [--club MEL] [--premier STK]
 ## Writes PREFIX_hub.png and PREFIX_news.png (and PREFIX_call.png when an arc big call is dealt). Dark theme; a fresh career, never a real save.
 ## r1 is the director's Round 1 feed (15 first goals, a fine, an injury, a six-goal haul, a press quote);
 ## mid plays six real rounds and shows the news the game made.
 ## flag is the season's end (row 76): the premiership item, with its
 ## flag-history sentence computed by LeagueNews from data/club_premierships.csv.
+## preview is the week after the finals' first (row 165): the draft preview the game's own code files,
+## the ladder and the first week's scores staged (no match is played until the brain plays them).
 ## fresh is the hub a new career opens on (with coach arcs on, GEE, FRE and COL open with arc news);
 ## call plays on to the first week a coach arc's big call is dealt (at most 30 weeks).
 
@@ -51,6 +53,9 @@ func _run() -> void:
 	state.save_path = "user://capture_newsfront.save"
 	state.settings_path = "user://capture_newsfront.cfg"
 	state.reset()
+	if mode == "preview":   # the same class at every size
+		state.career_seed = 2031
+		state.replay_seed = 2031
 	state.start_season(_club, db.club_list(_club))
 	state.tutorials = false
 	# The canvas is the size a player's screen gives the game (1280x720 on a PC, 390x844 on a
@@ -92,6 +97,10 @@ func _run() -> void:
 		for it in state.news:
 			it["when"] = "Grand Final"
 			it["year"] = year
+	elif mode == "preview":
+		state.event_sheets = false   # no week's card opens over the news
+		_stage_finals(state)
+		load("res://scripts/state/DraftPreview.gd").after_round(state)
 	elif mode == "fresh":
 		pass
 	elif mode == "call":
@@ -110,6 +119,10 @@ func _run() -> void:
 	router.go("main")
 	await _frames(8)
 	router.go("hub")
+	for i in range(900):   # past the loading cover, however slow this machine is
+		await process_frame
+		if root.find_child("NewsCard", true, false) != null:
+			break
 	await _frames(25)
 	for b in root.find_children("*", "Button", true, false):
 		if (b as Button).text == "Got it" and (b as Button).is_visible_in_tree():
@@ -163,3 +176,25 @@ func _frames(n: int) -> void:
 
 func _save(path: String) -> void:
 	root.get_viewport().get_texture().get_image().save_png(path)
+
+
+## The home-and-away season over with a made-up ladder, and the finals' first week in.
+func _stage_finals(state: Node) -> void:
+	var sea = state.season
+	var codes: Array = sea.ladder.keys()
+	for i in codes.size():
+		var won := 20 - i
+		(sea.ladder[codes[(i * 7) % codes.size()]] as Dictionary).merge({"p": 23, "w": won, "l": 23 - won,
+				"pf": 2300 - 45 * i, "pa": 1500 + 45 * i}, true)
+	sea.recalc_ladder()
+	sea.round_index = sea.fixture.size()
+	state.ensure_finals()
+	var week: Array = sea.finals_week_matches()
+	var played := []
+	for m in week:
+		var res := {"home": m["home"], "away": m["away"], "score": [88, 71]}
+		sea.record_final(m, res)
+		played.append(res)
+	state.last_label = str((week[0] as Dictionary)["label"])
+	sea.complete_finals_week(played)
+	state.last_phase = "finals"

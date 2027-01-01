@@ -188,10 +188,10 @@
 		"text": ["An outside firm pitches a pre-season \"mental resilience\" camp: sleep deprivation, confronting personal sessions, no phones. They say it will forge a premiership group."],
 		"choices": [
 			{"key": "own", "label": "Run your own leadership camp",
-			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The club ran its own camp"}],
+			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The club ran its own camp"}, {"op": "standing", "r": 1, "why": "You kept the pre-season camp in the club's hands"}, {"op": "trust", "d": 3, "who": "leaders", "temper": "backed", "why": "You ran the camp in-house"}],
 			 "result": "Two days away, run by the club. Less drama."},
 			{"key": "book", "label": "Book the camp",
-			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The group came back closer"}, {"op": "culture", "strand": "standards", "d": 1, "why": "The camp set a hard standard"}, {"op": "morale", "d": -3, "who": "all"}],
+			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The group came back closer"}, {"op": "culture", "strand": "standards", "d": 1, "why": "The camp set a hard standard"}, {"op": "morale", "d": -3, "who": "all"}, {"op": "standing", "a": 1, "why": "You sent the group on the resilience camp"}, {"op": "trust", "d": -2, "who": "leaders", "temper": "discipline", "why": "You sent the group on the resilience camp"}],
 			 "result": "No sleep and no phones. They came back tired."}
 		]
 	},
@@ -200,20 +200,22 @@
 		"club": "ADE",
 		"controversy": true,
 		"category": "contracts",
-		"subject": {"kind": "club"},
+		"subject": {"kind": "player", "where": {"fit": true, "job": "key forward", "contract_years_max": 1, "extension_ok": true}, "pick": "highest:overall", "prefer": {"temperament_any": ["mercenary"]}},
+		"advisors": ["list_manager"],
 		"title": ["The quiet side deal"],
-		"text": ["A key forward will sign cheap if the club privately promises to trade him to the club of his choice later and tops up his pay through a third party. It's against the rules. Nobody would ever know."],
+		"text": ["{name} will sign cheap if the club secretly promises him a trade later and a third party tops up his pay. It's against the rules. {list_manager_name} wants no part of it."],
 		"choices": [
 			{"key": "deal", "label": "Do the deal",
-			 "effects": [{"op": "morale", "d": 2, "who": "all"}, {"op": "odds", "chance": 35, "hit": [{"op": "board", "d": -6}], "hit_result": "The league found out. Fines, lost picks, and a board that no longer trusts you."}],
-			 "result": "He stays, and he's cheap."},
+			 "effects": [{"op": "morale", "d": 2, "who": "all"}, {"op": "odds", "chance": 35, "hit": [{"op": "board", "d": -6}], "hit_result": "The league found out. Fines, lost picks, and a board that no longer trusts you."}, {"op": "trust", "d": 4, "temper": "backed", "why": "You said yes to his side deal"}, {"op": "promise", "kind": "deal", "weeks": 8}, {"op": "council", "seat": "list_manager", "do": "agenda_crossed", "why": "You did {name_s} deal under the table"}],
+			 "result": "You shake on it. {first} stays, and he's cheap, once he signs."},
 			{"key": "pay", "label": "Refuse, and pay him properly",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club kept its books clean"}, {"op": "board", "d": -3, "was": "funds"}],
-			 "result": "Clean books. The pay squeezes the rest of the list."},
+			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club kept its books clean"}, {"op": "board", "d": -3, "was": "funds"}, {"op": "promise", "kind": "deal", "weeks": 8}, {"op": "council", "seat": "list_manager", "do": "agenda_served", "why": "You kept {name_s} contract above board"}],
+			 "result": "Clean books. {first} is told he'll be paid properly."},
 			{"key": "walk", "label": "Refuse, and let him walk",
-			 "effects": [{"op": "board", "d": 1}, {"op": "morale", "d": -2, "who": "all"}],
-			 "result": "Clean books, and a key forward gone."}
-		]
+			 "effects": [{"op": "board", "d": 1}, {"op": "morale", "d": -2, "who": "all"}, {"op": "trust", "d": -4, "temper": "dropped", "why": "You knocked back his deal and told him he could walk"}],
+			 "result": "Clean books. {first} knows he can go when his contract's up."}
+		],
+		"private": true
 	},
 	{
 		"id": "ade_perth_trip",

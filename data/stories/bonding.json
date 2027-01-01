@@ -99,10 +99,12 @@
 	 "choices": [
 		{"key": "back", "label": "Back the vote",
 		 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "You backed the leadership group's vote for extra work"},
-				{"op": "morale", "d": -3, "who": "all"}],
-		 "result": "The extra mornings are on. The leaders are pleased, and the rest are tired."},
+				{"op": "trust", "d": 3, "who": "leaders", "temper": "backed", "why": "You backed the leaders' vote for extra work"}],
+		 "result": "The extra mornings are on. The leaders are rapt."},
 		{"key": "overrule", "label": "Overrule them",
-		 "effects": [{"op": "morale", "d": 2, "who": "all"}],
-		 "result": "The vote doesn't stand. The players keep their mornings."}
+		 "effects": [{"op": "morale", "d": 2, "who": "all"},
+				{"op": "trust", "d": -2, "who": "leaders", "temper": "authority", "why": "You overruled the leaders' vote"},
+				{"op": "standing", "a": 1, "why": "You overruled the leaders' vote"}],
+		 "result": "The vote doesn't stand. The players keep their mornings, and the leaders aren't happy."}
 	 ]}
 ]

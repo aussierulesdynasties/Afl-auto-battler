@@ -1,0 +1,1061 @@
+# Australian cities and towns of a thousand people or more (GeoNames, read 28 Dec 2026), plus smaller football towns and a few that list files as suburbs, added by hand
+Aberdeen
+Adelaide
+Adelaide Hills
+Agnes Water
+Aintree
+Airlie Beach
+Albany
+Albion Park Rail
+Albury
+Aldavilla
+Aldershot
+Aldgate
+Alexandra
+Alexandra Headland
+Alice Springs
+Allansford
+Allora
+Alstonville
+Alton Downs
+Alyangula
+Angaston
+Anglesea
+Apollo Bay
+Appin
+Ararat
+Ardrossan
+Armidale
+Ascot
+Athelstone
+Atherton
+Augusta
+Austins Ferry
+Avenel
+Avoca
+Ayr
+Babinda
+Bacchus Marsh
+Bagdad
+Bairnsdale
+Bakers Hill
+Balaklava
+Balhannah
+Ballan
+Ballarat
+Ballina
+Balranald
+Balwyn North
+Bamaga
+Bangalow
+Bannockburn
+Baranduda
+Barcaldine
+Bardia
+Bargara
+Bargo
+Barham
+Barmera
+Barooga
+Barraba
+Barrack Heights
+Barwon Heads
+Basin View
+Batemans Bay
+Bathurst
+Batlow
+Beaconsfield
+Beaudesert
+Beaufort
+Beaumont
+Beauty Point
+Bedford Park
+Bedfordale
+Beechworth
+Bega
+Bellerive
+Bellingen
+Belmont
+Benalla
+Benaraby
+Bendigo
+Bennett Springs
+Bentley
+Beresfield
+Bermagui
+Berri
+Berridale
+Berrigan
+Berry
+Biloela
+Bindoon
+Bingara
+Binningup
+Birchip
+Blackall
+Blackwater
+Blair Athol
+Blaxland
+Blayney
+Bluewater
+Boambee
+Boddington
+Boggabri
+Bomaderry
+Bombala
+Bonny Hills
+Bonville
+Boonah
+Booral
+Boorowa
+Boort
+Bordertown
+Boulder
+Bouldercombe
+Bourke
+Bowen
+Bowen Mountain
+Bowral
+Bowraville
+Boyanup
+Boyne Island
+Braidwood
+Brandon
+Brewarrina
+Briagolong
+Bridgetown
+Bridgewater
+Bridport
+Bright
+Brighton
+Brisbane
+Broadford
+Broken Hill
+Broome
+Broulee
+Brunswick Heads
+Bucca
+Bulahdelah
+Bunbury
+Bundaberg
+Bundanoon
+Bungendore
+Buninyong
+Burnett Heads
+Burnie
+Buronga
+Burra
+Burradoo
+Burrill Lake
+Burrum Heads
+Burswood
+Burwood
+Busselton
+Buxton
+Byron Bay
+Bywong
+Cabarlah
+Caddens
+Cairns
+Callala Bay
+Calliope
+Caloundra
+Cambewarra Village
+Cambooya
+Camden Haven
+Campbells Creek
+Campbelltown
+Camperdown
+Canberra
+Cannonvale
+Canowindra
+Canungra
+Capalaba
+Capel
+Capella
+Caravonica
+Cardwell
+Carisbrook
+Carnarvon
+Casino
+Casterton
+Castlemaine
+Caulfield
+Caulfield South
+Ceduna
+Central Coast
+Cessnock
+Charleville
+Charlton
+Charters Towers
+Cherbourg
+Chewton
+Childers
+Chiltern
+Chinchilla
+Chisholm
+Churchill
+Clare
+Claremont
+Clarence Town
+Clermont
+Cleve
+Clifton
+Clifton Beach
+Clifton Springs
+Cloncurry
+Clunes
+Cobar
+Cobblebank
+Cobden
+Cobram
+Coffs Harbour
+Cohuna
+Colac
+Coleambally
+Collie
+Collinsville
+Colo Vale
+Condobolin
+Coober Pedy
+Cooktown
+Coolah
+Coolamon
+Cooloola Cove
+Cooma
+Coomera
+Coominya
+Coonabarabran
+Coonamble
+Cootamundra
+Coraki
+Corowa
+Corryong
+Cottesloe
+Coutts Crossing
+Cowaramup
+Cowell
+Cowes
+Cowra
+Crafers
+Craigburn Farm
+Craigieburn
+Craiglie
+Craignish
+Cranbourne
+Crescent Head
+Cressy
+Creswick
+Crookwell
+Crows Nest
+Crystal Brook
+Culburra Beach
+Culcairn
+Cumbalum
+Cummins
+Cundletown
+Cunnamulla
+Curra
+Currie
+Currumbin
+Cygnet
+Dalby
+Dalmeny
+Dampier
+Darley
+Darlington
+Darlington Point
+Darwin
+Dayboro
+Daylesford
+Deloraine
+Deniliquin
+Denman
+Denmark
+Dennington
+Derby
+Desert Springs
+Devonport
+Dimboola
+Dimbulah
+Donald
+Dongara
+Donnybrook
+Doomadgee
+Dorrigo
+Douglas Park
+Drouin
+Drysdale
+Dubbo
+Dundowran Beach
+Dunedoo
+Dungog
+Dunsborough
+Dysart
+Eagle Point
+East Ballina
+East Carnarvon
+East Devonport
+East Fremantle
+East Innisfail
+East Lismore
+Echuca
+Echunga
+Eden
+Edenhope
+Edge Hill
+Eglinton
+Elimbah
+Elizabeth Hills
+Elliminyt
+Elliott Heads
+Elmore
+Elsternwick
+Emerald
+Emerald Beach
+Emu Park
+Encounter Bay
+Esk
+Esperance
+Ettalong
+Eulomogo
+Euroa
+Evandale
+Evans Head
+Exmouth
+Falls Creek
+Faulconbridge
+Fawkner
+Fernvale
+Figtree
+Fingal Bay
+Finley
+Fitzroy Crossing
+Forbes
+Forster
+Foster
+Franklin
+Frankston
+Frankston East
+Frederickton
+Freeling
+Fremantle
+Galiwinku
+Galston
+Ganmain
+Garden Island
+Garfield
+Gatton
+Gawler
+Gayndah
+Geelong
+Geeveston
+Gelorup
+George Town
+Geraldton
+Gilgandra
+Gin Gin
+Gisborne
+Gladstone
+Gladstone Central
+Glen Innes
+Glenbrook
+Gleneagle
+Glenelg
+Glengarry
+Gloucester
+Gol Gol
+Gold Coast
+Gooburrum
+Goolwa
+Goolwa Beach
+Goondiwindi
+Goonellabah
+Gordon
+Gosford
+Goulburn
+Gowrie Junction
+Gracemere
+Grafton
+Grange
+Greenmount
+Greenock
+Greenwell Point
+Grenfell
+Griffith
+Gulgong
+Gulmarrad
+Gunbalanya
+Gundagai
+Gundaroo
+Gunnedah
+Guyra
+Gympie
+Haddon
+Hadspen
+Hahndorf
+Halls Creek
+Hamilton
+Hanwood
+Happy Valley
+Harrington
+Harvey
+Hastings
+Hatton Vale
+Hawks Nest
+Hay
+Hay Point
+Hazelbrook
+Healesville
+Healy
+Heathcote
+Heddon Greta
+Helidon
+Henty
+Hermannsburg
+Hermit Park
+Hervey Bay
+Heyfield
+Heywood
+Hill Top
+Hillston
+Hindmarsh Island
+Hobart
+Holbrook
+Holmesville
+Home Hill
+Hope Vale
+Hopetoun
+Hornsby
+Horsham
+Howard
+Howlong
+Hughenden
+Huntly
+Huonville
+Hyde Park
+Iluka
+Indented Head
+Ingham
+Innes Park
+Innisfail
+Innisfail Estate
+Inverell
+Inverleigh
+Inverloch
+Ipswich
+Irymple
+Jabiru
+Jamestown
+Jandowae
+Jerilderie
+Jindabyne
+Jindera
+Jolimont
+Joondalup
+Jordan Springs
+Joslin
+Julatten
+Junee
+Jurien Bay
+Kadina
+Kalamunda
+Kalangadoo
+Kalbar
+Kalbarri
+Kalgoorlie
+Kalimna
+Kalumburu
+Kambalda East
+Kambalda West
+Kandos
+Kapunda
+Karratha
+Karumba
+Katanning
+Katherine
+Katherine East
+Katherine South
+Katoomba
+Keith
+Kelso
+Kelvin Grove
+Kempsey
+Kendall
+Kerang
+Kersbrook
+Kew
+Kiama
+Kilcoy
+Kilmore
+Kingaroy
+Kinglake
+Kingscote
+Kingsthorpe
+Kingston
+Kingston South East
+Kleinton
+Klemzig
+Kojonup
+Kooralbyn
+Kootingal
+Koroit
+Korora
+Korumburra
+Kununurra
+Kuranda
+Kurrajong
+Kurrajong Heights
+Kurri Kurri
+Kwinana
+Kyabram
+Kyneton
+Kyogle
+Laidley
+Lajamanu
+Lake Cargelligo
+Lake Cathie
+Lake Grace
+Lake Macquarie
+Lakes Entrance
+Lameroo
+Lancefield
+Latrobe
+Launceston
+Laverton
+Lawrence
+Lawson
+Leeton
+Legana
+Leinster
+Lennox Head
+Leongatha
+Leonora
+Leura
+Lewiston
+Lightning Ridge
+Lismore
+Lismore Heights
+Lithgow
+Littlehampton
+Liverpool
+Lobethal
+Lockhart
+Lockyer
+Logan City
+Long Beach
+Longford
+Longreach
+Lorne
+Lower Chittering
+Lowood
+Loxton
+Lucindale
+Lucknow
+Lyndoch
+Macclesfield
+Macedon
+Mackay
+Macksville
+Maclean
+Maddingley
+Maffra
+Maitland
+Malanda
+Maldon
+Maleny
+Mallacoota
+Malua Bay
+Mandurah
+Mango Hill
+Manilla
+Maningrida
+Manjimup
+Mannum
+Mansfield
+Mareeba
+Margaret River
+Margate
+Marian
+Marion
+Marong
+Marulan
+Maryborough
+Maylands
+McKail
+Meadows
+Medindie
+Melbourne
+Melton
+Menangle
+Meningie
+Merbein
+Merimbula
+Merredin
+Merriwa
+Metung
+Middlemount
+Middleton
+Midway Point
+Milawa
+Mildura
+Miles
+Milingimbi
+Millicent
+Millmerran
+Millthorpe
+Milton
+Minden
+Miners Rest
+Minlaton
+Mirani
+Mirboo North
+Mission Beach
+Mitcham
+Mitchell
+Mitiamo
+Mittagong
+Moama
+Moe
+Mollymook
+Mollymook Beach
+Molong
+Mona Vale
+Monash
+Monto
+Moolap
+Moonbi
+Moonee Beach
+Moonta
+Moonta Bay
+Moora
+Moorak
+Mooroopna
+Moranbah
+Moree
+Morisset
+Mornington
+Morpeth
+Mortlake
+Moruya
+Morwell
+Mosman Park
+Moss Vale
+Mossman
+Mount Barker
+Mount Buller
+Mount Compass
+Mount Coolum
+Mount Gambier
+Mount Isa
+Mount Macedon
+Mount Morgan
+Moura
+Mudgee
+Mukinbudin
+Mulambin
+Mullumbimby
+Mulwala
+Mundubbera
+Murgon
+Murray Bridge
+Murrumbateman
+Murrurundi
+Murwillumbah
+Muswellbrook
+Mylor
+Myrtleford
+Nabiac
+Nagambie
+Nairne
+Nambucca
+Nambucca Heads
+Nana Glen
+Nanango
+Nanum
+Naracoorte
+Narangba
+Narooma
+Narrabri
+Narrandera
+Narrogin
+Narromine
+Nathalia
+Nebo
+Neerim South
+Nelson Bay
+New Gisborne
+New Lambton
+New Norfolk
+Newborough
+Newcastle
+Newman
+Newport
+Ngukurr
+Nhill
+Nhulunbuy
+Nicholson
+Nickol
+Nimbin
+Noosa Heads
+Normanton
+Normanville
+Norseman
+North Coogee
+North Gosford
+North Haven
+North Wonthaggi
+Northam
+Nowra
+Nowra Hill
+Nullagine
+Numurkah
+Nuriootpa
+Nyngan
+Oakdale
+Oakey
+Oakhurst
+Oatlands
+Oberon
+Ocean Grove
+Ocean Shores
+Old Bar
+Old Erowal Bay
+Onslow
+Orange
+Orbost
+Osborne
+Ouyen
+Pakenham
+Palmerston
+Papunya
+Paraburdoo
+Parkes
+Parkhurst
+Parkside
+Parramatta
+Paynesville
+Pearce
+Pemberton
+Penguin
+Penola
+Penrith
+Penshurst
+Perth
+Peterborough
+Phillip
+Phillip Island
+Picton
+Pinjarra
+Pinnaroo
+Pittsworth
+Plainland
+Point Lonsdale
+Point Vernon
+Porepunkah
+Port Adelaide
+Port Augusta
+Port Augusta West
+Port Broughton
+Port Denison
+Port Douglas
+Port Elliot
+Port Fairy
+Port Hedland
+Port Lincoln
+Port Macquarie
+Port Pirie
+Port Sorell
+Portarlington
+Portland
+Pottsville
+Proserpine
+Prospect
+Puckapunyal
+Pymble
+Pyramid Hill
+Quairading
+Queanbeyan
+Queenscliff
+Queenstown
+Quindalup
+Quinns Rocks
+Quirindi
+Quorn
+Raglan
+Rainbow
+Rainbow Beach
+Ranelagh
+Ravenshoe
+Raworth
+Red Cliffs
+Red Hill
+Redfern
+Redlynch
+Renmark
+Renmark West
+Reynella
+Richmond
+River Heads
+Robe
+Robertson
+Robinvale
+Rochester
+Rockhampton
+Rockingham
+Roebuck
+Roma
+Romaine
+Romsey
+Rosebery
+Rosebud
+Rosedale
+Rosenthal Heights
+Ross Creek
+Roxby Downs
+Rushworth
+Rutherglen
+Saint Leonards
+Sale
+Salisbury
+San Remo
+Sanctuary Point
+Sandford
+Sandy Beach
+Sarina
+Sawtell
+Scarness
+Scone
+Scottsdale
+Sea Lake
+Seacliff
+Seven Mile Beach
+Seymour
+Sharon
+Sheffield
+Shell Cove
+Shellharbour
+Shepparton
+Shoalhaven Heads
+Silverdale
+Singleton
+Singleton Heights
+Skennars Head
+Smiths Lake
+Smithton
+Smythes Creek
+Smythesdale
+Snowtown
+Snug
+Solomontown
+Somerset
+South Bowenfels
+South Grafton
+South Hedland
+South Lismore
+South West Rocks
+Southern Cross
+Southern Highlands
+Spreyton
+Springsure
+St Albans
+St Georges Basin
+St Helena
+St Helens
+Stanthorpe
+Stawell
+Stirling
+Stratford
+Strathalbyn
+Strathmerton
+Streaky Bay
+Suffolk Park
+Sunbury
+Sunshine Beach
+Sunshine Coast
+Sussex Inlet
+Sutton
+Svensson Heights
+Swan Hill
+Sydney
+Tahmoor
+Tailem Bend
+Tallangatta
+Tamborine Mountain
+Tamworth
+Tannum Sands
+Tanunda
+Tara
+Taree
+Tarrawingee
+Tarro
+Tathra
+Tatura
+Tea Gardens
+Tea Tree Gully
+Teesdale
+Temora
+Tennant Creek
+Tenterfield
+Teralba
+Terang
+Thabeban
+The Entrance North
+The Oaks
+The Rock
+Thebarton
+Thirlmere
+Thursday Island
+Tieri
+Timboon
+Tin Can Bay
+Tinonee
+Tocumwal
+Tolga
+Tom Price
+Tomakin
+Tomerong
+Tongala
+Toodyay
+Toogoolawah
+Toogoom
+Tooleybuc
+Toongabbie West
+Toormina
+Toowoomba
+Torquay
+Townsville
+Trafalgar
+Trangie
+Traralgon
+Trentham
+Trigg
+Trinity Park
+Trunding
+Tully
+Tumbarumba
+Tumby Bay
+Tumut
+Tuncurry
+Tura Beach
+Turners Beach
+Tuross Head
+Turramurra
+Tweed Heads
+Twin Waters
+Two Wells
+Ulladulla
+Ulverstone
+Uralla
+Urraween
+Urunga
+Valla Beach
+Vasse
+Victor Harbor
+Vincentia
+Violet Town
+Wadeye
+Wagga Wagga
+Wagin
+Wahgunyah
+Waikerie
+Walcha
+Walgett
+Walkerston
+Walla Walla
+Wallan
+Wallaroo
+Wallerawang
+Wallington
+Wamuran
+Wandoan
+Wandong
+Wangaratta
+Warialda
+Waroona
+Warracknabeal
+Warragamba
+Warragul
+Warren
+Warrnambool
+Warwick
+Waterview Heights
+Wattle Ponds
+Wauchope
+Wee Waa
+Weipa
+Weir Views
+Wellington
+Wentworth
+Werribee
+Werris Creek
+West Busselton
+West Kempsey
+West Lamington
+West Wodonga
+West Wyalong
+Westbrook
+Westbury
+Westcourt
+White Rock
+Whitebridge
+Whittlesea
+Whyalla
+Wickepin
+Wickham
+Wilberforce
+Willaston
+Williamstown
+Willunga
+Wilton
+Winchelsea
+Windang
+Wingham
+Winton
+Withcott
+Wodonga
+Wollongbar
+Wollongong
+Wondai
+Wongaling Beach
+Wonthaggi
+Woodend
+Woodgate
+Woodridge
+Woodside
+Woolgoolga
+Worrigee
+Wudinna
+Wundowie
+Wurruk
+Wurrumiyanga
+Wy Yung
+Wycheproof
+Wynyard
+Wyreema
+Yackandandah
+Yakamia
+Yallingup
+Yallourn North
+Yamba
+Yarra Glen
+Yarragon
+Yarram
+Yarraman
+Yarrawonga
+Yass
+Yea
+Yenda
+Yeppoon
+Yerrinbool
+Yoogali
+York
+Yorketown
+Young
+Yuendumu
+Yulara
+Yungaburra
+Zeehan
+Zetland
+Zilzie
+Zuccoli

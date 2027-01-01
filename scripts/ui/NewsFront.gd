@@ -173,6 +173,16 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 				"standfirst": "The story of the season is in the club almanac."}, true)
 		s["mine"] = true
 		return s
+	elif kind == "draft_class":
+		# A draft class gets its name, or its lasting one (DraftClasses): the item carries both halves.
+		s.merge({"weight": int(item.get("weight", 60)), "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return s
+	elif kind == "club_era":
+		# A club's great, terrible or near-miss years get a name, or end (ClubEras): the item carries both halves.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "match_story":
 		# Your match's hero: "<headline>. <hero>: <his game>."
 		m = _re("hero", "^((.+) stars as (.+?) (?:beat|and) .+?)\\. (.+)$").search(text)
@@ -203,6 +213,30 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		# Your own club's business, told as yours.
 		s.merge({"group": _YOURS, "club": my_club, "weight": 30, "mine": true}, true)
 		return s
+	elif kind == "old_assistant":
+		# One who worked for you is a rival's senior coach (OldAssistants.top_jobs).
+		s.merge({"club": str(item.get("club", "")), "weight": 70, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
+	elif kind == Nemesis.NEWS_KIND:
+		# Your nemesis (Nemesis.gd): his headline and what he had to say.
+		s.merge({"club": str(item.get("club", "")), "weight": 74, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
+	elif kind == Presidents.KIND:
+		# A president, yours or a rival's (Presidents): the first sentence is the headline.
+		var told := text.split(". ", true, 1)
+		s.merge({"headline": str(told[0]).trim_suffix("."), "standfirst": str(told[1]) if told.size() > 1 else ""}, true)
+		if Presidents.is_rivals_news(text):
+			s["weight"] = 35
+			return s
+		s.merge({"group": _YOURS, "club": my_club, "weight": 76, "mine": true}, true)
+		return s
+	elif kind == ClubRivals.KIND:
+		# Two clubs are rivals now, or a star has gone to his club's rival (ClubRivals).
+		s.merge({"club": str(item.get("club", "")), "weight": 82 if bool(item.get("mine", false)) else 58,
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "medical":
 		# The concussion medical panel sat (MedicalPanel): the item carries who and how it went.
 		var who := str(item.get("name", ""))
@@ -219,6 +253,24 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 			s["standfirst"] = text
 		s.merge({"club": str(item.get("club", "")), "weight": 40}, true)
 		return _mine(s, my_club)
+	elif kind == "rumour":
+		# The papers link a player to a club (TradeRumours); the words name who says so. It runs
+		# over a six-goal haul and under our own match, and never leads two weeks running.
+		s.merge({"club": str(item.get("club", "")), "weight": 56, "family": "rumour", "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("words", ""))}, true)
+		s = _mine(s, my_club)
+		if my_club != "" and str(item.get("to", "")) == my_club:
+			s["weight"] = int(s["weight"]) + 8
+		return s
+	elif kind == DraftPreview.KIND:
+		# The draft preview: its headline here, the article itself under the stories (_preview).
+		s.merge({"weight": 68, "headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return s
+	elif kind == LifetimeKid.KIND:
+		# The once-in-a-lifetime kid (LifetimeKid): a rumour a year, then his name on draft night.
+		s.merge({"club": str(item.get("club", "")), "weight": 90 if item.has("club") else 66,
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "trade":
 		s["weight"] = 35
 	elif kind == "own_prospect":
@@ -226,6 +278,22 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": 70,
 				"standfirst": "The player you created."}, true)
 		return _mine(s, my_club)
+	elif kind == GreatNumbers.NEWS_KIND:
+		# A club great's old number: who has it, or that it is back on the peg.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 40)),
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
+	elif kind == "trade_verdict":
+		# The papers judge an old trade of yours (TradeVerdicts): under the flag and the Brownlow,
+		# over the season's other awards. Yours even at a club you have left.
+		s.merge({"club": str(item.get("club", "")), "weight": 84, "mine": true, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return s
+	elif kind == PassedOn.KEY:
+		# A star you passed on in a draft, or one another club left for you (PassedOn): under the trade verdict.
+		s.merge({"club": str(item.get("club", "")), "weight": 82, "mine": true, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return s
 	return s
 
 
@@ -383,6 +451,17 @@ static func all_stories(page: Dictionary) -> Array:
 	return out
 
 
+## This season's draft preview, the newest there is, or {}: it stays on the page after its own round,
+## as long as the feed holds it.
+static func preview_of(items: Array) -> Dictionary:
+	for it in items:
+		if int(it.get("year", 0)) != int((items[0] as Dictionary).get("year", 0)):
+			break
+		if str(it.get("kind", "")) == DraftPreview.KIND and it.get("picks") is Array:
+			return it
+	return {}
+
+
 # ---------------------------------------------------------------------------
 # Drawing
 # ---------------------------------------------------------------------------
@@ -521,6 +600,7 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		var card := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
 		card.add_child(block)
 		side.add_child(card)
+	var preview := preview_of(items)
 	var long_one: Control = null
 	var blocks := []
 	for b in page["briefs"]:
@@ -569,12 +649,16 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		else:
 			right.free()
 		body.add_child(cols)
+		if not preview.is_empty():
+			body.add_child(_preview(preview, true))
 		if long_one != null:
 			body.add_child(long_one)
 	else:
 		body.add_child(lead_panel)
 		if not page["secondary"].is_empty():
 			body.add_child(side)
+		if not preview.is_empty():
+			body.add_child(_preview(preview, false))
 		for b in blocks:
 			body.add_child(b[0])
 	# Earlier rounds: the same grouping, as plain lines under a dateline.
@@ -620,6 +704,54 @@ static func _earlier_line(st: Dictionary) -> Control:
 	else:
 		row.add_child(NameInk.label(t, _names, UiKit.SECONDARY, UiKit.TEXT))
 	return row
+
+
+## The draft preview as an article: who wrote it, then his picks in order, each a card with its
+## number, the player, who he is and his bio. `wide`: the first half beside the second.
+static func _preview(item: Dictionary, wide: bool) -> Control:
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "DraftPreview"
+	v.add_child(UiKit.section_row("The top %d, in order" % (item["picks"] as Array).size(), "By %s" % str(item.get("by", ""))))
+	var cols := UiKit.hbox(UiKit.Space.COLUMN)
+	v.add_child(cols)
+	var picks: Array = item["picks"]
+	var each := ceili(picks.size() / 2.0) if wide else picks.size()
+	for i in picks.size():
+		if i % each == 0:
+			var col := UiKit.vbox(UiKit.GAP)
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			cols.add_child(col)
+		cols.get_child(-1).add_child(_preview_pick(i + 1, picks[i]))
+	return v
+
+
+## One pick of the draft preview, in his position's colour.
+static func _preview_pick(number: int, pick: Dictionary) -> Control:
+	var ink: Color = UiKit.ROLE_COLOUR.get(str(pick.get("role", "")), UiKit.TEXT)
+	var card := UiKit.card(ink, UiKit.Space.PAD)
+	card.name = "PreviewPick_%d" % number
+	var row := UiKit.hbox(UiKit.Space.PAD)
+	card.add_child(row)
+	var n := UiKit.figure(str(number), UiKit.RATING)
+	n.name = "PickNumber"
+	n.custom_minimum_size.x = UiKit.px(38.0)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(n)
+	var says := UiKit.vbox(UiKit.Space.TIGHT)
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(says)
+	var who := UiKit.lbl(str(pick.get("name", "")), UiKit.NAME, UiKit.TEXT, true)
+	who.name = "PickName"
+	says.add_child(who)
+	var facts := UiKit.lbl(str(pick.get("facts", "")), UiKit.SECONDARY, ink, true)
+	facts.name = "PickFacts"
+	says.add_child(facts)
+	var bio := UiKit.lbl(str(pick.get("bio", "")), UiKit.BODY, UiKit.TEXT)
+	bio.name = "PickBio"
+	says.add_child(bio)
+	return card
 
 
 ## A story card's background: tinted by the club's ink, or the panel colour for no club.

@@ -398,6 +398,17 @@ static func answer_words(verdict: Dictionary, one_change: bool) -> String:
 	return said.replace(" said no: ", " want a change: ") if one_change and not bool(verdict["ok"]) else said
 
 
+## What a club we are dealing with thinks of the coach, and what that means for a trade with it
+## (ClubTies): null when it has no view of him.
+static func club_view(club: String) -> Label:
+	var said := ClubTies.trade_line(GameState, club)
+	if said == "":
+		return null
+	var l := UiKit.lbl(said, UiKit.SECONDARY, UiKit.TEXT)
+	l.name = "TradeClubView"
+	return l
+
+
 ## Another club's answer to a trade they weighed (GameState.evaluate_trade's `verdict`), drawn
 ## in the offer gauge's own terms: no, yes with one change (`one_change`, when there is one
 ## that would do it), or yes. Within "Says no" the pointer stands near the line when their
@@ -586,11 +597,12 @@ static func _fact(words: String, when: String) -> Array:
 ## The icon for what a sentence is about (StakeIcons.OF).
 static func icon_for(words: String) -> String:
 	var t := words.to_lower()
-	var down := t.contains("lower") or t.contains("drops") or t.contains("falls") or t.contains(" down")
+	var down := t.contains("lower") or t.contains("drops") or t.contains("falls") or t.contains(" fall ") or t.contains(" down")
 	for row in [["morale", "morale"], ["loyalty", "loyalty"], ["opinion", "opinion"], ["legs", "legs"], ["tires", "legs"],
 			["injur", "injury"], ["first-round pick", "pick"], ["draft", "pick"], ["respect", "respect"], ["authority", "authority"],
 			["list spot", "contract"], ["sign", "contract"], ["release", "contract"], ["offers left", "contract"],
-			["one more season", "contract"], ["says yes", "contract"], ["retires", "leaves"], ["$", "money"], ["cap", "money"],
+			["one more season", "contract"], ["says yes", "contract"], ["retires", "leaves"], ["asks for a trade", "leaves"],
+			["ask for a trade", "leaves"], ["$", "money"], ["promise", "promise"], ["cap", "money"],
 			["develop", "development"], ["board", "board"]]:
 		if t.contains(row[0]):
 			var what := str(row[1])

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://b48e1uie2487l"
+
+[deps]
+
+files=["res://tools/state_leagues/staging/sanfl_clubs_2026.name.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.short.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.league.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.kind.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.afl.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.ground.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.primary.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.secondary.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.accent.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.sanfl.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.src.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.colour.translation"]
+
+source_file="res://tools/state_leagues/staging/sanfl_clubs_2026.csv"
+dest_files=["res://tools/state_leagues/staging/sanfl_clubs_2026.name.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.short.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.league.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.kind.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.afl.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.ground.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.primary.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.secondary.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.accent.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.sanfl.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.src.translation", "res://tools/state_leagues/staging/sanfl_clubs_2026.colour.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

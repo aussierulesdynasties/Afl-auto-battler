@@ -1,6 +1,6 @@
 # Marvel Stadium: every open item (29 Nov 2026, updated 1 Dec 21:00 AEDT; project being archived by the person)
 
-Handoff for the next account: [MARVEL_HANDOFF_2026-12-01.md](MARVEL_HANDOFF_2026-12-01.md) in this folder.
+Handoff for the next account: MARVEL_HANDOFF_2026-12-01.md (removed 31 Dec 2026; in git history) in this folder.
 
 Not in this repo: LIGHTING_REVIEW.md, refs/, gate_refs/, fit/piles_from_sat.py and the boards named below live in the project files folder `marvel-complete/`; review frames (pcNN, archive round19/...) live in the private review archive.
 

@@ -91,6 +91,41 @@ static func _index(rows: Array) -> void:
 					"club": str(r.get("club", "")), "games": 0})
 
 
+## The file's ties under key `k` (key()), each {"relation", "first", "last", "dob", "club", "games"}.
+static func sourced(k: String) -> Array:
+	_load()
+	return _by_key.get(k, [])
+
+
+## Whether the game knows a real father, brother or cousin of real player `p`, from this file or the
+## past fathers' (PastFathers): his family is his own, so none is made up for him.
+static func has_real_family(p: Dictionary) -> bool:
+	if bool(p.get("generated", false)):
+		return false
+	return not sourced(_player_key(p)).is_empty() or PastFathers.father_of(p) != ""
+
+
+## Real player `p`'s ties as rows (_by_key's shape): the file's, then his father and his father's other
+## sons where only the past fathers file has them (Sam Darcy: Luke, and Will).
+static func _rows_of(p: Dictionary) -> Array:
+	var out := sourced(_player_key(p)).duplicate()
+	var dad := PastFathers.father_of(p)
+	if dad == "":
+		return out
+	var r := PastFathers.row(dad)
+	if not out.any(func(t): return str(t["relation"]) == "son of"):
+		out.append({"relation": "son of", "first": r["first"], "last": r["last"], "dob": r["dob"], "club": r["club"],
+				"games": int(r["stints"][0][3])})
+	for s in PastFathers.sons_of(dad):
+		var k := key(str(s["first"]), str(s["last"]), str(s["dob"]))
+		if k == _player_key(p) or out.any(func(t): return key(str(t["first"]), str(t["last"]), str(t["dob"])) == k):
+			continue
+		# Only one who is in the game: this file does not say where the others played.
+		if not find(str(s["first"]), str(s["last"]), str(s["dob"])).is_empty():
+			out.append({"relation": "brother", "first": s["first"], "last": s["last"], "dob": s["dob"], "club": "", "games": 0})
+	return out
+
+
 ## Appends `tie` to the ties kept under key `k`.
 static func _add(k: String, tie: Dictionary) -> void:
 	if not _by_key.has(k):
@@ -158,7 +193,7 @@ static func _sourced_ties(p: Dictionary) -> Array:
 	var my_club := str(mine.get("club", ""))
 	if mine.is_empty() or bool(mine.get("prospect", false)):
 		my_club = ""
-	for t in _by_key.get(_player_key(p), []):
+	for t in _rows_of(p):
 		var o := find(str(t["first"]), str(t["last"]), str(t["dob"]))
 		var tie := {"phrase": PHRASE[t["relation"]], "name": "%s %s" % [t["first"], t["last"]],
 				"found": not o.is_empty(), "player": o.get("p", {}), "club": "", "note": ""}

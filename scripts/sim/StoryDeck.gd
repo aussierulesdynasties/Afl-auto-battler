@@ -53,6 +53,8 @@ const OPS := {
 	# The papers (pre-season): talking the club up puts a finish on the record (the
 	# board's target never moves; mid-season, behind your own words, a card comes).
 	"on_record": false,
+	# Behind your own words: you own up, and the finish comes off the record.
+	"own_up": false,
 	# The captain's cards: a dispute left to the captain, settled by his Leadership and his
 	# trust in you; a promised run for the young player the card names; the vice-captain
 	# takes the armband (through the Captaincy rules and their costs).
@@ -93,8 +95,26 @@ const OPS := {
 	"faction": true,
 	# The restless coach the card seats (Council.restless): you pull him into line
 	# or win him back ("do": called_out or won_back), and your standing as senior
-	# coach moves ("r" Respect, "a" Authority).
+	# coach moves ("r" Respect, "a" Authority). With a `seat` the loyalty is that
+	# seat's instead (one of the card's advisors), by the council's own marks: the
+	# choice goes his way or against it ("do": agenda_served or agenda_crossed).
 	"council": false, "standing": false,
+	# A rival's senior coach who once worked for you hears what you said about him
+	# (OldAssistants.said): `d` on his opinion of you, out of 100, for good.
+	"old_coach": false,
+	# The first new dilemmas (row 214, director 2026-12-31; PlayerCalls, CultureCrisis).
+	# A dropped man's mates may stand together (`chance` percent); his close mates see
+	# you back him; the coach of his line remembers whose side you took ("do": a mark);
+	# a veteran is told he will play in the twos ("do": valued or straight); a player
+	# asks for a trade at the season's end (`next`: another one follows him); you ask
+	# what will save your job, or you don't.
+	"mates_band": true, "mates": true, "his_coach": true, "twos_talk": true, "asks_out": true, "crisis_goal": false,
+	# What you promised a free agent to land him (RecruitPromises): he plays until he has
+	# his games, he takes the captaincy or shares it, or you break your word ("do").
+	"recruit": true,
+	# Your president (Presidents.act): you promise him what he wants, or the members vote
+	# with your backing for the challenger or without it ("do": promise, back or out).
+	"president": false,
 }
 ## The odds a rolled outcome may carry, in percent.
 const ODDS_MIN := 5
@@ -136,6 +156,10 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# His opinion of you out of 100 (Trust.opinion), the opinion the trust rule
 		# starts at, and under 50 the odds he refuses to re-sign (director 2026-11-08).
 		"opinion", "holds_opinion_at", "refuse_line",
+		# Whether you told him the armband is his as long as he wants it.
+		"armband_promised",
+		# The week your season ends: his place in your best and fairest (1 to 3, else 0).
+		"bf_place",
 		"new_club", "keep_price", "keep_seasons", "keep_note", "comp_line",
 		# The finals cards: the ageing rule says this is his last season, the finals he has
 		# played in this save (and whether this save has seen every game he has played),
@@ -150,6 +174,9 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		"new_here", "trial_place", "injury_kind", "injury_word",
 		# Injured in the pre-season: the Round 1 weeks the physio's plan costs him.
 		"pre_miss_rounds",
+		# The star you passed on to draft him (PassedOn.gd): in the papers since last season,
+		# his name and surname, what he did and the draft's year.
+		"passed_new", "passed_star", "passed_star_last", "passed_did", "passed_year",
 		# International prospects (international.json): who he is, and where he is in his career.
 		"intl", "intl_region", "from", "demonym", "home_club", "seasons_listed", "goals",
 		# The extension card: what waiting for the off-season can cost (ClubLife.wait_words).
@@ -162,7 +189,26 @@ const PLAYER_FACTS := ["temperament", "name", "first", "age", "games", "fit", "s
 		# The group he stands with (Factions.gd): its kind ("" for none), where it
 		# is (forming, demanding, ultimatum), whether he leads it, how many stand
 		# with it, what it is called and what it wants.
-		"faction", "faction_state", "faction_leader", "faction_size", "faction_group", "faction_demand"]
+		"faction", "faction_state", "faction_leader", "faction_size", "faction_turned", "faction_group", "faction_demand",
+		# The bench and the veteran (PlayerCalls.facts): he played your last game, the
+		# coach of his line, what your state-league side plays in, whether he has asked to
+		# go this season, is on his first deal, or has been told he will play in the twos.
+		"played_last", "has_line_coach", "his_coach", "his_coach_role", "twos",
+		"asked_out", "on_first_deal", "twos_told",
+		# What you promised him to sign (RecruitPromises.facts): the promise still open, the
+		# games he has had, the rounds left, whether he needs nearly all of them, whether you
+		# have said he plays until he has them, and what breaking it costs.
+		"recruit_owed", "recruit_played", "recruit_rounds", "recruit_tight", "recruit_held",
+		# What you did to him in an earlier season that he still carries (Grudges.gd):
+		# seasons ago (0 for nothing), what it was, when, and its year.
+		"old_word_ago", "old_word_did", "old_word_when", "old_word_year",
+		"old_captaincy_ago", "old_captaincy_did", "old_captaincy_when", "old_captaincy_year",
+		"old_final_ago", "old_final_did", "old_final_when", "old_final_year",
+		# What changed him (TemperTurns.take_card).
+		"turn_why",
+		# A son of a man you coached (Sons.facts): "grateful", "bitter" or "", what you did for his
+		# dad or to him, and whether you've just drafted him.
+		"son_side", "son_did", "son_came"]
 ## Facts about the club and the week (GameState._story_club_facts).
 const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "winning_run", "ladder",
 		"board", "fit_count", "run_games", "finals_week", "captain_name", "vice_name", "vice_id",
@@ -195,14 +241,24 @@ const CLUB_FACTS := ["club", "opp", "has_opp", "round", "year", "losing_run", "w
 		"restless_staff", "restless_backing", "restless_group", "restless_name", "restless_role",
 		# The bonding deck: the club's Indigenous players (the cultural day needs one,
 		# director 2026-11-17), and the player a card's sore falls on, with his odds.
-		"indigenous", "sore_one_name", "sore_one_pct"]
+		"indigenous", "sore_one_name", "sore_one_pct",
+		# The man of theirs a card about this week's opponent names (ClubStories._opp_man).
+		"opp_man"]
 
 ## The values a card takes when it leaves them out.
 const DEFAULTS := {"weight": 1, "cooldown": 40, "subject_cooldown": 8, "per_season": 0, "subject_per_season": 0,
 		"phase": ["regular"], "default": -1, "bye": false, "priority": false, "always": false, "topical": false}
 
+## The card about the star you passed on (PassedOn.gd).
+const PASSED_ON_FILE := "res://data/stories/passed_on.json"
 ## The international prospects' cards (data/stories/international.json).
 const INTERNATIONAL_FILE := "res://data/stories/international.json"
+## The cards where a player brings up what you did to him seasons ago (Grudges.gd).
+const GRUDGES_FILE := "res://data/stories/grudges.json"
+## The cards that tell you one of your players has changed (TemperTurns.gd).
+const TURNS_FILE := "res://data/stories/turns.json"
+## The cards for a son whose dad you coached (Sons.gd).
+const SONS_FILE := "res://data/stories/sons.json"
 
 static var _cache: Array = []
 
@@ -211,7 +267,11 @@ static var _cache: Array = []
 static func all() -> Array:
 	if _cache.is_empty():
 		_cache = load_dir(DIR)
+		_cache.append_array(load_file(PASSED_ON_FILE))
 		_cache.append_array(load_file(INTERNATIONAL_FILE))
+		_cache.append_array(load_file(GRUDGES_FILE))
+		_cache.append_array(load_file(TURNS_FILE))
+		_cache.append_array(load_file(SONS_FILE))
 		_cache.append_array(club_decks())
 	return _cache
 
@@ -380,6 +440,9 @@ static func _check_card(t: Dictionary) -> Array:
 	for k in (subject.get("where", {}) as Dictionary):
 		if not _known_condition(str(k), PLAYER_FACTS):
 			errs.append("%s: unknown player condition '%s'" % [id, str(k)])
+	for k in (subject.get("prefer", {}) as Dictionary):
+		if not player or not _known_condition(str(k), PLAYER_FACTS):
+			errs.append("%s: unknown preferred player condition '%s'" % [id, str(k)])
 	for k in (t.get("when", {}) as Dictionary):
 		if not _known_condition(str(k), CLUB_FACTS):
 			errs.append("%s: unknown club condition '%s'" % [id, str(k)])
@@ -549,6 +612,8 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 			errs.append("%s: a promise's kind '%s' is not one of %s" % [where, pk, ", ".join(Promises.CARD_KINDS)])
 		elif pk in Promises.PLAYER_KINDS and not player:
 			errs.append("%s: a promise to a player needs a player card" % where)
+		elif pk == "finish":
+			errs.append("%s: a finish goes on the record with on_record, which knows the place you named" % where)
 		var pw := int(e.get("weeks", Promises.CARD_WEEKS.get(pk, 0)))
 		if pw < 0 or pw > 26 or (pk == "wins" and pw < 1):
 			errs.append("%s: a promise runs 0..26 weeks (wins at least one), not %d" % [where, pw])
@@ -579,6 +644,24 @@ static func _check_effect(where: String, e, player: bool) -> Array:
 	# A permanent mark (director, 2026-11-26): only a trust move can leave one.
 	if e.has("scar") and (not (e["scar"] is bool) or op != "trust"):
 		errs.append("%s: a scar (true or false) marks only a trust move" % where)
+	if op == "council" and e.has("seat"):
+		var cs := str(e["seat"])
+		if not Council.SEAT_JOB.has(cs) or not _bind_facts.has(cs + "_name"):
+			errs.append("%s: the seat '%s' is not one of the card's advisors" % [where, cs])
+		if not (str(e.get("do", "")) in ["agenda_served", "agenda_crossed"]) or str(e.get("why", "")) == "":
+			errs.append("%s: a seat's loyalty moves by agenda_served or agenda_crossed, with a reason" % where)
+	if op == "mates_band" and (int(e.get("chance", 0)) < ODDS_MIN or int(e.get("chance", 0)) > ODDS_MAX):
+		errs.append("%s: the chance his mates band together must be %d..%d percent" % [where, ODDS_MIN, ODDS_MAX])
+	if op == "his_coach" and Opinion.def(str(e.get("do", ""))).is_empty():
+		errs.append("%s: his coach's mark '%s' is not a known mark" % [where, str(e.get("do", ""))])
+	if op == "mates" and str(e.get("do", "back")) != "back":
+		errs.append("%s: his mates see you back him, nothing else" % where)
+	if op == "twos_talk" and not ["valued", "straight"].has(str(e.get("do", ""))):
+		errs.append("%s: he is told he is valued, or told straight" % where)
+	if op == "recruit" and not ["play", "captain", "share", "break"].has(str(e.get("do", ""))):
+		errs.append("%s: a promised recruit plays, is captain, shares it, or the promise is broken" % where)
+	if op == "president" and not ["promise", "back", "out"].has(str(e.get("do", ""))):
+		errs.append("%s: you promise the president, back his challenger or stay out of it" % where)
 	if op == "faction" and not Factions.ANSWERS.has(str(e.get("do", ""))):
 		errs.append("%s: a faction answer is one of %s" % [where, ", ".join(Factions.ANSWERS)])
 	var group_ok: bool = (GROUP_PLAYER_WHO.get(op, []) as Array).has(who)
