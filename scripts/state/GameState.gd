@@ -14857,7 +14857,7 @@ func _worth_to(club: String, asset: Dictionary, prospects: Dictionary, seen := f
 	var bars := TradeValue.selection_bars((season.lists[club] as Array).filter(func(q): return q != asset))
 	var growing := phase == "rebuilding" and float(asset.get("age", 30.0)) <= 23.0 \
 			and TradeValue.future_rating(asset, scouts) >= TradeValue.now_rating(asset, scouts) + 3.6
-	if not own and TradeValue.fit(asset, bars, scouts) < 0.6 and not growing:
+	if not own and TradeValue.room(asset, bars, scouts) < 0.6 and not growing:
 		return 0.0
 	var games := -1
 	if seen and season_tally.has(str(asset["id"])):
