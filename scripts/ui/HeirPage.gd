@@ -19,7 +19,9 @@ static func build(narrow: bool, job_card: Callable, changed: Callable, back: Cal
 
 static func _people(v: Control, narrow: bool, changed: Callable, back: Callable, take: Callable) -> void:
 	v.add_child(UiKit.sheet_title("Who will you carry on as?"))
-	v.add_child(_words("%s has coached his last game. You can carry on in the same league as one of these coaches." % Heirs._cap(Heirs.your_name(GameState)), "HeirIntro"))
+	var him := Heirs._cap(Heirs.your_name(GameState))
+	v.add_child(_words(LastClimb.heir_line(him) if LastClimb.choosing(GameState)
+			else "%s has coached his last game. You can carry on in the same league as one of these coaches." % him, "HeirIntro"))
 	var cards := []
 	for c in Heirs.choices(GameState):
 		cards.append(_person(c, changed, take))

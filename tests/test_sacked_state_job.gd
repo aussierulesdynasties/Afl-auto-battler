@@ -1,7 +1,7 @@
 extends RefCounted
 ## An AFL coach sacked at the season's close takes a state league job and fights
 ## his way back (TODO row 128): the jobs offered beside the AFL clubs', none
-## without a second chance, the move (the old club, the board, the reprieve, the
+## with his second chance and his last go (tests/test_last_climb.gd) both used, the move (the old club, the board, the reprieve, the
 ## off-season run without him), the rollover, the save, a strong state season's
 ## letter, and the way back story and the full record at his next AFL club.
 ## No match engine is needed: tests/made_season.gd finishes each season.
@@ -67,11 +67,13 @@ func _sack() -> void:
 
 
 ## The same sacking again, from the save _test_offers made (a career's start and
-## close is most of the suite's time), closed afresh with `reprieves` left.
-func _sacked_again(reprieves := 1) -> void:
+## close is most of the suite's time), closed afresh with `reprieves` left and
+## his last go in a state league taken in `climbed` (0: never).
+func _sacked_again(reprieves := 1, climbed := 0) -> void:
 	_check(GameState.load_career() and GameState.is_sacked(), "(setup) the career loads back to the sacking")
 	var st := ClubArcs._st(GameState)
 	st["coach"]["reprieves"] = reprieves
+	st["coach"]["climbed"] = climbed
 	st["offers"] = []
 	st["state_offers"] = []
 	ClubMoves.season_close(GameState)
@@ -111,9 +113,10 @@ func _test_offers() -> void:
 			"The state jobs save and load as they were")
 
 
-## The ruling as it stands (Director Bible 5.2.21): a sacking with no second chance left ends the career.
+## The ruling as it stands (Director Bible 5.2.21): with no second chance left, a coach who has
+## already had his last go in a state league (LastClimb) is finished.
 func _test_no_second_chance() -> void:
-	_sacked_again(0)
+	_sacked_again(0, 2024)
 	_check(GameState.is_sacked() and ClubMoves.offers(GameState).is_empty() and ClubMoves.state_offers(GameState).is_empty()
 			and ClubMoves.career_over(GameState), "Sacked with no second chance left, nobody has a job for him: his career is over")
 
