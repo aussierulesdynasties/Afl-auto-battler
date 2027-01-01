@@ -89,7 +89,7 @@ func _build() -> void:
 	_root.add_child(_head())
 	var list := _sorted(GameState.coach_board(_filter, _trade))
 	if list.is_empty() and _filter == "watch":
-		var bare := UiParts.nothing_yet("Nobody watched yet", "Tap Watch on a coach to keep him here.", 0.0, "BoardEmpty")
+		var bare := UiParts.nothing_yet("Nobody watched yet", "%s Watch on a coach to keep him here." % ScreenLayout.tap_word(), 0.0, "BoardEmpty")
 		bare.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_root.add_child(bare)
 	elif list.is_empty():

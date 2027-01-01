@@ -195,6 +195,14 @@
 			"slots": ["name", "to", "year", "won"],
 			"coach": ["{name} couldn't stand a teammate, asked out after {year}, went to {to} and {won}."]
 		},
+		"got_away_pay": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["{name} wanted more money, asked out after {year}, went to {to} and {won}."]
+		},
+		"left_pay": {
+			"slots": ["name", "to", "year", "had"],
+			"coach": ["{name}, your {had}, wanted more money, asked out after {year} and went to {to}."]
+		},
 		"left_home": {
 			"slots": ["name", "to", "year", "had"],
 			"coach": ["{name}, your {had}, wanted to go home after {year} and went to {to}."]

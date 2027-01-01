@@ -228,6 +228,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": 74, "headline": str(item.get("headline", text)),
 				"standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == Standoffs.KIND:
+		# A star who won't train until he is paid (Standoffs): what he did, or what a journalist makes of it.
+		s.merge({"club": str(item.get("club", "")), "name": str(item.get("name", "")), "weight": 72, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == OldPlayers.NEWS_KIND:
 		# One who played for you has a coaching job, or wants one of yours (OldPlayers).
 		s.merge({"club": str(item.get("club", "")), "weight": 70, "headline": str(item.get("headline", text)),
@@ -279,6 +284,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 	elif kind == LifetimeKid.KIND:
 		# The once-in-a-lifetime kid (LifetimeKid): a rumour a year, then his name on draft night.
 		s.merge({"club": str(item.get("club", "")), "weight": 90 if item.has("club") else 66,
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
+	elif kind == Documentary.KIND:
+		# The documentary crew (Documentary): who she is filming, a scene cut, and the show going on TV.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
 				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
 	elif kind == "trade":

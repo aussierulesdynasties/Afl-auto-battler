@@ -17,7 +17,7 @@
 		},
 		"run_to_flag": {
 			"slots": ["run"],
-			"coach": ["We won our last {run} games, the Grand Final the last of them."]
+			"coach": ["We won our last {run} games, including the Grand Final."]
 		},
 		"won_first": {
 			"slots": ["run"],

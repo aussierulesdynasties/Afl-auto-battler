@@ -20,6 +20,9 @@ const ASK_AGAIN_LEAST := 0.05
 const ASK_AGAIN_MOST := 0.95
 ## ...and his legs are this much down all season: he tires this much faster.
 const OLD_LEGS := 1.15
+## ...and a man who stayed home from the pre-season over his pay tires this much faster
+## for his first rounds back (Standoffs, p["short_prep"]).
+const SHORT_PREP := 1.10
 
 ## Asked to go around again, a player who says yes cannot be released by his
 ## club until the next off-season (director 2026-11-10): the ask's other cost.
@@ -50,7 +53,7 @@ static func release_held(p: Dictionary, next_year: int) -> bool:
 
 ## Legs multiplier on his energy drain this season.
 static func legs(p: Dictionary) -> float:
-	return OLD_LEGS if p.has("old_legs") else 1.0
+	return (OLD_LEGS if p.has("old_legs") else 1.0) * (SHORT_PREP if p.has("short_prep") else 1.0)
 
 
 ## The season these were for is over: clear them off `list`.

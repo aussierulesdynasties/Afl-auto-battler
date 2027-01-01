@@ -783,6 +783,7 @@ static func apply_move(gs) -> void:
 	gs.trade_requests = {}
 	gs.week_events = []
 	gs.add_news(ClubArcs.NEWS_KIND, "You are the new senior coach of %s. %s" % [GameDB.club_name(to), successor_line(gs, from, to, year)])
+	PhoneSocial.you_left(gs, from, to, str(mv.get("why", "")) == "sacked")
 	Nemesis.you_moved(gs, from, to, theirs, year)
 	# The reprieve, said plainly at the new club (rule 60).
 	if str(mv.get("why", "")) == "sacked":

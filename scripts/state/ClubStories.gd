@@ -279,6 +279,7 @@ static func club_facts(gs, week: int, ph: String) -> Dictionary:
 			"pre_week": gs.preseason_week() if ph == "preseason" or ph == "bonding" else 0, "premiers": _premiers_last_year(gs),
 			"club_deck": deck_code(str(gs.my_club)), "opp_deck": _opponent_deck(gs),
 			"controversies": 0 if gs.get("controversies") != null and not bool(gs.get("controversies")) else 1,
+			"filming": int(Documentary.filming(gs, str(gs.my_club))),
 			"advisors": advisors(gs)}
 	# A line or development coach gone restless, and the group he backs (Council).
 	var rl: Dictionary = Council.restless(gs, str(gs.my_club)) if gs.get("council") != null else {}
@@ -781,7 +782,7 @@ static func player_facts(gs) -> Array:
 static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_rank: int, cap_room: int, all_rank := 99) -> Dictionary:
 	var id := str(p["id"])
 	var name := GameDB.player_display_name(p)
-	var fit := int(p.get("injury_weeks", 0)) <= 0
+	var fit := int(p.get("injury_weeks", 0)) <= 0 and not Standoffs.away(p)
 	var case := ClubLife.talk_case(p, i) if fit else ""
 	var kpi := str(i.get("kpi", ""))
 	var need_line := "What a %s has to show: %s." % [str(i.get("job", "player")), str(i.get("need", ""))]

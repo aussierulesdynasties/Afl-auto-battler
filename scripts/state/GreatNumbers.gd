@@ -272,6 +272,7 @@ static func give(gs, r: Dictionary, id: String) -> bool:
 		line += ". %s wanted %s to have the jumper." % [DraftClasses.surname(great), name_of(gs, str(could[0]["p"]["id"]))]
 	_page(gs, str(r["id"]), line)
 	_say(gs, club, _given(gs, r), _fans(gs, r, got[0], could[0]), 66)
+	PhoneSocial.great_number(gs, p, great)
 	return true
 
 

@@ -9,8 +9,8 @@ extends RefCounted
 ##   star         a rival's star has fallen out with his coach. Ring his manager on the
 ##                quiet: RING times in 100 he asks for a trade to us, so his club no longer
 ##                asks double for him (TradePrice: one who asks never costs double); the
-##                other times his club finds out and won't trade with us again this
-##                off-season. Dealt when trades open, answered on the Trade tab.
+##                other times his club finds out, won't trade with us again this
+##                off-season and likes us less (ClubTies.rang). Dealt when trades open, answered on the Trade tab.
 ##   first_pick   the list manager and the coach of a line want different kids with our
 ##                first pick. Back one of them or pick your own: it is settled by the kid
 ##                we really take, whatever was said first.
@@ -345,7 +345,9 @@ static func star_card(gs, p: Dictionary, club: String) -> Dictionary:
 				_does("gain", "money", "He asks to join us, for half the price",
 						"%s asks for a trade to us, and %s halve their price for him." % [_start(_short(who)), them], "%d%% chance" % RING),
 				_does("cost", "leaves", "%s won't trade with us" % them,
-						"%s find out you rang %s. They won't trade with us again this off-season." % [them, _short(boss, [who])], "%d%% chance" % (100 - RING))]},
+						"%s find out you rang %s. They won't trade with us again this off-season." % [them, _short(boss, [who])], "%d%% chance" % (100 - RING)),
+				_does("cost", "money", "%s want more from us in later trades" % them,
+						"%s are unhappy with you. For the next few years, they want more from us in a trade than they would from another club." % them, "%d%% chance" % (100 - RING))]},
 			{"key": "leave", "label": "Leave him alone", "effects": [
 				_does("gain", "together", "%s will still trade with us" % them, "%s will still trade with us this off-season." % them),
 				_does("cost", "money", "He still costs double", "%s still want twice what %s is worth." % [them, _short(who)])]}],
@@ -372,6 +374,7 @@ static func _answer_star(gs, card: Dictionary, key: String) -> String:
 	for o in gs.trade_offers:
 		if str(o["status"]) == "open" and str(o["club"]) == club:
 			o["status"] = "withdrawn"
+	ClubTies.rang(gs, club, str(gs.my_club), who, true)
 	PhoneTexts.caught(gs, club, p)
 	gs.add_news("trade", "%s found out you rang %s manager behind their back. They won't trade with us again this off-season." % [them, CopyRules.possessive(who)])
 	return "%s found out you rang %s. They're angry, and they won't trade with us again this off-season." % [them, boss]

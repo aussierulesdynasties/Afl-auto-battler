@@ -426,6 +426,7 @@ func _test_captain_card() -> void:
 		var p: Dictionary = two[0]
 		_owe(p, "captain")
 		_gs.preseason = {}
+		_gs.standoffs = {"past": {CLUB: int(_gs.season_year)}}   # nobody here stays home over his pay, so his card comes up
 		_gs.open_preseason(false)
 		_gs.week_events = []
 		_gs._recruit_captain_card()
@@ -490,6 +491,7 @@ func _deal(tid: String) -> Dictionary:
 
 
 func _test_rivals_keep_and_break() -> void:
+	_gs.documentary = {}   # no TV crew at the club: its coach would answer for it on camera as well (Documentary)
 	var list: Array = _gs.season.lists[RIVAL]
 	var p: Dictionary = list.filter(func(q): return str(q["role"]) == "MID")[0]
 	_owe(p, "position", RIVAL)
