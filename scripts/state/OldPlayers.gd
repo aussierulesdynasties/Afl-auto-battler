@@ -55,6 +55,8 @@ const STAR_FROM := 5
 ## and 12 at the nemesis's 62, too late to be met often.
 const STAR_REP := 72
 const STRONG := 10
+## The youngest who is helped: a boy cut last year isn't about to coach a club.
+const STAR_AGE := 24
 
 
 # ---------------------------------------------------------------------------
@@ -383,9 +385,15 @@ static func _star_due(gs) -> bool:
 
 ## How strongly he feels about you, 0 for one who can't be helped.
 static func _strength(gs, c: Dictionary) -> int:
-	if not knows_you(c) or str(c.get("status", "")) == "retired" or CoachMarket.age(c, int(gs.season_year)) > CoachMarket.RETIRE_FROM - 10:
-		return 0
-	return absi(opinion(gs, c) - 50)
+	return absi(opinion(gs, c) - 50) if knows_you(c) and str(c.get("status", "")) != "retired" and _fit(c, int(gs.season_year)) else 0
+
+
+## He played for you (one cut before he had a game isn't the old player this is about) and is the age for it.
+static func _fit(c: Dictionary, year: int) -> bool:
+	var played: Dictionary = c.get("played", {})
+	var age := CoachMarket.age(c, year)
+	return age >= STAR_AGE and age <= CoachMarket.RETIRE_FROM - 10 \
+			and (int(played.get("games", 0)) > 0 or not (played.get("unknown", []) as Array).is_empty())
 
 
 ## Picks the old player with the strongest feelings about you and makes him good enough for a senior job.
@@ -418,9 +426,10 @@ static func help_one(gs) -> void:
 static func drawn_in(gs, p: Dictionary, last_season: int) -> bool:
 	if not _star_due(gs) or gs.coaches.values().any(func(c): return _strength(gs, c) >= STRONG):
 		return false
-	var probe := {"former_player_id": str(p.get("id", "")), "born": last_season - int(float(p.get("age", 30.0)))}
+	var probe := {"former_player_id": str(p.get("id", "")), "born": last_season - int(float(p.get("age", 30.0))),
+			"played": CoachPathway.snapshot(p, last_season, [])}
 	var r := left(gs, probe)
-	return not r.is_empty() and absi(int((r["view"] as Dictionary).get("o", 50)) + _for_leaving(probe, r) - 50) >= STRONG
+	return not r.is_empty() and _fit(probe, last_season) and absi(int((r["view"] as Dictionary).get("o", 50)) + _for_leaving(probe, r) - 50) >= STRONG
 
 
 # ---------------------------------------------------------------------------

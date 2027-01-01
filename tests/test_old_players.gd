@@ -321,7 +321,9 @@ func _test_free_agents() -> void:
 func _test_helped() -> void:
 	_fresh()
 	var mild := _man("zz_mild", "Joel Tanner", CLUB, "free_agent", 27, 90, 55)
-	var angry := _man("zz_kid", "Brodie Lanyon", CLUB, "delisted", 20, 11, 40)
+	var angry := _man("zz_kid", "Brodie Lanyon", CLUB, "delisted", 25, 11, 30)
+	var boy := _man("zz_boy", "Sam Hart", CLUB, "delisted", 19, 3, 20)
+	var unplayed := _man("zz_none", "Tom Reid", CLUB, "delisted", 25, 0, 20)
 	var fond := _man("zz_cap", "Corey Haldane", CLUB, "retired", 33, 240, 62, 2)
 	var st := ClubArcs._st(GameState)
 	st["coach"]["start"] = _year() - OldPlayers.STAR_FROM + 2
@@ -330,16 +332,18 @@ func _test_helped() -> void:
 	st["coach"]["start"] = _year() - OldPlayers.STAR_FROM + 1
 	OldPlayers.help_one(GameState)
 	_check(str(OldPlayers.star(GameState).get("cid", "")) == str(angry["cid"]), "The one with the strongest feelings is (%s)" % [OldPlayers.star(GameState)])
-	_check(int(angry["skills"]["tactics"]) >= 82 and int(angry["rep"]) >= OldPlayers.STAR_REP and int(fond["skills"]["tactics"]) < 82 and int(mild["skills"]["tactics"]) < 82, "He alone is good enough for a senior job")
+	_check(int(angry["skills"]["tactics"]) >= 82 and int(angry["rep"]) >= OldPlayers.STAR_REP and int(fond["skills"]["tactics"]) < 82 and int(mild["skills"]["tactics"]) < 82 and int(boy["skills"]["tactics"]) < 82 and int(unplayed["skills"]["tactics"]) < 82, "He alone is good enough for a senior job")
 	OldPlayers.help_one(GameState)
 	_check(str(OldPlayers.star(GameState)["cid"]) == str(angry["cid"]), "One a career")
 	# Nobody coaching feels strongly: the next one who does goes into coaching.
 	_fresh()
-	Departures.add(GameState.career_facts, "zz_next", _year(), "", CLUB, "delisted", "", {"coach": Departures.YOU, "view": {"o": 45, "you": true}})
-	_check(OldPlayers.drawn_in(GameState, {"id": "zz_next", "age": 20}, _year()), "He takes up coaching")
-	_check(not OldPlayers.drawn_in(GameState, {"id": "zz_nobody", "age": 20}, _year()), "One who never played for you doesn't")
-	_man("zz_kid", "Brodie Lanyon", CLUB, "delisted", 20, 11, 40)
-	_check(not OldPlayers.drawn_in(GameState, {"id": "zz_next", "age": 20}, _year()), "Nor does he while somebody else is there to be helped")
+	Departures.add(GameState.career_facts, "zz_next", _year(), "", CLUB, "delisted", "", {"coach": Departures.YOU, "view": {"o": 40, "you": true}})
+	var played := {"games": 40, "goals": 2, "stints": [[CLUB, _year() - 3, _year(), 40, 2]], "unknown": []}
+	_check(OldPlayers.drawn_in(GameState, {"id": "zz_next", "age": 25, "career": played}, _year()), "He takes up coaching")
+	_check(not OldPlayers.drawn_in(GameState, {"id": "zz_next", "age": 20, "career": played}, _year()), "A boy of 20 doesn't")
+	_check(not OldPlayers.drawn_in(GameState, {"id": "zz_nobody", "age": 25, "career": played}, _year()), "One who never played for you doesn't")
+	_man("zz_kid", "Brodie Lanyon", CLUB, "delisted", 25, 11, 30)
+	_check(not OldPlayers.drawn_in(GameState, {"id": "zz_next", "age": 25, "career": played}, _year()), "Nor does he while somebody else is there to be helped")
 
 
 ## Nothing a real player says is made up.
