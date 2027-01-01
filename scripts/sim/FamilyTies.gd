@@ -36,7 +36,8 @@ const FS_HEIR := {"FIT": "BRL", "BRB": "BRL"}
 
 ## Entries for the people a draftee could be related to: {"id", "age" (at the
 ## draft), "club", "retired", "generic", "real"}. A listed man can be a brother,
-## never a father.
+## never a father. One whose real father or brothers the game knows ("real_family", Nick Daicos)
+## is given no made-up brother (director, 2026-12-31), as his father is given no made-up son.
 static func listed_entries(players: Array, age_shift: float) -> Array:
 	var out: Array = []
 	for p in players:
@@ -44,7 +45,7 @@ static func listed_entries(players: Array, age_shift: float) -> Array:
 				"club": str(p.get("club", "")), "retired": false,
 				"generic": str(p.get("generic_name", p.get("name", ""))),
 				"real": _real_last(p), "basketball": Traits.basketball_tier(p),
-				"fs": fs_clubs(Career.of(p))})
+				"fs": fs_clubs(Career.of(p)), "real_family": PlayerRelations.has_real_family(p)})
 	return out
 
 
@@ -65,8 +66,25 @@ static func retired_entries(cards: Dictionary, year: int) -> Array:
 				"club": str(c.get("club", "")), "retired": true,
 				"generic": str(c.get("generic_name", "")), "real": _real_last(c),
 				"basketball": int(c.get("basketball", 0)), "fs": c.get("fs_clubs", []),
-				"dna": (c.get("dna", []) as Array).duplicate()})
+				"dna": (c.get("dna", []) as Array).duplicate(), "career": true, "sons": int(c.get("sons", 0))})
 	return out
+
+
+## A man whose career ended in this one comes ahead of the past greats until he has had a son in a
+## draft (director, 2026-12-31: "sons sooner"), so the sons who turn up are the sons of men you saw
+## play. After his first he waits in the pool with everyone. Every club alike; the same number of sons.
+static func first_up(cands: Array) -> Array:
+	var due := cands.filter(func(e): return bool(e.get("career", false)) and int(e.get("sons", 0)) == 0)
+	return cands if due.is_empty() else due
+
+
+## Counts this class's sons on their dads' cards (GameState.departed_names), for first_up.
+static func count_sons(cls: Array, cards: Dictionary) -> void:
+	for p in cls:
+		for t in p.get("family", []):
+			if str(t.get("relation", "")) == "son of" and cards.get(str(t.get("id", ""))) is Dictionary:
+				var c: Dictionary = cards[str(t["id"])]
+				c["sons"] = int(c.get("sons", 0)) + 1
 
 
 ## The clubs a man played at least FS_GAMES senior games for (his Career
@@ -137,10 +155,13 @@ static func assign(cls: Array, year: int, career_seed: int, entries: Array) -> i
 			for e in pool:
 				var a: float = e["age"]
 				if not used.has(e["id"]) and not bool(e["retired"]) and a >= BROTHER_MIN_AGE \
-						and absf(a - age) <= BROTHER_MAX_GAP and str(e["generic"]) != "":
+						and absf(a - age) <= BROTHER_MAX_GAP and str(e["generic"]) != "" \
+						and not bool(e.get("real_family", false)):
 					cands.append(e)
 		if relation == "" or cands.is_empty():
 			continue
+		if relation == "son of":
+			cands = first_up(cands)
 		var other: Dictionary = cands[int(pick * cands.size()) % cands.size()]
 		used[other["id"]] = true
 		_relate(p, relation, other)
@@ -244,6 +265,7 @@ static func assign_fs(cls: Array, year: int, career_seed: int, entries: Array, a
 		var cands := fathers.filter(func(f): return not used.has(f["id"]) and can_father(f, age))
 		if cands.is_empty():
 			continue
+		cands = first_up(cands)
 		var father: Dictionary = cands[int(pick * cands.size()) % cands.size()]
 		used[father["id"]] = true
 		_relate(p, "son of", father)

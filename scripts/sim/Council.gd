@@ -23,11 +23,11 @@ extends RefCounted
 ##             kids, the senior assistant and the leadership group, the list
 ##             manager and the men in their first year at the club.
 ##
-## Where the people are kept: the six coaching jobs are the coach records in
-## gs.coaches (Coaches.gd); their agenda and manner are read from id and job
-## (coach_agenda), never written onto the record. The two new
-## seats are gs.council["office"][club][job] = {id, name, agenda, manner,
-## since}: generated people with fictional names, replaced when they leave.
+## Where the people are kept: all eight are records in gs.coaches (Coaches.gd),
+## the list manager and the head of high performance with them since they joined
+## the coach market (row 191, rule 4.64a), under fictional names. Agenda and
+## manner are read from id and job (coach_agenda), never written onto the record;
+## one who came from an older save carries his own.
 ##
 ## What the Council does:
 ##   - On a week's card, at most one member backs the choice his agenda suits
@@ -65,9 +65,7 @@ const SEAT_JOB := {"senior_coach": "SC", "senior_assistant": "SA", "line_coach":
 		"fwd_coach": "FWD", "def_coach": "DEF", "development": "DEV",
 		"list_manager": "LM", "high_performance": "HP"}
 ## The two seats that are not coaching jobs.
-const OFFICE_JOBS := ["LM", "HP"]
-## The Staff screen's title for each of the two office jobs.
-const OFFICE_LABEL := {"LM": "List manager", "HP": "Head of high performance"}
+const OFFICE_JOBS := Coaches.OFFICE_JOBS
 ## What a seat is called in a sentence ("Sam Day, the development coach").
 const ROLE_WORD := {"SC": "senior coach", "SA": "senior assistant", "MID": "midfield coach",
 		"FWD": "forwards coach", "DEF": "backline coach", "DEV": "development coach",
@@ -163,9 +161,24 @@ static func check_agendas(d: Dictionary) -> Array:
 			var lines: Array = voice.get(m, [])
 			if lines.is_empty():
 				bad.append("%s: no %s voice" % [k, m])
+			if not lines.any(func(l): return l is String):
+				bad.append("%s: %s needs a plain line that fits any card" % [k, m])
 			for line in lines:
-				if str(line).ends_with(".") or str(line).strip_edges() == "":
+				var say := str((line as Dictionary).get("say", "")) if line is Dictionary else str(line)
+				if say.ends_with(".") or say.strip_edges() == "":
 					bad.append("%s: a %s line must be words with no full stop" % [k, m])
+				if line is Dictionary:
+					if (line.get("for", []) as Array).is_empty():
+						bad.append("%s: \"%s\" does not say what it is for" % [k, say])
+					for w in line.get("for", []):
+						if not (a.get("weigh", {}) as Dictionary).has(w):
+							bad.append("%s: \"%s\" is for %s, which does not weigh with him" % [k, say, w])
+					for w in line.get("about", []):
+						if not (w in ["player", "kid", "group"]):
+							bad.append("%s: \"%s\" is about '%s'" % [k, say, w])
+					for w in line.get("category", []):
+						if not StoryDeck.CATEGORIES.has(w):
+							bad.append("%s: \"%s\" names a category '%s'" % [k, say, w])
 	for j in SEAT_JOB.values():
 		if j != "SC" and not held.has(j):
 			bad.append("no agenda for the %s" % ROLE_WORD[j])
@@ -217,26 +230,18 @@ static func role_word(job: String) -> String:
 	return str(ROLE_WORD.get(job, job))
 
 
-## Give every club its list manager and head of high performance. Run when a season starts and on load;
-## nothing it adds changes a match. Returns how many people were added.
+## Give every club without one its list manager and head of high performance, our open
+## jobs aside. Run when a season starts and on load; one from a save before they joined
+## the coach market keeps his seat, his agenda and his loyalty. Returns how many people
+## were added.
 static func ensure(gs) -> int:
 	if gs.season == null:
 		return 0
-	if not (gs.council is Dictionary):
-		gs.council = {}
-	if not (gs.council.get("office") is Dictionary):
-		gs.council["office"] = {}
-	var office: Dictionary = gs.council["office"]
-	var added := 0
-	for code in gs.season.lists:
-		var club := str(code)
-		if not (office.get(club) is Dictionary):
-			office[club] = {}
-		for job in OFFICE_JOBS:
-			if not ((office[club] as Dictionary).get(job) is Dictionary):
-				office[club][job] = _new_office(gs, club, job)
-				added += 1
-	return added
+	var old: Dictionary = gs.council.get("office", {}) if gs.council is Dictionary else {}
+	gs.council = {}
+	var open: Array = gs.staff_vacancies.map(func(v): return str(v["job"]))
+	return CoachMarket.open_offices(gs.coaches, gs.season.lists.keys(), str(gs.my_club), open,
+			int(gs.season_year), int(gs.career_seed), old)
 
 
 ## A coach's agenda and manner: read from his id and the job he holds, never
@@ -248,6 +253,8 @@ static func coach_agenda(c: Dictionary) -> String:
 	if agendas().has(own):
 		return own
 	var job := str(c.get("job", ""))
+	if Coaches.office(c) != "":
+		job = Coaches.office(c)
 	return pick_agenda(str(c.get("cid", "")), job if job != "" and job != "SC" else "SA")
 
 
@@ -257,40 +264,16 @@ static func coach_manner(c: Dictionary) -> String:
 	return own if MANNERS.has(own) else pick_manner(str(c.get("cid", "")))
 
 
-## A new list manager or head of high performance: a fictional name, never a
-## real person's (none is researched).
-static func _new_office(gs, club: String, job: String) -> Dictionary:
-	var n := int(gs.council.get("hired", 0)) + 1
-	gs.council["hired"] = n
-	var id := "O_%s_%s_%d" % [club, job, n]
-	var seed := int(gs.career_seed) if "career_seed" in gs else 0
-	var rec := {"id": id, "name": CoachMarket._gen_name(id, seed), "job": job,
-			"since": int(gs.season_year)}
-	rec["agenda"] = pick_agenda(id, job)
-	rec["manner"] = pick_manner(id)
-	return rec
-
-
 ## The people around a club's table, in seat order: [{seat, job, id, name,
-## role, agenda, manner, key, coach}] (coach: the coach record, or {} for an
-## office seat). Your own seat is left out at your club. An empty seat is
+## role, agenda, manner, key, coach}] (coach: his record). Your own seat is left out at your club. An empty seat is
 ## left out.
 static func members(gs, club: String) -> Array:
 	var out := []
 	var staff: Dictionary = gs.club_staff(club) if gs.has_method("club_staff") else {}
-	var office: Dictionary = ((gs.council if gs.council is Dictionary else {}).get("office", {}) as Dictionary).get(club, {})
 	var mine := club == str(gs.my_club)
 	for seat in SEATS:
 		var job := str(SEAT_JOB[seat])
 		if job == "SC" and mine:
-			continue
-		if OFFICE_JOBS.has(job):
-			var o: Dictionary = office.get(job, {})
-			if o.is_empty():
-				continue
-			out.append({"seat": seat, "job": job, "id": str(o["id"]), "name": str(o["name"]),
-					"role": role_word(job), "agenda": str(o.get("agenda", "")), "manner": str(o.get("manner", "measured")),
-					"key": KEY_PREFIX + str(o["id"]), "coach": {}})
 			continue
 		var c: Dictionary = staff.get(job, {})
 		if c.is_empty():
@@ -369,24 +352,44 @@ static func _new_man(gs, p: Dictionary, _club: String) -> bool:
 
 ## How much a choice's effects suit an agenda (agendas.json "weigh").
 static func suits(ag: String, effects: Array) -> int:
-	var w: Dictionary = agenda(ag).get("weigh", {})
 	var total := 0
+	for v in weighed(ag, effects).values():
+		total += int(v)
+	return total
+
+
+## The same, by what it is that suits him: {weigh key: points}, only the keys
+## these effects touch.
+static func weighed(ag: String, effects: Array) -> Dictionary:
+	var w: Dictionary = agenda(ag).get("weigh", {})
+	var out := {}
 	for e in effects:
 		if not (e is Dictionary):
 			continue
 		var op := str(e.get("op", ""))
 		if op == "odds":
-			total += suits(ag, e.get("hit", []))
+			var hit := weighed(ag, e.get("hit", []))
+			for k in hit:
+				out[k] = int(out.get(k, 0)) + int(hit[k])
 			continue
 		var d := float(e.get("d", 0))
 		var sign := "+" if d > 0 else ("-" if d < 0 else "")
-		if op == "culture":
-			total += int(w.get("culture:%s:%s" % [str(e.get("strand", "")), sign], 0))
-			continue
-		total += int(w.get(op, 0))
-		if sign != "":
-			total += int(w.get("%s:%s" % [op, sign], 0))
-	return total
+		var keys := ["culture:%s:%s" % [str(e.get("strand", "")), sign]] if op == "culture" else [op, "%s:%s" % [op, sign]]
+		for k in keys:
+			if w.has(k):
+				out[k] = int(out.get(k, 0)) + int(w[k])
+	return out
+
+
+## Whether the card is about this seat's own holder: a choice on it goes their way
+## or against it, so they give no advice on it.
+static func _in_it(card: Dictionary, seat: String) -> bool:
+	for o in card.get("options", []):
+		for e in (o as Dictionary).get("effects", []):
+			var all := [e] + (e.get("hit", []) as Array) + (e.get("miss", []) as Array)
+			if all.any(func(x): return str(x.get("op", "")) == "council" and str(x.get("seat", "")) == seat):
+				return true
+	return false
 
 
 ## The member who backs one choice on this card, as the card carries it:
@@ -401,6 +404,8 @@ static func pitch(gs, card: Dictionary) -> Dictionary:
 	var best := {}
 	var best_gap := 0
 	for m in members(gs, str(gs.my_club)):
+		if _in_it(card, str(m["seat"])):
+			continue
 		var scores := []
 		for o in opts:
 			scores.append(suits(str(m["agenda"]), (o as Dictionary).get("effects", [])))
@@ -424,10 +429,90 @@ static func pitch(gs, card: Dictionary) -> Dictionary:
 	return _signed(best, card)
 
 
+## The oldest player a line can call a kid.
+const LINE_YOUNG := 23.0
+
+
+## Why he backs that choice: the weigh keys on which it beats another choice on
+## the card (what it brings, or what another choice would cost), and for each
+## whether it lands on the card's own player: {key: true or false}.
+static func reasons(ag: String, card: Dictionary, option: int) -> Dictionary:
+	var opts: Array = card.get("options", [])
+	if option < 0 or option >= opts.size():
+		return {}
+	var mine := weighed(ag, (opts[option] as Dictionary).get("effects", []))
+	var out := {}
+	for i in opts.size():
+		if i == option:
+			continue
+		var other := weighed(ag, (opts[i] as Dictionary).get("effects", []))
+		for k in mine.merged(other):
+			if int(mine.get(k, 0)) > int(other.get(k, 0)):
+				# What it brings is on this choice; what it avoids is on the other.
+				var at := option if int(mine.get(k, 0)) > 0 else i
+				out[k] = bool(out.get(k, false)) or _on_him((opts[at] as Dictionary).get("effects", []), str(k))
+	return out
+
+
+## Whether one of these effects moves weigh key `k` for the card's own player
+## (the kid the captain brings you counts as him).
+static func _on_him(effects: Array, k: String) -> bool:
+	for e in effects:
+		var d := float(e.get("d", 0))
+		var key := "%s:%s" % [str(e.get("op", "")), "+" if d > 0 else "-"]
+		if (key == k or str(e.get("op", "")) == k) and str(e.get("who", "subject")) == "subject":
+			return true
+	return false
+
+
+## Whether a line that says what it is for (agendas.json "voice") fits this
+## card: it speaks to a reason he backs the choice ("for"), and to who and what
+## the card is about ("about": player, kid or group; "category"; "discipline").
+static func line_fits(line: Dictionary, card: Dictionary, why: Dictionary) -> bool:
+	var about: Array = line.get("about", [])
+	var on_him := about.has("player") or about.has("kid")
+	# A line about the player needs a reason that lands on him, not on the group.
+	if not (line.get("for", []) as Array).any(func(k): return why.has(k) and (why[k] or not on_him or about.has("group"))):
+		return false
+	if not about.is_empty():
+		var one := str(card.get("player_id", "")) != ""
+		# A run for the kid the captain brings you is about the kid, not the captain.
+		var kid: bool = why.has("back_kid") or (one and float((card.get("facts", {}) as Dictionary).get("age", 99.0)) <= LINE_YOUNG)
+		if not ((one and about.has("player")) or (kid and about.has("kid")) or (not one and about.has("group"))):
+			return false
+	var cats: Array = line.get("category", [])
+	if not cats.is_empty() and not cats.has(str(card.get("category", ""))):
+		return false
+	return not bool(line.get("discipline", false)) or _disciplines(card)
+
+
+## Whether a card is about pulling someone into line (a choice moves an opinion or a mood by "discipline").
+static func _disciplines(card: Dictionary) -> bool:
+	for o in card.get("options", []):
+		for e in (o as Dictionary).get("effects", []):
+			if str((e as Dictionary).get("temper", "")) == "discipline":
+				return true
+	return false
+
+
+## The words he can use on this card: the lines that fit it, or else the plain
+## ones, which fit any choice he would back.
+static func voice_lines(ag: String, manner: String, card: Dictionary, option: int) -> Array:
+	var fits := []
+	var plain := []
+	var why := reasons(ag, card, option)
+	for l in (agenda(ag).get("voice", {}) as Dictionary).get(manner, []):
+		if not (l is Dictionary):
+			plain.append(str(l))
+		elif line_fits(l, card, why):
+			fits.append(str(l.get("say", "")))
+	return fits if not fits.is_empty() else plain
+
+
 ## A member's pitch as the card carries it: his line in his own voice.
 static func _signed(m: Dictionary, card: Dictionary) -> Dictionary:
 	var best := m.duplicate()
-	var lines: Array = (agenda(str(best["agenda"])).get("voice", {}) as Dictionary).get(str(best["manner"]), [])
+	var lines := voice_lines(str(best["agenda"]), str(best["manner"]), card, int(best.get("option", -1)))
 	var line := ""
 	if not lines.is_empty():
 		line = str(lines[int(_roll("voice|%s|%s" % [str(best["id"]), str(card.get("tid", card.get("title", "")))]) * lines.size()) % lines.size()])
@@ -448,7 +533,7 @@ static func clash(gs, card: Dictionary, first: Dictionary) -> Dictionary:
 	var best := {}
 	var best_gap := PITCH_MARGIN - 1
 	for m in members(gs, str(gs.my_club)):
-		if str(m["id"]) == str(first.get("id", "")):
+		if str(m["id"]) == str(first.get("id", "")) or _in_it(card, str(m["seat"])):
 			continue
 		var scores := []
 		for o in opts:
@@ -729,6 +814,14 @@ static func restless(gs, club: String) -> Dictionary:
 	return best
 
 
+## The member in `seat` at the club, or {} when it is empty.
+static func _in_seat(gs, club: String, seat: String) -> Dictionary:
+	for m in members(gs, club):
+		if str(m["seat"]) == seat:
+			return m
+	return {}
+
+
 ## The group at the club the restless coach is backing ({} for none).
 static func restless_backs(gs, club: String) -> Dictionary:
 	var m := restless(gs, club)
@@ -740,9 +833,10 @@ static func restless_backs(gs, club: String) -> Dictionary:
 	return {}
 
 
-## A card moves the restless coach's loyalty ("called_out" or "won_back").
-static func card_loyalty(gs, club: String, k: String, why := "") -> float:
-	var m := restless(gs, club)
+## A card moves the restless coach's loyalty ("called_out" or "won_back"), or a
+## named seat's ("agenda_served" or "agenda_crossed": the choice went his way or not).
+static func card_loyalty(gs, club: String, k: String, why := "", seat := "") -> float:
+	var m := restless(gs, club) if seat == "" else _in_seat(gs, club, seat)
 	if m.is_empty():
 		return 0.0
 	var when := str(gs.last_label) if str(gs.last_label) != "" else "Week %d" % int(gs.story_week())
@@ -766,9 +860,8 @@ static func posts(gs) -> Dictionary:
 
 
 ## Members at WALK_LINE or under walk out, at every club, before the market
-## fills the jobs. A coach leaves his job (an AI club's is filled by the
-## market, yours opens for you to fill); a list manager or head of high
-## performance is replaced. Returns [{club, job, name, id}] who walked.
+## fills the jobs. He leaves his job (an AI club's is filled by the market,
+## yours opens for you to fill). Returns [{club, job, name, id}] who walked.
 static func season_end(gs) -> Array:
 	var gone := []
 	if gs.season == null:
@@ -779,13 +872,15 @@ static func season_end(gs) -> Array:
 		for m in members(gs, club):
 			if str(m["job"]) == "SC" or loyalty(gs, m) > WALK_LINE:
 				continue
+			if club == str(gs.my_club):
+				OldAssistants.gone(gs, str(m["id"]), "walked")
 			gone.append({"club": club, "job": str(m["job"]), "name": str(m["name"]), "id": str(m["id"])})
-			if OFFICE_JOBS.has(str(m["job"])):
-				gs.council["office"][club][str(m["job"])] = _new_office(gs, club, str(m["job"]))
-			else:
-				var c: Dictionary = m["coach"]
-				CoachMarket.ensure_fields(c, int(gs.season_year))
-				CoachMarket._leave_job(c, int(gs.season_year))
+			var c: Dictionary = m["coach"]
+			CoachMarket.ensure_fields(c, int(gs.season_year))
+			CoachMarket._leave_job(c, int(gs.season_year))
+			# So few are out of work that he could walk straight back in.
+			if Coaches.office(c) != "":
+				CoachMarket._not_renewed(c, club, int(gs.season_year))
 			gs.relations.erase(str(m["key"]))
 			staff_gone(gs, club, str(m["job"]), str(m["name"]), "walked")
 	return gone

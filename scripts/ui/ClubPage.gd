@@ -83,6 +83,12 @@ static func open(host: Control, code: String) -> Control:
 	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_child(about)
 	about.add_child(_facts(code, mine, type))
+	var rivalry := _rivalry(code, type)
+	if rivalry != null:
+		about.add_child(rivalry)
+	var view := null if mine else _view(code, type)
+	if view != null:
+		about.add_child(view)
 	about.add_child(_rooms(host, code, mine, wide, type))
 	var eras := _premiership_side(code, type[0])
 	if eras != null:
@@ -125,6 +131,16 @@ static func _type(host: Control, code: String, lines: Array, games: Array, cross
 	var facts := ceili((2 + _leaders(code).size()) * 0.5)
 	var left := facts * (one + small + UiKit.LINE_AIR + UiKit.Space.ROOM) + heading
 	left += maxf(56.0, one + StatsSide.wrapped_tall("No premierships on record", w * 0.3, big[1]) + 2.0 * UiKit.GAP) + 2.0 * UiKit.Space.PAD
+	var told := ClubRivals.story(GameState, code)
+	if not told.is_empty():
+		left += small + UiKit.Space.PAD
+		for words in told:
+			left += StatsSide.wrapped_tall(words, w, big[0])
+	if code == GameState.my_club and not ClubEras.of(GameState, code).is_empty():
+		left += 56.0 + UiKit.Space.PAD
+	if code != GameState.my_club:
+		for words in _view_words(code):
+			left += StatsSide.wrapped_tall(words, w, big[0])
 	if not PremiershipSide.remains(GameState.honour_roll, code, _list(code), int(GameState.season_year)).is_empty():
 		left += 2.0 * one + UiKit.Space.PAD
 	left += maxf(one, games.size() * (RESULT_ROW[1] * UiKit.text_scale + UiKit.Space.TIGHT))
@@ -221,6 +237,34 @@ static func _facts(code: String, mine: bool, type: Array) -> Control:
 	return grid
 
 
+## A rival of ours: since when and why in bold, then the newest of what has happened between the
+## two clubs, a line each (ClubRivals.story). Null for any other club.
+static func _rivalry(code: String, type: Array) -> Control:
+	var told := ClubRivals.story(GameState, code)
+	if told.is_empty():
+		return null
+	var r := _fact("Our rival", _esc(told[0]), "ClubRivalry", type) as RichTextLabel
+	for words in told.slice(1):
+		r.text += "\n" + _esc(words)
+	return r
+
+
+## What the club thinks of you and why (ClubTies): null when it has no view of you.
+static func _view(code: String, type: Array) -> Control:
+	var words := _view_words(code)
+	if words.is_empty():
+		return null
+	var r := _fact("What %s think of you" % GameDB.club_name(code), _esc(words[0]), "ClubView", type) as RichTextLabel
+	r.text += "\n" + _esc("\n".join(words.slice(1)))
+	return r
+
+
+## The club's view of you in a sentence, then its reasons, a sentence each; [] for no view.
+static func _view_words(code: String) -> PackedStringArray:
+	var said := ClubTies.view_line(GameState, code)
+	return PackedStringArray([said] + ClubTies.reasons(GameState, code) if said != "" else [])
+
+
 ## What it is, muted and small, over the fact in bold.
 static func _fact(label: String, value: String, node_name: String, type: Array) -> Control:
 	var r := NameInk.rich(type[0], UiKit.TEXT)
@@ -267,8 +311,8 @@ static func _leaders(code: String) -> Array:
 	return out if not out.is_empty() else [["Captain", "No captain named", "Captain"]]
 
 
-## The rows that open the club's trophies and, at your club, its honour board: side by side on
-## a wide screen.
+## The rows that open the club's trophies, at your club its honour board, and its named eras once it
+## has any: side by side on a wide screen.
 static func _rooms(host: Control, code: String, mine: bool, wide: bool, type: Array) -> Control:
 	var rooms: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if wide else UiKit.vbox(UiKit.GAP)
 	rooms.name = "ClubRooms"
@@ -288,7 +332,20 @@ static func _rooms(host: Control, code: String, mine: bool, wide: bool, type: Ar
 			# Each has half the column, less its edge and air, its picture and its arrow.
 			var words := (_column(host) - UiKit.Space.PAD) * 0.5 - StatsSide.EDGE - 4.0 * UiKit.Space.ROOM - 40.0 - StatsSide.wide("\u203a", UiKit.NUMBER)
 			StatsSide.company(trophies.find_child("Detail", true, false), words, type[1])
-	return rooms
+	var named := ClubEras.of(GameState, code)
+	if named.is_empty():
+		return rooms
+	var eras := _room("Eras", EraCards.holds(named), ErasMark.new(code), ink, type)
+	eras.name = "ErasLink"
+	eras.pressed.connect(func(): open_eras(host, code))
+	if not (wide and mine):
+		rooms.add_child(eras)
+		return rooms
+	# Three do not fit side by side: the eras go under the other two.
+	var both := UiKit.vbox(UiKit.Space.PAD)
+	both.add_child(rooms)
+	both.add_child(eras)
+	return both
 
 
 ## A row that opens a room of the club: its picture, what it is and what is in it.
@@ -300,6 +357,21 @@ static func _room(what: String, holds: String, picture: Control, ink: Color, typ
 	b.row.move_child(picture, 0)
 	b.least = 56.0
 	return b
+
+
+## A club's great and terrible years: a line that climbs and falls in the club's colour.
+class ErasMark extends Control:
+	var _ink := UiKit.TEXT
+
+	func _init(code: String) -> void:
+		_ink = UiKit.club_ink(code)
+		custom_minimum_size = Vector2(34, 40)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_line(Vector2(1, size.y - 7), Vector2(size.x - 1, size.y - 7), UiKit.MUTED, 1.5, true)
+		draw_polyline(PackedVector2Array([Vector2(2, 26), Vector2(9, 12), Vector2(16, 9), Vector2(23, 27), Vector2(size.x - 2, 18)]), _ink, 3.0, true)
 
 
 ## A small honour board: gold lines on dark boards in a timber frame.
@@ -373,6 +445,20 @@ static func open_trophies(host: Control, code: String) -> Control:
 		holder.add_child(ClubTrophies.build(host, code, func(): (fill[0] as Callable).call_deferred()))
 	(fill[0] as Callable).call()
 	_close(host, box, "CloseTrophies")
+	return overlay
+
+
+# ---------------------------------------------------------------------------
+# Eras
+# ---------------------------------------------------------------------------
+## The club's named eras over its page (ClubEras).
+static func open_eras(host: Control, code: String) -> Control:
+	var box := UiKit.modal_box(host, EraCards.READ_W, 0.0, _wash(code))
+	var overlay := _over(host, box, EraCards.SHEET_NAME)
+	var body: VBoxContainer = box["body"]
+	body.add_child(_head(code, GameDB.club_name(code), "ErasTitle", SHEET_CREST, UiKit.lbl("Eras", UiKit.BODY, UiKit.TEXT, true)))
+	body.add_child(EraCards.build(code, false))
+	_close(host, box, "CloseEras")
 	return overlay
 
 

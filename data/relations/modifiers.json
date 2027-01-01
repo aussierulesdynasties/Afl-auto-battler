@@ -6,12 +6,16 @@
 		"dropped_final": {"v": -20, "fade": 0.5, "tag": "selection", "why": "Left out of a final while fit", "scar": true},
 		"picked_final": {"v": 4, "fade": 0.25, "tag": "selection", "why": "Picked to play in a final"},
 		"promise_kept": {"v": 10, "fade": 0.25, "tag": "promise", "why": "You kept your word to him", "scar": true},
+		"good_years": {"v": 3, "fade": 0, "tag": "together", "why": "You picked him regularly"},
+		"flag_together": {"v": 8, "fade": 0, "tag": "together", "why": "You won a flag together"},
 		"promise_broken": {"v": -15, "fade": 0, "tag": "promise", "why": "You broke your word to him", "scar": true},
 		"saw_promise_broken": {"v": -3, "fade": 0.5, "tag": "promise", "why": "You broke your word to a teammate"},
 		"mate_dropped": {"v": -2, "fade": 1, "tag": "bond", "why": "His mate was left out"},
+		"let_go": {"v": -3, "fade": 0.5, "tag": "goodbye", "why": "He was let go when he wanted to stay"},
 		"mate_traded": {"v": -6, "fade": 0.5, "tag": "bond", "why": "His mate was traded away"},
 		"mate_backed": {"v": 2, "fade": 1, "tag": "bond", "why": "You backed his mate"},
 		"rival_picked": {"v": -3, "fade": 1, "tag": "bond", "why": "His rival for the spot was picked ahead of him"},
+		"number_passed": {"v": -3, "fade": 0.5, "tag": "bond", "why": "You gave a retired great's old jumper to another player"},
 		"rival_traded": {"v": 3, "fade": 1, "tag": "bond", "why": "His rival for the spot was traded away"},
 		"faction_heard": {"v": 6, "fade": 0.5, "tag": "faction", "why": "You heard out the group he stands with"},
 		"faction_rebuffed": {"v": -5, "fade": 0.5, "tag": "faction", "why": "You knocked back the group he stands with"},
@@ -28,6 +32,10 @@
 		"advice_passed_over": {"v": -3, "fade": 0.5, "tag": "council", "why": "You took the other side's advice"},
 		"advice_both_overruled": {"v": -2, "fade": 0.5, "tag": "council", "why": "You went your own way over the advice"},
 		"called_out": {"v": -5, "fade": 0.5, "tag": "council", "why": "You pulled him into line"},
-		"won_back": {"v": 6, "fade": 0.5, "tag": "council", "why": "You went out of your way to win him back"}
+		"won_back": {"v": 6, "fade": 0.5, "tag": "council", "why": "You went out of your way to win him back"},
+		"took_the_blame": {"v": -5, "fade": 0.5, "tag": "council", "why": "You blamed them for your own call"},
+		"bench_backed": {"v": 5, "fade": 0.5, "tag": "council", "why": "You backed him over a player"},
+		"bench_crossed": {"v": -6, "fade": 0.5, "tag": "council", "why": "You backed a player over him"},
+		"bench_left": {"v": -2, "fade": 0.5, "tag": "council", "why": "You stayed out of it when a player went at him"}
 	}
 }

@@ -9,7 +9,8 @@ FILM.json is the skill's game_clip.py on the finished clip: each man's bone turn
 and the ball, if it is in the clip: a man who only watches it has none, and his entry is "length_s" and "men" (READ.json
 is {}). READ.json holds what was read off the film by eye and measured on it, in clip seconds:
   "moments"  what happens, in order: {"bounce_s": 0.25, "hands_s": 0.567}
-  "at"       the moment the ball is met at (a name in "moments"): the way it comes is read just before it
+  "at"       the moment the ball is met at (a name in "moments"): the way it comes is read just before it. Left out when
+             he has it as the clip starts: then nothing says how it comes
   "over"     how many keys that way and speed are read over: OVER, or fewer when the ball bounces inside them
   "hands"    who holds the ball from then on, [clip s, left, right] each, blended in between, 0,0 while it is loose again
              after a fumble; left out when nobody does
@@ -112,13 +113,14 @@ def main():
         write(a.json, a.name, entry)
         return
     axis /= np.linalg.norm(axis, axis=1, keepdims=True)
-    met, over = read["moments"][read["at"]] * fps, read.get("over", OVER)
-    entry["comes"] = going(ball, met, fps, over)
-    seen = round(read.get("seen_s", 0) * fps)
+    over, seen = read.get("over", OVER), round(read.get("seen_s", 0) * fps)
+    if "at" in read:
+        met = read["moments"][read["at"]] * fps
+        entry["comes"] = going(ball, met, fps, over)
     held = {"hz": fps, "path": rows(np.c_[ball, axis][seen:])}
     if seen:
         held["path_from_s"] = round(seen / fps, 4)
-        assert met - over >= seen, "the ball is not on the film yet where the way it comes is read"
+        assert "at" not in read or met - over >= seen, "the ball is not on the film yet where the way it comes is read"
     if "touch" in read:
         gone = read["moments"][read["off"]] * fps if "off" in read else met
         entry.update(touch=read["touch"], leaves=going(ball, gone, fps, over, after=True))
@@ -134,8 +136,9 @@ def main():
             at, turn = now[names[0]][h]
             held[h] = rows(np.c_[np.einsum("fji,fj->fi", turn, ball - at), np.einsum("fji,fj->fi", turn, axis)][first:])
     write(a.json, a.name, dict(entry, ball=held))
-    print("ball: comes at %.1f m/s%s%s" % (entry["comes"]["speed"], ", in his hands from key %d" % first if "hands" in read else "",
-                                            ", leaves at %.1f" % entry["leaves"]["speed"] if "leaves" in entry else ""))
+    print("ball: %s%s%s" % ("comes at %.1f m/s" % entry["comes"]["speed"] if "comes" in entry else "his from the start",
+                          ", in his hands from key %d" % first if "hands" in read else "",
+                          ", leaves at %.1f" % entry["leaves"]["speed"] if "leaves" in entry else ""))
 
 
 if __name__ == "__main__":

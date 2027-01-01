@@ -71,13 +71,21 @@
 				"contract_years_max": 1,
 				"overall_min": 79
 			},
-			"pick": "random"
+			"pick": "random",
+			"prefer": {
+				"temperament_any": [
+					"mercenary"
+				]
+			}
 		},
+		"advisors": [
+			"list_manager"
+		],
 		"title": [
 			"{name}'s manager is talking him up"
 		],
 		"text": [
-			"His manager's on radio saying his client is \"weighing up his options\"."
+			"His manager's on radio saying his client is \"weighing up his options\". {list_manager_name} wants to handle it."
 		],
 		"choices": [
 			{
@@ -93,6 +101,12 @@
 						"d": -3,
 						"why": "You leaned on his manager in the middle of contract talks",
 						"temper": "discipline"
+					},
+					{
+						"op": "council",
+						"seat": "list_manager",
+						"do": "agenda_crossed",
+						"why": "You rang {name_s} manager over the list manager's head"
 					}
 				],
 				"result": "You tell the manager to keep it off the radio. It goes quiet, and {first} hears about the call."
@@ -110,9 +124,15 @@
 						"d": 2,
 						"why": "You didn't bite when his manager went on radio",
 						"temper": "backed"
+					},
+					{
+						"op": "council",
+						"seat": "list_manager",
+						"do": "agenda_served",
+						"why": "You left {name_s} manager to the list manager"
 					}
 				],
-				"result": "You leave it. {first} sees we didn't bite."
+				"result": "You leave it to {list_manager_name}. {first} sees we didn't bite."
 			}
 		]
 	},
@@ -349,6 +369,62 @@
 						"op": "new_club_go"
 					}
 				]
+			}
+		]
+	},
+	{
+		"id": "contracts_promised_captain",
+		"category": "contracts",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"subject": {
+			"kind": "player",
+			"where": {
+				"recruit_owed": "captain"
+			},
+			"pick": "random"
+		},
+		"title": [
+			"You promised {name} the captaincy"
+		],
+		"text": [
+			"{name} signed with us because you promised to make him captain. {captain_name} is still our captain. You have to pick one of them, or make them co-captains, before Round 1."
+		],
+		"default": 0,
+		"choices": [
+			{
+				"key": "hand",
+				"label": "Make {name} captain",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "captain"
+					}
+				],
+				"result": "{name} is our new captain. {captain_name} is disappointed to lose the job, but congratulates {name} in front of the whole team."
+			},
+			{
+				"key": "share",
+				"label": "Make {name} and {captain_name} co-captains",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "share"
+					}
+				],
+				"result": "{name} and {captain_name} will captain the team together. {captain_name} tells you he would have liked to keep the job to himself."
+			},
+			{
+				"key": "keep",
+				"label": "Keep {captain_name} as captain",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "break"
+					}
+				],
+				"result": "{captain_name} is still captain. {name} tells you he could have signed with another club."
 			}
 		]
 	}

@@ -248,7 +248,7 @@ func _seat_agendas(club: String) -> void:
 	if staff.has("DEV"):
 		staff["DEV"]["agenda"] = "youth"
 	for job in Council.OFFICE_JOBS:
-		GameState.council["office"][club][job]["agenda"] = "fitness"
+		GameState.club_staff(club)[job]["agenda"] = "fitness"
 
 
 func _clash_card() -> Dictionary:

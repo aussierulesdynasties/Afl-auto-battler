@@ -31,6 +31,10 @@ const GAME := {
 }
 ## The first season that plays GAME whatever the file says.
 const GAME_FROM := 2026
+## The first season with the AFL's third Category B spot
+## (https://www.afl.com.au/news/1619457; director 2026-12-28, "Real rule, start
+## lists only": no draft or signing fills one).
+const FIRST_NATIONS_SPOT_FROM := 2027
 ## Switches: off in an era season with no row (the rookie list before 1997,
 ## free agency before 2012, the coaches' votes before 2003, the Rising Star
 ## before 1993, the Match Review Panel before 2005, the last-disposal free
@@ -111,9 +115,17 @@ static func cat_a_spots(y := -1) -> int:
 	return rule("rookie_list_max", at) if on("rookie_list", at) else 0
 
 
-## Category B rookie spots: none before Category B began.
+## Category B rookie spots: none before Category B began, two, and from 2027 the
+## third (first_nations_spots).
 static func cat_b_spots(y := -1) -> int:
-	return rule("cat_b_rookie", list_year(y))
+	return rule("cat_b_rookie", list_year(y)) + first_nations_spots(y)
+
+
+## The AFL's extra Category B spot: when all three are filled, at least one must
+## be a First Nations player (RookieList.cat_b_fits). None before 2027.
+static func first_nations_spots(y := -1) -> int:
+	var at := list_year(y)
+	return 0 if at > 0 and at < FIRST_NATIONS_SPOT_FROM else 1
 
 
 ## Interchange players on the bench.

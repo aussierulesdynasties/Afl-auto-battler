@@ -376,8 +376,11 @@ static func settle(gs, club: String, p: Dictionary, how: String) -> void:
 
 
 ## Would he ask out at season's end over an ambition gone sour? Rolled once a
-## season, times his temperament's "faction" lever.
+## season, times his temperament's "faction" lever. A player his club broke its
+## promise to can ask out too (RecruitPromises.asks_out).
 static func asks_out(p: Dictionary, year: int) -> bool:
+	if RecruitPromises.asks_out(p, year):
+		return true
 	if not soured(p, year):
 		return false
 	var chance := float(cfg().get("ask_out", 0.0)) * Temperament.scale(p, "faction")
@@ -409,13 +412,14 @@ static func profile(p: Dictionary, year: int, rounds_left: int) -> Dictionary:
 		_:
 			var have := int(a["have"])
 			var need := int(a["need"])
+			var left := "1 round" if rounds_left == 1 else "%d rounds" % rounds_left
 			match goal:
 				"games":
-					status = "%d of %d games so far, %d rounds left." % [have, need, rounds_left]
+					status = "%d of %d games so far, %s left." % [have, need, left]
 				"milestone":
-					status = "%d games to go, %d rounds left." % [need - have, rounds_left]
+					status = "%s to go, %s left." % ["1 game" if need - have == 1 else "%d games" % (need - have), left]
 				"wins":
-					status = "%d of %d wins so far, %d rounds left." % [have, need, rounds_left]
+					status = "%d of %d wins so far, %s left." % [have, need, left]
 				"leader":
 					status = "Name him captain or vice-captain before the season ends."
 				"contract":

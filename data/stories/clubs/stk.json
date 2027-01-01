@@ -295,10 +295,10 @@
 		"text": ["A string of off-field incidents has the club in the news for the wrong reasons. The board has ordered an outside review of the club's culture and wants the coach to lead it from inside."],
 		"choices": [
 			{"key": "open", "label": "Open the doors to the reviewers",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club faced its review in the open"}, {"op": "board", "d": 1}, {"op": "forgo_xp", "d": 2, "who": "all"}],
+			 "effects": [{"op": "culture", "strand": "standards", "d": 2, "why": "The club faced its review in the open"}, {"op": "board", "d": 1}, {"op": "forgo_xp", "d": 2, "who": "all"}, {"op": "standing", "a": 1, "why": "You opened the doors to the reviewers"}, {"op": "trust", "d": -2, "who": "leaders", "temper": "discipline", "why": "You opened the rooms to outside reviewers"}],
 			 "result": "A clean slate, and the public sees it. Weeks of interviews and leaks."},
 			{"key": "quiet", "label": "Keep it small and quiet",
-			 "effects": [{"op": "morale", "d": 1, "who": "all"}, {"op": "odds", "chance": 40, "hit": [{"op": "board", "d": -6}], "hit_result": "It leaks, and it looks like a cover-up."}],
+			 "effects": [{"op": "morale", "d": 1, "who": "all"}, {"op": "odds", "chance": 40, "hit": [{"op": "board", "d": -6}], "hit_result": "It leaks, and it looks like a cover-up."}, {"op": "standing", "r": 1, "why": "You kept the review inside the club"}, {"op": "trust", "d": 3, "who": "leaders", "temper": "backed", "why": "You kept the review inside the club"}],
 			 "result": "Less noise around the players."}
 		]
 	},
@@ -346,16 +346,17 @@
 		"club": "STK",
 		"controversy": false,
 		"category": "selection",
-		"subject": {"kind": "player", "pick": "highest:potential", "where": {"age_max": 19, "games_max": 5}},
+		"subject": {"kind": "player", "pick": "highest:potential", "where": {"age_max": 19, "games_max": 5, "fit": true, "selected": false, "back_wait": false}},
+		"actor_b": {"role": "incumbent", "where": {"fit": true}, "required": false, "fallback": "one of the regulars"},
 		"title": ["The prized teenager"],
-		"text": ["{name} is the best young talent at the club, the kind of player a bottom finish brings. The supporters want him playing now; the fitness staff say his body needs years."],
+		"text": ["{name} is the best young talent at the club, the kind of player a bottom finish brings. The supporters want him in now, in the spot {player_b} has. The fitness staff say his body needs years."],
 		"choices": [
 			{"key": "now", "label": "Throw him in from the start",
-			 "effects": [{"op": "xp", "d": 8, "who": "subject"}, {"op": "board", "d": 3, "was": "members"}, {"op": "odds", "chance": 25, "hit": [{"op": "sore"}], "hit_result": "His body isn't ready, and he breaks down."}],
+			 "effects": [{"op": "start_backing"}, {"op": "bond", "kind": "rival", "s": 1}, {"op": "xp", "d": 8, "who": "subject"}, {"op": "board", "d": 3, "was": "members"}, {"op": "odds", "chance": 25, "hit": [{"op": "sore"}], "hit_result": "His body isn't ready, and he breaks down."}],
 			 "result": "{first} learns fast. The fans buy memberships."},
 			{"key": "build", "label": "Build his body in the reserves first",
-			 "effects": [{"op": "xp", "d": 4, "who": "subject"}, {"op": "board", "d": -2, "was": "members"}],
-			 "result": "A stronger player in a few years. The fans and the press grow restless."}
+			 "effects": [{"op": "xp", "d": 4, "who": "subject"}, {"op": "board", "d": -2, "was": "members"}, {"op": "promise", "kind": "senior_game", "weeks": 0}],
+			 "result": "A stronger player in a few years. You tell {first} he'll get a senior game this year."}
 		]
 	},
 	{

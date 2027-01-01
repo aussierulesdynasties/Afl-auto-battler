@@ -125,7 +125,7 @@ func _run() -> void:
 	staff["SA"]["agenda"] = "standards"
 	staff["DEV"]["agenda"] = "youth"
 	for job in ["LM", "HP"]:
-		state.council["office"][club][job]["agenda"] = "fitness"
+		state.club_staff(club)[job]["agenda"] = "fitness"
 	var council = load("res://scripts/sim/Council.gd")
 	var engine = load("res://scripts/sim/StoryEngine.gd")
 	var cs = load("res://scripts/state/ClubStories.gd")

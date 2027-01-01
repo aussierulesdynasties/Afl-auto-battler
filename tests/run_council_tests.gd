@@ -57,6 +57,12 @@ func _run() -> void:
 	_t("_test_advisor_seats")
 	_t("_test_pitch_and_answer")
 	_t("_test_no_pitch_without_a_view")
+	_t("_test_card_moves_a_named_seat")
+	_t("_test_card_moves_the_second_man")
+	_t("_test_staff_lines_fit_the_card")
+	_t("_test_no_advice_on_your_own_card")
+	_t("_test_armband_promise")
+	_t("_test_finish_on_the_record")
 	_t("_test_side_read_every_club")
 	_t("_test_walk_out")
 	_t("_test_lost_coach_marks")
@@ -82,7 +88,8 @@ func _test_data_sound() -> void:
 	for a in _council.agendas():
 		for m in _council.MANNERS:
 			for line in (_council.agenda(a)["voice"][m] as Array):
-				_check(_copyrules.words_in(str(line)).is_empty(), "%s %s voice uses no banned words: %s" % [a, m, line])
+				var say := str(line["say"]) if line is Dictionary else str(line)
+				_check(_copyrules.words_in(say).is_empty(), "%s %s voice uses no banned words: %s" % [a, m, say])
 
 
 ## Every club has its list manager and head of high performance; every member
@@ -203,6 +210,8 @@ func _test_walk_out() -> void:
 		ids[str(g["id"])] = true
 	_check(ids.has(str(sa["id"])) and ids.has(str(lm["id"])), "both disloyal members walk (%s)" % [gone])
 	_check(str(_state.coaches[str(sa["id"])].get("club", "")) == "", "the assistant has left his job")
+	_check(_member("CAR", "LM").is_empty(), "the list manager's seat is open until the market fills it")
+	_coachmarket.fill_club_job(_state.coaches, "CAR", "LM", int(_state.season_year), 1)
 	var lm2 := _member("CAR", "LM")
 	_check(not lm2.is_empty() and str(lm2["id"]) != str(lm["id"]), "a new list manager takes the seat")
 	_check(_council.loyalty(_state, lm2) == 50, "the new man starts level")
@@ -234,6 +243,156 @@ func _test_lost_coach_marks() -> void:
 	_check(_council.staff_gone(_state, "ESS", "FWD", "Other Coach", "left") > 0, "a rival's men feel it the same way")
 
 
+## The board's savings (row 214): the card names the head of high performance,
+## says whose loyalty moves, and moves it by what the coach does.
+func _test_card_moves_a_named_seat() -> void:
+	var m := _member("COL", "HP")
+	_state.relations.erase(str(m["key"]))
+	for pair in [["cut", -1], ["fight", 1]]:
+		var card: Dictionary = _clubstories.card_for(_state, "board_savings")
+		_check(str(card["text"]).contains(str(m["name"])), "the savings card names who runs high performance")
+		var at := -1
+		for i in (card["options"] as Array).size():
+			if str(card["options"][i]["key"]) == str(pair[0]):
+				at = i
+		var said: Array = _storyengine.stakes_chips(card["options"][at]["effects"], card["facts"]).filter(func(c): return str(c["what"]) == "loyalty")
+		_check(said.size() == 1 and str(said[0]["when"]) == str(m["name"]), "%s: the card says whose loyalty moves" % pair[0])
+		var was: int = _council.loyalty(_state, m)
+		_clubstories.apply_choice(_state, card, at)
+		_check(signi(_council.loyalty(_state, m) - was) == int(pair[1]), "%s: that loyalty moves the way the card said" % pair[0])
+		_state.relations.erase(str(m["key"]))
+
+
+## What a member says suits the card it is said on: a line about one player only
+## when the choice does something for him, "the kid" only of a young one, a line
+## about his body only on a health or training card, and plain words when no
+## closer line fits. Every agenda, manner, weekly card and choice.
+func _test_staff_lines_fit_the_card() -> void:
+	var deck: Array = load("res://scripts/sim/StoryDeck.gd").all()
+	var tried := 0
+	for t in deck:
+		var player := str((t.get("subject", {}) as Dictionary).get("kind", "club")) == "player"
+		for age in ([19, 31] if player else [0]):
+			var card := {"tid": str(t["id"]), "category": str(t["category"]), "options": t["choices"], "facts": {"age": age}}
+			if player:
+				card["player_id"] = "x"
+			for a in _council.agendas():
+				for i in (t["choices"] as Array).size():
+					if _council.suits(a, t["choices"][i]["effects"]) <= 0:
+						continue
+					for m in _council.MANNERS:
+						var lines: Array = _council.voice_lines(a, m, card, i)
+						tried += 1
+						if lines.is_empty():
+							_check(false, "%s: the %s %s has nothing to say" % [t["id"], m, a])
+						for l in lines:
+							var low := str(l).to_lower()
+							var kid: bool = _council.reasons(a, card, i).has("back_kid")
+							if low.contains("young fella") or low.contains("the kid ") or low.contains("long career ahead"):
+								_check((player and age == 19) or kid, "%s: \"%s\" is said of a young player" % [t["id"], l])
+							if low.contains("he needs it") or low.contains("he'll remember") or low.contains("players like him"):
+								_check(player, "%s: \"%s\" is said of a player the card names" % [t["id"], l])
+							if low.contains("load data") or low.contains("cooked") or low.contains("sidelines"):
+								_check(str(t["category"]) in ["health", "training"], "%s: \"%s\" is said on a card about a body" % [t["id"], l])
+	_check(tried > 500, "the lines were read on the whole deck (%d)" % tried)
+
+
+## A member whose own loyalty rides on a card gives no advice on it.
+func _test_no_advice_on_your_own_card() -> void:
+	for tid in ["board_savings", "board_injury_list", "col_legend_assistant"]:
+		var card: Dictionary = _clubstories.card_for(_state, tid)
+		var seats := []
+		for o in card["options"]:
+			for e in o["effects"]:
+				if str(e.get("op", "")) == "council":
+					seats.append(str(e["seat"]))
+		_check(not seats.is_empty(), "%s moves somebody's loyalty" % tid)
+		var p: Dictionary = _council.pitch(_state, card)
+		var c: Dictionary = _council.clash(_state, card, p) if not p.is_empty() else {}
+		_check(not seats.has(str(p.get("seat", ""))) and not seats.has(str(c.get("seat", ""))), "%s: the advice comes from someone else" % tid)
+
+
+## "The armband's his as long as he wants it" is a promise: it holds while he
+## has it, the Captaincy page says what breaking it costs, and it costs that.
+func _test_armband_promise() -> void:
+	var rec: Dictionary = _state.captaincy_record("COL")
+	var slots: Array = load("res://scripts/sim/Captaincy.gd").slots(rec).duplicate(true)
+	var cap := ""
+	for s in slots:
+		if str(s["role"]) == "captain":
+			cap = str(s["id"])
+	var p: Dictionary = _state.list_player(cap)
+	_promises.card_made(_state, p, {"kind": "armband"})
+	_check(_promises.owes(_state, cap, "armband"), "the promise is on the record")
+	_promises.check_open(_state)
+	_promises.card_season_end(_state)
+	_check(_promises.owes(_state, cap, "armband"), "it runs on past the season while he has the armband")
+	var next := []
+	for s in slots:
+		var n: Dictionary = s.duplicate()
+		n["role"] = "captain" if str(s["id"]) != cap and not next.any(func(x): return x["role"] == "captain") else "vice"
+		next.append(n)
+	var pv: Dictionary = _state.captaincy_preview(next)
+	_check((pv["word_broken"] as Array) == [cap] and " ".join(PackedStringArray(pv["lines"])).contains("Breaking your word"), "taking it off him says it breaks your word: %s" % [pv["lines"]])
+	var was := int(_promises.standing(_state)["respect"])
+	_state.set_captaincy(next)
+	_check(int(_promises.standing(_state)["respect"]) == was + int(_promises.BROKEN["armband"][0]), "...and costs the Respect it said")
+	_check(not _promises.owes(_state, cap, "armband"), "...once: the promise is gone")
+	_state.set_captaincy(slots)
+
+
+## A finish promised to the papers is kept or broken where the club finishes,
+## and owning up in season takes it off the record.
+func _test_finish_on_the_record() -> void:
+	var at: int = _state.my_position()
+	for pair in [[18, "kept"], [at - 1, "broken"]]:
+		if int(pair[0]) < 1:
+			continue
+		_promises.card_made(_state, {}, {"kind": "finish", "rank": int(pair[0])})
+		var st: Dictionary = _promises.standing(_state).duplicate(true)
+		var n := int(_promises.word(_state)[pair[1]])
+		_promises.card_season_end(_state)
+		var move: Array = (_promises.KEPT if str(pair[1]) == "kept" else _promises.BROKEN)["finish"]
+		var now: Dictionary = _promises.standing(_state)
+		_check(int(_promises.word(_state)[pair[1]]) == n + 1, "finishing %d after naming %d: %s" % [at, pair[0], pair[1]])
+		_check(int(now["respect"]) - int(st["respect"]) == int(move[0]) and int(now["authority"]) - int(st["authority"]) == int(move[1]), "...and Respect and Authority move by the table")
+	_promises.card_made(_state, {}, {"kind": "finish", "rank": 1})
+	var r := int(_promises.standing(_state)["respect"])
+	_promises.own_up(_state, "finish")
+	_check(not _promises.owes(_state, "", "finish") and int(_promises.standing(_state)["respect"]) == r, "owning up closes it, and the card alone says what that costs")
+
+
+## The dropped veteran's card: "It's my call" is Authority up, Respect down, and
+## the mate it names hears about it; with no mate it names nobody and moves nobody.
+func _test_card_moves_the_second_man() -> void:
+	var with_mate := {}
+	var without := {}
+	for p in _state.my_list:
+		if str(_state.bond_actor(str(p["id"]), "close_mate")) != "":
+			with_mate = p
+		else:
+			without = p
+	_check(not with_mate.is_empty() and not without.is_empty(), "the list has men with a close mate and men without")
+	for p in [with_mate, without]:
+		var card: Dictionary = _clubstories.card_for(_state, "selection_talk_dropped", p, {"talk_case": "dropped", "talk_text": "He wants to know why."})
+		var opt: Dictionary = card["options"][2]
+		var bid := str(card["facts"].get("b_id", ""))
+		var chips: Array = _storyengine.stakes_chips(opt["effects"], card["facts"])
+		var named: Array = chips.filter(func(c): return str(c["what"]) == "opinion" and str(c["when"]) != "")
+		var whose := named.map(func(c): return str(c["when"]))
+		var f: Dictionary = card["facts"]
+		var both := [str(f["name"]), str(f["player_b"])] if str(f["first"]) == str(f["first_b"]) else [str(f["first"]), str(f["first_b"])]
+		_check(whose == ([] if bid == "" else both), "his mate's opinion is on the card only when he has one, each under his name: %s" % [whose])
+		_check(str(card["text"]).contains(str(card["facts"]["player_b"])), "the card's words name the mate, or his mates")
+		var st: Dictionary = _promises.standing(_state).duplicate(true)
+		var was := 0.0 if bid == "" else float(_opinion.value(_state.relations, _opinion.player_key(bid)))
+		_clubstories.apply_choice(_state, card, 2)
+		_check(int(_promises.authority(_state)) == int(st["authority"]) + 1 and int(_promises.respect(_state)) == int(st["respect"]) - 1,
+				"\"It's my call\" is one Authority up and one Respect down")
+		if bid != "":
+			_check(float(_opinion.value(_state.relations, _opinion.player_key(bid))) < was, "his mate thinks less of you")
+
+
 ## Loyal members attached to a faction's men talk it down; restless ones stir it.
 func _test_faction_sway() -> void:
 	var m := _member("ESS", "FWD")
@@ -251,11 +410,13 @@ func _test_faction_sway() -> void:
 
 
 func _test_save() -> void:
-	var before := JSON.stringify(_state.council)
+	var lm := _member("COL", "LM")
+	var before := JSON.stringify(lm["coach"])
 	var agenda := str(_member("COL", "SA")["agenda"])
 	_check(_state.save_career(), "the career saves")
 	_check(_state.load_career(), "the career loads")
-	_check(JSON.stringify(_state.council) == before, "the office seats come back as they were")
+	_check(JSON.stringify(JSON.parse_string(JSON.stringify(_member("COL", "LM")["coach"]))) == JSON.stringify(JSON.parse_string(before)),
+			"the list manager comes back as he was")
 	_check(str(_member("COL", "SA")["agenda"]) == agenda, "a coach keeps his agenda through a save")
 
 
@@ -300,10 +461,13 @@ func _test_no_match_effect() -> void:
 	var home: Array = _state.season.lists["COL"]
 	var away: Array = _state.season.lists["CAR"]
 	var r1 := _play(home, away)
-	var keep: Dictionary = _state.council
-	_state.council = {}
+	var keep: Dictionary = _state.coaches
+	_state.coaches = keep.duplicate()
+	for cid in keep:
+		if keep[cid].has("office"):
+			_state.coaches.erase(cid)
 	var r2 := _play(home, away)
-	_state.council = keep
+	_state.coaches = keep
 	_check(r1 == r2, "a match plays the same with or without the council (%s / %s)" % [r1, r2])
 
 
@@ -317,10 +481,7 @@ func _card(a: Array, b: Array) -> Dictionary:
 func _set_agendas(club: String, ag: String, but: Dictionary) -> void:
 	for m in _council.members(_state, club):
 		var want := str(but.get(str(m["job"]), ag))
-		if (m["coach"] as Dictionary).is_empty():
-			_state.council["office"][club][str(m["job"])]["agenda"] = want
-		else:
-			(m["coach"] as Dictionary)["agenda"] = want
+		(m["coach"] as Dictionary)["agenda"] = want
 
 
 func _member(club: String, job: String) -> Dictionary:

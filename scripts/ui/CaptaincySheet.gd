@@ -73,6 +73,13 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 	head.add_child(how)
 	body.add_child(head)
 
+	# The captaincy you signed a recruit on, while he waits for it (RecruitPromises).
+	var due := RecruitPromises.captain_due(GameState, GameState.my_club)
+	if not due.is_empty():
+		var owed := UiKit.lbl("You promised %s the captaincy when he signed. If he isn't captain for Round 1, you break that promise." % GameDB.player_display_name(due), UiKit.BODY, UiKit.TEXT, true)
+		owed.name = "CaptaincyPromised"
+		body.add_child(owed)
+
 	var spots: BoxContainer = UiKit.hbox(UiKit.Space.COLUMN) if wide else UiKit.vbox(UiKit.Space.TIGHT)
 	spots.name = "CaptaincySpots"
 	for i in range(Captaincy.MAX_LEADERS):

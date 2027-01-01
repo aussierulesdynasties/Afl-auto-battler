@@ -137,7 +137,6 @@ const HOOKS := {
 	"scripts/ui/DraftParts.gd::Ends._notification": "screen: a row's two ends, the most that fits its width",
 	"scripts/ui/DraftParts.gd::Figures._notification": "screen: a strip's figures side by side, on as many lines as they need",
 	"scripts/ui/DraftParts.gd::Latest._notification": "screen: as many of the last picks as fit its width",
-	"scripts/ui/DraftParts.gd::Payment._notification": "screen: resize",
 	"scripts/ui/DraftParts.gd::Places._notification": "screen: resize",
 	"scripts/ui/DraftParts.gd::SameLine._notification": "screen: a line that is freed no longer counts in its list",
 	"scripts/ui/DraftParts.gd::Turn._input": "screen: takes every press while the turn board is up, and the first ends it",

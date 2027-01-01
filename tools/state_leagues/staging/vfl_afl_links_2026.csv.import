@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dfcc64ildkq7o"
+
+[deps]
+
+files=["res://tools/state_leagues/staging/vfl_afl_links_2026.afl.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.afl.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.first.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.last.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.games.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.goals.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.behinds.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.disposals.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.kicks.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.handballs.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.marks.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.tackles.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.hitouts.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.source.translation"]
+
+source_file="res://tools/state_leagues/staging/vfl_afl_links_2026.csv"
+dest_files=["res://tools/state_leagues/staging/vfl_afl_links_2026.afl.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.afl.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.first.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.last.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.games.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.goals.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.behinds.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.disposals.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.kicks.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.handballs.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.marks.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.tackles.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.hitouts.translation", "res://tools/state_leagues/staging/vfl_afl_links_2026.source.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

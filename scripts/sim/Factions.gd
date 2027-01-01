@@ -41,6 +41,10 @@ const PATH := "res://data/relations/factions.json"
 const STATES := ["forming", "demanding", "ultimatum"]
 ## The coach's answers to a demand.
 const ANSWERS := ["meet", "refuse", "split"]
+## The kinds that have turned on the coach himself: the senior players, and men who no
+## longer take his word. Players stuck out of the side only want a game. When one of
+## these gives up on him, another club can go after one of them (Raids.gd).
+const TURNED := ["senior", "broken_word"]
 ## The factions store key for when each kind last ended at each club.
 const PAST := "_past"
 
@@ -480,12 +484,24 @@ static func profile_line(gs, club: String, id: String, name_of: Callable) -> Str
 	return "%s %s" % [head, state]
 
 
+## A rival's group in words. The coach they gave up on is not you, so the kind that
+## names your broken word has words of its own.
+static func rival_word(k: String) -> String:
+	var e := kind_cfg(k)
+	return str(e.get("rival_word", e.get("group_word", "a group of players")))
+
+
+## "A group of senior players at Sydney have turned on their coach", with no full stop.
+static func turned_words(club_name: String, k: String) -> String:
+	return "%s at %s have turned on their coach" % [rival_word(k).left(1).to_upper() + rival_word(k).substr(1), club_name]
+
+
 ## A rival's group ending, for the league's news, or "".
 static func news_line(club_name: String, f: Dictionary, how: String, leader_name: String) -> String:
-	var who := str(kind_cfg(str(f["k"])).get("group_word", "a group of players"))
+	var who := rival_word(str(f["k"]))
 	match how:
 		"split", "broken":
-			return "%s's coach has lost %s. %s is expected to ask for a trade." % [club_name, who, leader_name]
+			return "%s. %s is expected to ask for a trade." % [turned_words(club_name, str(f["k"])), leader_name]
 		"meet":
 			return "%s's coach has met %s halfway." % [club_name, who] if str(f["state"]) == "ultimatum" else ""
 	return ""
@@ -493,8 +509,9 @@ static func news_line(club_name: String, f: Dictionary, how: String, leader_name
 
 ## What an answer does, as a card's choice lists it ([kind, words], "gain" or
 ## "cost"): the sizes come from the files, so the gate says exactly what
-## happens. Each man's temperament sizes his own mark, hence "about".
-static func effect_parts(how: String, size: int, late: bool) -> Array:
+## happens. Each man's temperament sizes his own mark, hence "about". `turned`: the group
+## turned on the coach himself, so a rival may come looking (Raids.turned).
+static func effect_parts(how: String, size: int, late: bool, turned := false) -> Array:
 	var key: String = {"meet": "met_late" if late else "met", "refuse": "refused", "split": "split"}.get(how, "")
 	if key == "":
 		return []
@@ -520,5 +537,7 @@ static func effect_parts(how: String, size: int, late: bool) -> Array:
 					if not late else "The group has said its final word."])
 		"split":
 			out.append(["cost", "{name} asks to be traded when the season ends."])
+			if turned:
+				out.append(["cost", "Another club could try to trade for one of these players when trades open."])
 			out.append(["gain", "The group is finished."])
 	return out

@@ -1,5 +1,5 @@
 {
-	"_about": "The Council's agendas (relationship overhaul, the Council phase, DIRECTOR_BIBLE 5.169-5.177). Every staff member at every club pushes for one. label: what he pushes for, as the Staff screen says it; about: one line on what he wants; jobs: how likely each job is to hold it (weights, 0 = never); weigh: how much a card choice's effects suit him (op, op:+ / op:- by the sign of its d, culture:<strand>:+ / -); voice: what he says when he backs a choice, by manner (blunt, measured, warm), signed in his own name on the card. Read by scripts/sim/Council.gd; checked by Council.check_agendas. Sizes are proposals: balance is the director's call.",
+	"_about": "The Council's agendas (relationship overhaul, the Council phase, DIRECTOR_BIBLE 5.169-5.177). Every staff member at every club pushes for one. label: what he pushes for, as the Staff screen says it; about: one line on what he wants; jobs: how likely each job is to hold it (weights, 0 = never); weigh: how much a card choice's effects suit him (op, op:+ / op:- by the sign of its d, culture:<strand>:+ / -); voice: what he says when he backs a choice, by manner (blunt, measured, warm), signed in his own name on the card. A plain line fits any choice he would back; one with a \"for\" is said only when that is why he backs it (the weigh keys), about the right player or group (about: player, kid, group), on the right kind of card (category; discipline). Read by scripts/sim/Council.gd; checked by Council.check_agendas. Sizes are proposals: balance is the director's call.",
 	"agendas": {
 		"youth": {
 			"label": "Bring the kids through",
@@ -7,9 +7,21 @@
 			"jobs": {"DEV": 6, "LM": 3, "SA": 1, "MID": 1, "FWD": 1, "DEF": 1},
 			"weigh": {"start_backing": 3, "back_kid": 3, "dev_promise": 2, "expects_game": 1, "xp:+": 1, "forgo_xp": -2},
 			"voice": {
-				"blunt": ["The kids have to see a way in, or they'll stop believing there is one", "We didn't draft them to sit them in the twos"],
-				"measured": ["This is how the young ones learn what the club is about", "It's a small cost now for a better list in three years"],
-				"warm": ["He'll remember who backed him when it counted", "Give the young fella something to hold on to"]
+				"blunt": [
+					{"say": "The kids have to see a way in, or they'll stop believing there is one", "for": ["start_backing", "back_kid", "dev_promise", "expects_game"], "about": ["kid"]},
+					{"say": "We didn't draft them to sit them in the twos", "for": ["start_backing", "back_kid", "dev_promise", "expects_game"], "about": ["kid"]},
+					"You get better by doing the work. Let's do it"
+				],
+				"measured": [
+					{"say": "This is how the young ones learn what the club is about", "for": ["xp:+", "forgo_xp"], "about": ["kid", "group"]},
+					{"say": "A few senior games now will do more for the kid than a year in the twos", "for": ["start_backing", "back_kid", "dev_promise", "expects_game"], "about": ["kid"]},
+					"It's a small cost now for a better list in three years"
+				],
+				"warm": [
+					{"say": "He'll remember who backed him when it counted", "for": ["start_backing", "back_kid", "dev_promise", "expects_game"], "about": ["player"]},
+					{"say": "Give the young fella a go. He'll grow from it", "for": ["start_backing", "back_kid", "dev_promise", "expects_game"], "about": ["kid"]},
+					"They'll be better footballers for it"
+				]
 			}
 		},
 		"win_now": {
@@ -18,9 +30,23 @@
 			"jobs": {"SA": 4, "MID": 3, "FWD": 3, "DEF": 3, "LM": 1},
 			"weigh": {"board:+": 1, "board:-": -1, "slow_start": -2, "heavy_legs": -2, "forgo_xp": 1, "rest": -1, "keep_out": -1},
 			"voice": {
-				"blunt": ["Points on the board. Everything else can wait", "We're here to win this week, not next year"],
-				"measured": ["The ladder doesn't care how we feel. This gives us the best side", "It's the call that keeps us in the hunt"],
-				"warm": ["The boys want to win more than anything. Give them the best chance"]
+				"blunt": [
+					{"say": "Points on the board. Everything else can wait", "for": ["slow_start", "heavy_legs", "rest", "keep_out"]},
+					{"say": "We're here to win this week, not next year", "for": ["slow_start", "heavy_legs", "rest", "keep_out"]},
+					{"say": "Keep the board happy and they leave us alone to coach", "for": ["board:+", "board:-"]},
+					"Take the one that helps us win. That's the job"
+				],
+				"measured": [
+					{"say": "The ladder doesn't care how we feel. This gives us the best side", "for": ["rest", "keep_out"]},
+					{"say": "It's the call that keeps us in the hunt", "for": ["slow_start", "heavy_legs", "rest", "keep_out"]},
+					{"say": "A board that backs us makes everything else easier", "for": ["board:+", "board:-"]},
+					"This one gives us our best chance of winning"
+				],
+				"warm": [
+					{"say": "The boys want to win more than anything. Give them the best chance", "for": ["slow_start", "heavy_legs", "rest", "keep_out"]},
+					{"say": "Keep the board onside, coach. It takes the heat off the boys", "for": ["board:+", "board:-"]},
+					"The boys just want to win. This helps them do it"
+				]
 			}
 		},
 		"standards": {
@@ -29,9 +55,20 @@
 			"jobs": {"SA": 3, "DEF": 2, "MID": 1, "FWD": 1, "HP": 1},
 			"weigh": {"culture:standards:+": 3, "culture:standards:-": -3, "explain": -1},
 			"voice": {
-				"blunt": ["Let this slide and you'll be dealing with it every week", "Rules are rules. The group is watching what we do here"],
-				"measured": ["If the standard moves for one, it moves for all of them", "Consistency now saves us a harder conversation later"],
-				"warm": ["They actually want us to be firm. It makes them feel safe"]
+				"blunt": [
+					{"say": "Let this slide and you'll be dealing with it every week", "for": ["culture:standards:-"]},
+					{"say": "Rules are rules. The group is watching what we do here", "for": ["culture:standards:-", "culture:standards:+"], "discipline": true},
+					"That's how a good club does it"
+				],
+				"measured": [
+					{"say": "If the standard moves for one, it moves for all of them", "for": ["culture:standards:-", "culture:standards:+"], "about": ["player", "kid"], "discipline": true},
+					{"say": "Consistency now saves us a harder conversation later", "for": ["culture:standards:-"]},
+					"It sets the right example"
+				],
+				"warm": [
+					{"say": "They actually want us to be firm. It makes them feel safe", "for": ["culture:standards:-", "culture:standards:+"], "discipline": true},
+					"The boys will respect you for it"
+				]
 			}
 		},
 		"player_care": {
@@ -40,9 +77,23 @@
 			"jobs": {"SA": 3, "MID": 2, "FWD": 2, "DEF": 2, "DEV": 2, "HP": 1},
 			"weigh": {"morale:+": 1, "morale:-": -1, "culture:together:+": 3, "culture:together:-": -3, "trust:+": 1, "trust:-": -1, "explain": 1},
 			"voice": {
-				"blunt": ["Look after your people. They'll run through walls for you", "You lose the room, you lose everything"],
-				"measured": ["A happy group plays better footy. That's not soft, it's true", "This keeps the group together, and that's worth more than one week"],
-				"warm": ["Have a heart here, coach. He needs it", "These boys are people first"]
+				"blunt": [
+					{"say": "You lose the room, you lose everything", "for": ["culture:together:+", "culture:together:-", "morale:-"], "about": ["group"]},
+					{"say": "Back him and he'll run through a wall for you", "for": ["morale:+", "morale:-", "trust:+", "trust:-"], "about": ["player"]},
+					"Look after your people. They'll run through walls for you"
+				],
+				"measured": [
+					{"say": "A happy group plays better footy. That's not soft, it's true", "for": ["culture:together:+", "culture:together:-", "morale:+", "morale:-"], "about": ["group"]},
+					{"say": "This keeps the group together, and that's worth more than one week", "for": ["culture:together:+", "culture:together:-"]},
+					{"say": "Get him right and his footy will follow", "for": ["morale:+", "morale:-", "trust:+", "trust:-"], "about": ["player"]},
+					{"say": "A bloke who feels backed plays like it", "for": ["morale:+", "morale:-", "trust:+", "trust:-"], "about": ["player"]},
+					"It's better for the players, and that comes back to us"
+				],
+				"warm": [
+					{"say": "Have a heart here, coach. He needs it", "for": ["morale:+", "morale:-", "trust:+", "trust:-"], "about": ["player"]},
+					{"say": "He'll pay you back for it on game day", "for": ["morale:+", "morale:-", "trust:+", "trust:-"], "about": ["player"]},
+					"These boys are people first"
+				]
 			}
 		},
 		"fitness": {
@@ -51,9 +102,23 @@
 			"jobs": {"HP": 8, "DEV": 1},
 			"weigh": {"rest": 3, "fresh": 2, "running": 1, "heavy_legs": -3, "sore": -2, "rush_back": -3, "slow_start": -1, "keep_out": 2},
 			"voice": {
-				"blunt": ["The numbers say he's cooked. Push him and he breaks", "I'm not signing off on that risk"],
-				"measured": ["A week's care now beats six weeks on the sidelines", "The load data's clear. Give the body what it needs"],
-				"warm": ["Let's keep him in one piece. He's got a long career ahead"]
+				"blunt": [
+					{"say": "The numbers say he's cooked. Push him and he breaks", "for": ["rest", "keep_out", "heavy_legs", "sore"], "about": ["player"], "category": ["health", "training"]},
+					{"say": "I'm not signing off on that risk", "for": ["heavy_legs", "sore", "rush_back", "slow_start"]},
+					{"say": "A week off won't hurt his body", "for": ["rest"], "about": ["player"]},
+					"That's the better one for the body"
+				],
+				"measured": [
+					{"say": "A week's care now beats six weeks on the sidelines", "for": ["rest", "keep_out", "sore", "rush_back"], "category": ["health", "training"]},
+					{"say": "The load data's clear. Give the body what it needs", "for": ["rest", "fresh", "heavy_legs", "keep_out"], "category": ["health", "training"]},
+					{"say": "A week off would freshen him up", "for": ["rest"], "about": ["player"]},
+					"There's less risk of someone getting hurt that way"
+				],
+				"warm": [
+					{"say": "Let's keep him in one piece. He's got a long career ahead", "for": ["rest", "keep_out", "sore", "rush_back", "heavy_legs"], "about": ["kid"], "category": ["health", "training"]},
+					{"say": "The week off would do him good", "for": ["rest"], "about": ["player"]},
+					"It looks after their bodies, and that's my job"
+				]
 			}
 		},
 		"list_value": {
@@ -62,9 +127,21 @@
 			"jobs": {"LM": 6, "DEV": 1, "SA": 1},
 			"weigh": {"extend_early": 2, "new_club_keep": 2, "new_club_go": -2, "xp:+": 1, "board:-": -1},
 			"voice": {
-				"blunt": ["Lock in the talent. Players like him don't come cheap", "Think about the list, not the week"],
-				"measured": ["This protects what we've built on the list", "The long game says this one"],
-				"warm": ["He's part of what we're building. Keep him close"]
+				"blunt": [
+					{"say": "Lock in the talent. Players like him don't come cheap", "for": ["extend_early", "new_club_keep"], "about": ["player"]},
+					{"say": "Don't pick a fight with the people who sign the cheques", "for": ["board:-"]},
+					"Think about the list, not the week"
+				],
+				"measured": [
+					{"say": "This protects what we've built on the list", "for": ["extend_early", "new_club_keep", "new_club_go"]},
+					{"say": "We'll need the board with us when contracts come up", "for": ["board:-"]},
+					"The long game says this one"
+				],
+				"warm": [
+					{"say": "He's part of what we're building. Keep him close", "for": ["extend_early", "new_club_keep"], "about": ["player"]},
+					{"say": "Keep the board with us. They pay for the list", "for": ["board:-"]},
+					"It's good for the list, and the list is what lasts"
+				]
 			}
 		}
 	}

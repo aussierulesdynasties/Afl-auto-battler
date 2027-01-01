@@ -1,0 +1,1248 @@
+# THE CALLER (play by play). One line = one recording. Format of a heading:
+# ## id | mood | slot | title | when it plays
+# mood: play (quick, in general play), big (goals and great moments), calm (openings, breaks, scores)
+# slot: - = stands alone; name> = the player's name plays first; >name = the name plays after; club> = the club plays first
+# {club} {nick} {ground} {number} {margin} are filled in by scripts/build_recording_page.py, one recording each.
+
+## open_any | calm | - | Opening, any match | Before the first ball-up
+Hello everyone, and welcome to the footy.
+Good to have your company. We're not far away from the first ball-up.
+The teams are out there and the umpire has the ball.
+Both sides are on the ground and the crowd's found its seats.
+Welcome along. Four quarters of football coming up.
+They've run through the banner and they've had the photo. Let's play.
+
+## open_day | calm | - | Opening, day match | Before the first ball-up, afternoon start
+Good afternoon, everyone. Footy in daylight.
+Good afternoon and welcome. The boots are on and the sun's still up.
+An afternoon game today, and a good crowd in early for it.
+
+## open_night | calm | - | Opening, night match | Before the first ball-up, night start
+Good evening, everyone. The lights are on and we're nearly away.
+Good evening and welcome to the footy.
+Night football, and there's a fair noise in here already.
+
+## open_wet | calm | - | Opening, wet | Weather is wet
+It's wet out there, so expect plenty of the ball on the ground.
+The rain's about. First hands to it will matter.
+Greasy ball, greasy ground. The tall forwards won't thank anyone for this.
+There's water on the surface. Keep it simple and kick it long.
+
+## open_windy | calm | - | Opening, windy | Weather is windy
+There's a wind blowing, and it'll have a say in the goal kicking.
+The flags are standing straight out. Watch the ball move in this.
+It's blowing a fair bit. Nobody's going to enjoy kicking into that end.
+
+## open_hot | calm | - | Opening, hot | Weather is hot
+It's hot out there. The bench will be busy.
+A warm one for the players. Legs will tell the story late.
+There's real heat in this. Look for some tired men in the last quarter.
+
+## open_wildcard | calm | - | Wildcard final, opening | Wildcard round, seventh to tenth
+Wildcard round. Win and you're in the finals proper. Lose and it's over.
+It's a wildcard final. One of these two is about to go home.
+It's wildcard weekend. Both of these sides got here late, and only one gets to stay.
+A wildcard final, and neither side has a second chance to fall back on.
+It's do or die in the wildcard.
+
+## open_elimination | calm | - | Elimination final, opening | A final where the loser goes out in week one
+An elimination final. The name tells you what happens to the loser.
+It's finals footy, and it's an elimination final. The loser has a long summer to think about it.
+Win and you play next week. Lose this elimination final and you're finished.
+This is a final, and you can hear it in the crowd.
+
+## open_qualifying | calm | - | Qualifying final, opening | Week one, the top four
+A qualifying final. The winner gets a week off and a home preliminary final.
+Top four sides in a qualifying final. The loser gets a second chance next week.
+It's a qualifying final, and a week's rest goes to whoever wins it.
+Two of the best four sides, and only one gets the week off.
+
+## open_semi | calm | - | Semi final, opening | Week two of finals
+It's a semi final. Win, and you're in a prelim.
+A semi final, and there are no second chances left for anybody.
+Semi final footy. The winner's one game from the big one.
+One of these sides lost last week and got another go. There isn't one after this.
+It's the semi finals, and somebody's season ends in the next few hours.
+
+## open_prelim | calm | - | Preliminary final, opening | Week three of finals
+It's a preliminary final. The winner plays on the last Saturday of the year.
+Prelim final time. One game short of the big dance.
+A preliminary final. Four sides left this week, two left after it.
+Welcome to the prelim. Ask any player, this is the hardest one to lose.
+It's the preliminary, and the prize is a spot in the Grand Final.
+
+## open_grandfinal | calm | - | Grand Final, opening | Grand Final
+It's Grand Final day. Two teams left, and one cup.
+Welcome to the big dance.
+Hello, everybody. This is the Grand Final.
+They've played all year to be standing out there. The Grand Final is a minute away.
+There's no next week for anyone. It's the Grand Final.
+The big dance. Everything these two have done since summer was for this.
+
+## final_words | calm | - | The finals, by name | Fixture, bracket and score reads
+Wildcard round.
+Wildcard final.
+Elimination final.
+Qualifying final.
+Semi final.
+Prelim.
+Prelim final.
+Preliminary final.
+Grand Final.
+The big dance.
+Finals.
+Extra time.
+
+## won_wildcard | big | - | Wins the wildcard | Final siren, wildcard winner
+They've won the wildcard! They're into the finals!
+They live to play another week!
+
+## won_elimination | big | - | Wins an elimination final | Final siren
+They've won the elimination final! They play on!
+Their season goes on for another week!
+
+## won_qualifying | big | - | Wins a qualifying final | Final siren
+They've earned the week off! They're straight into a prelim!
+They've won the qualifying final! One more win and it's the big dance!
+
+## won_semi | big | - | Wins a semi final | Final siren
+They're through to a prelim!
+They've won the semi final! One more to go!
+
+## won_prelim | big | - | Wins a preliminary final | Final siren
+They're into the Grand Final!
+They're going to the big dance!
+They've won the prelim! They'll play on the last Saturday of the year!
+
+## won_grandfinal | big | - | Wins the Grand Final | Grand Final siren, before the club's own line
+There's the siren! They're the premiers!
+They've won the Grand Final!
+It's all over, and the cup is theirs!
+
+## out_finals | calm | - | A season ends | Final siren, the side knocked out
+And for the other side, that's the season.
+They got this far, and it ends here.
+A long walk off for them. There's no game next week.
+
+## open_rival | calm | - | Opening, old rivals | The two clubs are rivals in the game
+These two don't need an introduction.
+There's some history between these clubs, and some of it's recent.
+You don't have to be told these supporters don't get along.
+Families will be split down the middle over this one.
+
+## occasion_anzac | calm | - | ANZAC Day | Essendon v Collingwood
+It's ANZAC Day, Essendon and Collingwood. The Last Post has been played and the crowd stood for it.
+ANZAC Day at the footy. You could hear a pin drop in here a few minutes ago.
+Essendon and Collingwood on ANZAC Day. There's been a minute's silence, and now there's a roar.
+Players talk about this one all year. ANZAC Day.
+
+## occasion_anzac_eve | calm | - | ANZAC Eve | Richmond v Melbourne
+It's ANZAC Eve, Richmond and Melbourne under lights.
+ANZAC Eve. The flame's been lit and the lights are back up.
+Richmond and Melbourne on ANZAC Eve, and the crowd's still settling after the ceremony.
+
+## occasion_dreamtime | calm | - | Dreamtime at the 'G | Richmond v Essendon
+It's Dreamtime at the 'G, Richmond and Essendon.
+Dreamtime at the 'G. The crowd watched the ceremony before the game, and now it's time to play.
+Richmond and Essendon, on one of the great nights of the year. Dreamtime at the 'G.
+
+## occasion_kings_birthday | calm | - | King's Birthday | Melbourne v Collingwood
+It's the King's Birthday, Melbourne and Collingwood.
+King's Birthday Monday at the footy. Plenty of blue beanies in the crowd.
+Melbourne and Collingwood on the King's Birthday. There's nowhere else to be on a Monday.
+A public holiday and a big crowd. It's the King's Birthday match.
+
+## occasion_queens_birthday | calm | - | Queen's Birthday | Melbourne v Collingwood, Legacy seasons 2001 to 2022
+It's the Queen's Birthday, Melbourne and Collingwood.
+Queen's Birthday Monday at the footy.
+Melbourne and Collingwood on the Queen's Birthday, and a big crowd's in.
+
+## occasion_kings_birthday_eve | calm | - | King's Birthday Eve | Essendon v Carlton
+It's King's Birthday Eve, Essendon and Carlton.
+Essendon and Carlton on King's Birthday Eve. No work tomorrow, and it sounds like it.
+King's Birthday Eve, with two old clubs who've never needed an excuse.
+
+## occasion_easter_monday | calm | - | Easter Monday | Hawthorn v Geelong
+It's Easter Monday, Hawthorn and Geelong.
+Easter Monday at the footy. Hawthorn and Geelong don't do quiet ones.
+Hawthorn and Geelong on Easter Monday, and the kids have had plenty of chocolate.
+
+## occasion_showdown | calm | - | The Showdown | Adelaide v Port Adelaide
+It's Showdown time. Adelaide and Port Adelaide.
+The Showdown. This town will be half happy tomorrow.
+Adelaide and Port Adelaide. Form goes out the window in a Showdown.
+
+## occasion_western_derby | calm | - | The Western Derby | West Coast v Fremantle
+It's the Western Derby. West Coast and Fremantle.
+Derby day in the west. Somebody's going to be insufferable at work this week.
+West Coast and Fremantle, and the Western Derby is a minute away.
+
+## occasion_sydney_derby | calm | - | The Sydney Derby | Sydney v GWS
+It's the Sydney Derby. The Swans and the Giants.
+Sydney and the Giants, one city and two clubs that would rather have it to themselves.
+The Sydney Derby. These two know each other far too well.
+
+## occasion_queensland | calm | - | The Pineapple Grapple | Brisbane v Gold Coast
+It's the Pineapple Grapple. Brisbane and Gold Coast.
+Brisbane and Gold Coast, up the road from each other and not especially friendly.
+The Lions and the Suns. The Pineapple Grapple is about to get going.
+
+## occasion_expansion | calm | - | The Expansion Cup | Tasmania v Canberra
+It's the Expansion Cup. Tasmania and Canberra.
+Tasmania and Canberra, the two newest clubs, and there's already some feeling in it.
+
+## occasion_first | calm | - | First match of a season | The season's first match, whichever round
+Footy's back. It's the first game of the season.
+It's the first one of the year. Everybody's unbeaten, for a couple of hours at least.
+
+## occasion_opening_round | calm | - | Opening Round | Opening Round only
+Opening Round. A few clubs get an early start.
+It's Opening Round, and some of the competition's still watching from home.
+
+## occasion_round_one | calm | - | Round one | Round one only
+Round one. A long summer's over.
+It's round one, and everybody thinks it's their year.
+
+## occasion_gather | calm | - | Gather Round | Gather Round
+It's Gather Round. Every club in the one place.
+Gather Round, and there's every colour you can think of in the street outside.
+
+## occasion_nicholls | calm | - | Sir Doug Nicholls Round | Sir Doug Nicholls Round
+It's Sir Doug Nicholls Round, and both sides are in their Indigenous jumpers.
+Sir Doug Nicholls Round. Have a good look at the jumpers, there's a story in every one.
+
+## occasion_last_round | calm | - | Last round | Final home and away round
+It's the last round of the home and away season.
+Last round. After this, somebody packs their bags and somebody packs for finals.
+
+## occasion_practice | calm | - | Pre-season match | Practice match
+It's a pre-season match. The points don't count, but the coaches are watching.
+A practice match, and there are a few jumpers up for grabs.
+
+## occasion_words | calm | - | The big matches, by name | Fixture and score reads
+ANZAC Day.
+ANZAC Eve.
+Dreamtime at the 'G.
+King's Birthday.
+King's Birthday Eve.
+Queen's Birthday.
+Easter Monday.
+The Showdown.
+The Western Derby.
+The Sydney Derby.
+The Pineapple Grapple.
+The Expansion Cup.
+Sir Doug Nicholls Round.
+Opening Round.
+Gather Round.
+
+## calendar | calm | - | The football year, by name | Titles through the season and the off-season
+Pre-Season.
+Off-season.
+Home and away season.
+Round one.
+Mid-season.
+Mid-season rookie draft.
+The bye.
+Trade Period.
+Free agency.
+Delistings.
+The Combine.
+National Draft.
+Draft night.
+Rookie Draft.
+Father-son.
+Academy pick.
+Draft pick.
+First-round pick.
+List management.
+The fixture.
+The ladder.
+The board.
+Best and fairest.
+Brownlow night.
+Brownlow Medal.
+Coleman Medal.
+Norm Smith Medal.
+Rising Star.
+All-Australian.
+Awards night.
+Season review.
+Captain.
+Vice-captain.
+Senior coach.
+Premiers.
+Wooden spoon.
+
+## draft_calls | calm | - | Draft and trade lines | Draft night and the Trade Period
+Welcome to the National Draft.
+The Trade Period is open.
+The Trade Period is closed. What you've got is what you've got.
+With the first pick in the National Draft.
+A trade's gone through.
+He's been drafted, and somewhere a lounge room has just gone off.
+The Rookie Draft. Plenty of good careers have started here.
+Pre-Season's under way. Nobody enjoys this part.
+That's the draft done. Now they have to learn to play together.
+
+## dna_names | calm | - | The 19 DNA, by name | Beside a player's name
+Tap Ruck.
+Mobile Ruck.
+Tagger.
+Contested Bull.
+Playmaker.
+Engine.
+Two Way Runner.
+Sharpshooter.
+Mosquito.
+Goalsneak.
+Gorilla.
+Ruckcraft.
+Aerial Threat.
+Interceptor.
+Backline General.
+Brick Wall.
+Dasher.
+Distributor.
+Lockdown.
+
+## dna_tiers | calm | - | The DNA tiers | Before the DNA's name
+Dormant.
+Bronze.
+Silver.
+Gold.
+Hall of Fame.
+Legend.
+
+## plan_names | calm | - | The Game Plans, by name | Coaching screens and the breaks
+Balanced.
+Attack Corridor.
+High Press.
+Win Contest.
+Controlled Tempo.
+Game plan.
+Stay composed.
+Fire them up.
+Settle the playing group.
+Bring the heat.
+
+## dna_tapruck | play | name> | Tap Ruck shows | A Tap Ruck wins a tap to advantage
+Puts it exactly where he wanted it.
+Wins the tap, and finds his man with it.
+
+## dna_mobileruck | play | name> | Mobile Ruck shows | A Mobile Ruck wins the ball after the tap
+Rucks it, then goes and gets it.
+Follows it up himself.
+
+## dna_tagger | play | name> | Tagger shows | A Tagger stops his man
+Is right there with him again.
+Hasn't given him a metre.
+
+## dna_bull | play | name> | Contested Bull shows | A Contested Bull wins it in traffic
+Goes in under all of them and comes out with it.
+Rips it out of the pack.
+
+## dna_playmaker | play | name> | Playmaker shows | A Playmaker bursts away and uses it
+Takes it on the move, and away he goes.
+Gets it running, and that's trouble for somebody.
+
+## dna_engine | play | name> | Engine shows | An Engine gets free on the outside
+Has run hard to be there, and he's on his own.
+Is out wide again. He never stops running.
+
+## dna_twoway | play | name> | Two Way Runner shows | A Two Way Runner helps out in defence
+Has run all the way back to help.
+Gets back and lends a hand.
+
+## dna_sharpshooter | big | name> | Sharpshooter shows | A Sharpshooter kicks a hard one
+From there! He had no right to try it!
+Backs himself, and he's nailed it!
+
+## dna_mosquito | play | name> | Mosquito shows | A Mosquito forces a turnover in attack
+Won't leave them alone.
+Hunts him down, and they've won it back.
+
+## dna_goalsneak | big | name> | Goalsneak shows | A Goalsneak crumbs a goal
+Reads the crumb, snaps, and it's through!
+Was waiting at the feet of the pack! Goal!
+
+## dna_gorilla | play | name> | Gorilla shows | A Gorilla crashes a pack
+Crashes through the pack, and down it comes.
+Hits that contest like a truck.
+
+## dna_ruckcraft | play | name> | Ruckcraft shows | A key forward wins a ruck contest inside fifty
+Takes the ruck himself, right in front of goal.
+Wins the tap deep in attack.
+
+## dna_aerial | big | name> | Aerial Threat shows | An Aerial Threat marks on the lead
+Runs and jumps at it, and he holds it!
+Got a metre on his man, and that's all he needs!
+
+## dna_interceptor | play | name> | Interceptor shows | An Interceptor cuts one off
+Left his man, read it, and took it.
+Was moving before the kick was.
+
+## dna_general | play | name> | Backline General shows | A Backline General makes the safe play
+Punches it over the line. Smart footy.
+Takes the safe one, and everybody behind the ball breathes out.
+
+## dna_brickwall | play | name> | Brick Wall shows | A Brick Wall wins a one on one
+Stands his ground, and there's no way past.
+Got the body in, and that contest's over.
+
+## dna_dasher | play | name> | Dasher shows | A Dasher runs it out of defence
+Takes off out of defence, and he isn't looking for help.
+Gets it at half-back and goes.
+
+## dna_distributor | play | name> | Distributor shows | A Distributor hits a hard kick
+Threads that one. Not many would try it.
+Bites off a hard kick, and hits it.
+
+## dna_lockdown | play | name> | Lockdown shows | A Lockdown defender wins it at ground level
+Gets down low and shuts it down.
+Wins it on the ground, and his man hasn't had a look.
+
+## ground_at | calm | - | Where we are | Opening, right after the welcome (one per ground)
+We're at {ground}.
+
+## match_up_home | calm | >club | The home side | Opening. The club name plays after it
+At home,
+
+## match_up_away | calm | >club | The visitors | Opening. The club name plays after it
+Up against
+
+## ballup_first | play | - | First ball-up of the match | Start of the first quarter
+Up it goes, and we're away.
+The umpire throws it up. We're under way.
+There's the siren. Up goes the ball, and here we go.
+Away we go. First ball-up.
+
+## ballup_centre | play | - | Centre ball-up | After a goal
+Back to the middle.
+Up it goes in the middle.
+Everyone's back in position. Up it goes.
+They reset in the centre square.
+The umpire's got it in the middle. Up it goes.
+Centre ball-up.
+Into the middle we go again.
+Back in the centre square, and up it goes.
+
+## ballup_quarter | play | - | Start of a later quarter | Start of the second, third or last quarter
+There's the siren, and we're going again.
+They've changed ends. Up goes the ball.
+The break's over. Up it goes in the middle.
+Everybody back out there. We're away again.
+
+## ballup_last | play | - | Start of the last quarter | Start of the last quarter
+Last quarter. Up it goes.
+The final term is under way.
+One quarter to play. Here we go.
+
+## ballup_around | play | - | Ball-up around the ground | Stoppage in general play
+Ball-up.
+The umpire wants it. Ball-up.
+Locked in there. We'll have a ball-up.
+Nowhere to go. Ball-up.
+Too many bodies on it. He'll throw it up.
+That's held up. Ball-up.
+Stacks on. We'll go again.
+No one could get it out. Ball-up.
+
+## throwin | play | - | Boundary throw-in | Ball over the line, no free kick
+Over the line. Throw-in.
+That's out. Boundary throw-in.
+It's trickled over. Throw it in.
+Over it goes. The boundary umpire has it.
+Out of bounds.
+It beats him to the line. Throw-in.
+
+## hitout | play | name> | Ruck wins the tap | Hit-out
+Gets the tap.
+Gets his hand to it first.
+Wins the hit-out.
+Up highest.
+Knocks it down.
+Gets the better of that one.
+
+## hitout_adv | play | >name | Tap straight to a teammate | Hit-out to advantage. The receiver's name plays after it
+Beautiful tap, down to
+Straight down the throat of
+Palmed down to
+Puts it in the hands of
+That's a perfect tap, to
+
+## shark | play | name> | Tap read by the opposition | The other side wins the tap
+Reads the tap.
+Sharks it off the opposition's hands.
+Got there first, and it wasn't meant for him.
+Steals that one.
+
+## clearance | play | name> | Clearance | First clearing kick or handball from a stoppage
+Gets it out the front.
+Bursts out of there.
+Hacks it clear.
+Gets it going forward.
+Wins it out of the middle of all that.
+Finds a way out.
+Gets boot to ball.
+Has it out in space.
+Dug that out.
+Gets it away under pressure.
+
+## clearance_centre | play | name> | Clearance from the centre | Clearance from a centre ball-up
+Straight out of the middle.
+Bursts out of the centre square.
+Wins it out of the centre.
+Out the front, and they're going forward in a hurry.
+Clean out of the middle.
+
+## gather | play | name> | Picks up a loose ball | Ground ball won
+Has it.
+Gathers.
+Cleans it up.
+Picks it up at speed.
+Gets down to it.
+First to it.
+One grab, off the ground.
+Got it at the second go.
+Pounces on it.
+
+## contest_ground | play | - | Loose ball, nobody has it | Ball loose and contested for more than a moment
+It's loose.
+To ground.
+It spills.
+Nobody can hold it.
+It's a scramble in there.
+Still loose.
+Knocked on.
+Bodies everywhere.
+It's bobbling about.
+Who wants it?
+
+## handball | play | - | Handball | A handball in a chain, used sparingly
+Quick hands.
+Gives it off.
+The give.
+Over the top.
+And again.
+Out the back.
+Hands it off.
+Out to the runner.
+
+## handball_to | play | >name | Handball to a name | Chain of play. The receiver's name plays after it
+Gives to
+On to
+Out to
+Over the top to
+Back to
+Feeds it to
+
+## kick_to | play | >name | Kick to a name | Kick to a teammate. The receiver's name plays after it
+Looks up, finds
+Hits up
+Kicks to
+Picks out
+Goes across to
+Goes long to
+Spots
+
+## run | play | name> | Runs with the ball | Carries it a distance
+Takes off.
+Has some room here.
+Takes a bounce.
+Takes the game on.
+Nobody near him.
+Wheels and goes.
+Has another bounce.
+Runs it through the middle.
+Running hard down the wing.
+
+## evade | play | name> | Beats a tackler | Breaks or dodges a tackle
+Gets around one.
+Sells some candy.
+Steps inside him.
+Brushes off the tackle.
+Shrugs him off.
+Straight through the tackle.
+Sat him down.
+
+## kick_long | play | name> | Long kick | Kick of forty metres or more in general play
+Goes long.
+Kicks it long down the line.
+Sends it down the wing.
+Gets hold of that one.
+Launches it.
+Thumps it forward.
+Roosts it.
+
+## switch | play | name> | Switches play | Kick across the ground
+Switches it.
+Turns it across the ground.
+Looks for the other side.
+Goes back across, and there's room over there.
+Changes the angle.
+
+## where | play | - | Where the ball is | Between names, so the listener can see the ground
+On the wing.
+At half-forward.
+At half-back.
+At full-back.
+In the centre square.
+In the middle.
+In the pocket.
+At the top of the square.
+In the goal square.
+Hard on the boundary.
+On the near side.
+On the far side.
+Forty out.
+Fifty out.
+On his left foot.
+On his right foot.
+On his wrong foot.
+Through the corridor.
+In the back pocket.
+In the forward pocket.
+
+## slow_play | play | - | Slow ball movement | Several short uncontested marks in a row
+Chipping it around, looking for something.
+Nothing on up the ground, so they'll hold it.
+They're in no hurry.
+Another short one across half-back.
+Patient, this.
+
+## fast_play | play | - | Fast ball movement | Defence to attack in a few seconds
+They've cut them open here.
+Straight through the corridor.
+Coast to coast, this.
+Here they come, and there's space everywhere.
+The defence is on its heels.
+They're out the back.
+They've got numbers forward.
+
+## mark | play | name> | Mark, no pressure | Uncontested mark
+Marks.
+Takes the mark.
+On the chest.
+All on his own.
+Marks it on the lead.
+Takes it cleanly.
+Marks, and nobody was near him.
+Easy enough.
+
+## mark_contested | big | name> | Strong mark | Contested mark
+Holds it!
+Strong hands!
+Takes it with a man on his back!
+Pulls it down in the pack!
+What a strong mark!
+Had no right to hold that!
+Clunks it!
+Too strong!
+Out-marks him!
+
+## mark_big | big | - | Speccy | A real leap over an opponent. The name plays after a beat
+Oh, what a mark!
+He got right up on his shoulders!
+He's come from nowhere and held it!
+That is a screamer!
+Up he goes, and he's held on!
+He was a long way off the ground there!
+
+## mark_intercept | play | name> | Intercept mark | Defender marks the opposition's kick
+Cuts it off.
+Reads it perfectly.
+Drifts across and takes it.
+Was waiting for that.
+Picks that off.
+Saw that coming a kick ago.
+Comes across in front and marks.
+
+## mark_dropped | play | name> | Dropped mark | Hands to it, uncontested, not held
+Drops it.
+Couldn't hold it.
+Would normally take those.
+In and out of his hands.
+Spilled it.
+
+## spoil | play | name> | Spoil | Defender punches it away
+Gets a fist to it.
+Spoils.
+Punches it clear.
+Got back in time to spoil.
+Did enough there.
+Kills the contest.
+Just gets a hand in.
+
+## smother | play | name> | Smother | Kick blocked
+Smothers it!
+Right on the boot!
+Threw himself at that!
+Got his body in the way!
+
+## tackle | play | name> | Tackle | Tackle sticks
+Brings him down.
+Wraps him up.
+Lays the tackle.
+Has him.
+Drags him to ground.
+Great tackle.
+Never let him go.
+Holds him.
+
+## tackle_chase | big | name> | Run-down tackle | Tackle from behind after a chase
+Ran him down from behind!
+He didn't hear him coming until it was too late!
+Chased him the whole way, and got him!
+
+## htb | big | - | Holding the ball | Free kick for holding the ball
+Holding the ball!
+Got him! Holding the ball!
+Ball!
+He's gone! Holding the ball!
+Caught with it! Free kick!
+He had time to get rid of it! Holding the ball!
+
+## htb_no | play | - | Tackled, no free kick | Tackled with no prior, ball-up
+No prior. Ball-up.
+He'd only just got it. Ball-up.
+The crowd wanted that. The umpire didn't.
+They'll throw it up. He had no time.
+
+## free | play | >name | Free kick to a name | Any free kick. The name of the man who gets it plays after it
+Free kick to
+It'll go to
+The umpire's paid that one to
+The free goes to
+
+## free_high | play | - | High contact | Free kick, too high
+Too high.
+Got him around the neck.
+That's high, and it'll be paid.
+
+## free_back | play | - | In the back | Free kick, push in the back
+In the back.
+Pushed him in the back.
+Too much in the back there.
+
+## free_trip | play | - | Tripping | Free kick, tripping
+Tripped him.
+That's a trip.
+
+## free_arms | play | - | Chopping the arms | Free kick, chopping the arms in a marking contest
+Chopped the arms.
+Got the arms, not the ball.
+
+## free_throw | play | - | Incorrect disposal | Free kick, a throw or no proper disposal
+That's a throw.
+Didn't get rid of it properly.
+Incorrect disposal.
+
+## free_ruck | play | - | Ruck free | Free kick in the ruck contest
+A free in the ruck.
+The umpire's seen something in the ruck.
+
+## free_setup | play | - | Out of position | Free kick, six six six at the centre
+Six six six. Somebody was out of position.
+
+## free_hold | play | - | Holding | Free kick, holding the man
+He was held.
+Held off the ball.
+Had a handful of jumper.
+
+## free_lastdisposal | play | - | Last disposal out of bounds | Free kick, last disposal between the arcs
+Last disposal. Free kick.
+Last touch, over the line. Free the other way.
+Nobody touched it on the way out. Free kick.
+
+## free_intent | play | - | Insufficient intent | Free kick, out of bounds inside an arc
+Insufficient intent. Free kick.
+He went looking for the boundary there, and the umpire saw it.
+
+## out_full | play | - | Out on the full | Kicked out on the full
+Out on the full.
+That's sailed out on the full.
+Missed everything. Out on the full.
+
+## fifty | big | - | Fifty-metre penalty | Fifty-metre penalty
+Fifty metres!
+And that'll be fifty!
+That's fifty! Oh, that's costly.
+He's given away fifty!
+
+## advantage | play | - | Advantage | Play goes on after a free
+Advantage. Play on.
+They take the advantage.
+Play on, says the umpire.
+
+## turnover | play | - | Turnover | Kick or handball straight to the opposition
+Turned it over.
+Straight to the other side.
+He'll want that one back.
+Gave it straight to them.
+Coughed it up.
+That's gone to the wrong bloke.
+That's a bad time to miss a target.
+Right down the throat of the wrong man.
+
+## intercept | play | name> | Intercept in general play | Wins it back
+Wins it back.
+Steps in front.
+Picks it off.
+Gets a hand in and takes it away.
+
+## clanger_wet | play | - | Slips out in the wet | Fumble in the wet
+Like a cake of soap.
+Slipped straight through his hands.
+Hard to hold in this.
+
+## inside50 | play | - | Ball goes inside fifty | Entry inside fifty
+Inside fifty.
+In it goes.
+Long to the square.
+Kicked in deep.
+High ball to the top of the square.
+Goes in quickly.
+Into the forward line.
+Sent in there in a hurry.
+They get it inside fifty.
+Deep into the pocket.
+
+## inside50_target | play | >name | Kick inside fifty to a name | The target's name plays after it
+Goes in looking for
+In towards
+Kicks it to the lead of
+The target's
+
+## rebound50 | play | - | Cleared from defence | Ball leaves the defensive fifty
+They've got it out of there.
+Cleared from defence.
+Out of danger for now.
+They'll run it off half-back.
+The backs hold up.
+Safely out of there.
+
+## pressure_fwd | play | - | Ball locked in attack | Third entry in a row without a score
+Still in there.
+They can't get it out.
+Back in it comes.
+Locked in their forward half.
+This is a siege.
+
+## shot_set | play | name> | Lines up a set shot | Mark or free within range
+Will have a shot.
+Going back to take his kick.
+Has a chance here.
+Will line this one up.
+Can kick this.
+Takes his time.
+
+## shot_front | play | - | Set shot, in front | Less than forty out, straight in front
+Straight in front.
+A good spot for it.
+Close range.
+Right in front of the big sticks.
+
+## shot_angle | play | - | Set shot, on an angle | On an angle
+He's on an angle here.
+Not much to look at from there.
+Tight up in the pocket.
+Forty-five degrees, or near enough.
+
+## shot_far | play | - | Set shot, long range | Fifty metres or more
+He'll need all of this.
+That's about as far as he can kick it.
+It's a long way home from there.
+He's outside fifty, and he's having a go.
+
+## shot_runup | play | - | Run-up | Set shot, the run-up. Then silence until the ball lands
+In he comes.
+Here he comes.
+Moves in.
+He's on his way in.
+
+## shot_flight | play | - | Ball in the air | Shot in flight, before the result is known
+Up it goes.
+It's on its way.
+Watch this one.
+It's drifting.
+It's up there.
+It's hanging in the air.
+
+## shot_snap | play | name> | Snap at goal | Snap
+Snaps.
+Around the body.
+Throws it on the boot.
+Snaps it over his shoulder.
+Quick kick at goal.
+
+## shot_banana | play | name> | Banana kick | Banana at goal
+Goes the banana.
+Tries to bend it back.
+Runs it off the outside of the boot.
+
+## shot_run | play | name> | Running shot | Shot on the run
+On the run.
+Runs in.
+Into an open goal.
+Nobody home.
+Has a ping.
+
+## goal | big | - | Goal | Any goal. The scorer's name plays after it
+Goal!
+It's a goal!
+That's through!
+He's kicked it!
+Straight through!
+He's got it!
+That's a good one!
+Kicked it!
+It's home!
+And that's a goal!
+
+## goal_quiet | play | - | Goal in a one-sided game | Goal when the margin is past eight goals late
+That's another one.
+Goal. They'll keep coming.
+Kicks it, and there's not much celebrating.
+Another goal, for what it's worth now.
+That's gone through as well.
+
+## goal_snap | big | - | Goal from a snap | Goal, snap
+He's snapped it through!
+Out of nothing! Goal!
+Around the corner, and it's a goal!
+Had no room at all, and he's kicked it!
+
+## goal_banana | big | - | Goal from a banana | Goal, banana
+He's bent it back! Goal!
+From the boundary line! He's kicked it!
+It turned, and turned, and it's gone through!
+
+## goal_long | big | - | Goal from long range | Goal from fifty or more
+From outside fifty! Goal!
+That's a bomb, and it's gone through!
+He's launched that, and it never looked like missing!
+All the way! What a kick!
+
+## goal_running | big | - | Goal on the run | Goal, running shot
+Runs in and kicks it!
+Never broke stride! Goal!
+Nobody could catch him! Goal!
+
+## goal_soccer | big | - | Goal off the ground | Goal, off the ground
+Off the ground! It's gone through!
+He's toed it through!
+Never touched it with his hands! Goal!
+
+## goal_lead | big | - | Goal that takes the lead | Goal, lead changes
+And they hit the front!
+They've gone in front!
+That's the lead!
+In front, with that one!
+
+## goal_level | big | - | Goal that levels it | Goal, scores level
+And we're level!
+Scores are tied!
+All square!
+
+## goal_late | big | - | Goal late in a close game | Goal, last five minutes, a goal or less in it
+He's kicked it! In the last few minutes, he's kicked it!
+Listen to this place!
+What a time to kick one!
+He's kicked a big one!
+It's through! Would you believe it!
+
+## goal_siren | big | - | Goal after the siren to win | Goal after the final siren that wins the match
+After the siren! He's won it!
+He's kicked the goal! They've won the game!
+No time left, one kick, and he's done it!
+
+## goal_first | calm | name> | His first goal | The player's first of the match
+Has his first.
+Gets one.
+Is on the board.
+
+## goal_tally | calm | - | His goals so far | The player's count, two to ten
+That's his second.
+That's three for him.
+He's got four.
+Five goals now.
+That's six.
+Seven goals for him.
+Eight goals.
+He's got nine.
+That's ten goals. Ten.
+
+## runs | calm | - | Goals in a row | Same side has kicked the last three to eight
+That's three in a row.
+They've kicked the last four.
+Five on end now.
+Six straight goals.
+Seven in a row.
+Eight goals without an answer.
+
+## run_stopped | calm | - | A run ends | First goal after four or more against
+They needed that.
+That stops the bleeding.
+At last, an answer.
+Finally, one at the other end.
+
+## behind | play | - | Behind | Behind from a shot
+Just the one.
+Misses.
+That's a behind.
+Off line. One point.
+Doesn't get it back.
+He's missed it.
+Never quite came back.
+A point.
+Close, and only a behind.
+
+## behind_left | play | - | Missed left | Behind, missed to the left
+Missed to the left.
+Gone left.
+Left of the sticks.
+
+## behind_right | play | - | Missed right | Behind, missed to the right
+Missed to the right.
+Gone right.
+Right of the sticks.
+
+## behind_easy | play | - | Missed an easy one | Behind from a high-chance shot
+Oh, he's missed it.
+He'd kick that nine times out of ten.
+He knows he should have kicked that.
+He can't believe it.
+
+## behind_post | big | - | Hits the post | Hits the goal post
+Into the post!
+It's hit the post!
+The post! Just the one!
+
+## behind_rushed | play | - | Rushed behind | Defender takes it over
+Rushed through.
+They'll concede the point.
+Taken over the line. Rushed behind.
+Happy to give up the one.
+
+## behind_touched | play | - | Touched on the line | Touched before the line
+Touched! It's a behind.
+He got a finger to it.
+Touched on the way through.
+
+## short | play | - | Falls short | Shot does not make the distance
+Falls short.
+Hasn't got the legs.
+Dropped short, and it's a contest in the square.
+
+## review | calm | - | Score review | Goal checked by the review centre
+They'll have a look at that one.
+The umpire's not certain. They're checking it.
+We'll wait on the review.
+
+## review_goal | big | - | Review says goal | Review, goal
+All clear! It's a goal!
+Goal! The review says it's a goal!
+
+## review_behind | calm | - | Review says behind | Review, behind
+They've gone with a behind.
+Behind, says the review.
+
+## kickin | play | - | Kick-in | After a behind
+Kick-in.
+He'll bring it back in.
+Plays on from the square.
+Goes long from the kick-in.
+Short one to get them started.
+
+## stand | play | - | Man on the mark | Mark or free taken, man standing
+He's told to stand.
+Man on the mark.
+
+## margin | calm | - | The margin, one to sixty | After a score, at a break or in a lull (one recording for each margin)
+{margin}
+
+## margin_level | calm | - | Scores level | Scores level
+Scores are level.
+Nothing between them.
+All square.
+
+## margin_kick | calm | - | Less than a kick | Two to five points
+Less than a kick in it.
+Less than a goal the difference.
+
+## margin_two | calm | - | Two goals | Exactly twelve points
+Two goals in it.
+
+## not_scored | calm | club> | Yet to score | A side has no score at a break, or well into the first quarter
+Are yet to score.
+Haven't troubled the scorers yet.
+
+## margin_goal | calm | - | A goal in it | Exactly six points
+There's a straight kick in it.
+
+## margin_big | calm | - | A big lead | More than sixty points
+It's more than ten goals now.
+This is a long way from a contest.
+The margin's past ten goals.
+
+## club_front | calm | - | Who's in front | With the margin (one per club)
+{club} in front.
+
+## club_goal | big | - | Club kicks a goal | Goal, when the scorer has already been named (one per club)
+Another one for {club}!
+
+## club_coming | play | - | Club on a run | Three or more goals in a row (one per club)
+Here come {club}.
+
+## club_free | play | - | Free kick, club | Free kick, when the player isn't named (one per club)
+Free kick, {club}.
+
+## club_ball | play | - | Club has it | After a scramble or restart (one per club)
+{club} have it.
+
+## club_wins | big | - | Club wins | Final siren (one per club)
+{club} win it!
+
+## club_wins_quiet | calm | - | Club wins easily | Final siren, more than five goals (one per club)
+{club} win, and they win well.
+
+## club_premiers | big | - | Club wins the flag | Grand Final siren (one per club)
+{club} have won the premiership!
+
+## side_words | calm | - | Clubs you've made or renamed | When a club's name has not been recorded
+The home side in front.
+The visitors in front.
+Free kick to the home side.
+Free kick to the visitors.
+The home side has it.
+The visitors have it.
+The home side win it!
+The visitors win it!
+Another one for the home side!
+Another one for the visitors!
+
+## time_left | calm | - | Time left in a quarter | At these marks, in a gap
+Fifteen minutes left in the quarter.
+Ten minutes left in the quarter.
+Five minutes to go in the quarter.
+Two minutes left in the quarter.
+Inside the last minute of the quarter.
+
+## time_left_match | calm | - | Time left in the match | Last quarter only
+Fifteen minutes left in the match.
+Ten minutes to go.
+Five minutes left.
+Three minutes to go.
+Two minutes left.
+One minute to play.
+Thirty seconds.
+
+## close_late | play | - | Close and late | Last five minutes, two goals or less
+Anyone's game, this.
+Nobody's sitting down.
+The next one's huge.
+They just need to get it forward.
+Every contest matters now.
+They're out on their feet, and they're still going.
+
+## close_defend | play | - | Holding on | Leading by a goal or less, last two minutes
+They'll try to hold it up here.
+Keep the ball. That's all they've got to do.
+They want the siren.
+
+## comeback | calm | - | Comeback on | Margin cut from four goals or more to under two
+They were gone a while ago. They're not now.
+Look at the scoreboard. They're right back in this.
+This was over at one stage.
+
+## blowout | calm | - | Well beaten | Last quarter, more than eight goals
+The result's been known for a while.
+Plenty are heading for the car park.
+They'd like to hear that siren.
+There's a bit of pride left to play for, and that's about it.
+
+## siren_q1 | calm | - | Quarter time | End of the first quarter
+There's the siren. Quarter time.
+And that's quarter time.
+That's the end of the first.
+
+## siren_q2 | calm | - | Half time | End of the second quarter
+There's the siren. Half time.
+That's half time.
+Halfway through, and they'll head for the rooms.
+
+## siren_q3 | calm | - | Three-quarter time | End of the third quarter
+There's the siren. Three-quarter time.
+That's three-quarter time. One quarter to play.
+And that's the last change.
+
+## siren_final_close | big | - | Final siren, close | Two goals or less
+There's the siren! It's all over!
+That's it! What a finish!
+The siren goes, and they've won it!
+
+## siren_final | calm | - | Final siren | More than two goals
+There's the final siren.
+That's full time.
+There it is, and that's the game.
+
+## siren_final_draw | big | - | A draw | Home and away draw
+There's the siren, and it's a draw!
+Nobody wins it! It's a draw!
+
+## extra_time | calm | - | Extra time | A drawn final
+Scores are level in a final. We're going to extra time.
+Extra time. Nobody's going home yet.
+
+## kick_after_siren | calm | - | A kick after the siren | Mark or free before the siren, kick to come
+The siren's gone, and he still has his kick.
+Time's up. This is the last kick of the quarter.
+The siren's gone. It comes down to this kick.
+
+## injury_seen | calm | - | Someone's hurt | Injury. The boundary rider takes over
+Someone's down behind the play.
+The trainers are out there.
+There's a player down. We'll find out more.
+He hasn't got up from that.
+
+## hand_stats | calm | - | Over to the stats man | Quarter breaks and long gaps
+What do the numbers say?
+How do you see it from there?
+You've been scribbling away over there.
+Tell us what we've missed.
+
+## hand_boundary | calm | - | Down to the boundary | When the boundary rider has a report
+Let's go down to the boundary.
+What are you hearing down there?
+There's news from the bench.
+Down to the boundary.
+
+## dry_pack | calm | - | Dry one, a pack that misses | Three or more fly for it and nobody marks it. Once a match at most
+Three men went up. The ball chose none of them.
+
+## dry_mark | calm | - | Dry one, dropped marks | Third dropped mark in a row between both sides. Once a match at most
+Nobody seems to want to hold one.
+That ball's had more hands on it than a stair rail.
+
+## dry_kick | calm | - | Dry one, a bad kick | A kick that misses everyone. Once a match at most
+That kick had no name on it.
+That one was addressed to nobody.
+He was aiming at that end of the ground, at least.
+
+## dry_space | calm | - | Dry one, a man in no space | Swamped by three or more. Once a match at most
+He's had more room in a phone box.
+That's peak hour in there.
+
+## dry_free_man | calm | - | Dry one, a man on his own | Marks with nobody within twenty metres. Once a match at most
+He could have had a cup of tea out there.
+He's checked over both shoulders, and he's still alone.
+
+## dry_scramble | calm | - | Dry one, a long scramble | Ball in dispute more than ten seconds. Once a match at most
+If you've lost sight of the ball, so has everyone in there.
+There's a football under that somewhere.
+
+## close_show | calm | - | Sign off | After the result
+That's all from us. Thanks for your company.
+That's the footy done. See you next time.
+Thanks for being with us. Travel safely if you were here.
