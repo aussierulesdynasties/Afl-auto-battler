@@ -283,6 +283,12 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 40)),
 				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == PlayerBooks.NEWS_KIND:
+		# A retired player's book about the coach he had (PlayerBooks): yours leads the pre-season.
+		var yours := bool(item.get("mine", false))
+		s.merge({"club": str(item.get("club", "")), "weight": 80 if yours else 45, "mine": yours, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return s
 	elif kind == "trade_verdict":
 		# The papers judge an old trade of yours (TradeVerdicts): under the flag and the Brownlow,
 		# over the season's other awards. Yours even at a club you have left.

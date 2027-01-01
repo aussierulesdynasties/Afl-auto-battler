@@ -294,6 +294,15 @@ func _test_real_offseason() -> void:
 			"The goodbye is the same after a save and reload")
 
 
+## The farewells on the almanac's newest season: behind its poster, which is opened first, or straight
+## on the page where the posters can't be drawn.
+func _newest_page() -> Node:
+	var small: Button = _tree.root.find_child("SeasonPoster_%d" % int(GameState.almanac[-1]["year"]), true, false)
+	if small != null:
+		small.pressed.emit()
+	return _tree.root.find_child("Farewells", true, false)
+
+
 ## The wrap before Round 1 and the almanac's page both show it, and an older page without one still opens.
 func _test_on_the_screens() -> void:
 	var gone := Almanac.goodbyes(GameState.almanac, int(GameState.season_year), str(GameState.my_club))
@@ -310,14 +319,14 @@ func _test_on_the_screens() -> void:
 	_tree.change_scene_to_file("res://scenes/AlmanacScene.tscn")
 	for i in 8:
 		await _tree.process_frame
-	var page := _tree.root.find_child("Farewells", true, false)
+	var page := _newest_page()
 	_check(page != null and _shows(page, title), "The almanac's page keeps it")
 	for l in GameState.almanac[-1]["legends"]:
 		l.erase("farewell")
 	_tree.reload_current_scene()
 	for i in 8:
 		await _tree.process_frame
-	page = _tree.root.find_child("Farewells", true, false)
+	page = _newest_page()
 	_check(page != null and _shows(page, str(gone[0]["name"])) and not _shows(page, title), "An older page still says who left")
 
 
