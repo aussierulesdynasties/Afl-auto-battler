@@ -4,8 +4,9 @@ extends Control
 ## plays over it when one is due, and the way on to the National Draft stays at its foot.
 
 ## The pages, as key and tab title. The ladder is a page of its own only where it has no
-## room beside your season; the awards are one once there are any.
-const PAGES := [["season", "Season"], ["ladder", "Ladder"], ["awards", "Awards"], ["records", "Records"]]
+## room beside your season; the awards are one once there are any, and the season's poster once
+## its almanac page is written.
+const PAGES := [["season", "Season"], ["poster", "Poster"], ["ladder", "Ladder"], ["awards", "Awards"], ["records", "Records"]]
 ## The column every page stands in on a wide screen, and what the scroll bar takes at its
 ## right: the season stats pages' own.
 const PAGE_W := 1190.0
@@ -198,6 +199,8 @@ func content_width() -> float:
 ## and the ladder, which fit, have the phone's whole width.
 func _lane() -> bool:
 	match _view:
+		"poster":
+			return false
 		"season":
 			return wide() or UiKit.text_scale > 1.0 or UiKit.view_height(self) < SEASON_FITS
 		"ladder":
@@ -235,6 +238,8 @@ func _build() -> void:
 		match str(p[0]):
 			"ladder":
 				return not _third()
+			"poster":
+				return SeasonPoster.can() and not _poster_page().is_empty()
 			"awards":
 				return not GameState.season_awards.is_empty()
 		return true)
@@ -262,6 +267,8 @@ func _build() -> void:
 		StatsSide.quiet_bar(sc)
 	var part: Control
 	match _view:
+		"poster":
+			part = _poster()
 		"ladder":
 			part = _ladder(content_width(), content_height())
 		"awards":
@@ -317,6 +324,27 @@ func _actions(foot: Container) -> void:
 	if not letter.is_empty() and not wide():
 		draft_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		UiKit.set_font_size(draft_btn, UiKit.BODY)
+
+
+# ---------------------------------------------------------------------------
+# The poster
+# ---------------------------------------------------------------------------
+## The almanac's page for the season just closed, {} before it is written.
+func _poster_page() -> Dictionary:
+	if GameState.almanac.is_empty():
+		return {}
+	var e: Dictionary = GameState.almanac.back()
+	return e if int(e.get("year", 0)) == GameState.season_year and str(e.get("club", "")) == GameState.my_club else {}
+
+
+## The season's poster, whole, as large as the page's room.
+func _poster() -> Control:
+	var mid := CenterContainer.new()
+	var size := SeasonPosterFrame.fit(Vector2(content_width(), maxf(300.0, content_height())))
+	var frame := SeasonPosterFrame.new(_poster_page(), floorf(size.x))
+	frame.name = "SeasonPoster"
+	mid.add_child(frame)
+	return mid
 
 
 # ---------------------------------------------------------------------------

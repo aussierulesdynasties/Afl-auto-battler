@@ -529,7 +529,7 @@ func _test_arc_season_shapes() -> void:
 	# [form, finals, flag, angle, facts, what the sentence must say]
 	var shapes := [
 		["WLWWLWWWLWWW-WLWWWWWWWWW", "WWW", true, "run_to_flag", {"run": 12},
-				["We won our last 12 games, the Grand Final the last of them."]],
+				["We won our last 12 games, including the Grand Final."]],
 		["LLLLLLLLWLLL-LLWLLLLDLLL", "", false, "lost_first", {"run": 8}, ["We lost our first 8 games."]],
 		["LLWLLLWLLWLW-WWLWWWLWWLW", "", false, "surge",
 				{"first_w": 3, "first_l": 8, "first_d": 0, "split_round": 11, "late_w": 9, "late_n": 12},

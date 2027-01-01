@@ -2,7 +2,9 @@ extends Control
 ## The club almanac (plan step 1c; Almanac.gd): the coach's career, one page per season, as a
 ## line of years, newest first. A year says at a glance where you finished, what you won and
 ## lost, how the finals went, the premiers and your best and fairest; a tap opens its page in
-## place: the story of the season, its awards, records and farewells. With the years stand your
+## place: the story of the season, its awards, records and farewells. The years are
+## the seasons' posters (SeasonPosterWall), and each opens with its page beside it; a build with no
+## footballers to draw them has the line of years. With the years stand your
 ## own record under the flags you won, every club's records and your club's legends: beside them
 ## on a wide screen, behind tabs on a phone. Until a first season is written the page is a
 ## cabinet waiting to be filled. Read-only: everything here was written at a season's end from
@@ -62,11 +64,19 @@ func _ready() -> void:
 	_build()
 
 
-## Builds the page again with every scroll where it was.
+## Builds the page again with every scroll where it was, and an open poster at its new size.
 func _again() -> void:
 	var places := UiKit.scroll_places(_root)
 	_build()
 	UiKit.restore_places(_root, places)
+	var at := SeasonPosterWall.at(self)
+	if at >= 0:
+		SeasonPosterWall.open(self, Almanac.rows(GameState.almanac, GameState.honour_roll), at, _about)
+
+
+## Back closes an open poster first.
+func handle_back() -> bool:
+	return SeasonPosterWall.close(self)
 
 
 ## Fills the page: the seasons and your record, the club's eras, its records, the legends.
@@ -101,7 +111,7 @@ func _wide_page(room: float, seasons: Array, eras: Control, hall: Control, recor
 	var beside := [coach, eras, hall, records, gone, classes, families].filter(func(c): return c != null)
 	var side_w := minf(SIDE_W, room * 0.36) if not beside.is_empty() else 0.0
 	var lead_w := room - side_w - UiKit.Space.SPREAD if not beside.is_empty() else minf(room, WIDE)
-	var lead := _years(seasons, lead_w) if not seasons.is_empty() else _waiting(lead_w, true)
+	var lead := _history(seasons, lead_w) if not seasons.is_empty() else _waiting(lead_w, true)
 	lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_child(lead)
 	if not beside.is_empty():
@@ -125,7 +135,7 @@ func _phone_page(room: float, seasons: Array, eras: Control, hall: Control, reco
 	if coach != null:
 		first.add_child(coach)
 	if not seasons.is_empty():
-		first.add_child(_years(seasons, room))
+		first.add_child(_history(seasons, room))
 	var parts := {"seasons": first}
 	var tabs := [["seasons", "Seasons"]]
 	if eras != null:
@@ -256,11 +266,40 @@ func _goal() -> Control:
 # ---------------------------------------------------------------------------
 # The years
 # ---------------------------------------------------------------------------
+## Your seasons under "The history" (director, 2027-01-02): a poster each, which opens with what it
+## doesn't say itself. A build with no footballers to put on posters lists them instead.
+func _history(seasons: Array, room: float) -> Control:
+	return SeasonPosterWall.build(self, seasons, room, _about) if SeasonPoster.can() else _years(seasons, room)
+
+
+## What stands with a season's opened poster, in `room` px: where a finals side finished, the premiers
+## when they were another club, your best and fairest, then the season's page without what the poster says.
+func _about(e: Dictionary, room: float) -> Control:
+	var club := str(e.get("club", GameState.my_club))
+	var v := UiKit.vbox(UiKit.Space.PAD)
+	v.name = "PosterAbout"
+	var place := int(e.get("ladder", 0))
+	var top := UiKit.vbox(UiKit.GAP)
+	if str(e.get("finals_tag", "")) != "" and place > 0:
+		var l := UiKit.lbl("%s finished %s on the ladder." % [GameDB.club_name(club), GameState.ordinal(place)], UiKit.BODY)
+		l.name = "PosterPlace"
+		top.add_child(l)
+	for c in [_premiers(e), _best(e, club, room)]:
+		if c != null:
+			top.add_child(c)
+	if top.get_child_count() > 0:
+		v.add_child(top)
+	else:
+		top.free()
+	v.add_child(_season_page(e, club, room, true))
+	return v
+
+
 ## Your seasons, newest first, each a row that opens its page.
 func _years(seasons: Array, room: float) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "AlmanacYears"
-	v.add_child(UiKit.section("Your seasons"))
+	v.add_child(UiKit.section("The history"))
 	var list := UiKit.vbox(UiKit.Space.SLIM)
 	v.add_child(list)
 	for i in range(seasons.size()):
@@ -388,17 +427,24 @@ func _outcome(e: Dictionary, club: String) -> Control:
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(l)
 		v.add_child(h)
-	var premier := str(e.get("premier", ""))
-	if premier != "" and not flag:
-		var h := UiKit.hbox(UiKit.Space.CLOSE)
-		h.name = "Premiers"
-		h.add_child(UiKit.line("Premiers", UiKit.SECONDARY, UiKit.MUTED))
-		h.add_child(UiKit.club_marker(premier, 18.0))
-		var who := UiKit.fit_line(PackedStringArray([GameDB.club_name(premier), GameDB.club_short(premier)]), UiKit.SECONDARY,
-				UiKit.club_name_colour(UiKit.club_ink(premier)), true)
-		h.add_child(who)
-		v.add_child(h)
+	var premiers := _premiers(e)
+	if premiers != null:
+		v.add_child(premiers)
 	return v
+
+
+## The season's premiers, null when that was you or nobody is known.
+func _premiers(e: Dictionary) -> Control:
+	var premier := str(e.get("premier", ""))
+	if premier == "" or bool(e.get("flag", false)):
+		return null
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	h.name = "Premiers"
+	h.add_child(UiKit.line("Premiers", UiKit.SECONDARY, UiKit.MUTED))
+	h.add_child(UiKit.club_marker(premier, 18.0))
+	h.add_child(UiKit.fit_line(PackedStringArray([GameDB.club_name(premier), GameDB.club_short(premier)]), UiKit.SECONDARY,
+			UiKit.club_name_colour(UiKit.club_ink(premier)), true))
+	return h
 
 
 ## Your best and fairest: the medal's name, and who won it beside it, or under it where the two
@@ -418,13 +464,14 @@ func _best(e: Dictionary, club: String, room: float) -> Control:
 
 ## A season's page: the story of the season, what was won and who was farewelled, and the records
 ## it set. On a wide screen they stand in two columns, each part in turn under the shorter one, so
-## the two end near each other; on a phone one is under the other.
-func _season_page(e: Dictionary, club: String, room: float) -> Control:
+## the two end near each other; on a phone one is under the other. `beside_poster`: without what its
+## poster already says.
+func _season_page(e: Dictionary, club: String, room: float, beside_poster := false) -> Control:
 	var flat := room >= ROW_WIDE * UiKit.text_scale
 	var w := room - 2.0 * UiKit.Space.ROOM
 	if flat:
 		w = (w - UiKit.Space.GUTTER) * 0.5
-	var story := _story(e)
+	var story := _story(e, beside_poster)
 	var facts := _facts(e, club, w)
 	var parts := [story, _farewells(e), facts, _record_rows("League records", "Record", _league_set(e)),
 			_record_rows("Club records", "ClubRecordBroken", _club_set(e, club))].filter(func(c): return c != null)
@@ -457,8 +504,9 @@ func _season_page(e: Dictionary, club: String, room: float) -> Control:
 	return page
 
 
-## The story of the season, a line to each thing it tells. Null without one.
-func _story(e: Dictionary) -> Control:
+## The story of the season, a line to each thing it tells. Null without one. `beside_poster` leaves out
+## what the poster says and what stands in a row of its own under the story.
+func _story(e: Dictionary, beside_poster := false) -> Control:
 	var whole := str(e.get(Almanac.STORY_KEY, ""))
 	if whole == "":
 		return null
@@ -472,6 +520,10 @@ func _story(e: Dictionary) -> Control:
 	# A page kept without its parts, or told another way, reads as it was written.
 	if " ".join(told) != whole:
 		told = PackedStringArray([whole])
+	elif beside_poster:
+		told = _untold(e, kept)
+		if told.is_empty():
+			return null
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "StoryOfTheSeason"
 	for part in told:
@@ -481,8 +533,22 @@ func _story(e: Dictionary) -> Control:
 	return v
 
 
+## The parts of a season's story that neither its poster nor the rows of its page say.
+func _untold(e: Dictionary, parts: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for key in ["match", "turn", "arc", "legends"]:
+		var part := str(parts.get(key, ""))
+		var said: bool = part == "" \
+				or key == "match" and str(parts.get("turn", "")) == "" and part.ends_with("goals to lead the club.") \
+				or key == "arc" and str(e.get("finals_tag", "")) == "" \
+				or key == "legends" and not (e.get("legends", []) as Array).is_empty()
+		if not said:
+			out.append(part)
+	return out
+
+
 ## Who the season's page keeps, in `room` px: your goal on the season it was met, the men who won
-## something, their counts in a column close after their names. Null when it
+## something, the goalkicker's count close after his name. Null when it
 ## keeps none of them.
 func _facts(e: Dictionary, club: String, room: float) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
@@ -497,22 +563,19 @@ func _facts(e: Dictionary, club: String, room: float) -> Control:
 	var sh: Array = e.get("season_hero", [])
 	if not sh.is_empty():
 		var n := int(sh[0].get("count", 0))
-		v.add_child(_man("SeasonHero", "", "Season hero", sh[0], club, str(n), "time" if n == 1 else "times"))
+		# The season hero (MatchStory.side_hero): the count is the games he was his side's best in.
+		v.add_child(_man("SeasonHero", "", "Our best player in %d game%s" % [n, "" if n == 1 else "s"], sh[0], club))
 	var gk: Dictionary = e.get("goalkicker", {})
 	if not gk.is_empty():
 		var goals := int(gk.get("goals", 0))
 		v.add_child(_man("Goalkicker", "leading_goalkicker_medal", "Leading goalkicker", gk, club, str(goals), "goal" if goals == 1 else "goals"))
-	var counted := [v.get_node_or_null("SeasonHero"), v.get_node_or_null("Goalkicker")].filter(func(n): return n != null)
-	var widest := 0.0
-	var most := room
-	for man: Control in counted:
-		widest = maxf(widest, maxf(float(man.get_meta("name_w")), float(man.get_meta("what_w"))))
-		most = minf(most, room - PICTURE - float(man.get_meta("count_w")) - 3.0 * UiKit.Space.ROOM)
-	for man: Control in counted:
+	var man := v.get_node_or_null("Goalkicker") as Control
+	if man != null:
+		# His count stands close after his name.
 		var words := man.get_node("Words") as Control
 		words.size_flags_horizontal = Control.SIZE_FILL
-		words.custom_minimum_size.x = minf(most, minf(widest, float(man.get_meta("name_w")) + StatsSide.NEAR - UiKit.Space.WIDE)
-				+ UiKit.Space.ROOM)
+		words.custom_minimum_size.x = minf(room - PICTURE - float(man.get_meta("count_w")) - 3.0 * UiKit.Space.ROOM,
+				maxf(float(man.get_meta("name_w")), float(man.get_meta("what_w"))) + UiKit.Space.ROOM)
 	var bl: Array = e.get("brownlow", [])
 	if not bl.is_empty():
 		v.add_child(_man("Brownlow", "league_bnf_medal", "Brownlow Medal", bl[0], str(bl[0].get("club", ""))))
