@@ -329,7 +329,9 @@ func _test_moves() -> void:
 			c["stints"] = [[CLUB, "DEV", _year() - 3, _year()], ["GEE", "SC", _year() + 1, 0]]
 			c["club"] = "GEE"
 			c["job"] = "SC"
-			CoachMarket._leave_job(ClubMoves._senior_coach(GameState, "GEE"), _year()) if str(ClubMoves._senior_coach(GameState, "GEE")["cid"]) != cid else null
+			var there := ClubMoves._senior_coach(GameState, "GEE")
+			if str(there["cid"]) != cid:
+				CoachMarket._leave_job(there, _year())
 			for t in OldAssistants.top_jobs(GameState, {}):
 				if str(t["cid"]) == cid:
 					out.append_array([t["headline"], t["line"]])

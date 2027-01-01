@@ -274,7 +274,7 @@ static func whom(c: Dictionary, name: String) -> String:
 	return Heirs.short(name) if SHE.has(str(c.get("cid", ""))) else "him"
 
 
-static var _HE: RegEx = null
+static var _he_words: RegEx = null
 
 
 ## `text` with its "he", "him" and "his" in the words for coach `c`. Only for a line in which every one
@@ -282,11 +282,11 @@ static var _HE: RegEx = null
 static func said(text: String, c: Dictionary) -> String:
 	if not SHE.has(str(c.get("cid", ""))):
 		return text
-	if _HE == null:
-		_HE = RegEx.create_from_string("\\b([Hh])(e|im|is)(self)?\\b")
+	if _he_words == null:
+		_he_words = RegEx.create_from_string("\\b([Hh])(e|im|is)(self)?\\b")
 	var out := ""
 	var at := 0
-	for m in _HE.search_all(text):
+	for m in _he_words.search_all(text):
 		var word := "her" if m.get_string(2) != "e" else "she"
 		if m.get_string(1) == "H":
 			word = word.capitalize()
