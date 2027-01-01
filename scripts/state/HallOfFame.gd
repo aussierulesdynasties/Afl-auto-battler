@@ -51,6 +51,8 @@ const COACH_FLAG := 3
 ## His opinion of you (out of 100) from which he thanks you, or asks you to speak, and at which he doesn't.
 const RATES_YOU := 60
 const HOLDS_IT := 40
+## The seasons you coached him before he asks you to speak. A man who knew you less only thanks you.
+const KNOWS_YOU := 3
 ## What a speech does (the agent's numbers): his old teammates on your list, your Respect, the young players.
 const MATES := "hall_mates"
 const MATES_HARD := "hall_mates_hard"
@@ -358,7 +360,8 @@ static func hold(gs) -> void:
 		return
 	night["state"] = "due"
 	yours.sort_custom(func(a, c): return _close(gs, a) > _close(gs, c))
-	if _close(gs, yours[0]) >= RATES_YOU:
+	yours = yours.filter(func(r): return _close(gs, r) >= RATES_YOU and (was_you(gs, r) or years_with_you(gs, r).size() >= KNOWS_YOU))
+	if not yours.is_empty():
 		night["asks"] = str(yours[0]["id"])
 		night["options"] = options(gs, yours[0])
 

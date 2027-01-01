@@ -21,6 +21,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_nobody")
 	_t("_test_coaches")
 	_t("_test_your_night")
+	_t("_test_hardly_knew_you")
 	_t("_test_speeches")
 	_t("_test_remembers")
 	_t("_test_never_forgave")
@@ -240,6 +241,15 @@ func _test_your_night() -> void:
 	_check(str(n["options"][2]["about"]) == "Carlton drafted Hargrave with pick 34 in 2027.", str(n["options"][2]))
 	HallOfFame.season_end(GameState)
 	_check(not HallOfFame.waiting(GameState), "it is over once the season is")
+
+
+## One who rates you but hardly played for you thanks you, and asks for no speech.
+func _test_hardly_knew_you() -> void:
+	_carlton()
+	HallOfFame.member(GameState, "bh")["spells"] = [["GEE", 2027, 2038, 240, 100], [MINE, 2039, 2040, 44, 20]]
+	var n := _hold(2044)
+	_check(str(n["asks"]) == "" and (n["options"] as Array).is_empty(), "two seasons is too few to ask: %s" % n)
+	_check(str(n["state"]) == "due" and HallOfFame.thanks(GameState, HallOfFame.member(GameState, "bh")).begins_with("Hargrave thanked you in his speech."), "he thanks you")
 
 
 func _test_speeches() -> void:
