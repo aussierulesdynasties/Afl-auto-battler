@@ -149,6 +149,10 @@ func _show_week_ask() -> void:
 		return
 	if _show_postseason_intro():
 		return
+	# A man you coached goes into the Australian Football Hall of Fame (HallNight), once by itself.
+	if HallNight.opens_itself() and not GameState.media_conference_pending() and not _popup_open():
+		HallNight.open(self, _after_hall)
+		return
 	# A new club card opens over the hub first, once (director, 2026-11-08:
 	# "it feels bad to think youve missed event cards"); closing it brings
 	# the next new one, then the rest of the week's asks. The press
@@ -203,6 +207,14 @@ func _with_night(row: Control) -> Control:
 		night = "brownlow_night"
 	elif ClubNight.due():
 		night = "club_night"
+	if night == "" and HallOfFame.waiting(GameState):
+		var hall := UiKit.vbox(UiKit.Space.SLIM)
+		hall.size_flags_horizontal = row.size_flags_horizontal
+		hall.size_flags_vertical = row.size_flags_vertical
+		hall.size_flags_stretch_ratio = row.size_flags_stretch_ratio
+		hall.add_child(HallNight.button(self, _after_hall))
+		hall.add_child(row)
+		return hall
 	if night == "":
 		return row
 	var box := UiKit.vbox(UiKit.Space.SLIM)
@@ -911,6 +923,13 @@ func _popup_open() -> bool:
 		if (c as Control).visible and not c.is_queued_for_deletion():
 			return true
 	return false
+
+
+## The Hall of Fame night is closed: the page again, then the rest of the week's asks.
+func _after_hall() -> void:
+	_build()
+	if not HallNight.opens_itself():
+		_show_week_ask.call_deferred()
 
 
 ## From the training report: Training, at that player's choice.
@@ -3733,6 +3752,8 @@ func handle_back() -> bool:
 		_ceremony.finish_now()     # Back leaves the ceremony, as Continue does
 		return true
 	if FirstVisitIntro.close_open(self):
+		return true
+	if HallNight.back(self):
 		return true
 	if TrainingReportSheet.close_top(self):
 		return true

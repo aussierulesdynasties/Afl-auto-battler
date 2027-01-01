@@ -27,6 +27,9 @@ re-run also re-rates past `seasons`, which moves POT.
   All-Australian side (Wikipedia) and club best and fairests (AFL.com.au). Each row names its page. Read 31 December
   2026. All 123 medals to 2025 were matched to a season of that man at that club in the AFL Tables season stats.
 - `club_bf.csv`, `all_australian.csv`, `team_of_the_year.csv`: 1987-2025, gathered for the Legacy starts.
+- `data/coach_flags.csv`: who coached each premiership side, for every flag since 1984 and the earlier ones of men still
+  coaching then, so a real coach's flags from before the save count for the Hall of Fame (HallOfFame.gd). Wikipedia's list
+  of premiership captains and coaches; 2026 from its Grand Final page. Read 1 January 2027.
 - Nobody's 2010 Norm Smith is missing: the drawn Grand Final's (Hayes) and the replay's (Pendlebury) are both kept.
 
 ## Best games (tools/build_bests.py)
