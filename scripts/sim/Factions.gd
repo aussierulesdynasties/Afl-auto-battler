@@ -282,7 +282,7 @@ static func round_tick(gs, club: String, players: Array, mine: bool, games_of: D
 			out.append({"e": "faded", "f": f})
 			continue
 		if not kept.has(str(f["leader"])):
-			f["leader"] = _pick_leader(kept, by_id)
+			f["leader"] = _pick_leader(kept, by_id, int(gs.season_year))
 	# Who joins, kind by kind (one group each man).
 	var taken := {}
 	for f in groups:
@@ -315,7 +315,7 @@ static func round_tick(gs, club: String, players: Array, mine: bool, games_of: D
 			taken[str(x[0])] = true
 			joined[str(f["k"])] = int(joined.get(str(f["k"]), 0)) + 1
 		if str(f["leader"]) == "":
-			f["leader"] = _pick_leader(f["members"], by_id)
+			f["leader"] = _pick_leader(f["members"], by_id, int(gs.season_year))
 	# Pressure, and where it takes each group.
 	for f in groups.duplicate():
 		var step := num("per_member") * (f["members"] as Array).size() + council_sway(gs, club, f)
@@ -351,13 +351,16 @@ static func _group(groups: Array, k: String) -> Dictionary:
 
 
 ## The member the group looks to: a Leader by temperament first, then the
-## highest Leadership, then the id (the same answer every time).
-static func _pick_leader(ids: Array, by_id: Dictionary) -> String:
+## highest Leadership, then the id (the same answer every time). A man told this
+## season or last that he could go has had his turn: another speaks up if there is one.
+static func _pick_leader(ids: Array, by_id: Dictionary, year: int) -> String:
 	var best := ""
-	var best_score := -1.0
+	var best_score := -INF
 	for id in ids:
 		var p: Dictionary = by_id.get(id, {})
 		var score := float(Leadership.of(p)) + (100.0 if Temperament.has(p, "leader") else 0.0)
+		if int(p.get("faction_out", 0)) >= year - 1:
+			score -= 1000.0
 		if score > best_score or (score == best_score and str(id) < best):
 			best = str(id)
 			best_score = score

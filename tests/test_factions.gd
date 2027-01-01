@@ -35,8 +35,6 @@ func run() -> void:
 	_t("_test_refuse_then_split")
 	_t("_test_unanswered_ultimatum_breaks")
 	_t("_test_rival_clubs_answer_by_standing")
-	_t("_test_named_once_a_season")
-	_t("_test_who_is_fringe")
 	_t("_test_morale_settles_lower")
 	_t("_test_cards_come_on_the_leader")
 	_t("_test_profile_line")
@@ -269,35 +267,6 @@ func _test_rival_clubs_answer_by_standing() -> void:
 	_check(GameState.news.size() > news0 and str(GameState.news.back().get("text", "")).contains(GameDB.club_name(code)),
 			"The league hears when a rival's group is broken up")
 	_check(int(Promises.standing(GameState, false, code)["authority"]) > 60, "His own standing moves, not yours")
-
-
-## A man whose group is broken up twice in a season is in the papers once.
-func _test_named_once_a_season() -> void:
-	_fresh()
-	var code := "COL"
-	for p in _men(code, 4):
-		_sour(p, -12.0, "selection", code)
-	var f: Dictionary = _tick(code, 100)[0]["f"]
-	var said := func() -> int: return GameState.news.filter(func(n): return str(n.get("text", "")).contains("is expected to ask for a trade")).size()
-	GameState.faction_answer(code, f.duplicate(true), "split")
-	_check(said.call() == 1, "The league hears that he is expected to ask for a trade")
-	GameState.faction_answer(code, f.duplicate(true), "split")
-	_check(said.call() == 1, "and isn't told again the same season (%d)" % said.call())
-
-
-## The fringe players are men who want a game, not stars who hoped for something else.
-func _test_who_is_fringe() -> void:
-	_fresh()
-	var men := _men("GEE", 3)
-	for p in men:
-		_sour(p, -12.0, "ambition")
-	var fringe := func(p: Dictionary, k: String) -> bool:
-		p[Ambitions.KEY] = {"k": k, "y": GameState.season_year, "state": "soured"}
-		return Factions.fits(GameState, p, "fringe", 50)
-	_check(not fringe.call(men[0], "win_now") and not fringe.call(men[0], "leadership_role"), "A man sour because the club isn't winning, or because he isn't a leader, is no fringe player")
-	_check(fringe.call(men[1], "bigger_role") and fringe.call(men[1], "senior_spot"), "A man who hoped for games and didn't get them is")
-	_sour(men[2], -12.0, "selection")
-	_check(fringe.call(men[2], "win_now"), "and so is a man left out of the side, whatever he hoped for")
 
 
 func _test_morale_settles_lower() -> void:

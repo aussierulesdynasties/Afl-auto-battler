@@ -23,6 +23,10 @@ func run() -> void:
 	_t("_test_new_rival_coach_starts_again")
 	_t("_test_captain_never_replaces_himself")
 	_t("_test_bulldogs")
+	_t("_test_named_once_a_season")
+	_t("_test_a_new_leader")
+	_t("_test_who_is_fringe")
+	_t("_test_once_a_season")
 	GameState.reset()
 	GameState.replay_seed = 0
 	print(Ran.line("Stories together", self))
@@ -100,3 +104,94 @@ func _test_captain_never_replaces_himself() -> void:
 func _test_bulldogs() -> void:
 	_check(StoryEngine.fill("{opp}'s assistant has had a crack", {"opp": "Western Bulldogs"}) == "Western Bulldogs' assistant has had a crack", "Western Bulldogs' assistant")
 	_check(StoryEngine.fill("{opp}'s assistant has had a crack", {"opp": "West Coast"}) == "West Coast's assistant has had a crack", "West Coast's assistant")
+
+# ---------------------------------------------------------------------------
+# Unhappy groups (Factions.gd)
+# ---------------------------------------------------------------------------
+
+func _fresh() -> void:
+	GameState.factions = {}
+	GameState.relations = {}
+	for code in GameState.season.lists:
+		for p in GameState.season.lists[code]:
+			p.erase("faction_out")
+
+
+## `n` of a club's players, fit and with nothing in their temperament that leans either way.
+func _men(code: String, n: int) -> Array:
+	var out: Array = GameState.season.lists[code].slice(0, n)
+	for p in out:
+		p["injury_weeks"] = 0
+		p["temperament"] = ["competitor"]
+	return out
+
+
+func _sour(p: Dictionary, v: float, tag: String, club: String) -> void:
+	Opinion.add_raw(GameState.relations, Opinion.player_key(str(p["id"])), "test_" + tag, v, 0.0, tag, "Left out", GameState.season_year, "Round 1", club)
+
+
+func _tick(code: String, week: int) -> Array:
+	return Factions.round_tick(GameState, code, GameState.season.lists[code], code == CLUB, {}, week)
+
+
+## A man whose group is broken up twice in a season is in the papers once.
+func _test_named_once_a_season() -> void:
+	_fresh()
+	var code := "COL"
+	for p in _men(code, 4):
+		_sour(p, -12.0, "selection", code)
+	var f: Dictionary = _tick(code, 100)[0]["f"]
+	var said := func() -> int: return GameState.news.filter(func(n): return str(n.get("text", "")).contains("is expected to ask for a trade")).size()
+	GameState.faction_answer(code, f.duplicate(true), "split")
+	_check(said.call() == 1, "The league hears that he is expected to ask for a trade")
+	GameState.faction_answer(code, f.duplicate(true), "split")
+	_check(said.call() == 1, "and isn't told again the same season (%d)" % said.call())
+
+
+## The same man doesn't lead his club's unhappy players year after year.
+func _test_a_new_leader() -> void:
+	_fresh()
+	var men := _men("COL", 4)
+	for p in men:
+		_sour(p, -12.0, "selection", "COL")
+	var first := str(_tick("COL", 100)[0]["f"]["leader"])
+	GameState.factions = {}
+	GameState._find_player(first)["faction_out"] = GameState.season_year - 1
+	var next := str(_tick("COL", 101)[0]["f"]["leader"])
+	_check(next != first and next != "", "He was told last year that he could go: another man speaks up")
+	GameState.factions = {}
+	for p in men:
+		p["faction_out"] = GameState.season_year - 1
+	_check(str(_tick("COL", 102)[0]["f"]["leader"]) == first, "unless they all were")
+
+
+## The fringe players are men who want a game, not stars who hoped for something else.
+func _test_who_is_fringe() -> void:
+	_fresh()
+	var men := _men(CLUB, 3)
+	for p in men:
+		_sour(p, -12.0, "ambition", CLUB)
+	var fringe := func(p: Dictionary, k: String) -> bool:
+		p[Ambitions.KEY] = {"k": k, "y": GameState.season_year, "state": "soured"}
+		return Factions.fits(GameState, p, "fringe", 50)
+	_check(not fringe.call(men[0], "win_now") and not fringe.call(men[0], "leadership_role"), "A man sour because the club isn't winning, or because he isn't a leader, is no fringe player")
+	_check(fringe.call(men[1], "bigger_role") and fringe.call(men[1], "senior_spot"), "A man who hoped for games and didn't get them is")
+	_sour(men[2], -12.0, "selection", CLUB)
+	_check(fringe.call(men[2], "win_now"), "and so is a man left out of the side, whatever he hoped for")
+
+
+## Broken up in Round 4, it isn't back in Round 15 and again in the finals.
+func _test_once_a_season() -> void:
+	_fresh()
+	for p in _men("COL", 4):
+		_sour(p, -12.0, "selection", "COL")
+	var f: Dictionary = _tick("COL", 100)[0]["f"]
+	GameState.faction_answer("COL", f, "split")
+	for p in _men("COL", 4):
+		_sour(p, -12.0, "selection", "COL")
+	var back := 0
+	for week in range(101, 128):
+		back += _tick("COL", week).filter(func(e): return str(e["e"]) == "formed" and str(e["f"]["k"]) == "fringe").size()
+	_check(back == 0, "A group comes to a head once a season (%d more)" % back)
+	GameState.factions = {}
+	_check(_tick("COL", 130).any(func(e): return str(e["e"]) == "formed"), "Next season is another matter")
