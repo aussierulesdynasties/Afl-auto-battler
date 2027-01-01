@@ -25,7 +25,7 @@
 		},
 		"win_run": {
 			"slots": ["run", "from"],
-			"coach": ["We won {run} in a row from {from}."]
+			"coach": ["We won {run} games in a row from {from}."]
 		},
 		"lost_first": {
 			"slots": ["run"],
@@ -37,7 +37,7 @@
 		},
 		"lose_run": {
 			"slots": ["run", "from"],
-			"coach": ["We lost {run} in a row from {from}."]
+			"coach": ["We lost {run} games in a row from {from}."]
 		}
 	}
 }

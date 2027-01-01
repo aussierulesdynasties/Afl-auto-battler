@@ -122,15 +122,47 @@ static func lines(e: Dictionary) -> PackedStringArray:
 	return out
 
 
-## The ground's colour: the club's own, washed by the light, drained toward grey as the season got worse.
+## The ground's colour: the club's own, drained toward grey as the season got worse. A club whose guernsey is
+## that colour too has it deep, or in orange its black, so that its men show on it.
 static func ground_colour(club: String, share: float) -> Color:
 	for own: Color in GameDB.club_colours(club):
-		# A yellow any darker is a brown, and a brown any lighter an orange.
-		var yellow := own.ok_hsl_h > 0.17 and own.ok_hsl_h < 0.32
 		# Its first real colour: a black or a white is no ground.
 		if own.ok_hsl_s > 0.2 and own.ok_hsl_l > 0.1 and own.ok_hsl_l < 0.93:
-			return DRAINED.lerp(Color.from_ok_hsl(own.ok_hsl_h, minf(own.ok_hsl_s, 0.82), clampf(own.ok_hsl_l, 0.26 if own.ok_hsl_h < 0.17 and own.ok_hsl_h > 0.08 else 0.32, 0.74 if yellow else 0.56)), share)
+			# A yellow any darker is a brown, and a brown any lighter an orange.
+			var warm := own.ok_hsl_h > 0.08 and own.ok_hsl_h < 0.17
+			var yellow := own.ok_hsl_h >= 0.17 and own.ok_hsl_h < 0.32
+			var light := clampf(own.ok_hsl_l, 0.26 if warm else 0.32, 0.74 if yellow else 0.56)
+			if own.ok_hsl_l > 0.25 and worn_in(club, own):
+				if own.ok_hsl_h > 0.1 and own.ok_hsl_h < 0.17:
+					return DRAINED.lerp(BLACK_WHITE, share)
+				light = 0.25
+				# A red this deep turns to rust unless it leans from orange.
+				if own.ok_hsl_h > 0.05 and own.ok_hsl_h <= 0.1:
+					own.ok_hsl_h = 0.05
+			return DRAINED.lerp(Color.from_ok_hsl(own.ok_hsl_h, minf(own.ok_hsl_s, 0.82), light), share)
 	return DRAINED.lerp(BLACK_WHITE, share)
+
+
+## Whether the club's guernsey of today is mostly in a colour.
+static func worn_in(club: String, colour: Color) -> bool:
+	var g := GameDB.club_guernsey(club)
+	var c: Color = (g.get("today", {}) as Dictionary).get("colours", [g["base"]])[0]
+	return c.ok_hsl_s > 0.25 and absf(c.ok_hsl_h - colour.ok_hsl_h) < 0.05 and absf(c.ok_hsl_l - colour.ok_hsl_l) < 0.2
+
+
+## A guernsey's material with its darkest colours lifted until they show what they are from this far up.
+static func _bright(kit: ShaderMaterial) -> ShaderMaterial:
+	for key in ["kit_base", "kit_pattern", "kit_pattern2", "kit_pattern3", "kit_colours"]:
+		var worn: Variant = kit.get_shader_parameter(key)
+		if worn == null:
+			continue
+		var lifted := []
+		for c: Color in worn:
+			if c.ok_hsl_s > 0.2 and c.ok_hsl_l < 0.3:
+				c = Color.from_ok_hsl(c.ok_hsl_h, minf(1.0, c.ok_hsl_s * 1.3), 0.33, c.a)
+			lifted.append(c)
+		kit.set_shader_parameter(key, lifted)
+	return kit
 
 
 ## A club's guernsey design (GameDB.club_guernsey) as premiers_ground.gdshader numbers them; any other is plain.
@@ -153,6 +185,11 @@ static func full_colours(club: String) -> Array:
 	var g := GameDB.club_guernsey(club)
 	var out := [full_colour(g["base"]), full_colour(g["pattern"])]
 	out.append(full_colour(g["pattern2"]) if GameDB.THREE_COLOUR_CLUBS.has(club) or bool(g["own_pattern2"]) else out[1])
+	# A red the men wear too is deeper on the ground than on them, so that they show on it.
+	for i in range(out.size()):
+		var c: Color = out[i]
+		if c.ok_hsl_h < 0.1 and worn_in(club, c):
+			out[i] = Color.from_ok_hsl(minf(c.ok_hsl_h, 0.06), c.ok_hsl_s, c.ok_hsl_l * 0.76)
 	return out
 
 
@@ -466,7 +503,7 @@ func _throw(oval: Oval3D, rng: RandomNumberGenerator, mesh: Mesh, ink: Color, n:
 func _men(oval: Oval3D, scene: PackedScene, club: String) -> void:
 	var places := stood(entry)
 	var who := men(entry, places.size())
-	var kit := oval._kit(GameDB.club_guernsey(club))
+	var kit := _bright(oval._kit(GameDB.club_guernsey(club)))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("pose|%s|%d" % [club, int(entry.get("year", 0))])
 	for i in places.size():
