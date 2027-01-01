@@ -3181,7 +3181,7 @@
         "why": "You had it out with {assistant} over a lunch"
        }
       ],
-      "result": "You ask {assistant} what the lunch was about. He says it was about nothing."
+      "result": "You ask {assistant} what the lunch was about. {assistant_He} says it was about nothing."
      },
      {
       "key": "delegate",
@@ -3198,7 +3198,7 @@
         "why": "You gave {assistant} more to do"
        }
       ],
-      "result": "You hand {assistant} the forward line. If he wants the job, he can earn it."
+      "result": "You hand {assistant} the forward line. If {assistant_he} wants the job, {assistant_he} can earn it."
      }
     ]
    },
@@ -3213,7 +3213,7 @@
      "{assistant_to} want {assistant}"
     ],
     "text": [
-     "{assistant_to} have offered {assistant} their senior job from next season. He asks what you think."
+     "{assistant_to} have offered {assistant} their senior job from next season. {assistant_He} asks what you think."
     ],
     "choices": [
      {
@@ -3233,7 +3233,7 @@
         "why": "You backed {assistant} to take a senior job"
        }
       ],
-      "result": "You tell {assistant} to take it. He will be a friend at {assistant_to}.",
+      "result": "You tell {assistant} to take it. {assistant_He} will be a friend at {assistant_to}.",
       "arc": {
        "flag": "backed"
       }
@@ -3260,7 +3260,7 @@
         "why": "You stood in the way of {assistant}"
        }
       ],
-      "result": "You ask {assistant} to stay. He thinks it over, and stays. The group knows what it cost him.",
+      "result": "You ask {assistant} to stay. {assistant_He} thinks it over, and stays. The group knows what it cost {assistant_him}.",
       "arc": {
        "flag": "blocked"
       }
@@ -3330,52 +3330,52 @@
        "old_said": "stood",
        "old_side": "cut"
       },
-      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you stood by how it ended. He's coaching {opp} again this week, and {journalist} asks if you still do."
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played {old_him} you stood by how it ended. {old_He}'s coaching {opp} again this week, and {journalist} asks if you still do."
      },
      {
       "when": {
        "old_said": "credit",
        "old_side": "cut"
       },
-      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you gave him his due. He's coaching {opp} again this week, and {journalist} asks if you regret how it ended."
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played {old_him} you gave {old_him} {old_his} due. {old_He}'s coaching {opp} again this week, and {journalist} asks if you regret how it ended."
      },
      {
       "when": {
        "old_said": "stood"
       },
-      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you took some of the credit. He's coaching {opp} again this week, and {journalist} asks if he still owes you."
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played {old_him} you took some of the credit. {old_He}'s coaching {opp} again this week, and {journalist} asks if {old_he} still owes you."
      },
      {
       "when": {
        "old_said": "credit"
       },
-      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played him you gave him a wrap. He's coaching {opp} again this week, and {journalist} asks if you meant it."
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. Last time you played {old_him} you gave {old_him} a wrap. {old_He}'s coaching {opp} again this week, and {journalist} asks if you meant it."
      },
      {
       "when": {
        "old_how": "let_go"
       },
-      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks if you got it wrong."
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week {old_he}'s coaching {opp}, and {journalist} asks if you got it wrong."
      },
      {
       "when": {
        "old_how": "unpaid"
       },
-      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks if you ought to have found the money."
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week {old_he}'s coaching {opp}, and {journalist} asks if you ought to have found the money."
      },
      {
       "when": {
        "old_how": "walked"
       },
-      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks what went wrong."
+      "text": "{old_name} was your {old_job} at {old_from} {old_until}. This week {old_he}'s coaching {opp}, and {journalist} asks what went wrong."
      },
      {
       "when": {
        "old_how": "took_job"
       },
-      "text": "{old_name} was your {old_job} at {old_from}, and they gave him your job in {old_year}. This week he's coaching {opp}, and {journalist} asks how that sits with you."
+      "text": "{old_name} was your {old_job} at {old_from}, and they gave {old_him} your job in {old_year}. This week {old_he}'s coaching {opp}, and {journalist} asks how that sits with you."
      },
-     "{old_name} was your {old_job} at {old_from} {old_until}. This week he's coaching {opp}, and {journalist} asks how much of his coaching he got from you."
+     "{old_name} was your {old_job} at {old_from} {old_until}. This week {old_he}'s coaching {opp}, and {journalist} asks how much of {old_his} coaching {old_he} got from you."
     ],
     "choices": [
      {
@@ -3404,7 +3404,7 @@
      },
      {
       "key": "due_cut",
-      "label": "Give him his due",
+      "label": "Give {old_him} {old_his} due",
       "when": {
        "old_side": "cut"
       },
@@ -3413,14 +3413,14 @@
         "op": "old_coach",
         "d": 6,
         "said": "credit",
-        "why": "You gave {old_name} his due in the papers"
+        "why": "You gave {old_name} {old_his} due in the papers"
        },
        {
         "op": "board",
         "d": -2
        }
       ],
-      "result": "You tell {journalist} he's a good coach and you could have handled it better. The board would rather you hadn't.",
+      "result": "You tell {journalist} {old_he}'s a good coach and you could have handled it better. The board would rather you hadn't.",
       "arc": {
        "end": "credit"
       }
@@ -3444,14 +3444,14 @@
         "why": "You took some credit for {old_name}"
        }
       ],
-      "result": "You tell {journalist} he learned plenty working for you.",
+      "result": "You tell {journalist} {old_he} learned plenty working for you.",
       "arc": {
        "end": "stood"
       }
      },
      {
       "key": "due_moved",
-      "label": "Give him the credit",
+      "label": "Give {old_him} the credit",
       "when": {
        "old_side": "moved"
       },
@@ -3467,14 +3467,14 @@
         "d": -2
        }
       ],
-      "result": "You tell {journalist} he got there on his own work. The board would rather you talked up our side.",
+      "result": "You tell {journalist} {old_he} got there on {old_his} own work. The board would rather you talked up our side.",
       "arc": {
        "end": "credit"
       }
      },
      {
       "key": "stand_took",
-      "label": "Say you left him a good side",
+      "label": "Say you left {old_him} a good side",
       "when": {
        "old_side": "took"
       },
@@ -3491,14 +3491,14 @@
         "why": "You said {old_name} took over a good side"
        }
       ],
-      "result": "You tell {journalist} the hard work was done before he got the job.",
+      "result": "You tell {journalist} the hard work was done before {old_he} got the job.",
       "arc": {
        "end": "stood"
       }
      },
      {
       "key": "due_took",
-      "label": "Say he earned it",
+      "label": "Say {old_he} earned it",
       "when": {
        "old_side": "took"
       },
@@ -3514,7 +3514,7 @@
         "d": -2
        }
       ],
-      "result": "You tell {journalist} he earned it. The board would rather you talked up our side.",
+      "result": "You tell {journalist} {old_he} earned it. The board would rather you talked up our side.",
       "arc": {
        "end": "credit"
       }
@@ -3530,7 +3530,7 @@
   ],
   "endings": {
    "stood": {
-    "line": "You had your say on {old_name} before the game, and he'll have read it."
+    "line": "You had your say on {old_name} before the game, and {old_he}'ll have read it."
    },
    "credit": {
     "line": "You had a good word for {old_name} before the game."

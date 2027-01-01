@@ -887,8 +887,8 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 	# A job agreed in the finals that never came open: he stays where he is.
 	for cid in promised:
 		if not moved.has(cid) and coaches.has(cid):
-			news.append([1, "%s's move to %s fell through when the job never came up. He stays with us." % [
-					_name(coaches[cid]), GameDB.club_name(str((promised[cid] as Array)[0]))]])
+			news.append([1, "%s's move to %s fell through when the job never came up. %s stays with us." % [
+					_name(coaches[cid]), GameDB.club_name(str((promised[cid] as Array)[0])), Coaches.said("He", coaches[cid])]])
 
 	# Promises whose time ran out: the job never came, and he remembers.
 	for cid in coaches:
@@ -1529,8 +1529,8 @@ static func _name(c: Dictionary) -> String:
 ## The news when a promise to him is broken.
 static func _broken_line(c: Dictionary) -> String:
 	var pr: Dictionary = c.get("promise", {})
-	return "You promised %s the senior assistant's job by %d. It went elsewhere, and he will weigh your word less from now on." % [
-			_name(c), int(pr.get("by", 0))]
+	return "You promised %s the senior assistant's job by %d. It went elsewhere, and %s will weigh your word less from now on." % [
+			_name(c), int(pr.get("by", 0)), Coaches.pronouns(c)["he"]]
 
 
 ## A job in lower-case words for the news ("senior coach", "forwards coach").
@@ -1663,11 +1663,11 @@ static func auto_pick(coaches: Dictionary, my_club: String, job: String, year: i
 ## sign for. {"key", "years", "text"}.
 static func assistant_stance(c: Dictionary, year: int) -> Dictionary:
 	if age(c, year + 1) >= RETIRE_FROM - 2:
-		return {"key": "winding", "years": 1, "text": "Near the end of his career: he will sign for one more season."}
+		return {"key": "winding", "years": 1, "text": Coaches.said("Near the end of his career: he will sign for one more season.", c)}
 	if str(c.get("job", "")) in ["MID", "FWD", "DEF", "DEV"] and int(c.get("rep", 0)) >= ASSISTANT_KEEP_REP \
 			and tenure(c, year) >= MIN_TENURE:
-		return {"key": "ambitious", "years": 1, "text": "Wants a bigger role: he will only commit for a season."}
-	return {"key": "keen", "years": 2, "text": "Keen to stay: he will sign for two more seasons."}
+		return {"key": "ambitious", "years": 1, "text": Coaches.said("Wants a bigger role: he will only commit for a season.", c)}
+	return {"key": "keen", "years": 2, "text": Coaches.said("Keen to stay: he will sign for two more seasons.", c)}
 
 
 ## Your assistant re-signs on his terms (assistant_stance).

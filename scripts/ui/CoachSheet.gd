@@ -118,7 +118,7 @@ static func _standing(c: Dictionary) -> Control:
 		word.name = "OurWord"
 		v.add_child(UiParts.point(word, said[2]))
 	for mark in Opinion.breakdown(GameState.relations, str(m["key"])):
-		var l := UiKit.lbl(Opinion.mark_text(mark), UiKit.SECONDARY, UiKit.TEXT)
+		var l := UiKit.lbl(Coaches.said(Opinion.mark_text(mark), c), UiKit.SECONDARY, UiKit.TEXT)
 		l.name = "LoyaltyWhy"
 		v.add_child(UiParts.point(l, UiKit.stake_ink("Gain" if int(mark["points"]) > 0 else "Consequence")))
 	return p
@@ -134,9 +134,9 @@ static func _once_ours(c: Dictionary) -> Control:
 	v.name = "CoachWithYou"
 	var job := CoachBoard.job_words(str(sp["job"]))
 	v.add_child(_wrapped("%s at %s %s." % [job.substr(0, 1).to_upper() + job.substr(1), GameDB.club_name(str(sp["club"])),
-			OldAssistants.until(sp)]))
+			Coaches.said(OldAssistants.until(sp), c)]))
 	var think := OldAssistants.opinion(GameState, c)
-	var said := _wrapped("His opinion of you: %d out of 100. %s" % [think, OldAssistants.feeling(think)])
+	var said := _wrapped(Coaches.said("His opinion of you: %d out of 100. %s" % [think, OldAssistants.feeling(think)], c))
 	said.name = "OldOpinion"
 	v.add_child(said)
 	_why(v, c)
@@ -163,7 +163,7 @@ static func _nemesis(c: Dictionary) -> Control:
 static func _why(v: Control, c: Dictionary) -> void:
 	for r in Opinion.reasons(GameState.relations, OldAssistants.key(str(c.get("cid", "")))):
 		var up := int(r.get("o", 0)) > 0
-		var l := UiKit.lbl(Opinion.reason_text(r), UiKit.SECONDARY, UiKit.TEXT)
+		var l := UiKit.lbl(Coaches.said(Opinion.reason_text(r), c), UiKit.SECONDARY, UiKit.TEXT)
 		l.name = "OldOpinionWhy"
 		v.add_child(UiParts.point(l, UiKit.stake_ink("Gain" if up else "Consequence")))
 
@@ -180,7 +180,7 @@ static func _skills(c: Dictionary, beside: bool) -> VBoxContainer:
 		room = maxf(room, Parts.words_w(str(words), UiKit.BODY))
 	for key in Coaches.skill_keys(c):
 		var row := Parts.grade_row(str(Coaches.SKILL_LABEL[key]), float(Coaches.skill(c, key)), ink, UiKit.BODY, room)
-		var does := UiKit.lbl(str(DOES[key]), UiKit.SECONDARY, UiKit.TEXT)
+		var does := UiKit.lbl(Coaches.said(str(DOES[key]), c), UiKit.SECONDARY, UiKit.TEXT)
 		does.name = "Does"
 		if beside:
 			does.size_flags_horizontal = Control.SIZE_EXPAND_FILL

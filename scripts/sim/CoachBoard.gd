@@ -109,7 +109,7 @@ static func come_line(c: Dictionary, my_club: String, year: int) -> String:
 	var sacked: Dictionary = c.get("sacked_by", {})
 	var let_go: Dictionary = c.get("not_renewed_by", {})
 	if my_club != "" and str(c.get("shuns", "")) == my_club:
-		return "He doesn't want to work for you"
+		return Coaches.said("He doesn't want to work for you", c)
 	for d in [sacked, let_go]:
 		if (d as Dictionary).has(my_club) \
 				and year + 1 - int((d as Dictionary)[my_club]) < CoachMarket.SACKED_CLUB_COOLDOWN:
@@ -280,8 +280,9 @@ static func counter_offer(c: Dictionary) -> String:
 static func stayed_line(c: Dictionary, home: String, offer: String, result: Dictionary) -> String:
 	var name := GameDB.player_display_name(c)
 	var club := GameDB.club_short(home)
-	var why := "%s promised him their senior assistant job" % club if offer == "promise" \
-			else "%s asked him to stay" % club
+	var him: String = Coaches.pronouns(c)["him"]
+	var why := "%s promised %s their senior assistant job" % [club, him] if offer == "promise" \
+			else "%s asked %s to stay" % [club, him]
 	if bool(result.get("flag", false)):
 		why += " after their flag"
 	elif bool(result.get("finals", false)):
@@ -345,11 +346,12 @@ static func step_down_job(inc: Dictionary, open: Array) -> String:
 static func room_answer(inc: Dictionary, open: Array, year: int) -> Dictionary:
 	var name := GameDB.player_display_name(inc)
 	var job := job_words(str(inc.get("job", "")))
+	var he: String = Coaches.pronouns(inc)["he"]
 	if not would_step_down(inc, year):
-		return {"move": "", "line": "Our %s, %s, won't take a lower job, so he would leave the club." % [job, name]}
+		return {"move": "", "line": "Our %s, %s, won't take a lower job, so %s would leave the club." % [job, name, he]}
 	var lower := step_down_job(inc, open)
 	if lower == "":
-		return {"move": "", "line": "Our %s, %s, would step down, but no lower job is open, so he would leave the club." % [job, name]}
+		return {"move": "", "line": "Our %s, %s, would step down, but no lower job is open, so %s would leave the club." % [job, name, he]}
 	return {"move": lower, "line": "Our %s, %s, would step down to %s." % [job, name, job_words(lower)]}
 
 

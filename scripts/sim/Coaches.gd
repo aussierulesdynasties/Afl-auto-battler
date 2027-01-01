@@ -269,6 +269,27 @@ static func pronouns(c: Dictionary) -> Dictionary:
 	return {"he": "he", "him": "him", "his": "his"}
 
 
+static var _HE: RegEx = null
+
+
+## `text` with its "he", "him" and "his" in the words for coach `c`. Only for a line in which every one
+## of them is that coach; a line about two people takes its words from pronouns().
+static func said(text: String, c: Dictionary) -> String:
+	if not SHE.has(str(c.get("cid", ""))):
+		return text
+	if _HE == null:
+		_HE = RegEx.create_from_string("\\b([Hh])(e|im|is)(self)?\\b")
+	var out := ""
+	var at := 0
+	for m in _HE.search_all(text):
+		var word := "her" if m.get_string(2) != "e" else "she"
+		if m.get_string(1) == "H":
+			word = word.capitalize()
+		out += text.substr(at, m.get_start() - at) + word + m.get_string(3)
+		at = m.get_end()
+	return out + text.substr(at)
+
+
 ## Where he is now, in words: "Forwards coach, Carlton", "Available", ...
 static func whereabouts(c: Dictionary) -> String:
 	if c.has("left") and not c.has("status"):   # put away once he was done (CoachMarket._prune)

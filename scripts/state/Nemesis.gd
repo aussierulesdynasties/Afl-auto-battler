@@ -114,7 +114,7 @@ static func carry_on(gs, old: Dictionary, t: int, heir: Dictionary, cid: String)
 	var n := old.duplicate(true)
 	n.merge({"w": 0, "l": 0, "d": 0, "fw": 0, "fl": 0, "met": 0, "next": {}, "called": false, "state": "on", "log": [],
 			"heir": {"rel": str(heir["rel"]) if before.is_empty() else "later", "of": str(heir["of"]) if before.is_empty() else str(before["of"]),
-			"year": int(heir["year"]), "told": false}}, true)
+			"cid": str(heir.get("cid", "")) if before.is_empty() else str(before.get("cid", "")), "year": int(heir["year"]), "told": false}}, true)
 	var feels := mini(t, (START_OPINION - 50) * Opinion.PER_POINT)
 	gs.relations[OldAssistants.key(str(n["cid"]))] = {"t": feels, "log": [{"y": int(heir["year"]), "w": "Off-season", "d": feels,
 			"o": feels / Opinion.PER_POINT, "why": "%s chose %s as senior coach ahead of him" % [GameDB.club_name(str(n["over"])), whom(n)]}]}
@@ -537,6 +537,7 @@ static func _spoken(gs, moment: String, at := -1) -> String:
 		lines = lines.slice(0, 1)
 	var i := at if at >= 0 else int(CoachMarket._roll(int(gs.career_seed), "nemesis|%s|%d" % [moment, int(gs.season_year)]) * lines.size())
 	var line := str(lines[i]).format({"of": str(h.get("of", "")), "year": int(rec(gs)["year"]), "over": GameDB.club_name(str(rec(gs)["over"]))})
+	line = Coaches.said(line, h)   # only the coach before you is a "he" in what he says
 	return "\"%s,\" he said." % line.trim_suffix(".")
 
 

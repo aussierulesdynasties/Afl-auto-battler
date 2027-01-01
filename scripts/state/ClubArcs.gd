@@ -290,6 +290,11 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 			"nem_scene", "nem_club", "nem_over", "nem_stand", "nem_count", "nem_level", "nem_from"]:
 		if not f.has(k):
 			f[k] = ""
+	for pair in [["assistant", "assistant_id"], ["old", "old_id"]]:
+		var words := Coaches.pronouns({"cid": str(rec.get("mem", {}).get(pair[1], ""))})
+		for w in words:
+			f["%s_%s" % [pair[0], w]] = words[w]
+		f["%s_He" % pair[0]] = str(words["he"]).capitalize()
 	f.merge(Nemesis.live(gs, club), true)
 	for k in ["flag_year", "flag_years_on"]:
 		if not f.has(k):
