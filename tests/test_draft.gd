@@ -760,6 +760,18 @@ func _test_pick_for_me_passes() -> void:
 	_check(d.is_user_turn() and d.pass_block_reason() != "" and not d.pick_for_me_passes(),
 			"A list too short to pass cannot pass")
 	_check(d.pick_for_me() and d.count_for("A") == 1, "...so Pick for me takes a ruck rather than wait")
+	# No cap room for the pick's wage: the club would take a kid it cannot pay,
+	# so Pick for me passes instead of doing nothing.
+	var mids: Array = Prospects.generate_class(2028, 611).slice(4, 8)
+	for p in mids:
+		p["role"] = "MID"
+	sizes = {"A": 40, "B": 40}
+	d = Draft.build_intake(mids, clubs, clubs, 90210, sizes, {"A": {"RUCK": 3, "MID": 12, "DEF": 12, "FWD": 13}, "B": {"RUCK": 3, "MID": 12, "DEF": 12, "FWD": 13}})
+	d.start_for_user("A")
+	_check(d.is_user_turn() and not d.pick_for_me_passes(), "With cap room, there is a kid to take")
+	d.club_room["A"] = 1000
+	_check(d.pick_for_me_passes() and d.pick_for_me() and d.count_for("A") == 0 and d.passed_clubs.has("A"),
+			"With no cap room for the pick, Pick for me passes")
 
 
 ## ARD-M5-012: the top of a draft goes to the best long-term assets. Need

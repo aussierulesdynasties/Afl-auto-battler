@@ -83,10 +83,10 @@ func _test_ruck_selection_integrity() -> void:
 	for src in GameDB.players:
 		var p: Dictionary = src.duplicate(true)
 		list.append(p)
-		if Ratings.plays_role(p, "RUCK"):
+		if str(p["role"]) == "RUCK":
 			ruck_ids.append(str(p["id"]))
 			p["attr"]["ruck"] = 40
-	_check(ruck_ids.size() >= 2, "The league pool contains two recognised rucks for the selection test")
+	_check(ruck_ids.size() >= 2, "The league pool contains two listed rucks for the selection test")
 	if ruck_ids.size() < 2:
 		return
 	var high_ovr: String = str(ruck_ids[0])
