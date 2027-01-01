@@ -560,11 +560,10 @@ func _facts(e: Dictionary, club: String, room: float) -> Control:
 		met.add_child(_picture(UiParts.Tick.new(true)))
 		met.add_child(_words("Your goal", UiKit.lbl("Met: %s" % str(e["challenge_met"]), UiKit.BODY, UiKit.TEXT, true)))
 		v.add_child(met)
-	var sh: Array = e.get("season_hero", [])
-	if not sh.is_empty():
-		var n := int(sh[0].get("count", 0))
-		# The season hero (MatchStory.side_hero): the count is the games he was his side's best in.
-		v.add_child(_man("SeasonHero", "", "Our best player in %d game%s" % [n, "" if n == 1 else "s"], sh[0], club))
+	# The best man in the Grand Final, whoever's he was (director, 2027-01-02, in place of your own side's).
+	var norm := _norm_smith(e)
+	if not norm.is_empty():
+		v.add_child(_man("NormSmith", "norm_smith_medal", "Norm Smith Medal", norm, str(norm.get("club", ""))))
 	var gk: Dictionary = e.get("goalkicker", {})
 	if not gk.is_empty():
 		var goals := int(gk.get("goals", 0))
@@ -590,6 +589,17 @@ func _facts(e: Dictionary, club: String, room: float) -> Control:
 		v.free()
 		return null
 	return v
+
+
+## The season's Norm Smith medallist: the page's own, else the honour roll's for its year (a page kept before
+## the medal was written on it). {} when nobody is known.
+func _norm_smith(e: Dictionary) -> Dictionary:
+	var won: Array = e.get("norm_smith", [])
+	if won.is_empty():
+		for h in GameState.honour_roll:
+			if int((h as Dictionary).get("year", 0)) == int(e.get("year", -1)):
+				won = (h as Dictionary).get("norm_smith", [])
+	return won[0] if not won.is_empty() else {}
 
 
 ## The legends who left after this season: each one's goodbye (Farewell), or his games and goals on a

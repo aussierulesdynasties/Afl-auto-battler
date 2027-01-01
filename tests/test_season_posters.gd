@@ -232,9 +232,16 @@ func _test_said_once() -> void:
 	var about: Control = scene._about(_page({"finals_tag": "PF1", "ladder": 3}), 360.0)
 	_is((about.find_child("PosterPlace", true, false) as Label).text, "Geelong finished 3rd on the ladder.",
 			"A finals side's place on the ladder")
-	var hero: Control = scene._about(_page({"season_hero": [{"name": "Jo Kick", "count": 1}]}), 360.0)
-	_is((hero.find_child("SeasonHero", true, false).find_children("*", "Label", true, false)[0] as Label).text,
-			"Our best player in 1 game", "What the season hero's count is of")
+	# The Norm Smith medallist: the page's own, or the honour roll's for a page kept before it was written there.
+	var medal := [{"name": "Jo Kick", "club": "BRL"}]
+	_is(scene._norm_smith(_page({"norm_smith": medal})), medal[0], "The page's own Norm Smith medallist")
+	GameState.honour_roll.append({"year": 1897, "norm_smith": medal})
+	_is(scene._norm_smith(_page({"year": 1897})), medal[0], "An older page's, off the honour roll")
+	GameState.honour_roll.pop_back()
+	_is(scene._norm_smith(_page({"year": 1897})), {}, "And nobody when nobody is known")
+	var hero: Control = scene._about(_page({"norm_smith": medal, "season_hero": [{"name": "Al Best", "count": 4}]}), 360.0)
+	_check(hero.find_child("NormSmith", true, false) != null and hero.find_child("SeasonHero", true, false) == null,
+			"His row stands where our own best player's did")
 	hero.free()
 	_is(SeasonTale.sentence({"angle": "run_to_flag", "facts": {"run": 16}}, 2031, MY),
 			"We won our last 16 games, including the Grand Final.", "A flag at the end of a run")

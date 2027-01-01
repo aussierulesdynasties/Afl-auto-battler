@@ -3,15 +3,15 @@ shader_type spatial;
 // guernsey, with a line of gold leaf wherever two colours meet, brightest round the huddle.
 render_mode specular_disabled;
 #include "res://scripts/ui/gold_foil.gdshaderinc"
+#include "res://scripts/ui/poster_grass.gdshaderinc"
 
 uniform int design = 0;
 uniform vec4 base : source_color = vec4(1.0);
 uniform vec4 pattern : source_color = vec4(1.0);
 uniform vec4 pattern2 : source_color = vec4(1.0);
 uniform vec2 huddle = vec2(0.0);
-// The gold line's width and how far apart the mown bands are (m).
+// The gold line's width (m).
 const float LINE = 0.13;
-const float BAND = 5.2;
 
 varying vec3 at;
 
@@ -74,12 +74,12 @@ void fragment() {
 		}
 		seam += 0.25 * met;
 	}
-	float band = step(0.5, fract((p.y + 1.2) / (BAND * 2.0)));
-	float nap = (foil_hash(floor(p * 46.0)) - 0.5) * 0.05 + (foil_hash(floor(p * 17.0)) - 0.5) * 0.02;
-	c *= 1.0 - 0.06 * band + nap;
+	c *= mix(1.0, blades(p), 0.6) * (1.0 + 0.08 * mown(p));
 	float glow = exp(-dot(p - huddle, p - huddle) / 62.0);
 	c *= 0.74 + 0.62 * glow;
 	vec3 leaf = gold_leaf(dot(p, vec2(0.115, 0.16)), foil_hash(floor(p * 38.0)));
 	ALBEDO = mix(c, clamp((leaf + vec3(0.08, 0.07, 0.03)) * vec3(0.88, 1.22, 1.7), 0.0, 1.0), seam);
+	NORMAL_MAP = mix(blade_normal(p), vec3(0.5, 0.5, 1.0), seam);
+	NORMAL_MAP_DEPTH = 0.3;
 	ROUGHNESS = 1.0;
 }

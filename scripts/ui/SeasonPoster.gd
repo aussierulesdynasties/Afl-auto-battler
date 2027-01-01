@@ -23,19 +23,19 @@ const SPENT := [["tackle_B_lfoot_tacklee", 2.46], ["umpire_bounce_01", 1.83], ["
 ## bunch stand (m), how much of the club's colour is left in the ground (0 to 1), and the sun: how high
 ## (degrees), where from (degrees clockwise from the top), how strong and what colour, and the sky's light.
 const ENDS := {
-	"flag": {"men": 23, "bunches": 1, "gap": 0.84, "colour": 1.0, "sun": [15.0, 34.0, 2.05, "ffecd6"], "sky": ["d8c4e0", 0.56]},
-	"runner_up": {"men": 18, "bunches": 3, "gap": 1.0, "colour": 0.8, "sun": [12.0, 320.0, 2.0, "ffd6bc"], "sky": ["aeb0d8", 0.44]},
-	"late": {"men": 17, "bunches": 5, "gap": 1.25, "colour": 0.62, "sun": [16.0, 318.0, 1.6, "ffdcc0"], "sky": ["b4bcd4", 0.47]},
-	"early": {"men": 15, "bunches": 7, "gap": 1.5, "colour": 0.48, "sun": [18.0, 318.0, 1.4, "f6e6d8"], "sky": ["b4c0d0", 0.5]},
-	"missed": {"men": 13, "bunches": 9, "gap": 1.8, "colour": 0.3, "sun": [19.0, 318.0, 1.2, "e9ebf2"], "sky": ["b2becd", 0.53]},
-	"last": {"men": 11, "bunches": 11, "gap": 1.4, "colour": 0.0, "sun": [19.0, 318.0, 1.05, "dfe9ff"], "sky": ["aebccd", 0.55]},
+	"flag": {"men": 23, "bunches": 1, "gap": 0.84, "colour": 1.0, "worn": 0.0, "sun": [15.0, 34.0, 2.05, "ffecd6"], "sky": ["d8c4e0", 0.56]},
+	"runner_up": {"men": 18, "bunches": 3, "gap": 1.3, "colour": 0.8, "worn": 0.12, "sun": [12.0, 320.0, 2.5, "ffcfa0"], "sky": ["8f95d0", 0.42]},
+	"late": {"men": 17, "bunches": 5, "gap": 1.55, "colour": 0.62, "worn": 0.25, "sun": [15.0, 318.0, 2.2, "ffd9b0"], "sky": ["98a4cc", 0.44]},
+	"early": {"men": 15, "bunches": 7, "gap": 1.8, "colour": 0.48, "worn": 0.42, "sun": [17.0, 318.0, 1.9, "fff0dc"], "sky": ["a2b2cc", 0.48]},
+	"missed": {"men": 13, "bunches": 9, "gap": 2.1, "colour": 0.3, "worn": 0.62, "sun": [19.0, 318.0, 1.9, "f2f0ee"], "sky": ["a9b6c8", 0.62]},
+	"last": {"men": 11, "bunches": 11, "gap": 1.9, "colour": 0.14, "worn": 0.9, "sun": [18.0, 318.0, 1.7, "dfe6f4"], "sky": ["9fb0c4", 0.64]},
 }
 ## How bright the whole picture is taken.
 const EXPOSURE := 0.78
 ## How light a man's skin is drawn at most (its luminance): a low sun full on a fair arm came out flat white.
-const SKIN_MOST := 0.115
+const SKIN_MOST := 0.088
 ## The ground of a season with nothing left in it.
-const DRAINED := Color("a7acb0")
+const DRAINED := Color("85836f")
 ## The ground of a club in black and white.
 const BLACK_WHITE := Color("4b555c")
 
@@ -51,9 +51,12 @@ const WORDS_FOOT := 5.25
 ## poster is minus).
 const HUDDLE := Vector2(1.9, -4.6)
 const FIELD := Rect2(-7.0, -10.9, 14.0, 17.4)
-## How much bigger the premiers stand than any other side, and how far round the huddle no paper lies (m).
+## How much bigger than life the men stand against the words, and how far round the huddle no paper lies (m).
 const TALLER := 1.4
 const CLEAR := 4.0
+## How far off the grandstand stands toward the sun, and how near the middle its shadow comes (m).
+const STAND_AT := 30.0
+const STAND_EDGE := 10.5
 ## The render layer only the men are on.
 const MEN_LAYER := 1 << 9
 ## The joints that can be the lowest of a man, whatever he is doing.
@@ -122,9 +125,11 @@ static func lines(e: Dictionary) -> PackedStringArray:
 ## The ground's colour: the club's own, washed by the light, drained toward grey as the season got worse.
 static func ground_colour(club: String, share: float) -> Color:
 	for own: Color in GameDB.club_colours(club):
+		# A yellow any darker is a brown, and a brown any lighter an orange.
+		var yellow := own.ok_hsl_h > 0.17 and own.ok_hsl_h < 0.32
 		# Its first real colour: a black or a white is no ground.
 		if own.ok_hsl_s > 0.2 and own.ok_hsl_l > 0.1 and own.ok_hsl_l < 0.93:
-			return DRAINED.lerp(Color.from_ok_hsl(own.ok_hsl_h, minf(own.ok_hsl_s, 0.6), clampf(own.ok_hsl_l, 0.52, 0.64)), share)
+			return DRAINED.lerp(Color.from_ok_hsl(own.ok_hsl_h, minf(own.ok_hsl_s, 0.82), clampf(own.ok_hsl_l, 0.26 if own.ok_hsl_h < 0.17 and own.ok_hsl_h > 0.08 else 0.32, 0.74 if yellow else 0.56)), share)
 	return DRAINED.lerp(BLACK_WHITE, share)
 
 
@@ -289,13 +294,12 @@ func _stage() -> void:
 	sun.shadow_normal_bias = 0.25
 	sun.shadow_blur = 1.2
 	oval.add_child(sun)
-	if ending(entry) == "flag":
-		# A light of the men's own, from the camera's side, so that their guernseys' colours show.
-		var lift := DirectionalLight3D.new()
-		lift.rotation_degrees = Vector3(-75.0, 0.0, 0.0)
-		lift.light_energy = 0.5
-		lift.light_cull_mask = MEN_LAYER
-		oval.add_child(lift)
+	# A light of the men's own, from the camera's side, so that their guernseys' colours show.
+	var lift := DirectionalLight3D.new()
+	lift.rotation_degrees = Vector3(-75.0, 0.0, 0.0)
+	lift.light_energy = 0.7
+	lift.light_cull_mask = MEN_LAYER
+	oval.add_child(lift)
 	var ground := MeshInstance3D.new()
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(90.0, 90.0)
@@ -315,6 +319,8 @@ func _stage() -> void:
 	else:
 		turf.shader = preload("res://scripts/ui/season_poster_turf.gdshader")
 		turf.set_shader_parameter("grass", ground_colour(club, float(how["colour"])))
+		_stand(oval, how["sun"])
+	_grass(turf)
 	ground.material_override = turf
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	oval.add_child(ground)
@@ -350,17 +356,52 @@ func _paint(words: String) -> Node3D:
 	mi.scale = Vector3(k, k, 1.0)
 	mi.position = Vector3(0.0, 0.012, WORDS_FOOT + bb.position.y * k)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var lime := StandardMaterial3D.new()
-	lime.albedo_color = Color("e6e0d8")
-	lime.roughness = 1.0
-	lime.metallic_specular = 0.0
-	lime.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var lime := _foil(preload("res://scripts/ui/line_paint.gdshader"))
+	_grass(lime)
 	mi.material_override = lime
 	if ending(entry) == "flag":
 		# The premiers' word is gold leaf (director, 2027-01-02: "gilded, like a shiny footy card").
 		mi.material_override = _foil(preload("res://scripts/ui/gold_paint.gdshader"))
 		return _raised(mi)
 	return mi
+
+
+## The match's turf for a material that shows it (poster_grass.gdshaderinc), worn as the season wore it.
+func _grass(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("blades_tex", Oval3DTurf.BLADES)
+	m.set_shader_parameter("blades_n", Oval3DTurf.BLADES_N)
+	m.set_shader_parameter("patches_tex", Oval3DTurf.PATCHES)
+	m.set_shader_parameter("worn", float(ENDS[ending(entry)]["worn"]))
+
+
+## The shadow of the grandstand, its flagpoles along the roof, across the corner the sun is in. Nothing of
+## the stand itself is drawn. `sun` as in ENDS.
+static func _stand(oval: Oval3D, sun: Array) -> void:
+	var rise := tan(deg_to_rad(float(sun[0])))
+	var whole := Node3D.new()
+	whole.rotation.y = -deg_to_rad(float(sun[1]))
+	oval.add_child(whole)
+	var block := func(wide: float, top: float, across: float) -> void:
+		var box := BoxMesh.new()
+		box.size = Vector3(wide, top, 1.0 if wide > 1.0 else 0.12)
+		var mi := MeshInstance3D.new()
+		mi.mesh = box
+		mi.position = Vector3(across, top * 0.5, -STAND_AT)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		mi.extra_cull_margin = 60.0
+		whole.add_child(mi)
+	var roof := (STAND_AT - STAND_EDGE) * rise
+	block.call(60.0, roof, 0.0)
+	for i in range(-4, 5):
+		block.call(0.14, roof + 0.72, i * 4.6 + 1.3)
+		var flag := BoxMesh.new()
+		flag.size = Vector3(1.25, 0.2, 0.05)
+		var f := MeshInstance3D.new()
+		f.mesh = flag
+		f.position = Vector3(i * 4.6 + 1.92, roof + 0.6, -STAND_AT)
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		f.extra_cull_margin = 60.0
+		whole.add_child(f)
 
 
 ## The gold word as a block standing off the ground: bronze down its lower right, and a dark line round it all,
@@ -446,8 +487,7 @@ func _men(oval: Oval3D, scene: PackedScene, club: String) -> void:
 		if ap.has_animation(str(pose[0])):
 			ap.play(str(pose[0]))
 			ap.seek(minf(float(pose[1]), ap.current_animation_length - 0.01), true)
-		if ending(entry) == "flag":
-			(p["node"] as Node3D).scale = Vector3.ONE * TALLER
+		(p["node"] as Node3D).scale = Vector3.ONE * TALLER
 		_plant(p, places[i][0], float(places[i][1]))
 
 
@@ -481,6 +521,11 @@ func _words() -> void:
 	_view.add_child(page)
 	var top := 1306.0
 	var side := 54.0
+	if ending(entry) != "flag":
+		var light := ColorRect.new()
+		light.size = SIZE
+		light.material = _foil(preload("res://scripts/ui/poster_light.gdshader"))
+		page.add_child(light)
 	if ending(entry) == "flag":
 		# The name plate: a gold rule over the club's darkest colour.
 		for part in [[PLATE_TOP - 7.0, 7.0, Color("f0bd4a")], [PLATE_TOP, SIZE.y - PLATE_TOP, plate(str(entry.get("club", "")))]]:
