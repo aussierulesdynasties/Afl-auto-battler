@@ -25,6 +25,7 @@ func run() -> void:
 	_t("_test_promise_first")
 	_t("_test_stand_in")
 	_t("_test_every_club")
+	_t("_test_forecast_likes_the_better_ruck")
 	print(Ran.line("Ruck selection", self))
 
 
@@ -164,3 +165,15 @@ func _test_every_club() -> void:
 		for p in Ratings.select_22(list)["ground"]:
 			if str(p["role"]) == "RUCK":
 				_check(Ratings.line_rating(GameDB.player_by_id(str(p["id"])), "RUCK") == best, "%s start their best ruck" % club)
+
+
+## The strength the board's forecast ranks clubs by reads the full Ruck rating:
+## the same side is stronger with the better-rated ruck, even if he taps less.
+func _test_forecast_likes_the_better_ruck() -> void:
+	var tapper := _list([{"id": "tapper", "tap": 90, "rest": 40}])
+	var complete := _list([{"id": "complete", "tap": 80, "rest": 60}])
+	for list in [tapper, complete]:
+		for k in ["strength", "pressure", "reading_play", "discipline"]:
+			list[list.size() - 1]["attr"][k] = 50
+	_check(Ratings.line_rating(complete[-1], "RUCK") > Ratings.line_rating(tapper[-1], "RUCK"), "One ruck rates higher, the other taps better")
+	_check(Squad.new("A", complete).strength() > Squad.new("A", tapper).strength(), "The club with the better-rated ruck is the stronger side")
