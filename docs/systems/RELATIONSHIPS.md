@@ -213,10 +213,11 @@ outlives him; a card from an older save has neither and is never guessed at. A r
 father, brother or cousin the game knows is given no made-up brother (`PlayerRelations.has_real_family`).
 
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
-`club_standing`, `bonds`, `council`, `factions`, `feuds`, `documentary`, `story`. `GameState::_restore_career` reads
+`club_standing`, `bonds`, `council`, `factions`, `feuds`, `story`. `GameState::_restore_career` reads
 each with an empty default, runs `Bonds.ensure`, migrates an old story calendar
 (`StoryEngine.is_old_calendar`, `migrate_calendar`), then `StoryEngine.ensure`, `Council.ensure`
 and `Ambitions.ensure`. Temperament and ambition save with the player dictionary.
+The TV show about a club saves as `documentary`, and an older save starts with none.
 
 ## What other systems it touches
 

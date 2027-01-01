@@ -18127,7 +18127,6 @@ func _opinion_after_round(results: Array) -> void:
 					apply_bond_fallout(id, "drop", club_of)
 	# Teammates who are rivals: a week apart or a win together (Feuds.gd).
 	Feuds.after_round(self, results)
-	Documentary.after_round(self, results)
 	_round_no_room = {}
 	_players_now = {}
 	_factions_after_round()
@@ -18136,6 +18135,8 @@ func _opinion_after_round(results: Array) -> void:
 		for p in season.lists[code]:
 			ClubLife.drift_morale(p, Opinion.coach_opinion(relations, Opinion.player_key(str(p["id"])), mine),
 					Factions.morale_shift(self, str(code), str(p["id"])))
+	# A first game at the club the documentary crew is filming (Documentary.gd).
+	Documentary.after_round(self, results)
 	# Every club's council reads the side it picked (Council.after_round).
 	Council.after_round(self, results)
 	# Every club's players' ambitions move (Ambitions.gd); yours make the news.
@@ -19107,11 +19108,11 @@ func resolve_card(index: int, choice: int) -> String:
 	card["outcome"] = out
 	ClubArcs.answered(self, card, choice)
 	LegacyRollover.answered(self, card, choice)
-	var ended := CareerEnd.answered(self, card, choice)
+	var ended := Documentary.answered(self, card, choice)
+	if ended == "":
+		ended = CareerEnd.answered(self, card, choice)
 	if ended == "":
 		ended = Heirs.answered(self, card, choice)
-	if ended == "":
-		ended = Documentary.answered(self, card, choice)
 	if ended != "":
 		out = ended
 		card["outcome"] = out
