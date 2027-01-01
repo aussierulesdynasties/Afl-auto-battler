@@ -1027,6 +1027,11 @@ func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Co
 	where.custom_minimum_size.y = parts.x
 	facts.add_child(where)
 	facts.add_child(Deal.Facts.new([Coaches.rep_word(c), Coaches.experience_word(c, job)], UiKit.SECONDARY, UiKit.TEXT))
+	var wants := OldPlayers.wants_line(GameState, c, job)
+	if wants != "":
+		var asked := UiKit.lbl(wants, UiKit.SECONDARY, UiKit.TEXT, true)
+		asked.name = "WantsJob_%s_%d" % [job, i]
+		facts.add_child(asked)
 	var box: PanelContainer
 	if _wide:
 		# The largest text needs every unit of the height.

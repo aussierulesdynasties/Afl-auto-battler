@@ -280,7 +280,7 @@
 			 "result": "The numbers climb. The players are tired."},
 			{"key": "leaders", "label": "Send the leaders only",
 			 "effects": [{"op": "board", "d": 2, "was": "funds"}, {"op": "culture", "strand": "together", "d": -1, "why": "The leaders carried the drive on their own"}],
-			 "result": "Some of the boost. The leaders carry it."},
+			 "result": "We sign up some new members. The leaders go to every event, and they're annoyed that the other players didn't have to help."},
 			{"key": "not", "label": "Not during the season",
 			 "effects": [{"op": "xp", "d": 2, "who": "all"}, {"op": "board", "d": -3}],
 			 "result": "Full focus on footy. Marketing and the board are unhappy."}

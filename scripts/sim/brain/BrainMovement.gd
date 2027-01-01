@@ -606,15 +606,20 @@ static func turning_at(s: float, head: Vector2, plan: PackedFloat64Array, t: flo
 static func can_reach(s: float, head: Vector2, off: Vector2, within: float, by: float, top: float,
 		tau: float, bend: float, brake: float, at_pace := INF) -> bool:
 	var far := off.length()
-	if far <= within:
+	# Going too quick to take it there, he has to be down to that first, and there as he is.
+	if s > at_pace and (s - at_pace) / brake > by:
+		return false
+	if far <= within and (s <= at_pace or (head * _brakes_in(s, at_pace, brake)).distance_to(off) <= within):
 		return true
 	if s <= 0.0:
 		return covers_on(0.0, by - slows(0.0, by, at_pace, top, tau, brake), top, tau) >= far - within
 	var x := head.dot(off)
 	var y := absf(head.cross(off))
-	if y <= within and x > 0.0 and covers_on(s, by - slows(s, by, at_pace, top, tau, brake), top, tau) \
-			>= x - sqrt(within * within - y * y):
-		return true
+	if y <= within and x > 0.0:
+		var edge := sqrt(within * within - y * y)
+		if _brakes_in(s, at_pace, brake) <= x + edge \
+				and covers_on(s, by - slows(s, by, at_pace, top, tau, brake), top, tau) >= x - edge:
+			return true
 	for share in BRAKE_TO:
 		var u: float = s * float(share)
 		var turning := (s - u) / brake
@@ -626,9 +631,16 @@ static func can_reach(s: float, head: Vector2, off: Vector2, within: float, by: 
 		if turning > by:
 			continue
 		var on := by - turning
+		if (u > at_pace and (u - at_pace) / brake > on) or _brakes_in(u, at_pace, brake) > arc.y + within:
+			continue
 		if covers_on(u, on - slows(u, on, at_pace, top, tau, brake), top, tau) >= arc.y - within:
 			return true
 	return false
+
+
+## How far he runs on while he brakes from `s` m/s down to `at_pace`.
+static func _brakes_in(s: float, at_pace: float, brake: float) -> float:
+	return (s * s - at_pace * at_pace) / (2.0 * brake) if s > at_pace else 0.0
 
 
 ## The time it costs a man who sets off at `s` m/s and runs for `t` s to be down to `at_pace` by

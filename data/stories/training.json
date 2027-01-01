@@ -677,7 +677,7 @@
 			"{name} wants a word about the {proj_word} move"
 		],
 		"text": [
-			"Week {proj_week} of {proj_weeks} learning to play as a {proj_word}. {first} rates {proj_there} there and {proj_own} in his own spot. He has to get within {proj_pass} of that by week {proj_weeks}. Players this far off at this stage get there {take_odds} times. He wants to know what it's for."
+			"{name} has spent {proj_week} of {proj_weeks} weeks learning to play as a {proj_word}. His rating is {proj_there} as a {proj_word} and {proj_own} in his usual position. To be picked as a {proj_word}, he has to get his {proj_word} rating within {proj_pass} of his usual rating by week {proj_weeks}. At this stage, {take_odds} players with a gap that big make it. {first} wants to know how much you'll play him there if he does."
 		],
 		"choices": [
 			{

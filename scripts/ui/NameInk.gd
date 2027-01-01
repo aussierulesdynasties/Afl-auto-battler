@@ -103,6 +103,10 @@ static func _index(lists: Array) -> Dictionary:
 	var nemesis := str(Nemesis.rec(GameState).get("name", ""))
 	if nemesis != "" and not out.has(nemesis):
 		out[nemesis] = ""
+	# Nor does one who shares half the name of an old player of yours who coaches now (OldPlayers).
+	for c in GameState.coaches.values():
+		if OldPlayers.knows_you(c) and not out.has(GameDB.player_display_name(c)):
+			out[GameDB.player_display_name(c)] = ""
 	return out
 
 
