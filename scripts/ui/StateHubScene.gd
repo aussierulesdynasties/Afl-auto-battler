@@ -412,6 +412,8 @@ func _standing(with_place := true) -> Control:
 			said.add_child(about)
 		elif with_place:
 			said.add_child(_place(code, row, s.ladder.size()))
+	if LastClimb.on(GameState) and s != null and not s.is_season_over():
+		said.add_child(UiParts.point(_line(LastClimb.aim(GameState), "StateLastClimb")))
 	var goal := str((GameState.state_job.get("board", {}) as Dictionary).get("goal", {}).get("text", ""))
 	if goal != "":
 		var b := UiKit.lbl("Board: %s  ·  %s" % [StateWeek.board_state(GameState), goal], UiKit.BODY, UiKit.TEXT)
@@ -519,6 +521,8 @@ func _season_over() -> Control:
 	if moved and StateJob.on(GameState):
 		v.add_child(_said("You coach %s from %d." % [GameDB.club_name(StateJob.club(GameState)),
 				int(GameState.state_job.get("since", int(GameState.season_year) + 1))], "StateNewJob"))
+		if LastClimb.on(GameState):
+			v.add_child(_said(LastClimb.aim(GameState), "StateLastClimb"))
 	if not h.is_empty() and int(h.get("year", 0)) == int(GameState.season_year):
 		var ink := UiKit.GOOD if bool(h["met"]) else UiKit.BAD
 		v.add_child(_said("%s %s" % [str(h["verdict"]),
@@ -555,9 +559,18 @@ func _letter_card() -> Control:
 	var start := "You would start now, with their contracts, trades and draft."
 	if joins:
 		start = "You would take over at the %d National Draft and make their picks." % int(l["year"])
-	v.add_child(_line("%s, their president, offers you the senior job. %s" % [str(l["president"]), start], "StateLetterOffer"))
-	_job(v, l, "Their board's goal")
-	var row: BoxContainer = UiKit.vbox(UiKit.GAP) if UiParts.one_column() else UiKit.hbox(UiKit.GAP)
+	if LastClimb.on(GameState):
+		v.add_child(_line(LastClimb.won_line(GameState), "StateLetterWon"))
+	# Under a line about his own club, "their" would be that club's: the AFL club goes by its name.
+	v.add_child(_line(LastClimb.offer_line(l) if LastClimb.on(GameState)
+			else "%s, their president, offers you the senior job. %s" % [str(l["president"]), start], "StateLetterOffer"))
+	_job(v, l, "The %s board's goal" % str(l["name"]) if LastClimb.on(GameState) else "Their board's goal")
+	if LastClimb.on(GameState):
+		v.add_child(_said(LastClimb.letter_risk(GameState, str(l["name"])), "StateLetterRisk", UiKit.BAD))
+	# Side by side, or one over the other where two long names would push a phone's page past its edge.
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", UiKit.GAP)
+	row.add_theme_constant_override("v_separation", UiKit.GAP)
 	row.add_child(_button("Stay at %s" % GameDB.club_short(StateJob.club(GameState)), "StateLetterStay", func():
 		ScreenTransition.run(_offseason_line(), func():
 			StateJob.decline_letter(GameState)
