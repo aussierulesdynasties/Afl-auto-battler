@@ -1185,7 +1185,7 @@ func _winner(id: String, order: Array, prospects: Dictionary) -> String:
 ## (director 2026-12-13).
 ## A good kid who would hold a place in a club's side once he is grown counts there in full,
 ## however many older men are in front of him today; a kid who wouldn't, and anyone past 26, is
-## still one more spare player (user 2027-01-01, TradeValue.makes_it).
+## still one more spare player (TradeValue.makes_it).
 func _test_good_kids_where_a_club_is_full() -> void:
 	var base: Array = GameDB.club_list("GEE").duplicate()
 	var fwd := func(id: String, age: float, ovr: int, pot: int) -> Dictionary:
