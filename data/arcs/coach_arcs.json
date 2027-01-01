@@ -1633,7 +1633,7 @@
     "board": 8
    },
    "another_miss": {
-    "line": "You said flag or bust, and there is no flag. {chairman}'s board has not forgotten it.",
+    "line": "You said flag or bust, and there is no flag. The board has not forgotten it.",
     "board": -8
    },
    "goes_on": {
