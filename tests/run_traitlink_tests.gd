@@ -67,7 +67,7 @@ func _run() -> void:
 		for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 			await _t("_test_sheet_flow", [club, sz])
 	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
-		await _t("_test_dormant_wakes", [sz])
+		await _t("_test_dormant_plain", [sz])
 	await _t("_test_line_flow", [Vector2i(390, 844)])
 	await _t("_test_line_flow", [Vector2i(1280, 720)])
 	await _t("_test_training_news", [Vector2i(390, 844)])
@@ -114,9 +114,9 @@ func _touch(pos: Vector2, down: bool) -> void:
 	await process_frame
 
 
-## A tap on a dormant DNA says what wakes it too (director 17 Dec 2026: "with a UI element showing what
-## he needs to achieve to activate it"); an active one's sheet does not.
-func _test_dormant_wakes(sz: Vector2i) -> void:
+## A dormant DNA on the profile is its name greyed out with nothing beside it (director 31 Dec 2026);
+## an active one has its tier. A tap on either opens its sheet.
+func _test_dormant_plain(sz: Vector2i) -> void:
 	_gs.reset()
 	_gs.start_season("MEL", _db.club_list("MEL"))
 	root.size = sz
@@ -125,10 +125,10 @@ func _test_dormant_wakes(sz: Vector2i) -> void:
 	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(host)
 	current_scene = host
-	var men := [{}, {}]   # one with a DNA that can wake, one with an active DNA
+	var men := [{}, {}]   # one with a dormant DNA, one with an active one
 	for q in _gs.my_list:
 		for d in _dna.of(q):
-			var at := 0 if _dna.wake_line(q, d) != "" else 1
+			var at := 0 if _dna.dormant(d) else 1
 			if (men[at] as Dictionary).is_empty():
 				men[at] = q
 	for p in men:
@@ -143,9 +143,13 @@ func _test_dormant_wakes(sz: Vector2i) -> void:
 			await Tap.tap(plate)
 			await _settle()
 			var opened := _overlay(host, _tl.SHEET_NAME)
-			var wake: Label = opened.find_child("DNAWake", true, false) if opened != null else null
-			_check(opened != null and (wake.text if wake != null else "") == _dna.wake_line(p, d),
-					"%s: %s says what wakes it (%s)" % [sz, _dna.name_of(d), wake.text if wake != null else "-"])
+			_check(opened != null, "%s: a tap on %s opens its sheet" % [sz, _dna.name_of(d)])
+			if _dna.dormant(d):
+				_check(plate.get_child_count() == 1 and plate.get_child(0) is Label
+						and (plate.get_child(0) as Label).text == _dna.name_of(d),
+						"%s: a dormant %s is its name alone" % [sz, _dna.name_of(d)])
+			else:
+				_check(plate.find_child("Tier", true, false) != null, "%s: %s shows its tier" % [sz, _dna.name_of(d)])
 			if opened != null:
 				opened.queue_free()
 				await _settle()

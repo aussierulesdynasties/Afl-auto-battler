@@ -5197,11 +5197,6 @@ func _scouts_block(p: Dictionary, sheet: bool) -> VBoxContainer:
 	for result in DraftScouting.combine_lines(p, _club, _draft.seed, _draft.scouting_mult_for(_club)):
 		v.add_child(_grade_row("Combine_" + str(result["label"]).replace(" ", "_").replace("/", "_"),
 				str(result["label"]), str(result["grade"]), SCOUT_WORDS, _read_names_w(), _read_words_w(), _grades_under()))
-	if sheet:
-		var note := Parts.sentence("Testing is one part of our scouts' read. Junior football still counts.",
-				UiKit.SECONDARY, UiKit.MUTED)
-		note.name = "CombineNote"
-		v.add_child(note)
 	return v
 
 
