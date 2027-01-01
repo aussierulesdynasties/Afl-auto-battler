@@ -159,7 +159,8 @@ and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` ent
 
 **What clubs think of a coach** (director, 2026-12-31). `GameState.club_ties`, `ClubTies.gd`: each
 club's marks on you and on each rival senior coach. `GameState::_execute_trade` files a trade
-(`ClubTies.traded`), `ClubMoves.apply_move` a walk-out (`ClubTies.walked_out`), and
+(`ClubTies.traded`), `ClubMoves.apply_move` a walk-out (`ClubTies.walked_out`), `Raids.go`,
+`Raids.rivals` and the "star" card a player rung behind his club's back (`ClubTies.rang`), and
 `ClubTies.new_offseason` fades them from `open_offseason`. `GameState::evaluate_trade` and
 `_club_verdict` weigh every deal through `ClubTies.answer`; no club goes under `TradePrice`.
 

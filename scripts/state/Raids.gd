@@ -24,7 +24,9 @@ extends RefCounted
 ##            2027-01-01: "Let me ring first").
 ## His club gets its one try to keep him either way (TradeRequests.stay_chance: his
 ## opinion of his coach). From there he is a player who has asked out, at the price
-## that has always been (TradePrice, TradeRequests.KEEP): a raid makes nobody cheaper.
+## that has always been (TradePrice, TradeRequests.KEEP): a raid makes nobody cheaper. A club
+## rung behind also likes the coach who did it less, you or a rival, and asks him for more
+## from then on, for that man too (ClubTies.rang; director, 2027-01-01: "Yes").
 ##
 ## State, saved with the career: gs.raids =
 ##   {"groups": {club: {"y", "k", "leader", "ids", "you"}},   who gave up on whom
@@ -184,6 +186,7 @@ static func go(gs, club: String, id: String, how: String) -> Dictionary:
 	if how == "quiet":
 		_remember(gs, r, who)
 		_offers_off(gs, club, id)
+		ClubTies.rang(gs, club, me, who)
 		PhoneTexts.caught(gs, club, p)
 	r["stays"] = gs._ask_to_stay(id)
 	gs.mark_dirty()
@@ -380,6 +383,12 @@ static func got(gs, ids: Array) -> void:
 			e["got"] = true
 
 
+## Did `by` ring one of `men`, players of `club`, behind its back this off-season?
+static func rung_behind(gs, by: String, club: String, men: Array) -> bool:
+	return _past(gs).any(func(e): return int(e["y"]) == int(gs.season_year) and str(e["by"]) == by and str(e["club"]) == club \
+			and men.any(func(p): return str(p["id"]) == str(e["id"])))
+
+
 ## Your last quiet call to a player at `club`, or {}.
 static func last_call(gs, club: String) -> Dictionary:
 	var past := _past(gs)
@@ -518,6 +527,7 @@ static func rivals(gs) -> void:
 		gs._captain_asked(from, id)
 		_remember(gs, {"y": int(gs.season_year), "by": str(hit["club"]), "club": from, "id": id, "rival": true},
 				GameDB.player_display_name(hit["p"]))
+		ClubTies.rang(gs, from, str(hit["club"]), GameDB.player_display_name(hit["p"]))
 
 
 ## The last time `from` rang a player at `club`, a rival's, behind its back, or {}.
