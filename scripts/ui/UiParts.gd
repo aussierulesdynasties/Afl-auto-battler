@@ -143,6 +143,14 @@ static func link_row(title: String, detail := "", side := "", edge := Color.TRAN
 	return b
 
 
+## A link row whose title is a sentence with names in it: it takes a second line where it needs
+## one, and never ends in "…".
+static func whole_title(b: RowButton) -> void:
+	var t := b.find_child("Title", true, false) as Label
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+
+
 ## A player as a row that opens something, the one way he looks on a list: his number on
 ## his club's plate, his name in bold and a line of who he is under it
 ## ("Detail"), led by what matters most now in its own ink ("Status": out, unhappy).

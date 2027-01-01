@@ -487,6 +487,7 @@ func _test_crisis_lost() -> void:
 	var n: int = _gs.my_list.filter(func(p): return int(p.get("faction_out", 0)) == _gs.season_year).size()
 	_check(n == _cc.EXODUS_MAX, "the men who like you least ask to go (%d)" % n)
 	_check(load("res://scripts/ui/HubScene.gd")._sack_reason() == "You lost the players, and the board acted.", "the hub says why")
+	_check(_gs.news.any(func(x): return str(x["text"]).ends_with("The board has sacked you. (goal missed: Win a final)")), "and so does the news, not the goal you met")
 
 
 func _test_save() -> void:

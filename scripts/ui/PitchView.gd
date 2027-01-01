@@ -274,8 +274,8 @@ var _tv = null  # an Oval3DBroadcast: the TV coverage: which camera, where it po
 var _banner = null  # an Oval3DBanner: through the banner before the first bounce (run_banner)
 ## Whether the deciding behind's replay is running after the siren.
 var _siren_replay := false     # the deciding behind's replay is on after the siren
-## The words on the replay's tag.
-const REPLAY_TAG := "Replay: tap to skip"
+## The words on the replay's tag ("%s": tap or click).
+const REPLAY_TAG := "Replay: %s to skip"
 ## The replay tag's width.
 const REPLAY_TAG_W := 150.0    # px: the tag's pill, as the director picked it on the board
 
@@ -507,7 +507,7 @@ func ground_fetch_text() -> String:
 		return ""
 	var where := str(ground_fetch["name"])
 	if str(ground_fetch["why"]) != "":
-		return "%s didn't download. Tap here to try again." % where
+		return "%s didn't download. %s here to try again." % [where, ScreenLayout.tap_word()]
 	return "Downloading %s for the 3D view: %d of %d MB" % [where,
 			int(ground_fetch["done"]) / 1000000, maxi(1, int(ceil(float(ground_fetch["total"]) / 1e6)))]
 
@@ -601,9 +601,10 @@ func _draw_replay_tag() -> void:
 	var pill := replay_tag_rect()
 	draw_style_box(UiKit.ground_tag(Color(RING_COLOUR, 0.55)), pill)
 	var fs := UiKit.px(UiKit.SECONDARY)
-	var w := UiKit.BOLD.get_string_size(REPLAY_TAG, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var says := REPLAY_TAG % ScreenLayout.tap_word().to_lower()
+	var w := UiKit.BOLD.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(UiKit.BOLD, Vector2(pill.position.x + (pill.size.x - w) * 0.5,
-			pill.position.y + pill.size.y * 0.5 + fs * 0.36), REPLAY_TAG, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RING_COLOUR)
+			pill.position.y + pill.size.y * 0.5 + fs * 0.36), says, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, RING_COLOUR)
 
 
 ## The final siren: the match is over, once the deciding behind's replay (rule 2.96) has run.

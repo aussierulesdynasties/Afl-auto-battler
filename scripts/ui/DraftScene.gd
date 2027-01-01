@@ -1965,7 +1965,7 @@ func _pc_card_refresh() -> void:
 	UiKit.clear(_pc_card)
 	var p := _player_by_id(_pc_sel) if _pc_sel != "" else {}
 	if p.is_empty():
-		_pc_card.add_child(Parts.sentence("Nobody picked out. Tap a player to see him here.", UiKit.BODY, UiKit.MUTED))
+		_pc_card.add_child(Parts.sentence("Nobody picked out. %s a player to see him here." % ScreenLayout.tap_word(), UiKit.BODY, UiKit.MUTED))
 		return
 	var id := str(p["id"])
 	_pc_card.add_child(_who_head(p, "Card", true))
@@ -2200,7 +2200,7 @@ func _live_board() -> PanelContainer:
 	var p := PanelContainer.new()
 	p.name = "LiveBoard"
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	p.tooltip_text = "Tap to see every club's selections."
+	p.tooltip_text = "%s to see every club's selections." % ScreenLayout.tap_word()
 	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	p.gui_input.connect(_on_board_input)
 	var top := UiKit.hbox(UiKit.Space.PAD if _pc else UiKit.Space.CLOSE)
@@ -2238,7 +2238,7 @@ func _night_line() -> Control:
 	var strip := UiKit.vbox(0)
 	strip.name = "NightLine"
 	strip.mouse_filter = Control.MOUSE_FILTER_STOP
-	strip.tooltip_text = "Tap to see every club's selections."
+	strip.tooltip_text = "%s to see every club's selections." % ScreenLayout.tap_word()
 	strip.gui_input.connect(_on_board_input)
 	var h := UiKit.hbox(UiKit.GAP)
 	strip.add_child(h)
@@ -2538,7 +2538,8 @@ func _position_filters() -> Control:
 		need.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(need)
 		_need_labels[role] = need
-		b.tooltip_text = "Tap to show only %s; tap again for all." % str(UiKit.ROLE_LABEL[role]).to_lower()
+		b.tooltip_text = "%s to show only %s; %s again for all." % [ScreenLayout.tap_word(), str(UiKit.ROLE_LABEL[role]).to_lower(),
+				ScreenLayout.tap_word().to_lower()]
 		_ignore_mouse(v)
 		# A Button does not measure what is put in it.
 		var fit := func() -> void:
@@ -4039,7 +4040,7 @@ func _show_beat(entry: Dictionary) -> void:
 	stage.focus_mode = Control.FOCUS_NONE
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 		stage.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	stage.tooltip_text = "Tap to carry on."
+	stage.tooltip_text = "%s to carry on." % ScreenLayout.tap_word()
 	stage.clip_contents = true
 	stage.set_meta("announcement", DraftNight.announcement(int(entry["pick"]), _club, p))
 	stage.set_meta("recruiter", DraftNight.recruiter_line(p, _club))
@@ -5941,7 +5942,7 @@ func _list_state() -> void:
 func _list_start() -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.add_child(UiKit.section("Our list starts here."))
-	v.add_child(Parts.sentence("Take a player from the pool. Tap a position to find the cover we lack.", UiKit.BODY))
+	v.add_child(Parts.sentence("Take a player from the pool. %s a position to find the cover we lack." % ScreenLayout.tap_word(), UiKit.BODY))
 	var pool := Parts.go("Explore the player pool", "ExplorePool")
 	pool.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	pool.pressed.connect(func(): _select_tab("pool"))

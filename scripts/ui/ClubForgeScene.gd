@@ -1891,8 +1891,9 @@ func _pick_colour(hex: String) -> void:
 	_brush = hex
 	for h in _palette:
 		(_palette[h] as Parts.Swatch).on = h == hex.to_lower()
-	_brush_line.text = "Pick a colour, then tap the part of the guernsey to colour it." if hex == "" \
-			else "Painting with %s: tap the part of the guernsey to colour it." % _colour_name(hex, "")
+	_brush_line.text = "Pick a colour, then %s the part of the guernsey to colour it." % ScreenLayout.tap_word().to_lower() if hex == "" \
+			else "Painting with %s: %s the part of the guernsey to colour it." % [_colour_name(hex, ""),
+			ScreenLayout.tap_word().to_lower()]
 	if hex != "":
 		_bay.brush = Color.html(hex)
 		_tell("")
@@ -1947,7 +1948,7 @@ func _paint_part(part: String) -> void:
 	if part == "pattern" and str(_club["design"]) == "plain":
 		return
 	if _brush == "":
-		_tell("Pick a colour first, then tap the guernsey.")
+		_tell("Pick a colour first, then %s the guernsey." % ScreenLayout.tap_word().to_lower())
 		return
 	_club[PART_KEY[part]] = _brush
 	_kit_touched = true

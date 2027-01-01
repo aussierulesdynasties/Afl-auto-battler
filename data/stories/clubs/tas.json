@@ -362,10 +362,10 @@
 		"title": ["Room on the list"],
 		"text": ["The club has spots to fill on the list. Your list manager, {list_manager_name}, wants mature mainland players who can win now; the academy wants them for island kids."],
 		"choices": [
-			{"key": "mature", "label": "Mature bodies",
+			{"key": "mature", "label": "Sign mature players",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "Bodies to win now"}],
-			 "result": "Mature bodies fill the spots."},
-			{"key": "island", "label": "Island kids",
+			 "result": "We fill our list with experienced players from the mainland who are ready to play now."},
+			{"key": "island", "label": "Sign Tasmanian kids",
 			 "effects": [{"op": "board", "d": 3}, {"op": "culture", "strand": "together", "d": 1, "why": "Island kids on the island's list"}, {"op": "culture", "strand": "ambition", "d": -1, "why": "Kids, not men to win now"}],
 			 "result": "The island's kids get the spots. They're years away."}
 		]

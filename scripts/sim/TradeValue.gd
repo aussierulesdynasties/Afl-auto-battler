@@ -164,6 +164,8 @@ static func selection_bars(list: Array, projected := false, scouts := {}) -> Dic
 		if not _side_memo.has(side_k):
 			_side_memo[side_k] = Ratings.select_22(list)
 		_bars_memo[k] = _bars_of(_side_memo[side_k], projected, scouts)
+		if not projected:
+			_bars_memo[k]["grown"] = grown_bars(list, scouts)
 	return (_bars_memo[k] as Dictionary).duplicate()
 
 
@@ -221,12 +223,16 @@ static func remember_bars(on: bool) -> void:
 	_bars_memo_on = on
 	_bars_memo.clear()
 	_side_memo.clear()
+	_grown_memo.clear()
 	_class_memo.clear()
 
 
 ## The bars of the list's best 22.
 static func _selection_bars(list: Array, projected: bool, scouts := {}) -> Dictionary:
-	return _bars_of(Ratings.select_22(list), projected, scouts)
+	var bars := _bars_of(Ratings.select_22(list), projected, scouts)
+	if not projected:
+		bars["grown"] = grown_bars(list, scouts)
+	return bars
 
 
 ## The lowest rating at each role on the ground and on the bench (0 for an empty bench), counting each build.
@@ -241,6 +247,82 @@ static func _bars_of(side: Dictionary, projected: bool, scouts := {}) -> Diction
 		bench = mini(bench, _bar_rating(q, projected, scouts))
 	bars["bench"] = bench if bench < 999 else 0
 	return bars
+
+
+## Seasons until a good kid is grown, for `makes_it`.
+const GROWN_IN := 4
+## A man older than this by then has finished, and is in nobody's way.
+const LAST_AGE := 33.0
+
+
+## The side a list will have in GROWN_IN seasons: the lowest rating that holds
+## a place on the ground in each line, everyone rated as the game expects him to
+## be by then and the older men gone. 0 for a line with nobody left to fill it.
+static func grown_bars(list: Array, scouts := {}) -> Dictionary:
+	var lines := {}
+	for q in list:
+		if float(q.get("age", 25.0)) + GROWN_IN > LAST_AGE:
+			continue
+		var r := str(q.get("role", ""))
+		if not lines.has(r):
+			lines[r] = []
+		(lines[r] as Array).append(grown_rating(q, scouts))
+	var out := {}
+	for slot in Ratings.GROUND_SLOTS:
+		var line: Array = lines.get(str(slot[0]), [])
+		line.sort()
+		line.reverse()
+		out[str(slot[0])] = float(line[int(slot[1]) - 1]) if line.size() >= int(slot[1]) else 0.0
+	return out
+
+
+## What the game expects him to be rated in GROWN_IN seasons. Remembered by
+## player while the market is frozen, unless a club's scouts read him their own way.
+static func grown_rating(p: Dictionary, scouts := {}) -> float:
+	if not _bars_memo_on or DraftScouting.reads(p, scouts):
+		return _outlook_end(p, float(p.get("age", 25.0)), GROWN_IN + 1, scouts)
+	var id := str(p["id"])
+	if not _grown_memo.has(id):
+		_grown_memo[id] = _outlook_end(p, float(p.get("age", 25.0)), GROWN_IN + 1, scouts)
+	return _grown_memo[id]
+
+
+static var _grown_memo := {}
+
+
+## How far a club looks past the men in front of him, 0 to 1: a kid who would
+## hold a place in its side once he is grown (grown_bars) counts in full to
+## KID_AGE and less each year after, nothing from GROWN_AGE. 0 for anyone else:
+## a kid who won't make that side even then is one more spare player there.
+## Example: Hawthorn, with six better forwards today, still wants a 75 of 20 with
+## a POT of 86.
+const KID_AGE := 22.0
+const GROWN_AGE := 26.0
+
+
+static func makes_it(p: Dictionary, bars: Dictionary, scouts := {}) -> float:
+	var young := clampf((GROWN_AGE - float(p.get("age", 25.0))) / (GROWN_AGE - KID_AGE), 0.0, 1.0)
+	if young <= 0.0 or not bars.has("grown"):
+		return 0.0
+	var grown: Dictionary = bars["grown"]
+	var r := grown_rating(p, scouts)
+	for line in [str(p.get("role", ""))] + Traits.positions_of(p):
+		if grown.has(line) and r > float(grown[line]):
+			return young
+	return 0.0
+
+
+## The least a kid who will make the side counts for this season (fit): a man
+## just good enough to start.
+const KID_ROOM := 0.8
+
+
+## How much of his football counts for a club this season: what its side has
+## room for now (fit), and no less than KID_ROOM for a good kid who will make it
+## (makes_it).
+static func room(p: Dictionary, bars: Dictionary, scouts := {}) -> float:
+	var f := fit(p, bars, scouts)
+	return f if f >= KID_ROOM else lerpf(f, KID_ROOM, makes_it(p, bars, scouts))
 
 
 ## His rating, or the higher of it and his future rating when projected.
@@ -292,19 +374,20 @@ static func fit(p: Dictionary, bars: Dictionary, scouts := {}) -> float:
 static func value(p: Dictionary, ctx: Dictionary) -> Dictionary:
 	var w: Array = WEIGHTS.get(str(ctx.get("phase", "building")), WEIGHTS["building"])
 	var scouts: Dictionary = ctx.get("scouts", {})
-	var now := curve(now_rating(p, scouts)) * availability(p, int(ctx.get("games", -1))) * fit(p, ctx.get("bars", {}), scouts)
+	var now := curve(now_rating(p, scouts)) * availability(p, int(ctx.get("games", -1))) * room(p, ctx.get("bars", {}), scouts)
 	var future := curve(future_rating(p, scouts)) * runway(p)
 	if ctx.has("proj"):
-		future *= cover(p, ctx["proj"], scouts)
+		future *= lerpf(cover(p, ctx["proj"], scouts), 1.0, makes_it(p, ctx.get("bars", {}), scouts))
 	# Durability once, on the whole value and outside the curve (decision 3):
 	# Contracts.durability_factor, 0.85 at 20 to 1.05 at 95.
 	var total := (float(w[0]) * now + float(w[1]) * future) * contract_factor(p) \
 			* Contracts.durability_factor(float((p.get("attr", {}) as Dictionary).get("durability", 75)))
-	# A rebuilding club guards the young talent it already has: giving away
-	# a player with real growth ahead of him costs it a quarter more.
-	if bool(ctx.get("own", false)) and str(ctx.get("phase", "")) == "rebuilding" \
-			and future_rating(p, scouts) >= now_rating(p, scouts) + 3.6:
-		total *= 1.25
+	# A club guards the young talent it already has: giving away a player with
+	# real growth ahead of him costs it a quarter more. A rebuilding club guards
+	# them all, any other the good kids who will make its side (makes_it): a
+	# contender doesn't give up a 73 of 19 with a POT of 87 for a 77 of 32.
+	if bool(ctx.get("own", false)) and future_rating(p, scouts) >= now_rating(p, scouts) + 3.6:
+		total *= 1.25 if str(ctx.get("phase", "")) == "rebuilding" else 1.0 + 0.25 * makes_it(p, ctx.get("bars", {}), scouts)
 	return {"now": now, "future": future, "total": total}
 
 

@@ -68,18 +68,22 @@ const MADE := [1, 0]
 const KEPT := {"run": [4, 0], "game": [2, 0], "dev_games": [4, 0], "win": [0, 2],
 		"recruit_games": [4, 0], "recruit_position": [4, 0], "recruit_captain": [4, 0],
 		"senior_game": [2, 0], "deal": [3, 0], "stays": [2, 0], "finals": [0, 3], "wins": [0, 2],
-		"finish": [0, 3], "armband": [2, 0], "him_out": [2, 0]}
+		"finish": [0, 3], "armband": [2, 0], "him_out": [2, 0], "trade_him": [2, 0]}
 ## Breaking your word costs Respect, and builds no Authority: hard selection
 ## and discipline calls build that, a broken promise only costs (director,
 ## 2026-11-26).
 const BROKEN := {"run": [-6, 0], "game": [-4, 0], "dev_games": [-6, 0], "win": [0, -2],
 		"recruit_games": [-6, 0], "recruit_position": [-6, 0], "recruit_captain": [-6, 0],
 		"senior_game": [-4, 0], "deal": [-6, 0], "stays": [-4, 0], "finals": [-2, -3], "wins": [0, -2],
-		"finish": [-2, -3], "armband": [-4, 0], "him_out": [-6, 0]}
+		"finish": [-2, -3], "armband": [-4, 0], "him_out": [-6, 0], "trade_him": [-6, 0]}
 ## Dropping a fit player who played last week: the hard call.
 const DROP := [0, 1]
 ## The most drops that count towards Authority in one round.
 const DROP_ROUND_MAX := 2
+## The most that dropping players alone lifts Authority above the coach's base. Every side changes a man
+## or two most weeks: uncapped, every coach in the league was as hard as the game allows by the end of his
+## first season, no rival coach ever gave his players an inch, and every club fell apart.
+const DROP_LIFT := 10
 ## Between seasons each score settles this share of the way back to its base.
 const SETTLE := 0.25
 
@@ -98,7 +102,8 @@ const KIND_WORDS := {"run": "a run of games", "game": "a game", "dev_games": "ga
 		"recruit_captain": "the captaincy you promised him when he signed",
 		"win": "a win", "senior_game": "a senior game", "deal": "a new deal", "stays": "a future at the club",
 		"finals": "finals", "wins": "wins", "finish": "the finish you named", "armband": "the captaincy",
-		"him_out": "trading the teammate he can't stand"}
+		"him_out": "trading the teammate he can't stand",
+		"trade_him": "trading him to another club"}
 
 ## A card's promise (card op "promise", Card Pass 1, 2026-11-26): what a choice
 ## says out loud that nothing tracked before. Each sits in gs.coach_word["open"]
@@ -162,7 +167,7 @@ static func standing(gs, keep := false, club := "") -> Dictionary:
 		var arch := _arch_p(code)
 		if arch == "" and not keep:
 			return {"respect": START, "authority": START, "base": [START, START], "log": []}
-		var base := base_for(arch)
+		var base := CoachTurns.base(gs, club, base_for(arch))
 		s["base"] = base
 		s["respect"] = int(base[0])
 		s["authority"] = int(base[1])
@@ -227,12 +232,18 @@ static func reason_text(r: Dictionary) -> String:
 
 
 ## Between seasons: every club's scores settle SETTLE of the way back to
-## their base.
+## their base. A rival with a new senior coach starts again on his.
 static func season_end(gs) -> void:
 	var clubs := [""]
 	if gs.club_standing is Dictionary:
 		clubs.append_array((gs.club_standing as Dictionary).keys())
 	for club in clubs:
+		if str(club) != "" and str(club) != str(gs.my_club):
+			var now := str(Coaches.staff(gs.coaches, str(club)).get("SC", ""))
+			var was := str(_store(gs, str(club)).get("cid", now))
+			if now != was:
+				gs.club_standing[club] = {}
+			_store(gs, str(club))["cid"] = now
 		var s := standing(gs, true, str(club))
 		var base: Array = s["base"]
 		for i in 2:
@@ -312,6 +323,7 @@ static func settle(gs, p: Dictionary, kind: String, out: String) -> void:
 	if not (out in ["kept", "broken", "lapsed"]):
 		return
 	_log_word(gs, p, kind, out)
+	Documentary.word(gs, str(gs.my_club), p, kind, out)
 	# A finish is promised in public, not to the board.
 	var who := GameDB.player_display_name(p) if not p.is_empty() else ("the press" if kind == "finish" else "the board")
 	var what: String = KIND_WORDS.get(kind, "a promise")
@@ -623,6 +635,10 @@ static func of(gs, player_id: String) -> Array:
 	var him := Feuds.promise_line(gs, player_id)
 	if him != "":
 		out.append({"kind": "him_out", "weeks_left": -1, "text": him})
+	# He came back to training because you promised to trade him (Standoffs.gd).
+	var sent := Standoffs.promise_line(gs, player_id)
+	if sent != "":
+		out.append({"kind": "trade_him", "weeks_left": -1, "text": sent})
 	return out
 
 
@@ -642,7 +658,7 @@ static func preview_drop(gs, player_id: String) -> Dictionary:
 	for pr in of(gs, player_id):
 		var k := str(pr["kind"])
 		# A card's promise has its own deadline: one week left out breaks none.
-		if k in CARD_KINDS or k == "him_out" or k in RecruitPromises.RECORD.values():
+		if k in CARD_KINDS or k in ["him_out", "trade_him"] or k in RecruitPromises.RECORD.values():
 			continue
 		var m: Array = BROKEN.get(k, [0, 0])
 		r = clampi(r + int(m[0]), LOWEST, HIGHEST)
@@ -650,11 +666,16 @@ static func preview_drop(gs, player_id: String) -> Dictionary:
 		(out["broken"] as Array).append(str(pr["text"]))
 		t = clampi(t + broken_trust(p, k), Trust.LOWEST, Trust.HIGHEST)
 	if (s.get("side", []) as Array).has(player_id):
-		a = clampi(a + int(DROP[1]), LOWEST, HIGHEST)
+		a = clampi(a + mini(int(DROP[1]), _drop_room(s)), LOWEST, HIGHEST)
 	out["respect"] = r - int(s["respect"])
 	out["authority"] = a - int(s["authority"])
 	out["opinion"] = Trust.opinion(t) - Trust.opinion(t0)
 	return out
+
+
+## How much more Authority dropping players can build him (DROP_LIFT).
+static func _drop_room(s: Dictionary) -> int:
+	return maxi(0, int((s["base"] as Array)[1]) + DROP_LIFT - int(s["authority"]))
 
 
 ## After a match, for any club (yours when `club` is ""): a fit player who
@@ -690,7 +711,7 @@ static func after_match(gs, played: Dictionary, unavailable := {}, club := "") -
 	# Yours, by name: a dropped man's mate may come to see you (PlayerCalls.week).
 	if mine:
 		s["dropped"] = dropped
-	drops = mini(drops, DROP_ROUND_MAX)
+	drops = mini(mini(drops, DROP_ROUND_MAX), _drop_room(s))
 	if drops > 0:
 		move(gs, int(DROP[0]) * drops, int(DROP[1]) * drops,
 				"Dropped %s from the side" % ("a player" if drops == 1 else "%s players" % MatchNotes.count_word(drops)), club)

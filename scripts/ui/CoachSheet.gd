@@ -27,13 +27,16 @@ static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) 
 		if part != null:
 			past.add_child(part)
 			lines += part.get_child(1).get_child_count()
+	# A senior coach's career as a story: over the list of his jobs, and ahead of his grades on a phone.
+	var story := CoachStory.rival(c)
 	past.visible = lines > 0
 	var stands := _standing(c)
-	var brief := lines <= BRIEF
+	var brief := lines <= BRIEF and story == null
 	# One column of larger text would run past a short window.
 	var tall := UiKit.view_height(host) < 640.0 and UiKit.text_scale > 1.0
-	var wide := roomy and (not brief or stands != null or (tall and past.visible))
-	var box := UiKit.modal_box(host, 880.0 if wide else 520.0, 0.0)
+	var gone := c.has("left") and not c.has("skills")
+	var wide := roomy and not gone and (not brief or stands != null or (tall and past.visible))
+	var box := UiKit.modal_box(host, 880.0 if wide else (CoachStory.READ_W if gone else 520.0), 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "CoachProfile"
 	UiKit.close_on_outside_tap(box, on_close)
@@ -46,10 +49,16 @@ static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) 
 	for col in [first, second]:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		both.add_child(col)
+	if story != null and not wide:
+		first.add_child(story)
+	elif story != null:
+		past.add_child(story)
+		past.move_child(story, 0)
 	if stands != null:
 		first.add_child(stands)
 	var under := wide and brief and stands != null
-	(second if under else first).add_child(_skills(c, roomy and UiKit.text_scale <= 1.0))
+	if not gone:
+		(second if under else first).add_child(_skills(c, roomy and UiKit.text_scale <= 1.0))
 	(first if under else second).add_child(past)
 	second.visible = under or past.visible
 	var close := UiKit.btn("Close", UiKit.NAME)
@@ -69,7 +78,7 @@ static func _who(c: Dictionary) -> VBoxContainer:
 	var where := Parts.where(c, UiKit.PANEL, UiKit.NAME)
 	where.name = "CoachWhere"
 	v.add_child(where)
-	if Coaches.office(c) != "":
+	if Coaches.office(c) != "" or not c.has("skills"):
 		return v
 	var facts := UiParts.fact_line([["Specialty", Parts.specialty(c)]], UiKit.BODY)
 	if bool(c.get("former_sc", false)) and str(c.get("job", "")) != "SC":
@@ -87,7 +96,10 @@ static func _standing(c: Dictionary) -> Control:
 		if str(x["id"]) == str(c.get("cid", "")) and str(x["id"]) != "":
 			m = x
 	if m.is_empty():
-		return _nemesis(c) if Nemesis.is_him(GameState, c) else _once_ours(c)
+		if Nemesis.is_him(GameState, c):
+			return _nemesis(c)
+		var ours := _once_ours(c)
+		return ours if ours != null else _played_for_us(c)
 	var loyal := Council.loyalty(GameState, m)
 	var p := UiKit.panel(UiKit.PANEL_ALT, UiKit.Space.ROOM, 4)
 	p.name = "CoachLoyalty"
@@ -109,7 +121,7 @@ static func _standing(c: Dictionary) -> Control:
 		word.name = "OurWord"
 		v.add_child(UiParts.point(word, said[2]))
 	for mark in Opinion.breakdown(GameState.relations, str(m["key"])):
-		var l := UiKit.lbl(Opinion.mark_text(mark), UiKit.SECONDARY, UiKit.TEXT)
+		var l := UiKit.lbl(Coaches.said(Opinion.mark_text(mark), c), UiKit.SECONDARY, UiKit.TEXT)
 		l.name = "LoyaltyWhy"
 		v.add_child(UiParts.point(l, UiKit.stake_ink("Gain" if int(mark["points"]) > 0 else "Consequence")))
 	return p
@@ -125,9 +137,25 @@ static func _once_ours(c: Dictionary) -> Control:
 	v.name = "CoachWithYou"
 	var job := CoachBoard.job_words(str(sp["job"]))
 	v.add_child(_wrapped("%s at %s %s." % [job.substr(0, 1).to_upper() + job.substr(1), GameDB.club_name(str(sp["club"])),
-			OldAssistants.until(sp)]))
+			Coaches.said(OldAssistants.until(sp), c)]))
 	var think := OldAssistants.opinion(GameState, c)
-	var said := _wrapped("His opinion of you: %d out of 100. %s" % [think, OldAssistants.feeling(think)])
+	var said := _wrapped(Coaches.said("His opinion of you: %d out of 100. %s" % [think, OldAssistants.feeling(think)], c))
+	said.name = "OldOpinion"
+	v.add_child(said)
+	_why(v, c)
+	return v
+
+
+## A coach who once played for you (OldPlayers): what you did, what he thinks of you now and every reason
+## for it. Null when he never did.
+static func _played_for_us(c: Dictionary) -> Control:
+	if not OldPlayers.knows_you(c):
+		return null
+	var v := _part("When he played for you")
+	v.name = "CoachPlayedForYou"
+	v.add_child(_wrapped(OldPlayers.did(GameState, c)))
+	var think := OldPlayers.opinion(GameState, c)
+	var said := _wrapped("His opinion of you is %d out of 100. %s" % [think, OldPlayers.feeling(GameState, c)])
 	said.name = "OldOpinion"
 	v.add_child(said)
 	_why(v, c)
@@ -154,7 +182,7 @@ static func _nemesis(c: Dictionary) -> Control:
 static func _why(v: Control, c: Dictionary) -> void:
 	for r in Opinion.reasons(GameState.relations, OldAssistants.key(str(c.get("cid", "")))):
 		var up := int(r.get("o", 0)) > 0
-		var l := UiKit.lbl(Opinion.reason_text(r), UiKit.SECONDARY, UiKit.TEXT)
+		var l := UiKit.lbl(Coaches.said(Opinion.reason_text(r), c), UiKit.SECONDARY, UiKit.TEXT)
 		l.name = "OldOpinionWhy"
 		v.add_child(UiParts.point(l, UiKit.stake_ink("Gain" if up else "Consequence")))
 
@@ -171,7 +199,7 @@ static func _skills(c: Dictionary, beside: bool) -> VBoxContainer:
 		room = maxf(room, Parts.words_w(str(words), UiKit.BODY))
 	for key in Coaches.skill_keys(c):
 		var row := Parts.grade_row(str(Coaches.SKILL_LABEL[key]), float(Coaches.skill(c, key)), ink, UiKit.BODY, room)
-		var does := UiKit.lbl(str(DOES[key]), UiKit.SECONDARY, UiKit.TEXT)
+		var does := UiKit.lbl(Coaches.said(str(DOES[key]), c), UiKit.SECONDARY, UiKit.TEXT)
 		does.name = "Does"
 		if beside:
 			does.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -236,7 +264,8 @@ static func _coaching(c: Dictionary) -> Control:
 	list.name = "CoachCareer"
 	v.add_child(list)
 	for s in stints:
-		list.add_child(_stint(s))
+		if int(s[3]) == 0 or int(s[3]) >= int(s[2]):   # not a job he was signed for and never started
+			list.add_child(_stint(s))
 	add_coty(list, c.get("coty", []), GameState.coach_of_year_reasons(str(c.get("cid", ""))))
 	if str(c.get("origin", "")) == "seed":
 		v.add_child(UiKit.lbl("Records begin at Round 1, 2026.", UiKit.FINE, UiKit.MUTED))

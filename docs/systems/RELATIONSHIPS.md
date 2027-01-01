@@ -35,6 +35,7 @@ Every club runs on the same rules.
 | scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
+| scripts/state/OldPlayers.gd | Retired players who coach and remember the coaches they played for: who they will work for, whose staff they chase, the news and the cards. |
 | scripts/state/Heirs.gd | Your coach's age and son, retiring, and playing on as the son or an old assistant: a share of every player's opinion passes on with one reason. |
 | scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
 | scripts/state/OffseasonCards.gd | The four cards of the trade period and draft night. |
@@ -42,6 +43,7 @@ Every club runs on the same rules.
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
 | scripts/state/Sons.gd | Sons of men you coached: where their opinion of you starts, who won't nominate, their cards. |
+| scripts/state/PlayerBooks.gd | Books retired players write about the coach they had: who writes one, what it says, the news, the card after a bitter one. |
 | data/stories/bonding.json | Pre-season Team bonding deck (eight cards). |
 | data/player_relations.csv | Sourced family rows, one direction per row. |
 
@@ -102,6 +104,16 @@ A man who goes carries `p["feud_out"]`, read by `_collect_trade_requests` and `_
 one of yours who asks after trades open goes through `GameState::ask_out_now`. `Feuds.close` (from
 `_close_free_agency`) settles a promise or an unanswered card.
 
+**Stand-offs over pay.** `scripts/state/Standoffs.gd`: `Standoffs.open` (from `open_preseason`) picks at
+most one badly underpaid star in the league who doesn't turn up to training (`gs.standoffs["live"]`,
+`p["away_pay"]`, read by `Ratings.available` and `Backing.fit`). Yours is a card at the pre-season's
+"story" stop, answered through `resolve_card` (`Standoffs.answered`); a rival's coach answers in
+`Standoffs.week`, which also runs the papers and the walk back in. `Standoffs.after_round` counts the
+rounds a stubborn one misses and those he is short of fitness for (`p["short_prep"]`, `ListStings.legs`).
+One made to wait or promised a trade carries `p["pay_out"]`, read by `trade_ask`; while he asks,
+`p["wants_pay"]` is what his new club has to pay him (`Contracts.raise_due`, `Standoffs.joined`).
+`Standoffs.close` (from `_close_free_agency`) settles the promise.
+
 **Promises.** Promise state stays where it was (`p["backed"]`, `p["expects_game"]`,
 `p["dev_talk"]`, `gs.board["promise"]`); `Promises.made` and `Promises.settle` are the one door.
 `GameState.coach_word` = `{"made", "kept", "broken", "lapsed", "log", "open"}`; `"open"` holds
@@ -150,6 +162,15 @@ where he is after the market and after your own moves, and tells the news. Two a
 win the job you leave on the market's hiring score (`for_your_job`), he won't work for you (`shuns`),
 and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` entry like theirs. Never a real coach. It reaches no match or trade.
 
+**Old players who coach** (director, 2027-01-01: "Build it, help one"). `OldPlayers.remember` gives a
+retired player who becomes a coach `bosses`, what he thinks of each coach he left, from why he left
+(`Departures`, its `view`). `OldPlayers.mark` turns that into `likes`, `wont` and `hunted` on the coach
+records for the senior coaches as they stand, and `CoachMarket` reads only those: a small lift in
+`hire_score`, a no in `would_take`, points off his own club's hold. `OldPlayers.pull` is the same for an old
+teammate in free agency. His opinion of you is an `"x:<cid>"` entry; an heir keeps a share of it. Arcs
+`old_player` (a bitter one's first job) and `old_player_week`. One is helped to a senior job
+(`coach_arcs["old_star"]`). Every club by the same rules, bar the one who is helped. It reaches no match. Sizes are proposals.
+
 **Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
 `{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.
 `Factions.round_tick` builds pressure; for your club a demand or ultimatum becomes a story event
@@ -159,7 +180,8 @@ and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` ent
 
 **What clubs think of a coach** (director, 2026-12-31). `GameState.club_ties`, `ClubTies.gd`: each
 club's marks on you and on each rival senior coach. `GameState::_execute_trade` files a trade
-(`ClubTies.traded`), `ClubMoves.apply_move` a walk-out (`ClubTies.walked_out`), and
+(`ClubTies.traded`), `ClubMoves.apply_move` a walk-out (`ClubTies.walked_out`), `Raids.go`,
+`Raids.rivals` and the "star" card a player rung behind his club's back (`ClubTies.rang`), and
 `ClubTies.new_offseason` fades them from `open_offseason`. `GameState::evaluate_trade` and
 `_club_verdict` weigh every deal through `ClubTies.answer`; no club goes under `TradePrice`.
 
@@ -206,6 +228,14 @@ coach (`p["no_nomination"]`): he is in the open draft with no tie. A rival's coa
 way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks a dad from this
 career ahead of the past greats until he has had one son.
 
+**Books** (director, 2027-01-01). `PlayerBooks.leave` runs when any career ends: a man with 100 games or
+a flag under one coach (50 games if he fell out with him) goes on `player_books["shelf"]` with what the save kept about the two of them
+(the `Departures` view, and finals and event cards noted as they happen in `player_books["kept"]`,
+because those marks fade). `PlayerBooks.open` brings them out in the pre-season two to five years on, one
+about each coach every three seasons at most. His old mates still with that coach take a small mark
+(`mate_praised`, `mate_wronged`); a bitter one about you is a pre-season card. An invented player is
+quoted; a real one never is, and his family is left out.
+
 **Families** (director, 2026-12-31). `FamilyTree.all` joins the sourced ties (`PlayerRelations`,
 `PastFathers`) and `FamilyTies`' made-up ones into trees. A man's card in `departed_names` keeps his
 ties (`family`) and his games and goals by club (`played`; `unsure` when part is unknown), so a family
@@ -213,10 +243,11 @@ outlives him; a card from an older save has neither and is never guessed at. A r
 father, brother or cousin the game knows is given no made-up brother (`PlayerRelations.has_real_family`).
 
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
-`club_standing`, `bonds`, `council`, `factions`, `feuds`, `story`. `GameState::_restore_career` reads
+`club_standing`, `bonds`, `council`, `factions`, `feuds`, `standoffs`, `story`. `GameState::_restore_career` reads
 each with an empty default, runs `Bonds.ensure`, migrates an old story calendar
 (`StoryEngine.is_old_calendar`, `migrate_calendar`), then `StoryEngine.ensure`, `Council.ensure`
 and `Ambitions.ensure`. Temperament and ambition save with the player dictionary.
+The TV show about a club saves as `documentary`, and an older save starts with none.
 
 ## What other systems it touches
 
@@ -241,7 +272,9 @@ and `Ambitions.ensure`. Temperament and ambition save with the player dictionary
 | run_opinion_tests | Permanent part, fading marks, old saves, round marks, morale drift (tests/opinion_body.gd). |
 | run_temperament_tests | test_temperament.gd: data, one or two with no clash, same each start, levers, save. |
 | run_bonds_tests | Seeding, both sides, cap, fallout, season turn, save, match dice untouched. |
+| run_documentary_tests | test_documentary.gd: the TV show about a club, what it films and what it changes. |
 | run_feuds_tests | test_feuds.gd: how a feud starts, grows and ends, the card and each answer, rivals, trades closing on a promise, save. |
+| run_standoffs_tests | test_standoffs.gd: who stays home and why, the card and each answer, rivals, the walk back in, the season's end, the promise, save. |
 | run_promises_tests | test_promises.gd: one door, coach_word, Respect and Authority at every club. |
 | run_council_tests | Seats, loyalty, pitches, side reading, walk-outs, sway, save, a real tap, dice untouched. |
 | run_factions_tests | test_factions.gd: pressure, demands, ultimatums, answers, cards, morale, trade ask, save. |

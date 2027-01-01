@@ -93,6 +93,15 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 | Going at a runner out of kicking range | "he would only attack Neale if he could realistically stop him with a high likelihood" | 80 in 100 to have a hand on him before he can answer, and only while the runner means to be still running with it by then (the builder's reading of "stop him"; the 80 from an official scale of likelihood words) | DIR-2026-12-22-INTERCEPT, CCICADA17 | body `sure_to_stop` |
 | Going at him once he can kick the goal | "Go at Daicos (Recommended)" | no number: the nearest back weighs it up in points | DIR-2026-12-23-IN-RANGE | `jobs.json` `press` |
 
+**Added 25 Dec 2026: a loose ball bouncing or running along ahead of a man (FR-42).**
+
+| Number | His words | What goes in | Source | In data/brain |
+|---|---|---|---|---|
+| When he takes it | "players will time their grab when the ball has kicked up into an easier grabbing position" | no number: the top of the hop, unless waiting could cost his side the ball (the builder's reading) | DIR-2026-12-25-LOOSE | body `knock_on` |
+| How often he drops one | "i feel like youre describing a scripted event where the ball has a 10% chance of elevating into his hands of its own volition" | no number: the ball's own bounce and his run decide | DIR-2026-12-25-LOOSE | - |
+| Tapping it on | "Yes, build that" | no number: weighed against being caught with it; his Vision decides whether he spots the team-mate | DIR-2026-12-25-KNOCKON | body `knock_on` |
+| How straight a tap on goes | the same answer: his Handballing | his hand meets it off its middle by 3.2 cm (one spread) at the league's middle Handballing, 0.03 cm less for each point above it: both sizes are the ruck's tap's, borrowed by the builder | DIR-2026-12-25-KNOCKON, DIR-2026-12-24-TAPSKILL | body `knock_on_off_cm`, `knock_on_off_per_rating_cm` |
+
 ## 5. Checks (measured against; they never decide a single contest)
 
 | # | Check | Value | Source | In data/brain |

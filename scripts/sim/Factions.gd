@@ -206,6 +206,17 @@ static func grieves(rel: Dictionary, id: String, tag: String) -> bool:
 	return false
 
 
+## Does he want a game he isn't getting? He has been left out, or he hoped for games this
+## season and didn't get them. A man whose other hopes went sour (the club isn't winning, he
+## isn't a leader) has a grievance, but he is no fringe player.
+static func left_out(gs, p: Dictionary) -> bool:
+	if grieves(gs.relations, str(p["id"]), "selection"):
+		return true
+	var year := int(gs.season_year)
+	var hoped := str(Ambitions.of(p, year).get("k", ""))
+	return Ambitions.soured(p, year) and str(Ambitions.kind_cfg(hoped).get("goal", "")) == "games"
+
+
 ## Is he one of a kind's men? (Apart from his opinion: see readiness.)
 static func fits(gs, p: Dictionary, k: String, games: int) -> bool:
 	var e := kind_cfg(k)
@@ -213,6 +224,8 @@ static func fits(gs, p: Dictionary, k: String, games: int) -> bool:
 		return false
 	if not grieves(gs.relations, str(p["id"]), str(e.get("grievance", "any"))):
 		return false
+	if k == "fringe":
+		return left_out(gs, p)
 	if k == "senior":
 		return float(p.get("age", 0.0)) >= float(e.get("senior_age", 27)) or games >= int(e.get("senior_games", 120))
 	return true
@@ -269,7 +282,7 @@ static func round_tick(gs, club: String, players: Array, mine: bool, games_of: D
 			out.append({"e": "faded", "f": f})
 			continue
 		if not kept.has(str(f["leader"])):
-			f["leader"] = _pick_leader(kept, by_id)
+			f["leader"] = _pick_leader(kept, by_id, int(gs.season_year))
 	# Who joins, kind by kind (one group each man).
 	var taken := {}
 	for f in groups:
@@ -302,7 +315,7 @@ static func round_tick(gs, club: String, players: Array, mine: bool, games_of: D
 			taken[str(x[0])] = true
 			joined[str(f["k"])] = int(joined.get(str(f["k"]), 0)) + 1
 		if str(f["leader"]) == "":
-			f["leader"] = _pick_leader(f["members"], by_id)
+			f["leader"] = _pick_leader(f["members"], by_id, int(gs.season_year))
 	# Pressure, and where it takes each group.
 	for f in groups.duplicate():
 		var step := num("per_member") * (f["members"] as Array).size() + council_sway(gs, club, f)
@@ -338,13 +351,16 @@ static func _group(groups: Array, k: String) -> Dictionary:
 
 
 ## The member the group looks to: a Leader by temperament first, then the
-## highest Leadership, then the id (the same answer every time).
-static func _pick_leader(ids: Array, by_id: Dictionary) -> String:
+## highest Leadership, then the id (the same answer every time). A man told this
+## season or last that he could go has had his turn: another speaks up if there is one.
+static func _pick_leader(ids: Array, by_id: Dictionary, year: int) -> String:
 	var best := ""
-	var best_score := -1.0
+	var best_score := -INF
 	for id in ids:
 		var p: Dictionary = by_id.get(id, {})
 		var score := float(Leadership.of(p)) + (100.0 if Temperament.has(p, "leader") else 0.0)
+		if int(p.get("faction_out", 0)) >= year - 1:
+			score -= 1000.0
 		if score > best_score or (score == best_score and str(id) < best):
 			best = str(id)
 			best_score = score

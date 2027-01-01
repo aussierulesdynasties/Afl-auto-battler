@@ -141,7 +141,7 @@ static func band_together(gs, id: String, mate_id: String) -> int:
 				"leader": "", "pressure": 0, "since": gs.story_week(), "state": "forming"}
 		if (f["members"] as Array).size() < Factions.num("min_members"):
 			return 0
-		f["leader"] = Factions._pick_leader(f["members"], by_id)
+		f["leader"] = Factions._pick_leader(f["members"], by_id, int(gs.season_year))
 		groups.append(f)
 		gs.factions[club] = groups
 	return ids.size()

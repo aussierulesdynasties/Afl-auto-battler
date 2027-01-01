@@ -252,7 +252,7 @@ static func top_jobs(gs, before: Dictionary) -> Array:
 		var name := GameDB.player_display_name(c)
 		out.append({"cid": cid, "club": code,
 				"plain": ["%s have appointed %s as senior coach." % [club, name], "%s have promoted %s to senior coach." % [club, name]],
-				"headline": "%s is %s new senior coach" % [name, CopyRules.possessive(club)], "line": headline_line(sp, code)})
+				"headline": "%s is %s new senior coach" % [name, CopyRules.possessive(club)], "line": Coaches.said(headline_line(sp, code), c)})
 	return out
 
 
@@ -265,6 +265,8 @@ static func top_jobs(gs, before: Dictionary) -> Array:
 static func trigger(gs, club: Dictionary, ctx: Dictionary, season_start: bool) -> Dictionary:
 	if season_start or str(ctx["phase"]) != "regular" or str(club.get("opp", "")) == "":
 		return {}
+	if CultureCrisis.on(gs):
+		return {}   # the crisis is the week's story: he can wait until you next play him
 	var now := senior_coaches(gs)
 	for code in now:
 		if code == str(gs.my_club) or GameDB.club_name(code) != str(club["opp"]):
@@ -278,10 +280,17 @@ static func trigger(gs, club: Dictionary, ctx: Dictionary, season_start: bool) -
 	return {}
 
 
+## Does he coach this week's opponent? Read afresh each week (ClubArcs._facts): a card held back a week
+## must not name the next club as his.
+static func here(gs, cid: String, club: Dictionary) -> bool:
+	var c: Dictionary = gs.coaches.get(cid, {})
+	return str(c.get("status", "")) == "club" and str(c.get("job", "")) == "SC" and GameDB.club_name(str(c.get("club", ""))) == str(club.get("opp", ""))
+
+
 ## What the card may say about him (CoachArcs.ARC_FACTS).
 static func facts(c: Dictionary, sp: Dictionary) -> Dictionary:
 	var how := str(sp["how"])
 	return {"old_id": str(c.get("cid", "")), "old_name": GameDB.player_display_name(c),
 			"old_job": CoachBoard.job_words(str(sp["job"])), "old_from": GameDB.club_name(str(sp["club"])),
-			"old_year": int(sp["year"]), "old_how": how, "old_side": str(SIDE.get(how, "moved")), "old_until": until(sp),
+			"old_year": int(sp["year"]), "old_how": how, "old_side": str(SIDE.get(how, "moved")), "old_until": Coaches.said(until(sp), c),
 			"old_said": str((c.get("you_met", {}) as Dictionary).get("said", ""))}

@@ -38,6 +38,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_fade")
 	_t("_test_new_faces")
 	_t("_test_fair_trade")
+	_t("_test_rung_behind")
 	_t("_test_gift")
 	_t("_test_favour")
 	_t("_test_grudge")
@@ -46,6 +47,8 @@ func run(tree: SceneTree) -> void:
 	_t("_test_words")
 	_t("_test_save")
 	_t("_test_walk_out")
+	_t("_test_his_season_was_not_yours")
+	_t("_test_same_hope_one_line")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Club ties", self))
@@ -161,6 +164,45 @@ func _deal(least: float, most: float) -> Array:
 	return []
 
 
+## A club that finds out you rang its player behind its back likes you less, and so does one a rival rings behind.
+func _test_rung_behind() -> void:
+	GameState.club_ties = {}
+	GameState.raids = {}
+	var y := _year()
+	ClubTies.rang(GameState, THEM, ME, "Al Moss")
+	_check(ClubTies.band(GameState, THEM, ClubTies.YOU) == "sour", "A club with no view of you is unhappy with you")
+	_check(ClubTies.stance(GameState, THEM, ME)["ask"] == ClubTies.SOUR_ASK, "and wants more in a trade")
+	_check(ClubTies.trade_line(GameState, THEM) == "You rang Al Moss in %d without telling Geelong. Geelong are unhappy with you, and want more from us than they would from another club." % y,
+			ClubTies.trade_line(GameState, THEM))
+	_check(ClubTies.trade_line(GameState, THEM, true) == "Geelong are unhappy with you, and will want more from us than they would from another club.", ClubTies.trade_line(GameState, THEM, true))
+	GameState.season_year = y + 2
+	_check(ClubTies.band(GameState, THEM, ClubTies.YOU) == "sour", "Two years on it still is")
+	ClubTies.rang(GameState, THEM, ME, "Cam Dow", true)
+	_check(ClubTies.band(GameState, THEM, ClubTies.YOU) == "hates", "Do it again and it can't stand you")
+	_check(ClubTies.reasons(GameState, THEM)[0] == "You rang Cam Dow's manager in %d without telling Geelong." % (y + 2), str(ClubTies.reasons(GameState, THEM)))
+	GameState.season_year = y + 7
+	_check(ClubTies.score(GameState, THEM, ClubTies.YOU) == 0.0, "Grudges die")
+	GameState.season_year = y
+	_mark("COL", "gift", y, 45.0)
+	_mark("COL", "gift", y, 45.0)
+	ClubTies.rang(GameState, "COL", ME, "Al Moss")
+	_check(ClubTies.band(GameState, "COL", ClubTies.YOU) == "sour", "A club that was close to you is unhappy with you as well")
+	ClubTies.rang(GameState, ME, "COL", "Al Moss")
+	_check(ClubTies.marks(GameState, ME, ClubTies.who(GameState, "COL")).is_empty(), "Your own club keeps no view: who you deal with is your call")
+	ClubTies.rang(GameState, "SYD", "CAR", "Al Moss")
+	_check(ClubTies.stance(GameState, "SYD", "CAR")["ask"] == ClubTies.SOUR_ASK and ClubTies.band(GameState, "SYD", ClubTies.YOU) == "",
+			"A club a rival rings behind holds it against that rival's coach, not you")
+	# What it gets for the man you rang doesn't make up for it.
+	var man := str(_men(THEM)[20]["id"])
+	GameState.raids = {"past": [{"y": y, "by": ME, "club": THEM, "id": man, "name": "Al Moss", "got": false}]}
+	var mine: Array = [GameState._find_player(str(_men(ME)[-1]["id"]))]
+	_check(ClubTies._of_trade(GameState, THEM, ME, [GameState._find_player(man)], mine).is_empty()
+			and not ClubTies._of_trade(GameState, THEM, ME, [GameState._find_player(str(_men(THEM)[19]["id"]))], mine).is_empty(),
+			"No thanks for a deal it was pushed into, only for one it wanted")
+	GameState.raids = {}
+	GameState.club_ties = {}
+
+
 func _test_gift() -> void:
 	var fair := _deal(1.0, 1.15)
 	_check(not fair.is_empty(), "There is a fair trade to do")
@@ -268,13 +310,13 @@ func _test_grudge() -> void:
 			_check(str(v["code"]) != "trade_grudge", "A deal it never liked is no grudge: %s" % v)
 	_check(lost > 0, "It turns down deals another club would take: %d" % lost)
 	# Its price for a player goes up too.
-	# The first from the 21st man down that it names a price for either way: one who won't leave
+	# The first from its 13th-lowest rated man up that it names a price for either way: one who won't leave
 	# without his brother has none, whatever it thinks of you.
 	var angry: Dictionary = GameState.club_ties
 	var id := ""
 	var dear := {"ok": false, "line": "", "mine": []}
 	var usual := dear
-	for p in _men(THEM).slice(20):
+	for p in _men(THEM).slice(12):
 		id = str(p["id"])
 		GameState.club_ties = angry
 		dear = GameState.ask_price(THEM, id)
@@ -382,3 +424,51 @@ func _test_walk_out() -> void:
 	st["move"] = {"to": "COL", "why": "sacked", "from": THEM, "year": _year()}
 	ClubMoves.apply_move(GameState)
 	_check(ClubTies.band(GameState, THEM, ClubTies.YOU) == "", "A club that sacked you has nothing to be mad about")
+
+
+## You join a club when its season is over: what its players missed out on, and who was picked each week, was
+## with the coach before you.
+func _test_his_season_was_not_yours() -> void:
+	_open()
+	var st := ClubArcs._st(GameState)
+	for club in [ME, THEM]:
+		for p in _men(club).slice(0, 2):
+			p[Ambitions.KEY] = {"k": "leadership_role", "y": _year(), "state": "active", "have": 0, "need": 1}
+			p["injury_weeks"] = 0
+			GameState.season_tally[str(p["id"])] = {"club": club, "games": 20}
+	_check(not ClubMoves.just_arrived(GameState), "Nobody has moved yet")
+	st["move"] = {"to": THEM, "why": "poached", "from": ME, "year": _year()}
+	ClubMoves.apply_move(GameState)
+	_check(ClubMoves.just_arrived(GameState), "You have just joined Geelong")
+	var said := {}
+	for ev in Ambitions.season_end(GameState):
+		said["%s %s" % [ev["club"], ev["e"]]] = int(said.get("%s %s" % [ev["club"], ev["e"]], 0)) + 1
+	_check(int(said.get(THEM + " lapsed", 0)) >= 2 and not said.has(THEM + " soured"), "Nobody at your new club holds last season against you (%s)" % [said])
+	_check(int(said.get(ME + " soured", 0)) >= 2, "The men you left still missed out")
+	GoodYears.season_end(GameState)
+	var p: Dictionary = _men(THEM)[0]
+	_check(not Opinion.mods(GameState.relations, Opinion.player_key(str(p["id"]))).any(func(m): return str(m["k"]) == GoodYears.SEASONS), "and you never picked them")
+	GameState.season_year += 1
+	_check(not ClubMoves.just_arrived(GameState), "Next season is yours")
+	GameState.season_year -= 1
+
+
+## Ten players can give up on the same thing in the same week: that is one line, not ten.
+func _test_same_hope_one_line() -> void:
+	_open()
+	var men := _men(ME)
+	var evs := []
+	for i in 4:
+		men[i][Ambitions.KEY] = {"k": "senior_spot" if i < 3 else "leadership_role", "y": _year(), "state": "soured"}
+		evs.append({"club": ME, "p": men[i], "e": "soured"})
+	men[4][Ambitions.KEY] = {"k": "senior_spot", "y": _year(), "state": "met"}
+	evs.append({"club": ME, "p": men[4], "e": "met"})
+	GameState.news = []
+	GameState._ambition_news(evs)
+	var n := men.map(func(p): return GameDB.player_display_name(p))
+	var said: Array = GameState.news.map(func(x): return str(x["text"]))
+	said.reverse()   # the newest comes first
+	_check(said == [
+			"%s, %s and %s have given up on a senior spot this season, and hold it against you." % [n[0], n[1], n[2]],
+			"%s has given up on a leadership role this season, and holds it against you." % n[3],
+			"%s got what he wanted this season: a senior spot." % n[4]], "Three men, one line (%s)" % [said])

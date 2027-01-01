@@ -694,15 +694,15 @@ func pick_for_me() -> bool:
 		# rate him worth the pick.
 		var b := pending_bid
 		return answer_bid(rates_worth(user_club, _pool_player(str(b["id"])), int(b["pick"])))
+	if _no_room_for_pick():
+		return user_pass()
 	var p := _best_ai_pick(user_club)
-	if p.is_empty() or not can_pick_player(p):
-		# Nothing left the club would take (a fourth ruck), or no cap room for
-		# the pick: pass, as a rival does at the same pick, rather than leave
-		# the draft waiting. Otherwise, or with a list too short to pass, he
-		# takes the best player you could take yourself.
+	if p.is_empty():
+		# Nothing left the club would take (a fourth ruck): pass, as a rival
+		# does at the same pick, rather than leave the draft waiting. A list
+		# too short to pass takes the best player you could take yourself.
 		if pick_for_me_passes():
 			return user_pass()
-		p = {}
 		var best_score := -INF
 		for q in pool:
 			if can_pick_player(q):
@@ -716,11 +716,15 @@ func pick_for_me() -> bool:
 
 
 ## Your pick, made for you, would be a pass: at a National Draft with nothing
-## left your club would take, or no cap room for the pick's wage, and a list
-## that lets you pass.
+## left your club would take, and a list long enough to pass, or no cap room for the pick's wage.
 func pick_for_me_passes() -> bool:
 	return intake_mode and is_user_turn() and pass_block_reason() == "" \
-			and (pick_wage() > room_left(user_club) or _best_ai_pick(user_club).is_empty())
+			and (_no_room_for_pick() or _best_ai_pick(user_club).is_empty())
+
+
+## Your cap has no room for the wage of the pick on the clock, whoever you took with it.
+func _no_room_for_pick() -> bool:
+	return intake_mode and pick_wage() > room_left(user_club)
 
 
 ## Makes rival picks until your turn or the end, unless rivals are held (hold_rivals).
@@ -2255,10 +2259,16 @@ func price(p: Dictionary) -> int:
 ## 2.4, to 2.
 ## Only what you see uses it; the player underneath never changes. `p` itself
 ## when your read of him is exact.
+## A National Draft prospect's skills each miss by an error of their own, and
+## still make the OVR your scouts read (DraftScouting.read_skills).
 func scouted_copy(p: Dictionary) -> Dictionary:
 	var view := user_view(p)
 	if not bool(view["scouted"]) or not p.has("attr"):
 		return p
+	if intake_mode and bool(p.get("projected", false)):
+		var q := DraftScouting.seen_copy(p, user_club, seed, scouting_mult_for(user_club))
+		q["overall"] = int(view["overall_mid"])
+		return q
 	var shift := Rating.unstretch(float(int(view["overall_mid"])), Rating.apos_of(p)) - Rating.unstretch(float(int(Rating.ovr(p, 64))), Rating.apos_of(p))
 	var c := p.duplicate(true)
 	var attr: Dictionary = c["attr"]

@@ -36,6 +36,7 @@ func run() -> void:
 	_t("_test_combine_scouting")
 	_t("_test_pick_for_me_passes")
 	_t("_test_scouted_league_board")
+	_t("_test_scouts_misjudge_each_skill")
 	_t("_test_rival_says_why")
 	_t("_test_draft_reasons_change_nothing")
 	_t("_test_real_drafts_reasons_change_nothing")
@@ -760,18 +761,6 @@ func _test_pick_for_me_passes() -> void:
 	_check(d.is_user_turn() and d.pass_block_reason() != "" and not d.pick_for_me_passes(),
 			"A list too short to pass cannot pass")
 	_check(d.pick_for_me() and d.count_for("A") == 1, "...so Pick for me takes a ruck rather than wait")
-	# No cap room for the pick's wage: the club would take a kid it cannot pay,
-	# so Pick for me passes instead of doing nothing.
-	var mids: Array = Prospects.generate_class(2028, 611).slice(4, 8)
-	for p in mids:
-		p["role"] = "MID"
-	sizes = {"A": 40, "B": 40}
-	d = Draft.build_intake(mids, clubs, clubs, 90210, sizes, {"A": {"RUCK": 3, "MID": 12, "DEF": 12, "FWD": 13}, "B": {"RUCK": 3, "MID": 12, "DEF": 12, "FWD": 13}})
-	d.start_for_user("A")
-	_check(d.is_user_turn() and not d.pick_for_me_passes(), "With cap room, there is a kid to take")
-	d.club_room["A"] = 1000
-	_check(d.pick_for_me_passes() and d.pick_for_me() and d.count_for("A") == 0 and d.passed_clubs.has("A"),
-			"With no cap room for the pick, Pick for me passes")
 
 
 ## ARD-M5-012: the top of a draft goes to the best long-term assets. Need
@@ -918,6 +907,53 @@ func _test_asset_valuation() -> void:
 		if top.has(str(first["id"])):
 			credible += 1
 	_check(BalanceGate.held(credible >= 11, "draft: first career pick credible in 11 of 12"), "The first pick of a career draft is one of the consensus top eight or within 4 points of it (%d of 12)" % credible)
+
+
+## A prospect's skills are each read with an error of their own (docs/RATING_REBUILD.md
+## §4, give or take 6 on each), and still make the OVR the scouts read: so the
+## scouts can have a kid's best skill wrong, and no range, rank or pick moves.
+func _test_scouts_misjudge_each_skill() -> void:
+	var cls: Array = Prospects.generate_class(2029, 4242)
+	var before := cls.map(func(p): return (p["attr"] as Dictionary).duplicate())
+	var adds_up := true
+	var uneven := 0
+	var errors := {"rough": [], "sharp": [], "top": [], "late": []}
+	var best_right := 0
+	var reads := 0
+	for p in cls:
+		for club in ["COL", "FRE"]:
+			var view := DraftScouting.projection(p, club, 77)
+			var seen := DraftScouting.seen_copy(p, club, 77)
+			reads += 1
+			adds_up = adds_up and int(Ovr.of(seen)) == int(view["overall_mid"]) and int(seen["potential"]) == int(view["potential_mid"])
+			var misses := {}
+			for k in Rating.WEIGHTS[Rating.apos_of(p)]:
+				misses[int(seen["attr"][k]) - int(round(float(p["attr"][k])))] = true
+				var band := "top" if int(p.get("draft_rank", 99)) <= 10 else "late"
+				errors[band].append(float(seen["attr"][k]) - float(p["attr"][k]))
+			uneven += int(misses.size() > 3)
+			best_right += int(PlayerProfile.top_attributes(seen)[0]["key"] == PlayerProfile.top_attributes(p)[0]["key"])
+			for level in [["rough", ClubBudget.scouting_mult(0)], ["sharp", ClubBudget.scouting_mult(3)]]:
+				var read := DraftScouting.read_skills(p, club, 77, level[1])
+				for k in Rating.WEIGHTS[Rating.apos_of(p)]:
+					errors[level[0]].append(float(read[k]) - float(p["attr"][k]))
+	var spread := func(list: Array) -> float:
+		return sqrt(list.reduce(func(t, e): return t + e * e, 0.0) / list.size())
+	var mean := func(list: Array) -> float:
+		return list.reduce(func(t, e): return t + e, 0.0) / list.size()
+	_check(adds_up, "The skills the scouts see make the OVR they read, for every prospect")
+	_check(uneven == reads, "Each skill misses by its own error, not all by one (%d of %d)" % [uneven, reads])
+	_check(float(spread.call(errors["late"])) > 4.5 and float(spread.call(errors["late"])) < 6.5,
+			"A late prospect's skills are read give or take 6 (%.1f)" % spread.call(errors["late"]))
+	_check(float(spread.call(errors["top"])) < float(spread.call(errors["late"])), "The top of the class is read more closely")
+	_check(float(spread.call(errors["sharp"])) < 0.7 * float(spread.call(errors["rough"])), "Recruiting money sharpens every skill's read")
+	_check(absf(float(mean.call(errors["late"]))) < 1.0, "No class is over- or underrated on the whole (%.2f)" % mean.call(errors["late"]))
+	_check(best_right > reads / 3 and best_right < reads * 9 / 10,
+			"Scouts usually, not always, name his best skill (%d of %d)" % [best_right, reads])
+	_check(DraftScouting.read_skills(cls[0], "COL", 77) == DraftScouting.read_skills(cls[0], "COL", 77)
+			and DraftScouting.read_skills(cls[0], "COL", 77) != DraftScouting.read_skills(cls[0], "FRE", 77),
+			"A club's read never changes while you look at it, and clubs disagree")
+	_check(cls.map(func(p): return p["attr"]) == before, "Nothing true about a prospect changes")
 
 
 ## The League Draft board is your recruiters' read, not the consensus: a

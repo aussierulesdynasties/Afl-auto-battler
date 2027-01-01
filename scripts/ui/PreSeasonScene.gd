@@ -100,7 +100,12 @@ func _build() -> void:
 	settings.custom_minimum_size = Vector2(64, 44)
 	settings.add_theme_color_override("font_color", UiKit.MUTED)
 	settings.pressed.connect(func(): _settings = OptionsSheet.open(self, true))
-	_root.add_child(UiKit.top_bar("Pre-season", false, settings))
+	var tools := UiKit.hbox(UiKit.Space.TIGHT)
+	var phone := PhoneKit.entry()
+	if phone != null:
+		tools.add_child(phone)
+	tools.add_child(settings)
+	_root.add_child(UiKit.top_bar("Pre-season", false, tools))
 
 	var page := UiKit.vbox(UiKit.Space.PAD)
 	page.name = "PreSeasonPage"
@@ -344,9 +349,15 @@ func _hero(stop: String) -> String:
 		"story":
 			if GameState.preseason_week() == 0:
 				return "Before pre-season starts"
-			# Your promised captain comes up in any week (RecruitPromises); the rest are the bonding week's.
-			var owed: bool = not GameState.week_events.is_empty() and str((GameState.week_events[0] as Dictionary).get("tid", "")) == "contracts_promised_captain"
-			return ("Choose a captain, week %d" if owed else "Team bonding, week %d") % GameState.preseason_week()
+			# Your promised captain comes up in any week (RecruitPromises), and so does a star who stayed
+			# home over his pay (Standoffs); the rest are the bonding week's.
+			var first := "" if GameState.week_events.is_empty() else str((GameState.week_events[0] as Dictionary).get("tid", ""))
+			var called := "Team bonding, week %d"
+			if first == "contracts_promised_captain":
+				called = "Choose a captain, week %d"
+			elif first.begins_with(Standoffs.TID):
+				called = "Training, week %d"
+			return called % GameState.preseason_week()
 	return "Week %d of %d" % [mini(PreSeason.weeks(), GameState.preseason_week() + 1), PreSeason.weeks()]
 
 
@@ -357,7 +368,7 @@ func _hero_sub(stop: String) -> String:
 			return GreatNumberPage.sub(GreatNumbers.waiting(GameState))
 		"meetings":
 			# No practice match with no match engine (row 233), so no start for a position change.
-			return "Tap a name to meet him, or tick several to give them one stat focus." + (
+			return "%s a name to meet him, or tick several to give them one stat focus." % ScreenLayout.tap_word() + (
 					" A position change starts at the practice match." if MatchSim.ENGINE_ON else "")
 		"plan":
 			return "It runs through summer and the season. Each plan books its own weeks of running. The other weeks are ours to fill."

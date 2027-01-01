@@ -183,6 +183,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
 				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == HallOfFame.NEWS_KIND:
+		# The Australian Football Hall of Fame: who went in, and who missed out.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "match_story":
 		# Your match's hero: "<headline>. <hero>: <his game>."
 		m = _re("hero", "^((.+) stars as (.+?) (?:beat|and) .+?)\\. (.+)$").search(text)
@@ -221,6 +226,16 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 	elif kind == Nemesis.NEWS_KIND:
 		# Your nemesis (Nemesis.gd): his headline and what he had to say.
 		s.merge({"club": str(item.get("club", "")), "weight": 74, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
+	elif kind == Standoffs.KIND:
+		# A star who won't train until he is paid (Standoffs): what he did, or what a journalist makes of it.
+		s.merge({"club": str(item.get("club", "")), "name": str(item.get("name", "")), "weight": 72, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
+	elif kind == OldPlayers.NEWS_KIND:
+		# One who played for you has a coaching job, or wants one of yours (OldPlayers).
+		s.merge({"club": str(item.get("club", "")), "weight": 70, "headline": str(item.get("headline", text)),
 				"standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
 	elif kind == Presidents.KIND:
@@ -271,6 +286,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": 90 if item.has("club") else 66,
 				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == Documentary.KIND:
+		# The documentary crew (Documentary): who she is filming, a scene cut, and the show going on TV.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "trade":
 		s["weight"] = 35
 	elif kind == "own_prospect":
@@ -283,6 +303,12 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 40)),
 				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == PlayerBooks.NEWS_KIND:
+		# A retired player's book about the coach he had (PlayerBooks): yours leads the pre-season.
+		var yours := bool(item.get("mine", false))
+		s.merge({"club": str(item.get("club", "")), "weight": 80 if yours else 45, "mine": yours, "headline": str(item.get("headline", text)),
+				"standfirst": str(item.get("standfirst", ""))}, true)
+		return s
 	elif kind == "trade_verdict":
 		# The papers judge an old trade of yours (TradeVerdicts): under the flag and the Brownlow,
 		# over the season's other awards. Yours even at a club you have left.

@@ -29,7 +29,7 @@
 		},
 		"open_second": {
 			"slots": ["club", "year", "before", "was"],
-			"coach": ["{club} had just finished {was}, and they gave you a second go in {year}."]
+			"coach": ["{club} had just finished {was}, and they gave you another go in {year}."]
 		},
 		"open_poached": {
 			"slots": ["club", "year", "before", "was"],
@@ -161,7 +161,7 @@
 		},
 		"open_second_bare": {
 			"slots": ["club", "year", "before"],
-			"coach": ["{club} gave you a second go in {year}."]
+			"coach": ["{club} gave you another go in {year}."]
 		},
 		"open_poached_bare": {
 			"slots": ["club", "year", "before"],
@@ -194,6 +194,14 @@
 		"got_away_feud": {
 			"slots": ["name", "to", "year", "won"],
 			"coach": ["{name} couldn't stand a teammate, asked out after {year}, went to {to} and {won}."]
+		},
+		"got_away_pay": {
+			"slots": ["name", "to", "year", "won"],
+			"coach": ["{name} wanted more money, asked out after {year}, went to {to} and {won}."]
+		},
+		"left_pay": {
+			"slots": ["name", "to", "year", "had"],
+			"coach": ["{name}, your {had}, wanted more money, asked out after {year} and went to {to}."]
 		},
 		"left_home": {
 			"slots": ["name", "to", "year", "had"],

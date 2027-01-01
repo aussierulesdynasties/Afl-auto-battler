@@ -11,6 +11,8 @@ extends RefCounted
 ## - "Grudges die." The whole club holds one. It fades every year, and halves when the club
 ##   changes its senior coach or its list manager.
 ## - A club you walk out on to coach another: "They'll be mad.." More so at a rival's.
+## - A club that finds out you rang its player, or his manager, behind its back likes you less, on
+##   top of not trading with you again that off-season (director, 2027-01-01: "Yes").
 ##
 ## It is about the coach, so yours goes with you to a new club. Every club keeps one of every
 ## coach it trades with, a rival's coach by the same rules as you. Your own club keeps none:
@@ -23,9 +25,10 @@ extends RefCounted
 ## State, saved with the career: gs.club_ties =
 ##   {"of": {club: {who: [mark, ...]}},     who is "you" or a rival senior coach's cid
 ##    "office": {club: [senior coach, list manager]}}   as they stood last off-season
-## A mark: {"k": "fair" | "gift" | "left", "y": year, "v": points, "club": the club he
+## A mark: {"k": "fair" | "gift" | "left" | "rang" | "text", "y": year, "v": points, "club": the club he
 ## coached then, "got", "gave": [names] and "ids": [players] in a trade, "extra": points it came out ahead by (a gift),
-## "back": the year it returned the favour, "to": the club he left for}. A save without it
+## "back": the year it returned the favour, "to": the club he left for,
+## "player": whom he rang about, "boss": true when it was that player's manager}. A save without it
 ## has every club neutral.
 
 ## Your key: a rival coach's is his cid.
@@ -39,6 +42,9 @@ const GIFT := 45.0
 ## A coach who walked out on it for another club, and for a rival's.
 const LEFT := -60.0
 const LEFT_RIVAL := -90.0
+## One who rang its player behind its back. The good will it had for him goes as well (rang): it is
+## unhappy with him however well they got on, and a second time it can't stand him.
+const RANG := -30.0
 ## A change of senior coach or list manager leaves this much of a grudge.
 const NEW_FACES := 0.5
 ## From here a club likes a coach, and from here it is close to him. The same the other way:
@@ -254,6 +260,9 @@ static func traded(gs, a: String, b: String, a_gives: Array, b_gives: Array) -> 
 static func _of_trade(gs, club: String, other: String, gives: Array, gets: Array) -> Dictionary:
 	if club == str(gs.my_club) or who(gs, other) == "" or gives.is_empty() or gets.is_empty():
 		return {}
+	# It only sells a man who was rung behind its back because he wants to go: no thanks for that.
+	if Raids.rung_behind(gs, other, club, gives):
+		return {}
 	var usual := float(gs.difficulty_rules()["trade_margin"]) if other == str(gs.my_club) else Contracts.TRADE_MARGIN
 	var v: Dictionary = gs._club_verdict(club, other, gives, gets, usual, gs._night_prospects(club))
 	if str(v["code"]) == "trade_favour":
@@ -282,6 +291,24 @@ static func walked_out(gs, from: String, to: String) -> void:
 	var rival := ClubRivals.rivals(gs, from, to)
 	_add(gs, from, YOU, {"k": "left", "y": int(gs.season_year), "v": LEFT_RIVAL if rival else LEFT, "club": from, "to": to})
 	gs.add_news("club", "%s are furious with you for leaving to coach %s." % [GameDB.club_name(from), GameDB.club_name(to)])
+
+
+## `club` found out that `by`'s coach rang `player` (or his manager, with `boss`) without telling it
+## (Raids, OffseasonCards): you or a rival, by the same rule.
+static func rang(gs, club: String, by: String, player: String, boss := false) -> void:
+	var whom := who(gs, by)
+	if whom == "" or club == str(gs.my_club):
+		return
+	var m := {"k": "rang", "y": int(gs.season_year), "v": RANG - maxf(0.0, score(gs, club, whom)), "club": by, "player": player}
+	if boss:
+		m["boss"] = true
+	_add(gs, club, whom, m)
+
+
+## You texted `club`'s coach something its people will remember (PhoneTexts.reply): `v` for what it
+## is worth, `why` in words with no full stop.
+static func texted(gs, club: String, v: float, why: String) -> void:
+	_add(gs, club, YOU, {"k": "text", "y": int(gs.season_year), "v": v, "club": str(gs.my_club), "why": why})
 
 
 ## Files a mark.
@@ -342,8 +369,12 @@ static func view_line(gs, club: String) -> String:
 
 
 ## What `club` thinks of you and what that means for a trade with it now, for the trade page. ""
-## for no view.
-static func trade_line(gs, club: String) -> String:
+## for no view. `shut`: the words before it say that the club won't trade with you, and why
+## (DealParts.club_view), so this is only how unhappy it is, and nothing when it isn't.
+static func trade_line(gs, club: String, shut := false) -> String:
+	if shut:
+		return "%s, and will want more from us than they would from another club." % view_line(gs, club).trim_suffix(".") \
+				if ["sour", "hates"].has(band(gs, club, YOU)) else ""
 	var owed := favour(gs, club, YOU)
 	if not owed.is_empty():
 		return favour_line(club, owed)
@@ -386,6 +417,11 @@ static func reasons(gs, club: String, most_of := 3) -> Array:
 ## One mark as a sentence.
 static func _reason(club: String, m: Dictionary) -> String:
 	var name := GameDB.club_name(club)
+	if str(m["k"]) == "text":
+		return str(m["why"]) + "."
+	if str(m["k"]) == "rang":
+		return "You rang %s in %d without telling %s." % [CopyRules.possessive(str(m["player"])) + " manager" if m.has("boss") else str(m["player"]),
+				int(m["y"]), name]
 	if str(m["k"]) == "left":
 		return "You walked out on %s in %d to coach %s." % [name, int(m["y"]), GameDB.club_name(str(m["to"]))]
 	var deal := "In %d %s traded %s to %s for %s" % [int(m["y"]), name, _and(m["gave"]), GameDB.club_name(str(m["club"])), _and(m["got"])]

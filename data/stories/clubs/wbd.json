@@ -121,7 +121,7 @@
 			 "result": "The members keep their game."},
 			{"key": "sell", "label": "Sell it",
 			 "effects": [{"op": "board", "d": 3}, {"op": "culture", "strand": "ambition", "d": 1, "why": "A game in the Top End"}, {"op": "culture", "strand": "together", "d": -1, "why": "The members lost a home game"}],
-			 "result": "Good money for the Top End. The members lost a game."}
+			 "result": "The club gets paid well to play a home game in the Top End. Our members are unhappy that they'll miss out on a game in Melbourne."}
 		]
 	},
 	{

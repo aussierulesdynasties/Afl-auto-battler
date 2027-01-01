@@ -159,11 +159,15 @@ func _test_pc_browser_resize() -> void:
 ## the layout of either follows its size, not the touch screen.
 func _test_touch_wording() -> void:
 	var layout = load("res://scripts/core/ScreenLayout.gd")
+	var intro = load("res://scripts/ui/FirstVisitIntro.gd")
+	_platform(true, true)
+	_check(str(intro.lines_for("list")[1]).begins_with("Tap a player"), "Phone: the list's first note says Tap")
 	_platform(false, true)
 	_check(layout.tap_word() == "Tap", "Tablet browser: Tap")
 	_check(layout.roomy(1280, 720), "Tablet browser: a roomy screen keeps the wide layout")
 	_platform(false, false)
 	_check(layout.tap_word() == "Click", "PC browser: Click")
+	_check(str(intro.lines_for("list")[1]).begins_with("Click a player"), "PC browser: the list's first note says Click")
 
 
 func _units() -> Vector2:

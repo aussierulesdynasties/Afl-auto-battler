@@ -608,7 +608,7 @@ func _standing(job: String, m: Dictionary, mine: bool) -> Dictionary:
 		(has["figure"] as Control).name = "Loyalty_" + job
 		has["word"] = Parts.loyalty_word(loyal, _fs)
 	for mark in Opinion.breakdown(GameState.relations, str(m["key"])).slice(0, 2 if _wide else 1):
-		var why := UiKit.lbl("%s, %+d" % [str(mark["why"]), int(mark["points"])] if _low else Opinion.mark_text(mark),
+		var why := UiKit.lbl(Coaches.said("%s, %+d" % [str(mark["why"]), int(mark["points"])] if _low else Opinion.mark_text(mark), m["coach"]),
 				_fs, UiKit.TEXT)
 		why.name = "LoyaltyWhy_" + job
 		(has["why"] as Array).append(why)
@@ -638,7 +638,7 @@ static func our_word(c: Dictionary) -> Array:
 	var broken := CoachMarket.broken_by(c, GameState.my_club)
 	if broken == 0:
 		return []
-	return ["You broke %s to him. Our offers are %d%% less likely to land" % [
+	return [Coaches.said("You broke %s to him. Our offers are %d%% less likely to land", c) % [
 			"a promise" if broken == 1 else "%d promises" % broken, int(round(CoachMarket.BROKEN_TRUST * 100.0 * broken))],
 			"Broken_", UiKit.BAD]
 
@@ -1027,6 +1027,11 @@ func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Co
 	where.custom_minimum_size.y = parts.x
 	facts.add_child(where)
 	facts.add_child(Deal.Facts.new([Coaches.rep_word(c), Coaches.experience_word(c, job)], UiKit.SECONDARY, UiKit.TEXT))
+	var wants := OldPlayers.wants_line(GameState, c, job)
+	if wants != "":
+		var asked := UiKit.lbl(wants, UiKit.SECONDARY, UiKit.TEXT, true)
+		asked.name = "WantsJob_%s_%d" % [job, i]
+		facts.add_child(asked)
 	var box: PanelContainer
 	if _wide:
 		# The largest text needs every unit of the height.

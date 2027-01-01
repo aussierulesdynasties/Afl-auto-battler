@@ -133,7 +133,7 @@ func _member(m: Dictionary) -> Control:
 	var says := ["%s · Pushes to %s" % [_job(str(m["role"])), Council.agenda_label(str(m["agenda"])).to_lower()]]
 	var why := RelationsView.why(GameState.relations, str(m["key"]))
 	if why != "":
-		says.append(why)
+		says.append(Coaches.said(why, m["coach"]))
 	var coach: Dictionary = m["coach"]
 	return _person("Council_" + str(m["job"]), str(m["name"]), Council.loyalty_word(loyal), Parts.loyalty_ink(loyal), str(loyal),
 			says, Callable() if coach.is_empty() else func(): _sheet = CoachSheet.open(self, coach))
@@ -263,8 +263,12 @@ func _tie(kind: String, pair: Array) -> Control:
 	flow.add_child(_name(str(pair[0])))
 	var says := UiKit.line("mentors" if kind == "mentor" else "and", UiKit.SECONDARY, UiKit.MUTED)
 	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	flow.add_child(says)
-	flow.add_child(_name(str(pair[1]), ", his " + str(pair[2]) if str(pair[2]) != "" else ""))
+	# The word between them goes with the second name, so where both don't fit on a line the next one
+	# starts "and Callum Coleman-Jones" and never looks like another pair.
+	var other := UiKit.hbox(UiKit.Space.CLOSE)
+	other.add_child(says)
+	other.add_child(_name(str(pair[1]), ", his " + str(pair[2]) if str(pair[2]) != "" else ""))
+	flow.add_child(other)
 	return flow
 
 

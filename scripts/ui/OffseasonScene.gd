@@ -148,7 +148,7 @@ func _build() -> void:
 	# The whole list is a tab of its own on a PC, and a sheet from Contracts on a phone.
 	if _tab == "list" and not wide:
 		_tab = "contracts"
-	var bar := UiKit.top_bar("Off-season", true)
+	var bar := UiKit.top_bar("Off-season", true, PhoneKit.entry())
 	_root.add_child(bar)
 	if wide:
 		_news_in_bar(bar)
@@ -224,6 +224,7 @@ func _feud_row() -> void:
 		return
 	var b := UiParts.link_row(str(card["title"]), "You have until trades close to answer", "", UiKit.label_ink())
 	b.name = "FeudRow"
+	UiParts.whole_title(b)
 	b.pressed.connect(_open_feud)
 	_root.add_child(b)
 
@@ -236,10 +237,14 @@ func _open_feud() -> void:
 			_build())
 
 
-## The first time the off-season opens, his card is on the page, behind nothing else.
+## The first time the off-season opens, the TV show about us comes first (Documentary), then his card,
+## behind nothing else.
 func _feud_news() -> void:
 	if not is_inside_tree() or not GameState.event_sheets or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self) \
-			or OffseasonCardSheet.is_open(self):
+			or OffseasonCardSheet.is_open(self) or DocumentarySheet.is_open(self):
+		return
+	if not Documentary.unseen(GameState).is_empty():
+		DocumentarySheet.open(self, _build)
 		return
 	var card := Feuds.waiting(GameState)
 	if not card.is_empty() and not bool(card.get("seen", false)):
@@ -799,7 +804,7 @@ func _close_release() -> void:
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):
 		return true
-	if FeudSheet.back(self) or OffseasonCardSheet.back(self):
+	if DocumentarySheet.back(self) or FeudSheet.back(self) or OffseasonCardSheet.back(self):
 		return true
 	if is_instance_valid(_info_overlay):
 		_close_info()
@@ -1240,8 +1245,10 @@ func _talk_promise(v: VBoxContainer, p: Dictionary) -> void:
 	var tap := EventCardView.tap_to_read(0, 0, short, said, v)
 	tap.name = "PromiseWhy"
 	box.add_child(tap)
-	if RecruitPromises.share(GameState, GameState.my_club) < 1.0:
-		var half := _para("You broke a promise to another player in %d, so %s only half believes this one." % [RecruitPromises.broke_year(GameState, GameState.my_club), GameDB.player_display_name(p)], UiKit.SECONDARY, UiKit.BAD)
+	var believed := RecruitPromises.share(GameState, GameState.my_club)
+	if believed != 1.0:
+		var said_of_us := RecruitPromises.believed_line(GameState, GameDB.player_display_name(p))
+		var half := _para(said_of_us, UiKit.SECONDARY, UiKit.BAD if believed < 1.0 else UiKit.GOOD)
 		half.name = "PromiseHalf"
 		box.add_child(half)
 
@@ -1865,6 +1872,7 @@ func _star_row(body: VBoxContainer) -> void:
 		return
 	var b := UiParts.link_row(str(card["title"]), "You could ring his manager on the quiet", "", UiKit.club_ink(str(card["club"]), UiKit.PANEL_ALT))
 	b.name = "TradeStar"
+	UiParts.whole_title(b)
 	b.pressed.connect(_open_star)
 	body.add_child(b)
 
@@ -1881,7 +1889,7 @@ func _open_star() -> void:
 ## The first time the Trade tab opens this off-season: a rival's star's card.
 func _star_news() -> void:
 	if not is_inside_tree() or not GameState.event_sheets or _tab != "trade" or is_instance_valid(_info_overlay) or FirstVisitIntro.is_open(self) \
-			or FeudSheet.is_open(self):
+			or FeudSheet.is_open(self) or DocumentarySheet.is_open(self):
 		return
 	var card := OffseasonCards.waiting(GameState, "star")
 	if not card.is_empty() and not bool(card.get("seen", false)):
@@ -2118,11 +2126,8 @@ func _partner_says() -> VBoxContainer:
 	var cycle := UiKit.lbl(str(stance.get(phase, "")), UiKit.SECONDARY, UiKit.TEXT)
 	cycle.name = "TradeClubPhase"
 	v.add_child(cycle)
-	# A club that isn't dealing with us at all says that, not how it would take a trade.
 	var ties := Deal.club_view(_trade_club)
-	if Raids.shut(GameState, _trade_club):
-		v.add_child(UiKit.lbl(Raids.refusal(GameState, _trade_club, []), UiKit.SECONDARY, UiKit.TEXT, true))
-	elif ties != null:
+	if ties != null:
 		v.add_child(ties)
 	return v
 
@@ -2684,6 +2689,8 @@ func _request_card(id: String) -> PanelContainer:
 			said.append("Wanting to go home halves his chance.")
 		"games":
 			said.append("Wanting a game halves his chance.")
+		"pay":
+			said.append("Wanting more money halves his chance.")
 		"brother":
 			said.append("%s is harder to talk round because he wants to play with his brother." % GameDB.player_display_name(p))
 		"mate":
@@ -2737,6 +2744,7 @@ func _raid_ways(club: String, p: Dictionary) -> VBoxContainer:
 	v.add_child(_para("If we go after %s, %s will try to talk him into staying. There's a %d%% chance that he stays at %s." % [who, them, chance, them], UiKit.BODY, UiKit.TEXT))
 	for way in [["quiet", "Ring %s on the quiet" % who, ["If %s wants to leave, he'll ask to come to us and to no other club." % who,
 			"%s will be angry with us, and won't trade us any other player this off-season, even if %s stays." % [them, who],
+			"For the next few years, %s will want more from us in a trade than they would from another club. That includes a trade for %s." % [them, who],
 			"If our own players ever turn on you, %s will be first in line to go after one of them." % them]],
 			["front", "Ask %s first" % them, ["%s won't be angry with us, and will still trade us other players." % them,
 			"If %s wants to leave, he'll ask for a trade to us or two other clubs. We'll have to make a better offer than those clubs do." % who]]]:
@@ -2844,28 +2852,32 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 		var b := UiParts.player_row(p, code, _kind_age(p), status)
 		b.name = prefix + id
 		var stays := MateMoves.holds_tag(GameState, p) if status == "" else ""
+		var sl: Label = null
 		if stays != "":
 			# A sentence, so it wraps under his name and leaves his ratings their room.
-			var sl := UiKit.lbl(stays, UiKit.SECONDARY, UiKit.TEXT)
+			sl = UiKit.lbl(stays, UiKit.SECONDARY, UiKit.TEXT)
 			sl.name = "RowStays"
 			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.find_child("Who", true, false).add_child(sl)
+			if _wide():
+				b.find_child("Who", true, false).add_child(sl)
 		var pot := str(GameState.pot_view(p)["text"])
 		if UiKit.text_scale > 1.0:
 			# Larger words leave the plates no room beside his name: his figures go under it.
 			b.find_child("Who", true, false).add_child(UiParts.fact_line([["OVR", str(int(Rating.ovr(p)))], ["POT", pot]]))
 		else:
 			b.row.add_child(Deal.plates(p, pot))
+		if not _wide():
+			_phone_pick(b, sl)
 		if chosen.has(id):
 			UiKit.paint_choice(b, true)
 		var key := UiKit.text_action("Profile", UiKit.FINE)
 		key.name = "Profile_" + id
-		key.custom_minimum_size.x = maxf(NameLink.PROFILE_W, key.get_combined_minimum_size().x)
+		key.custom_minimum_size.x = maxf(NameLink.PROFILE_W if _wide() else PICK_KEY_W, key.get_combined_minimum_size().x)
 		key.size_flags_horizontal = Control.SIZE_SHRINK_END
 		key.add_theme_color_override("font_color", UiKit.MUTED)
 		key.pressed.connect(func(): NameLink.open(b, id))
-		b.inset(UiKit.Space.ROOM, int(key.custom_minimum_size.x), UiKit.Space.CLOSE)
+		b.inset(UiKit.Space.ROOM if _wide() else UiKit.Space.CLOSE, int(key.custom_minimum_size.x), UiKit.Space.CLOSE)
 		b.disabled = tag != "" and not chosen.has(id)
 		b.pressed.connect(_toggle.bind(chosen, id))
 		var both := MarginContainer.new()
@@ -2873,6 +2885,33 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 		both.add_child(b)
 		both.add_child(key)
 		body.add_child(both)
+
+
+## On a phone, the least the Profile key at the end of a player's row is wide, and how wide his rating's plate.
+const PICK_KEY_W := 44.0
+const PICK_OVR_W := 42
+
+## A player's row on a phone: its parts stand closer, so the longest position ("Inside midfielder,
+## 26") and both ratings end before the Profile key, and `says` (null for none) runs under his name
+## and his ratings, where his name's own column is too narrow for a sentence.
+func _phone_pick(b: UiParts.RowButton, says: Label) -> void:
+	b.row.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+	var ovr := b.find_child("RowOvr", true, false) as Control
+	if ovr != null:
+		ovr.custom_minimum_size.x = UiKit.px(PICK_OVR_W)
+	if says == null:
+		return
+	var him := UiKit.hbox(UiKit.Space.CLOSE)
+	var lines := UiKit.vbox(UiKit.Space.THIN)
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	for part in b.row.get_children().slice(1):
+		part.reparent(him, false)
+	lines.add_child(him)
+	lines.add_child(says)
+	for box in [him, lines]:
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.row.add_child(lines)
 
 
 ## Add or take out one player or pick; a side holds at most GameState.TRADE_MAX.
@@ -3424,7 +3463,7 @@ func _show_list() -> void:
 	var title := UiKit.sheet_title("Our whole list")
 	(box["outer"] as Control).add_child(title)
 	(box["outer"] as Control).move_child(title, 0)
-	v.add_child(UiKit.lbl("Highest paid first. Tap a name for his profile.", UiKit.SECONDARY, UiKit.TEXT))
+	v.add_child(UiKit.lbl("Highest paid first. %s a name for his profile." % ScreenLayout.tap_word(), UiKit.SECONDARY, UiKit.TEXT))
 	v.add_child(UiKit.spacer(UiKit.GAP))
 	var widths := _list_widths(true, UiKit.BODY)
 	if UiKit.text_scale > 1.2:

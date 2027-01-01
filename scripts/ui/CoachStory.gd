@@ -3,6 +3,10 @@ extends RefCounted
 ## Your coaching career in chapters (CoachTale.gd) as it is read: on Season
 ## stats > Coach the chapter you are in, with the whole story a tap away, and
 ## every chapter on the page a career ends on. Nothing where there is no story.
+## A rival senior coach's (RivalTale.gd) stands on his own page.
+
+## The widest a story is set, so a line of it can be read.
+const READ_W := 640.0
 
 
 ## The chapter you are in under "Your story", with a button to the rest (`host`
@@ -74,12 +78,29 @@ static func _open_past(host: Control, c: Dictionary) -> void:
 	for text in c["record"]:
 		body.add_child(UiKit.lbl(str(text), UiKit.BODY, UiKit.TEXT))
 	if not (c["story"] as Array).is_empty():
-		body.add_child(UiKit.section("His story"))
+		body.add_child(UiKit.section(Coaches.said("His story", c)))
 		body.add_child(_chapters(c["story"], ""))
 	var done := UiKit.btn("Close", UiKit.NAME)
 	done.name = "PastCoachClose"
 	done.pressed.connect(func(): overlay.queue_free())
 	UiParts.foot(box["footer"], null, [done], UiKit.view_width(host) >= 700.0)
+
+
+## Coach `c`'s career as a senior coach, a chapter for each club. Null when there is nothing to tell.
+static func rival(c: Dictionary) -> Control:
+	var story := RivalTale.of(c)
+	if story.is_empty():
+		return null
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.name = "RivalStory"
+	v.add_child(UiKit.section("Career story"))
+	var list := UiKit.vbox(UiKit.Space.COLUMN)
+	v.add_child(list)
+	for ch in story:
+		var one := ch as Dictionary
+		list.add_child(_chapter({"club": one["club"], "from": one["from"], "title": GameDB.club_name(str(one["club"])),
+				"under": RivalTale.span(one), "text": one["text"]}))
+	return v
 
 
 static func _chapters(story: Array, closing: String) -> Control:
@@ -105,7 +126,7 @@ static func _chapter(c: Dictionary) -> Control:
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	said.add_child(UiKit.lbl(str(c["title"]), UiKit.NAME, UiKit.TEXT, true))
-	said.add_child(UiKit.lbl("%s, %s" % [GameDB.club_name(code), CoachTale.span(c)], UiKit.SECONDARY,
+	said.add_child(UiKit.lbl(str(c["under"]) if c.has("under") else "%s, %s" % [GameDB.club_name(code), CoachTale.span(c)], UiKit.SECONDARY,
 			UiKit.club_name_colour(UiKit.club_ink(code))))
 	head.add_child(said)
 	v.add_child(head)

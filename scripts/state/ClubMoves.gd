@@ -96,15 +96,15 @@ static func season_close(gs) -> void:
 
 ## Sacked at the season's close. His time at the club is over either way, so
 ## every arc there ends now. With a reprieve left, a few clubs have a job open
-## for him (the Hub's sacked card lists them); with none, or no club to go
-## to, his coaching career is over. The board stays "sacked" until he takes
+## for him (the Hub's sacked card lists them); with none, only the state leagues
+## do, once (LastClimb); with no club to go to, his coaching career is over. The board stays "sacked" until he takes
 ## a job, so the Hub shows the sacked card.
 static func _sacked(gs, st: Dictionary) -> void:
 	var year := int(gs.season_year)
 	var heir_id := str((st["active"].get("assistant", {}) as Dictionary).get("mem", {}).get("assistant_id", ""))
 	var again := int(st["coach"]["reprieves"]) > 0
 	var jobs := _jobs_after_sack(gs, st) if again else []
-	var state_jobs := StateJob.jobs_after_afl_sack(gs) if again else []
+	var state_jobs := StateJob.jobs_after_afl_sack(gs) if again else LastClimb.jobs(gs)
 	_assistant_leaves(gs, st)
 	_close_for_move(gs, st)
 	st["sack"] = {"from": str(gs.my_club), "year": year, "heir": heir_id}
@@ -120,7 +120,8 @@ static func _sacked(gs, st: Dictionary) -> void:
 	for o in jobs + state_jobs:
 		names.append(str(o["name"]))
 	CoachArcs.log_line(st, year, "Season end", "move", "Sacked by %s. Jobs open at %s." % [club, ", ".join(names)])
-	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s. %s have a senior job open." % [club, _and_list(names)])
+	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s. %s have a senior job open." % [club, _and_list(names)] if again
+			else LastClimb.sacked_news(club, names))
 
 
 ## `names` joined as "A, B and C".
@@ -207,7 +208,8 @@ static func take_job(gs, code: String) -> bool:
 ## The reprieve is spent, as at an AFL club. The club that sacked him names its
 ## new senior coach and plays out this off-season under its own staff
 ## (GameState.offseason_by_staff), and from here the career is a state coach's
-## (StateJob.after_sack): a strong season there brings an AFL board's letter.
+## (StateJob.after_sack): a strong season there brings an AFL board's letter, or,
+## with no second chance left, only a premiership does (LastClimb).
 static func take_state_job(gs, code: String) -> bool:
 	var st := ClubArcs._st(gs)
 	var pick := {}
@@ -220,6 +222,10 @@ static func take_state_job(gs, code: String) -> bool:
 	var year := int(sk.get("year", gs.season_year))
 	var from := str(sk.get("from", gs.my_club))
 	var league := str(pick["league"])
+	var climb := LastClimb.choosing(gs)
+	if climb:
+		st["coach"]["climbed"] = year
+		Heirs.unpick(gs)
 	st["offers"] = []
 	st["state_offers"] = []
 	st["coach"]["reprieves"] = maxi(0, int(st["coach"]["reprieves"]) - 1)
@@ -240,7 +246,7 @@ static func take_state_job(gs, code: String) -> bool:
 		var job := str(heir.get("job", "SA"))
 		CoachMarket._appoint(heir, from, "SC", year, int(gs.career_seed))
 		if not gs._vacancy_open(job):
-			gs.staff_vacancies.append({"job": job, "reason": "Filled from within: his old job is open."})
+			gs.staff_vacancies.append({"job": job, "reason": Coaches.said("Filled from within: his old job is open.", heir)})
 	gs.offseason_by_staff()
 	_leave_club(st, from, year, "sacked")
 	st["coach"]["club"] = ""
@@ -248,6 +254,8 @@ static func take_state_job(gs, code: String) -> bool:
 	Nemesis.you_moved(gs, from, "", {}, year)
 	HonourBoard.change_club(gs, from, "")
 	StateJob.after_sack(gs, code, from, year)
+	if climb:
+		gs.state_job["climb"] = true
 	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s, you are the new senior coach of %s, in the %s. %s" % [
 			GameDB.club_name(from), GameDB.club_name(code), league, successor_line(gs, from, code, year)])
 	return true
@@ -361,6 +369,8 @@ static func record_lines(gs) -> PackedStringArray:
 static func reprieve_line(gs) -> String:
 	if reprieves(gs) > 0:
 		return "Sacked here, you would get one more chance at another club."
+	if LastClimb.possible(gs):
+		return LastClimb.warning()
 	return "This is your last chance: sacked again and your coaching career is over. A premiership earns you another."
 
 
@@ -583,7 +593,7 @@ static func why_open_line(gs, code: String, year: int) -> String:
 		return "The %s board wants to replace %s." % [club, GameDB.player_display_name(now)]
 	var line := _gone_line(gone, code, year)
 	if _signed_at(now, code, year):
-		line += " %s was signed to replace him, but the board wants you instead." % GameDB.player_display_name(now)
+		line += " %s was signed to replace %s, but the board wants you instead." % [GameDB.player_display_name(now), Coaches.pronouns(gone)["him"]]
 	return line
 
 
@@ -631,9 +641,23 @@ static func successor_line(gs, from: String, to: String, year: int) -> String:
 		return "%s have promoted your old assistant %s to replace you." % [old, who]
 	if not prev.is_empty() and str(prev[0]) == to and str(prev[1]) == "SC":
 		if int(prev[2]) == year + 1:
-			return "%s have appointed %s to replace you. %s had just signed him." % [old, who, GameDB.club_name(to)]
-		return "%s have appointed %s to replace you. He makes way for you at %s." % [old, who, GameDB.club_name(to)]
+			return "%s have appointed %s to replace you. %s had just signed %s." % [old, who, GameDB.club_name(to), Coaches.pronouns(c)["him"]]
+		return "%s have appointed %s to replace you. %s makes way for you at %s." % [old, who, Coaches.said("He", c), GameDB.club_name(to)]
 	return "%s have appointed %s to replace you." % [old, who]
+
+
+## Your senior assistant told to take a rival's senior job (arc "assistant"), before he goes:
+## [his id, the club], or [] when nobody is going.
+static func backed_assistant(gs) -> Array:
+	if not ClubArcs.on(gs):
+		return []
+	var rec: Dictionary = (ClubArcs._st(gs)["active"] as Dictionary).get("assistant", {})
+	if not (rec.get("flags", {}) as Dictionary).has("backed"):
+		return []
+	var mem: Dictionary = rec.get("mem", {})
+	var id := str(mem.get("assistant_id", ""))
+	var to := str(mem.get("assistant_code", ""))
+	return [id, to] if to != "" and str((gs.coaches.get(id, {}) as Dictionary).get("club", "")) == str(gs.my_club) else []
 
 
 ## The assistant (arc "assistant") who was backed to go: he takes the rival's
@@ -684,6 +708,15 @@ static func _leave_club(st: Dictionary, from: String, year: int, why: String) ->
 			h["why_left"] = why
 			h["chairman"] = str(st["people"].get("chairman", ""))
 	st["people"].erase("chairman")
+
+
+## Did you take over your club only now, after its season? Then what its players got or missed this
+## season was with the coach before you.
+static func just_arrived(gs) -> bool:
+	if not ClubArcs.on(gs) or str(gs.my_club) == "":
+		return false
+	var moved: Dictionary = (ClubArcs._st(gs)["coach"] as Dictionary).get("moved", {})
+	return str(moved.get("to", "")) == str(gs.my_club) and int(moved.get("year", 0)) == int(gs.season_year)
 
 
 ## Carries out a decided move (an unanswered letter is settled as a no first).
@@ -750,10 +783,12 @@ static func apply_move(gs) -> void:
 	gs.trade_requests = {}
 	gs.week_events = []
 	gs.add_news(ClubArcs.NEWS_KIND, "You are the new senior coach of %s. %s" % [GameDB.club_name(to), successor_line(gs, from, to, year)])
+	PhoneSocial.you_left(gs, from, to, str(mv.get("why", "")) == "sacked")
 	Nemesis.you_moved(gs, from, to, theirs, year)
 	# The reprieve, said plainly at the new club (rule 60).
 	if str(mv.get("why", "")) == "sacked":
 		gs.add_news(ClubArcs.NEWS_KIND, reprieve_line(gs))
+	OldPlayers.sync(gs)
 	# His new players' good years were with the coach before him.
 	GoodYears.drop_old_coaches(gs)
 
@@ -908,6 +943,8 @@ static func record_reunion(gs, st: Dictionary) -> void:
 		var mine := int(s[side])
 		var theirs := int(s[1 - side])
 		flags["won" if mine > theirs else ("drew" if mine == theirs else "lost")] = gs.story_week()
+		# The ending is told months later, and the clubs may have met again by then.
+		rec["mem"]["old_met"] = "in " + Grudges.when_words(gs.season.round_name((gs.season.results as Array).size() - 1), int(gs.season_year))
 
 
 ## The year the coach's last spell at club `code` began, or 0 if he never coached there.

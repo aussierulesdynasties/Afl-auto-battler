@@ -202,8 +202,12 @@ var honour_boards := {}
 ## Every National Draft class by its own name, and what became of its men
 ## (DraftClasses.gd): draft year (string) -> class. Saved.
 var draft_classes := {}
+## The books retired players write about the coach they had (PlayerBooks.gd). Saved.
+var player_books := {}
 ## Every club's named eras, great, terrible and near misses (ClubEras.gd): {"years", "eras"}. Saved.
 var club_eras := {}
+## The Australian Football Hall of Fame (HallOfFame.gd): who is in it, who is waiting, and the year's night. Saved.
+var hall := {}
 ## Every coach in the game, once: cid -> record (Coaches.gd). A club's staff
 ## is read from the records, never stored beside them.
 var coaches := {}
@@ -432,9 +436,15 @@ var factions := {}
 ## what you promised (Feuds.gd; the feuds themselves are ties in bonds). Saved; a
 ## save without it has none.
 var feuds := {}
+## Stars who stay home from training until they are paid, and a trade you promised one (Standoffs.gd).
+## Saved; a save from before it has none.
+var standoffs := {}
 ## Players of a group that gave up on its coach, and who has gone after them
 ## (Raids.gd). Saved; a save without it has none.
 var raids := {}
+## The documentary crew: the club she is filming, its scenes, and the last show (Documentary.gd).
+## Saved; a save without it has none until its next season starts.
+var documentary := {}
 ## The trade period and draft night event cards of this off-season (OffseasonCards.gd).
 ## Saved; a save without it has none.
 var offseason_cards := {}
@@ -451,6 +461,9 @@ var media_memory := {}           # question key -> {year, round} last asked (leg
 ## What each club thinks of you and of its rivals' coaches (ClubTies.gd). Saved; a save
 ## without it has every club neutral.
 var club_ties := {}
+## The coach's phone: everyone who has texted you and what was said (PhoneTexts.gd). Saved; a save
+## without it has an empty phone.
+var phone := {}
 ## The match makes the story: one record per match of yours, oldest first
 ## (MatchStory.record). Empty, and not saved, until the first.
 var match_stories: Array = []
@@ -1271,7 +1284,9 @@ func _save_state() -> Dictionary:
 		"honour_board": honour_board,
 		"honour_boards": honour_boards,
 		"draft_classes": draft_classes,
+		"player_books": player_books,
 		"club_eras": club_eras,
+		"hall": hall,
 		"records": records,
 		"rivalry_history": rivalry_history,
 		"finals_counted_since": finals_counted_since,
@@ -1324,7 +1339,9 @@ func _save_state() -> Dictionary:
 		"council": council,
 		"factions": factions,
 		"feuds": feuds,
+		"standoffs": standoffs,
 		"raids": raids,
+		"documentary": documentary,
 		"offseason_cards": offseason_cards,
 		"story": story,
 		"media_conference": media_conference,
@@ -1332,6 +1349,7 @@ func _save_state() -> Dictionary:
 		"media_memory": media_memory,
 		"losing_streak": losing_streak,
 		"club_ties": club_ties,
+		"phone": phone,
 		"last_side": last_side,
 		"db_draftees": GameDB.draftees,
 		"db_late_draftees": GameDB.late_draftees,
@@ -1679,7 +1697,9 @@ func _restore_career(state: Dictionary) -> bool:
 	council = state.get("council", {}) if state.get("council") is Dictionary else {}
 	factions = state.get("factions", {}) if state.get("factions") is Dictionary else {}
 	feuds = state.get("feuds", {}) if state.get("feuds") is Dictionary else {}
+	standoffs = state.get("standoffs", {}) if state.get("standoffs") is Dictionary else {}
 	raids = state.get("raids", {}) if state.get("raids") is Dictionary else {}
+	documentary = state.get("documentary", {}) if state.get("documentary") is Dictionary else {}
 	offseason_cards = state.get("offseason_cards", {}) if state.get("offseason_cards") is Dictionary else {}
 	var raw_story: Variant = state.get("story", {})
 	var old_calendar := StoryEngine.is_old_calendar(raw_story)
@@ -1699,6 +1719,7 @@ func _restore_career(state: Dictionary) -> bool:
 	media_memory = state.get("media_memory", {})
 	losing_streak = int(state.get("losing_streak", 0))
 	club_ties = state.get("club_ties", {}) if state.get("club_ties") is Dictionary else {}
+	phone = state.get("phone", {}) if state.get("phone") is Dictionary else {}
 	# "my_matchups" in an older save is ignored: key match-ups are cut
 	# (director, 2026-11-07: "Roles replace match-ups").
 	last_side = state.get("last_side", [])
@@ -1827,9 +1848,13 @@ func _restore_career(state: Dictionary) -> bool:
 	draft_classes = state.get("draft_classes", {}) if state.get("draft_classes") is Dictionary else {}
 	if not state.has("draft_classes"):
 		DraftClasses.backfill(self)
+	player_books = state.get("player_books", {}) if state.get("player_books") is Dictionary else {}
 	club_eras = state.get("club_eras", {}) if state.get("club_eras") is Dictionary else {}
 	if not state.has("club_eras"):
 		ClubEras.backfill(self)
+	hall = state.get("hall", {}) if state.get("hall") is Dictionary else {}
+	if not state.has("hall"):
+		HallOfFame.backfill(self)
 	# The honour board (row 122): an older save had none, so it is built once
 	# from what the career recorded; never guessed.
 	Season.beat()
@@ -2562,7 +2587,9 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	almanac = []
 	honour_board = {}
 	draft_classes = {}
+	player_books = {}
 	club_eras = {}
+	hall = {}
 	honour_boards = {}
 	records = {}
 	rivalry_history = {}
@@ -2626,7 +2653,9 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	council = {}
 	factions = {}
 	feuds = {}
+	standoffs = {}
 	raids = {}
+	documentary = {}
 	offseason_cards = {}
 	story = StoryEngine.new_state()
 	media_conference = {}
@@ -2639,6 +2668,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	media_memory = {}
 	losing_streak = 0
 	club_ties = {}
+	phone = {}
 	last_side = []
 	board_patience = new_career_dial(DifficultyDials.BOARD)
 	rival_recruiting = new_career_dial(DifficultyDials.RIVALS)
@@ -3850,6 +3880,7 @@ func finish_intake_draft() -> bool:
 		OwnProspect.check(self, season_year)
 	DraftClasses.draft_night(self, season_year)
 	LifetimeKid.draft_night(self, draft.pick_history)
+	PhoneSocial.draft_night(self, draft.pick_history)
 	# Your picks that passed for a full list go in the draft-night news.
 	var passed_line: String = draft.user_passed_line()
 	if passed_line != "":
@@ -4150,6 +4181,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	# the game, he does not develop.
 	for p in free_agents:
 		DraftAges.turn_year(p, next_year)
+	PhoneSocial.retired(self, intake_summary.get("retired", []), listed)
 	_retirees_to_coaching(intake_summary.get("retired", []), listed)
 	_add_retired_legends(listed)
 	for r in intake_summary.get("retired", []):
@@ -4237,6 +4269,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	_open_board_season()
 	_captaincy_refresh()
 	_bonds_refresh()
+	CoachTurns.season_start(self)
 	Council.ensure(self)
 	Ambitions.ensure(self)
 	_ground_rename_news()
@@ -5474,7 +5507,9 @@ func open_preseason(save := true) -> void:
 	_ensure_plan_known()
 	_draft_class_news()
 	GreatNumbers.open(self)
+	PlayerBooks.open(self)
 	_preseason_opener()
+	Standoffs.open(self)   # a star who won't train until he is paid
 	mark_dirty()
 	if save:
 		autosave()
@@ -5755,8 +5790,9 @@ func _preseason_week_begin() -> Variant:
 		_preseason_cards()
 	else:
 		_recruit_captain_card()
+	Standoffs.week(self, w)
 	if str(PreSeason.STOPS.get(w, "")) == "trial":
-		preseason["trial"] = PreSeason.trial(my_list, career_seed, season_year, my_club)
+		preseason["trial"] = PreSeason.trial(my_list.filter(func(p): return not Standoffs.away(p)), career_seed, season_year, my_club)
 		preseason["trial_seen"] = false
 		return "trial"
 	# No match engine (the dice were removed, director 2026-12-10; row 233): no
@@ -6540,15 +6576,16 @@ func _recruit_captain_card() -> void:
 
 
 ## What your nemesis did over the off-season comes to you before the player meetings
-## (Nemesis.gd): his card waits as the bonding week's does, Round 1's set aside.
+## (Nemesis.gd), and so does a retired player's book about you (PlayerBooks.gd): their
+## cards wait as the bonding week's does, Round 1's set aside.
 func _preseason_opener() -> void:
 	if my_club == "" or not stories_on or is_sacked():
 		return
-	var card := ClubArcs.start_card(self, Nemesis.ARC)
-	if card.is_empty():
+	var cards := [ClubArcs.start_card(self, Nemesis.ARC), PlayerBooks.card(self)].filter(func(c): return not c.is_empty())
+	if cards.is_empty():
 		return
 	preseason["round1"] = week_events
-	week_events = [card]
+	week_events = cards
 	preseason["story_pending"] = true
 
 
@@ -7432,9 +7469,9 @@ func opponent_report(code: String) -> Array:
 	if sq.ai_plans:
 		var sc: Dictionary = club_staff(code).get("SC", {})
 		coach.append(RivalRead.coach_line(GameDB.player_display_name(sc) if not sc.is_empty() else "",
-				sq.coach_style))
+				sq.coach_style, sc))
 		coach.append(RivalRead.box_line(sq.tactics_read, has_tagger))
-		coach.append(RivalRead.counter_line())
+		coach.append(RivalRead.counter_line(sc))
 	var out := []
 	var seen := {}
 	for part in [["How they play", play], ["Who matters", people], ["Their coach", coach]]:
@@ -7478,6 +7515,8 @@ func week_changes() -> Dictionary:
 				why = "suspended, %s" % ("1 wk" if suspended == 1 else "%d wks" % suspended)
 			elif p.has("season_ban"):
 				why = "banned for the season"
+			elif Standoffs.away(p):
+				why = "staying home over his pay"
 			elif wks > 0:
 				why = "injured, %s" % ("1 wk" if wks == 1 else "%d wks" % wks)
 			elif bool(p.get("rested", false)):
@@ -8443,7 +8482,7 @@ func _grant_xp(club: String, list: Array, res: Dictionary, staffs = null) -> Dic
 			game = float(_xp_amount(stats, on_ground, on_bench)) / float(XP_SENIOR_GAME)
 		elif reserves:
 			game = Growth.VFL_SHARE
-		var trains := int(p.get("injury_weeks", 0)) <= 0 and not bool(p.get("rested", false))
+		var trains := int(p.get("injury_weeks", 0)) <= 0 and not bool(p.get("rested", false)) and not Standoffs.away(p)
 		var mult := _club_mult(club, p, staff, on_ground, plan)
 		var per_point := Growth.xp_per_point(p) if game > 0.0 or trains else 0.0
 		var m_xp := Growth.match_xp(p, game, per_point) * mult
@@ -9506,6 +9545,7 @@ func _close_season_awards() -> void:
 			my_club, season_year, my_first_season, start_mode)
 	DraftClasses.season_end(self)
 	ClubEras.season_end(self)
+	HallOfFame.season_end(self)
 	LifetimeKid.season_end(self)
 	# Your club annual starts with your first season: the years played
 	# without you (sim_ahead) are on the honour roll, not in your annual.
@@ -9532,6 +9572,7 @@ func _close_season_awards() -> void:
 	_board_season_end()
 	BoardPitch.after_season(self)
 	ClubMoney.settle_season(self)   # revenue moves with the finish before anyone hires on it
+	PhoneSocial.season_end(self)
 	_coaching_offseason()
 	# Coach arcs: a sacked or poached coach changes clubs (ClubMoves).
 	ClubMoves.season_close(self)
@@ -10569,12 +10610,13 @@ func open_offseason(keep_staff := false) -> void:
 	_dev_promises_lapse()
 	Promises.card_season_end(self)
 	_recruit_news(RecruitPromises.season_end(self))
+	CoachTurns.season_end(self)
 	Promises.season_end(self)
 	PlayerManagers.season_end(self)
 	# Ambitions still open are judged where they stand (Ambitions.season_end).
-	for ev in Ambitions.season_end(self):
-		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
+	_ambition_news(Ambitions.season_end(self))
 	GoodYears.season_end(self)
+	HallOfFame.remember(self)
 	TemperTurns.season_end(self)
 	_factions_season_end()
 	ClubMoney.settle_season(self)
@@ -10634,8 +10676,11 @@ func open_offseason(keep_staff := false) -> void:
 	LegacyRollover.canon_offseason(self)
 	# A new club's approaches are settled first: it had first call.
 	ExpansionBuild.resolve(self)
+	# The documentary goes on TV before any club deals (Documentary.gd).
+	Documentary.air(self)
 	# Two teammates who can't stand each other: one says "him or me" (Feuds.gd).
 	Feuds.season_end(self)
+	Standoffs.season_end(self)
 	# No rating or injury moves while rivals re-sign: each list's best 22 only
 	# needs working out again when the list itself changes.
 	TradeValue.remember_bars(true)
@@ -10680,6 +10725,8 @@ func open_offseason(keep_staff := false) -> void:
 	_open_market_from_day_one()
 	Season.beat()
 	Raids.tell(self)
+	PhoneTexts.offseason(self)
+	PhoneSocial.offseason(self)
 	var cap_line := LeagueNews.cap_line(season_year + 1)
 	if cap_line != "":
 		add_news("league", cap_line)
@@ -11234,6 +11281,7 @@ func _resign(p: Dictionary, years: int, salary := -1, floor_price := -1, shape :
 	CapRules.sign(p, salary if salary > 0 else ask, years, shape)
 	p["contract_years"] = years + 1
 	p["resigned"] = true
+	p["new_deal"] = season_year   # an underpaid star hears about it (Standoffs)
 	p.erase("talks")
 	# A man who wanted his club to sign him on has it (Ambitions).
 	Ambitions.contract_signed(self, _club_code_of(p), p)
@@ -11251,17 +11299,26 @@ func _club_code_of(p: Dictionary) -> String:
 	return ""
 
 
-## An ambition met or gone sour at your club is news; a rival's is not.
-func _ambition_news(club: String, p: Dictionary, how: String) -> void:
-	if club != my_club or how == "lapsed":
-		return
-	var a: Dictionary = p.get(Ambitions.KEY, {})
-	var label := str(Ambitions.kind_cfg(str(a.get("k", ""))).get("label", "")).to_lower()
-	var who := GameDB.player_display_name(p)
-	if how == "met":
-		add_news("club", "%s got what he wanted this season: %s." % [who, label])
-	else:
-		add_news("club", "%s has given up on %s this season, and holds it against you." % [who, label])
+## Ambitions met or gone sour at your club are news; a rival's are not. Men who wanted the same thing
+## and heard the same day share one line. `evs`: [{"club", "p", "e"}] (Ambitions.after_round, season_end).
+func _ambition_news(evs: Array) -> void:
+	var who := {}
+	for ev in evs:
+		var how := str(ev["e"])
+		if str(ev["club"]) != my_club or how == "lapsed":
+			continue
+		var a: Dictionary = (ev["p"] as Dictionary).get(Ambitions.KEY, {})
+		var key := [how, str(Ambitions.kind_cfg(str(a.get("k", ""))).get("label", "")).to_lower()]
+		if not who.has(key):
+			who[key] = []
+		(who[key] as Array).append(GameDB.player_display_name(ev["p"]))
+	for key in who:
+		var names := DraftClasses._and(who[key])
+		var one: bool = (who[key] as Array).size() == 1
+		if str(key[0]) == "met":
+			add_news("club", "%s got what %s wanted this season: %s." % [names, "he" if one else "they", key[1]])
+		else:
+			add_news("club", "%s %s given up on %s this season, and %s it against you." % [names, "has" if one else "have", key[1], "holds" if one else "hold"])
 
 
 ## He leaves `code` for good: how, for whom and on whose call go on his career
@@ -11881,9 +11938,14 @@ func _open_market(players: Array) -> void:
 			if str(p.get("released_by", "")) != code and _offer_of(p, code).is_empty() and fa_role(p, code) != "depth" \
 					and not _barred_for(code, p):
 				wanted.append(p)
+		# Its coach goes after the men he played with under a coach he can't forgive (OldPlayers).
+		var old_mates := {}
+		for p in wanted:
+			if not OldPlayers.pull(self, p, code).is_empty():
+				old_mates[str(p["id"])] = OldPlayers.CHASE
 		wanted.sort_custom(func(a, b):
-			var ga := _gain(a, code)
-			var gb := _gain(b, code)
+			var ga := _gain(a, code) + int(old_mates.get(str(a["id"]), 0))
+			var gb := _gain(b, code) + int(old_mates.get(str(b["id"]), 0))
 			if ga != gb:
 				return ga > gb
 			return ranked.find(a) < ranked.find(b))
@@ -12039,6 +12101,7 @@ func _add_offer(p: Dictionary, code: String, open: Dictionary, role: String, ft:
 	if filler:
 		o["filler"] = true
 	o.merge(MateMoves.pull(self, p, code))
+	o.merge(OldPlayers.pull(self, p, code))
 	(p["offers"] as Array).append(o)
 
 
@@ -12317,7 +12380,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 					"with": str((fa_lost[-1] as Dictionary).get("with", ""))})
 	else:
 		var lead := Contracts.best_offer(p, p["offers"])
-		out["reason"] = "Our offer leads." if lead == mine else "%s's offer leads." % GameDB.club_name(str(lead["club"]))
+		out["reason"] = "Our offer leads." if lead == mine else "%s offer leads." % CopyRules.possessive(GameDB.club_name(str(lead["club"])))
 	if str(out["answer"]) == "signed":
 		RecruitUndo.push(self, snap, "sign", p)
 	mark_dirty()
@@ -12403,7 +12466,7 @@ func _decide_fa(p: Dictionary) -> String:
 			fa_last_why = str(Contracts.prefers_why(p, best, mine)[1])
 		if fa_last_why != "":
 			fa_lost.append({"id": str(p["id"]), "name": GameDB.player_display_name(p),
-					"club": str(best["club"]), "code": fa_last_why, "with": str(best.get("tie_with", ""))})
+					"club": str(best["club"]), "code": fa_last_why, "with": str(best.get("boss_with" if fa_last_why == "fa_boss" else "tie_with", ""))})
 	if not bool(best.get("filler", false)) and (str(best["club"]) != my_club or _autopilot):
 		_targets_signed[str(best["club"])] = int(_targets_signed.get(str(best["club"]), 0)) + 1
 	_sign_fa(p, str(best["club"]), int(best["salary"]), int(best["years"]), _offer_shape(best))
@@ -12440,7 +12503,9 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "ev
 			Contracts.lowest(p, years, PlayerManagers.off(self, code, p)), int((p.get("talks", {}) as Dictionary).get("failed", 0)))
 	var lost := code != my_club and not _offer_of(p, my_club).is_empty()
 	var deal := _offer_of(p, code).duplicate()
+	var from := str(p.get("released_by", ""))
 	_join(code, p)
+	PhoneSocial.signed(self, p, from, code)
 	_resign(p, years, salary, -1, shape)
 	RecruitPromises.signed(self, p, code, deal, code == my_club and not _autopilot)
 	p.erase("offers")
@@ -12489,8 +12554,13 @@ func _join(code: String, p: Dictionary) -> void:
 				"project", str(p.get("club", "")), project_job(p), "ended by a move"))
 	if str(p.get("club", "")) != code:
 		GreatNumbers.moved(self, p, code)
+	# Back with the club that let him test the market, he wears his own number again.
+	var back := [str(p.get("club", "")), str(p.get("released_by", ""))].has(code)
 	p["club"] = code
-	p["num"] = _next_jumper_number(list, code, p)
+	if not back or int(p.get("num", 0)) <= 0 \
+			or list.any(func(q): return not is_same(q, p) and int(q.get("num", 0)) == int(p["num"])) \
+			or GreatNumbers.held(self, code).has(int(p["num"])):
+		p["num"] = _next_jumper_number(list, code, p)
 	p.erase("train_plan")
 	for key in ["train_focus", "train_focus_year"]:
 		p.erase(key)
@@ -13471,6 +13541,7 @@ func _move_asset(a: Dictionary, from: String, to: String) -> void:
 		return
 	(season.lists[from] as Array).erase(a)
 	_join(to, a)
+	Standoffs.joined(a)
 
 
 # ---------------------------------------------------------------------------
@@ -14293,7 +14364,8 @@ func trade_ask(p: Dictionary, code: String, league: Dictionary) -> Dictionary:
 	var unsettled := int(p.get("faction_out", 0)) == season_year or Ambitions.asks_out(p, season_year)
 	# He and a teammate can't stand each other, and one of them has to go (Feuds.gd).
 	var feud := Feuds.out_of(self, code, p)
-	if not side.has(id) or unsettled or not feud.is_empty():
+	var pay := Standoffs.out_of(self, code, p)
+	if not side.has(id) or unsettled or not feud.is_empty() or not pay.is_empty():
 		starts = trade_suitors(p, code, bars)
 	var games := int((season_tally.get(id, {}) as Dictionary).get("games", 0))
 	var stands := PlayerManagers.terms_all(self, p, bars.keys())
@@ -14302,6 +14374,9 @@ func trade_ask(p: Dictionary, code: String, league: Dictionary) -> Dictionary:
 		ask = TradeRequests.unsettled(p, starts, bars.keys().filter(func(c): return str(c) != code), season_year, stands)
 		if not ask.is_empty():
 			ask.merge({"why": "feud", "with": feud["with"], "how": feud["how"], "shut": feud["shut"]}, true)
+	# He wants more money than his club would give him (Standoffs.gd).
+	if ask.is_empty() and not pay.is_empty():
+		ask = Standoffs.request(self, code, p, starts)
 	if ask.is_empty():
 		ask = TradeRequests.asks(p, code, season_year, league["states"], starts, side.has(id), games, stands)
 	if ask.is_empty() and unsettled:
@@ -14318,6 +14393,8 @@ func _collect_trade_requests() -> void:
 		for p in season.lists[code]:
 			if str(code) == my_club and Feuds.held(self, str(p["id"])):
 				continue   # you owe him an answer first
+			if str(code) == my_club and Feuds.walked_out(p):
+				continue   # his contract is up and he won't sign another: free agency, not a trade
 			var ask := trade_ask(p, str(code), league)
 			if ask.is_empty():
 				continue
@@ -14325,7 +14402,8 @@ func _collect_trade_requests() -> void:
 			ask["club"] = str(code)
 			trade_requests[id] = ask
 			_captain_asked(str(code), id)
-			var first := TradeRumours.called_it(self, p, ask["to"])
+			# One who will go to anyone proves no journalist right.
+			var first := TradeRumours.called_it(self, p, ask["to"]) if str(ask["why"]) != "pay" else ""
 			if str(code) == my_club or (ask["to"] as Array).has(my_club) or str(ask["why"]) == "feud":
 				add_news("trade", (_request_line(p, ask) + " " + first).strip_edges())
 			elif (ask.get("cut", []) as Array).has(my_club):
@@ -14428,12 +14506,16 @@ func _request_line(p: Dictionary, ask: Dictionary) -> String:
 	var to := str(names[-1]) if names.size() < 2 else ", ".join(names.slice(0, -1)) + " or " + str(names[-1])
 	if str(ask["why"]) == "feud":
 		return Feuds.request_line(self, p, ask, at, to)
+	if str(ask["why"]) == "pay":
+		return Standoffs.request_line(p, ask, at)
 	var put := PlayerManagers.put_line(p) if (ask.get("put", []) as Array).has(my_club) else ""
 	if str(ask["why"]) == "home":
 		return "%s (%s) has asked to be traded home: %s." % [who, at, to] + put
 	if str(ask.get("word", "")) != "":
 		return "%s (%s) has asked for a trade because %s broke their promise to give him %s. He wants to go to %s." % [who, at, at, str(ask["word"]), to] + put
 	if str(ask["why"]) == "unsettled":
+		if str(ask.get("over", "")) != "":
+			return "%s (%s) has asked for a trade because he can't stand his teammate %s: %s." % [who, at, str(ask["over"]), to] + put
 		return "%s (%s) has asked for a trade after falling out with the coach: %s." % [who, at, to] + put
 	return "%s (%s) has asked for a trade to get a game: %s." % [who, at, to] + put
 
@@ -14472,9 +14554,11 @@ func _ask_to_stay(id: String) -> bool:
 	if not StoryEngine.risk_hit(career_seed, season_year, 0, "talk_round|" + id, request_stay_chance(id)):
 		return false
 	trade_requests.erase(id)
+	Raids.talked_round(self, id)
 	for o in trade_offers:
 		if str(o["status"]) == "open" and (o["take"] as Array).has(id):
 			o["status"] = "withdrawn"
+	_find_player(id).erase("wants_pay")
 	var club := str(ask["club"])
 	if club == my_club or (ask["to"] as Array).has(my_club):
 		add_news("trade", "%s stays at %s after talks with the coach." % [GameDB.player_display_name(_find_player(id)),
@@ -14825,7 +14909,11 @@ func _offers_for_request(id: String, prospects: Dictionary) -> bool:
 	if str(ask["club"]) != my_club or p.is_empty():
 		return false
 	var any := false
+	var made := 0
 	for club in ask["to"]:
+		# One who wants more money will go anywhere: the keenest few clubs ask.
+		if str(ask["why"]) == "pay" and made >= Standoffs.OFFERS:
+			break
 		var key := "%s|%s" % [str(club), id]
 		if not season.lists.has(str(club)) or (trade_declined.has(key) and int(trade_declined[key]) >= season_year - 1):
 			continue
@@ -14835,6 +14923,7 @@ func _offers_for_request(id: String, prospects: Dictionary) -> bool:
 		trade_offers.append({"club": str(club), "give": pkg.map(func(a): return str(a["id"])),
 				"take": [id], "status": "open", "request": true})
 		any = true
+		made += 1
 		add_news("trade", "%s have made an offer for %s." % [GameDB.club_name(str(club)), _names([p])])
 	return any
 
@@ -14857,7 +14946,7 @@ func _worth_to(club: String, asset: Dictionary, prospects: Dictionary, seen := f
 	var bars := TradeValue.selection_bars((season.lists[club] as Array).filter(func(q): return q != asset))
 	var growing := phase == "rebuilding" and float(asset.get("age", 30.0)) <= 23.0 \
 			and TradeValue.future_rating(asset, scouts) >= TradeValue.now_rating(asset, scouts) + 3.6
-	if not own and TradeValue.fit(asset, bars, scouts) < 0.6 and not growing:
+	if not own and TradeValue.room(asset, bars, scouts) < 0.6 and not growing:
 		return 0.0
 	var games := -1
 	if seen and season_tally.has(str(asset["id"])):
@@ -15480,6 +15569,9 @@ func _execute_trade(a: String, b: String, a_gives: Array, b_gives: Array) -> voi
 	for x in b_gives:
 		_move_asset(x, b, a)
 		_note_pick_got(x, b, a, a_gave)
+	if my_club != "" and my_club in [a, b]:
+		PhoneTexts.traded(self, b if a == my_club else a, a_gives if a == my_club else b_gives, trade_requests.keys())
+	PhoneSocial.traded(self, a, b, a_gives, b_gives)
 	for x in a_gives + b_gives:
 		trade_requests.erase(str(x["id"]))
 		if not Contracts.is_pick(x):
@@ -15529,6 +15621,7 @@ func _close_free_agency() -> void:
 	fa_closed_year = season_year
 	_list_left_alone = alone
 	Feuds.close(self)
+	Standoffs.close(self)
 	if alone:
 		_ask_veterans_like_a_rival()
 	else:
@@ -17827,6 +17920,8 @@ func _open_board_season() -> void:
 	Presidents.ensure(self)
 	ClubArcs.season_start(self)
 	Heirs.season_start(self)
+	PhoneTexts.season_start(self)
+	PhoneSocial.season_start(self)
 	_next_week_event()
 ## The board's confidence in you, 0 to 100.
 func board_confidence() -> int:
@@ -18113,10 +18208,12 @@ func _opinion_after_round(results: Array) -> void:
 						PlayerCalls.left_out(self, p)
 					if final:
 						TemperTurns.left_out_of_final(self, p, code)
+						PlayerBooks.left_out_of_final(self, p, code, when, int(res["score"][side]) > int(res["score"][1 - side]))
 					# The men tied to him take it too (Bonds.fallout).
 					apply_bond_fallout(id, "drop", club_of)
 	# Teammates who are rivals: a week apart or a win together (Feuds.gd).
 	Feuds.after_round(self, results)
+	Standoffs.after_round(self, last_phase == "regular")
 	_round_no_room = {}
 	_players_now = {}
 	_factions_after_round()
@@ -18125,11 +18222,12 @@ func _opinion_after_round(results: Array) -> void:
 		for p in season.lists[code]:
 			ClubLife.drift_morale(p, Opinion.coach_opinion(relations, Opinion.player_key(str(p["id"])), mine),
 					Factions.morale_shift(self, str(code), str(p["id"])))
+	# A first game at the club the documentary crew is filming (Documentary.gd).
+	Documentary.after_round(self, results)
 	# Every club's council reads the side it picked (Council.after_round).
 	Council.after_round(self, results)
 	# Every club's players' ambitions move (Ambitions.gd); yours make the news.
-	for ev in Ambitions.after_round(self, results):
-		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
+	_ambition_news(Ambitions.after_round(self, results))
 	# What free agents were promised (RecruitPromises.gd), every club by the same rules.
 	_recruit_news(RecruitPromises.after_round(self, results, _round_unavailable))
 
@@ -18151,7 +18249,7 @@ func _recruit_news(settled: Array) -> void:
 ## stands with whom, pressure, demands and ultimatums. Yours come to you as
 ## cards on the group's leader (StoryEngine.note_event: faction_demand,
 ## faction_ultimatum); a rival's coach answers his own by his standing
-## (Factions.ai_answer), and the league hears when one breaks.
+## and by what has happened to him (CoachTurns.answer), and the league hears when one breaks.
 func _factions_after_round() -> void:
 	if season == null:
 		return
@@ -18167,17 +18265,18 @@ func _factions_after_round() -> void:
 			var f: Dictionary = ev["f"]
 			match str(ev["e"]):
 				"demand":
+					Documentary.group(self, club, f)
 					_culture_move(club, "together", int((Factions.cfg()["together"] as Dictionary).get("demanding", 0)),
 							"%s want something from the coach" % str(Factions.kind_cfg(str(f["k"]))["group_word"]).capitalize())
 					if mine:
 						StoryEngine.note_event(story, "faction_demand", str(f["leader"]), week)
 					else:
-						faction_answer(club, f, Factions.ai_answer(self, club, f))
+						faction_answer(club, f, CoachTurns.answer(self, club, f))
 				"ultimatum":
 					if mine:
 						StoryEngine.note_event(story, "faction_ultimatum", str(f["leader"]), week)
 					else:
-						faction_answer(club, f, Factions.ai_answer(self, club, f))
+						faction_answer(club, f, CoachTurns.answer(self, club, f))
 				"broken":
 					faction_answer(club, f, "broken")
 
@@ -18209,6 +18308,8 @@ func faction_answer(club: String, f: Dictionary, how: String) -> Dictionary:
 			story_week())
 	if int(res["together"]) != 0:
 		_culture_move(club, "together", int(res["together"]), Factions.why_line(f, str(res["key"])))
+	# The papers said so already: one line a season about the same man.
+	var told := int(leader.get("faction_out", 0)) == int(season_year)
 	if how == "split" or how == "broken":
 		if not leader.is_empty():
 			leader["faction_out"] = int(season_year)
@@ -18216,7 +18317,10 @@ func faction_answer(club: String, f: Dictionary, how: String) -> Dictionary:
 	if club != my_club:
 		var line := Factions.news_line(GameDB.club_name(club), f, how,
 				GameDB.player_display_name(leader) if not leader.is_empty() else "Its leader")
-		if line != "":
+		var turn := CoachTurns.answered(self, club, f, how, leader)
+		if turn != "":
+			add_news("club", turn)
+		if line != "" and not told and not (turn != "" and how == "meet"):
 			add_news("club", line)
 	mark_dirty()
 	return res
@@ -18806,6 +18910,7 @@ func _board_season_end() -> void:
 		end["verdict"] = Presidents.sack_verdict(self)
 		board["president_sack"] = Presidents.sack_reason(self, my_club, false) + "."   # why, for the sacked page
 	# A culture crisis is judged on what you had to do, whatever the board's patience says.
+	var needed := ""
 	match CultureCrisis.verdict(self):
 		"kept":
 			end["sacked"] = false
@@ -18817,6 +18922,7 @@ func _board_season_end() -> void:
 			end["sacked"] = true
 			end["verdict"] = "The board has sacked you."
 			board["crisis_sack"] = true
+			needed = CultureCrisis.goal_words(CultureCrisis.record(self)["mem"]["goal"])
 	conf = int(end["confidence"])
 	var verdict := str(end["verdict"])
 	board["warned"] = bool(end["warned"])
@@ -18829,7 +18935,8 @@ func _board_season_end() -> void:
 	board["verdict"] = verdict
 	board["why"] = verdict
 	add_news("board", "%s board: %s (%s)" % [GameDB.club_name(my_club), verdict,
-			"goal met" if met else "goal missed: " + str(goal.get("text", ""))])
+			"goal missed: " + needed.left(1).to_upper() + needed.substr(1) if needed != ""
+			else "goal met" if met else "goal missed: " + str(goal.get("text", ""))])
 
 
 ## Deals the coming week: new clubs' build week, development promises, the league's year events, then (for a
@@ -18837,6 +18944,7 @@ func _board_season_end() -> void:
 ## week's coach arcs, Legacy and career-end steps.
 func _next_week_event() -> void:
 	ExpansionBuild.week(self)
+	HallOfFame.week(self)
 	_dev_promise_week()
 	week_events = []
 	# The league's real year events land whatever your week holds (a sacked
@@ -18857,6 +18965,7 @@ func _next_week_event() -> void:
 	LegacyRollover.week(self)
 	CareerEnd.week(self)
 	Heirs.week(self)
+	Documentary.week(self)
 
 
 ## Skip to the end of the season (director, 2026-11-07: "We need to bring back
@@ -19057,12 +19166,14 @@ func _settle_week_event() -> void:
 			var when := season.round_name(int(facts.get("round", 1)) - 1) if int(facts.get("finals_week", 0)) == 0 else "Finals"
 			Opinion.card_move(relations, Opinion.player_key(str(card["player_id"])), int(cost["trust"]),
 					str(cost.get("why", "You said nothing")), int(season_year), when, bool(cost.get("scar", false)), my_club)
+		Standoffs.answered(self, card, -1)
 		card["resolved"] = true
 		card["choice"] = -1
 		card["outcome"] = str(cost.get("text", "Business as usual."))
 		StoryEngine.record_choice(story, card, -1, story_week())
 		ClubArcs.answered(self, card, -1)
 		Heirs.answered(self, card, -1)
+		PlayerBooks.answered(self, card, -1)
 		mark_dirty()
 
 
@@ -19094,9 +19205,15 @@ func resolve_card(index: int, choice: int) -> String:
 	card["outcome"] = out
 	ClubArcs.answered(self, card, choice)
 	LegacyRollover.answered(self, card, choice)
-	var ended := CareerEnd.answered(self, card, choice)
+	var ended := Documentary.answered(self, card, choice)
+	if ended == "":
+		ended = CareerEnd.answered(self, card, choice)
 	if ended == "":
 		ended = Heirs.answered(self, card, choice)
+	if ended == "":
+		ended = Standoffs.answered(self, card, choice)
+	if ended == "":
+		ended = PlayerBooks.answered(self, card, choice)
 	if ended != "":
 		out = ended
 		card["outcome"] = out
@@ -19549,7 +19666,7 @@ func coach_offer_weight(cid: String, job: String, over := 0.0) -> int:
 	var c: Dictionary = coaches.get(cid, {})
 	var ask := ClubMoney.coach_ask(c, job)
 	return int(round(100.0 * CoachMarket.stay_chance(c, CoachBoard.counter_offer(c), job, season_year,
-			_club_season(str(c.get("club", ""))), ClubMoney.over_ask_points(over))))
+			_club_season(str(c.get("club", ""))), ClubMoney.over_ask_points(over) + OldPlayers.pull_points(c, my_club))))
 
 
 ## `club`'s season as its coaches weigh it: goal met, finals, a flag.
@@ -19569,7 +19686,7 @@ func _approach(cid: String, job: String, room: bool, over := 0.0) -> Dictionary:
 	var offer := CoachBoard.counter_offer(c)
 	var line := ""
 	var joined := false
-	if CoachMarket.ai_counter(c, job, season_year, result, ClubMoney.over_ask_points(over)):
+	if CoachMarket.ai_counter(c, job, season_year, result, ClubMoney.over_ask_points(over) + OldPlayers.pull_points(c, my_club)):
 		CoachBoard.mark_turned_down(c, my_club, season_year)
 		line = CoachBoard.stayed_line(c, home, offer, result)
 	else:
@@ -19610,12 +19727,19 @@ func _coaching_offseason() -> void:
 	for a in coach_approaches:
 		if not bool(a.get("kept", false)):
 			promised[str(a["cid"])] = [str(a["club"]), str(a["job"]), float(a.get("over", 0.0))]
+	# So does the assistant you told to take a rival's senior job: they sign nobody else for it.
+	var gone := ClubMoves.backed_assistant(self)
+	if not gone.is_empty():
+		promised[str(gone[0])] = [str(gone[1]), "SC", 0.0]
+		(ctx["protected"] as Dictionary).erase(str(gone[0]))
 	ctx["promised"] = promised
 	# Your coaches you told to take it: they go with your backing (OldAssistants).
 	var backed := {}
 	for a in coach_approaches:
 		if str(a.get("choice", "")) == "go":
 			backed[str(a["cid"])] = true
+	if not gone.is_empty():
+		backed[str(gone[0])] = true
 	# The Council first: a member at the end of his tether walks out, at every
 	# club (Council.season_end); then the market moves everyone else.
 	var walked := {}
@@ -19627,6 +19751,8 @@ func _coaching_offseason() -> void:
 	var before := Council.posts(self)
 	var seniors := OldAssistants.senior_coaches(self)
 	var watching := CoachBoard.watch_snapshot(coaches)
+	var jobs := OldPlayers.jobs(self)
+	OldPlayers.sync(self)
 	var out := CoachMarket.offseason(ctx)
 	for v in out["vacancies"]:
 		if not _vacancy_open(str(v["job"])):
@@ -19639,18 +19765,22 @@ func _coaching_offseason() -> void:
 	var tops := OldAssistants.top_jobs(self, seniors)
 	# Your nemesis: his news says it in his words.
 	var his := Nemesis.sync(self, season_year)
+	# The men whose coach left take it; a coach at a new club starts afresh.
+	Council.after_market(self, before, walked)
+	# Your old players who coach now: their news says how they left you.
+	his.append_array(OldPlayers.after_market(self, jobs))
 	for t in out["news"]:
 		if not his.has(str(t)) and not tops.any(func(j): return (j["plain"] as Array).has(str(t))):
 			add_news("coaching", str(t))
 	for j in tops:
 		add_news(OldAssistants.NEWS_KIND, "%s. %s" % [j["headline"], j["line"]], "",
 				{"headline": j["headline"], "standfirst": j["line"], "club": j["club"]})
+		PhoneTexts.top_job(self, str(j["cid"]), str(j["club"]))
+	PhoneSocial.coaches_moved(self, seniors)
 	# Your watchlist (CoachBoard): a line for each watched coach the market moved.
 	for t in CoachBoard.watch_lines(watching, coaches, my_club, season_year):
 		add_news("coaching", str(t))
 	coach_approaches = []
-	# The men whose coach left take it; a coach at a new club starts afresh.
-	Council.after_market(self, before, walked)
 	Council.ensure(self)
 	Ambitions.ensure(self)
 
@@ -19706,6 +19836,7 @@ func _find_coach_approaches() -> void:
 		return
 	coach_approach_year = season_year
 	coach_approaches = []
+	OldPlayers.sync(self)
 	var copy: Dictionary = coaches.duplicate(true)
 	CoachMarket.offseason(_coach_market_ctx(copy, coach_archive.duplicate(true)))
 	for cid in coaches:
@@ -19718,9 +19849,9 @@ func _find_coach_approaches() -> void:
 					"job": str(n["job"]), "choice": "", "kept": false, "text": "",
 					"over": float(n.get("over_ask", 0.0))})
 	for a in coach_approaches:
-		add_news("coaching", "%s want our %s, %s, as their %s." % [GameDB.club_name(str(a["club"])),
+		add_news("coaching", ("%s want our %s, %s, as their %s. %s" % [GameDB.club_name(str(a["club"])),
 				CoachMarket._job_word(str(a["from_job"])), _coach_name(coaches[str(a["cid"])]),
-				CoachMarket._job_word(str(a["job"]))])
+				CoachMarket._job_word(str(a["job"])), OldPlayers.behind(self, coaches[str(a["cid"])], str(a["club"]))]).strip_edges())
 	mark_dirty()
 
 
@@ -19730,11 +19861,11 @@ func approach_promise_block(i: int) -> String:
 		return "No such approach."
 	var a: Dictionary = coach_approaches[i]
 	if str(a["from_job"]) == "SA":
-		return "He is already our senior assistant."
+		return Coaches.said("He is already our senior assistant.", a)
 	if Coaches.OFFICE_JOBS.has(str(a["from_job"])):
 		return "He isn't a coach."
 	if CoachMarket.holds_promise(coaches.get(str(a["cid"]), {}), my_club):
-		return "You have already promised him that job."
+		return Coaches.said("You have already promised him that job.", a)
 	return ""
 
 
@@ -19752,7 +19883,7 @@ func approach_weight(i: int, choice: String) -> int:
 ## The points a rival's money over his ask takes off his weighing (ClubMoney.over_ask_points).
 func _approach_points(a: Dictionary) -> int:
 	var ask := ClubMoney.coach_ask(coaches.get(str(a["cid"]), {}), str(a["job"]))
-	return ClubMoney.over_ask_points(float(a.get("over", 0.0)))
+	return ClubMoney.over_ask_points(float(a.get("over", 0.0))) + OldPlayers.pull_points(coaches.get(str(a["cid"]), {}), str(a["club"]))
 
 
 ## Why you can't offer him senior assistant, or "" when you can.
@@ -19761,14 +19892,14 @@ func approach_promote_block(i: int) -> String:
 		return "No such approach."
 	var a: Dictionary = coach_approaches[i]
 	if str(a["from_job"]) == "SA":
-		return "He is already our senior assistant."
+		return Coaches.said("He is already our senior assistant.", a)
 	if Coaches.OFFICE_JOBS.has(str(a["from_job"])):
 		return "He isn't a coach."
 	var staff := Coaches.staff(coaches, my_club)
 	if staff.has("SA"):
 		var sa: Dictionary = coaches.get(str(staff["SA"]), {})
 		return "%s is our senior assistant." % _coach_name(sa)
-	return "We can't pay him, even with every department at Minimal." if approach_promote_short(i) else ""
+	return Coaches.said("We can't pay him, even with every department at Minimal.", a) if approach_promote_short(i) else ""
 
 
 ## Whether his senior assistant's wage is past what we could pay next season with every
@@ -19796,7 +19927,7 @@ func answer_approach(i: int, choice: String) -> String:
 		return approach_promise_block(i)
 	a["choice"] = choice
 	if choice == "go":
-		a["text"] = "%s will join %s after the season. You wished him well." % [who, rival]
+		a["text"] = "%s will join %s after the season. You wished %s well." % [who, rival, Coaches.pronouns(c)["him"]]
 	elif CoachMarket.stays(c, choice, str(a["job"]), season_year, career_seed, _my_coach_result(), _approach_points(a)):
 		a["kept"] = true
 		if choice == "promote":
@@ -19807,8 +19938,8 @@ func answer_approach(i: int, choice: String) -> String:
 			a["text"] = "%s turns %s down to become our senior assistant." % [who, rival]
 		elif choice == "promise":
 			CoachMarket.make_promise(c, season_year)
-			a["text"] = "%s turns %s down. You have promised him the senior assistant's job by %d." % [
-					who, rival, season_year + CoachMarket.PROMISE_SEASONS]
+			a["text"] = "%s turns %s down. You have promised %s the senior assistant's job by %d." % [
+					who, rival, Coaches.pronouns(c)["him"], season_year + CoachMarket.PROMISE_SEASONS]
 		else:
 			a["text"] = "%s turns %s down and stays on." % [who, rival]
 	else:
@@ -19849,11 +19980,13 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	var gone_id := str(p.get("id", ""))
 	HonourBoard.leave(self, p, how)
 	GreatNumbers.leave(self, p, how)
+	HallOfFame.leave(self, p)
 	Departures.ended(career_facts, gone_id, season_year, _left_when(), str(p.get("club", "")), how,
 			coach_of_record(str(p.get("club", ""))), numbers_now(p), Sons.parting(self, str(p.get("club", "")), p))
 	if gone_id != "" and not departed_names.has(gone_id):
 		departed_names[gone_id] = _departed_card(p)
 	DraftClasses.leave(self, p)
+	PlayerBooks.leave(self, p)
 	if coaches.is_empty():
 		return
 	var pid := str(p.get("id", ""))
@@ -19861,8 +19994,9 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	if pid == "" or coaches.has(cid) or coach_archive.has(cid):
 		return
 	var played := CoachPathway.snapshot(p, season_year, honour_roll)
-	if CoachPathway.interested(pid, played, career_seed):
+	if CoachPathway.interested(pid, played, career_seed) or OldPlayers.drawn_in(self, p, season_year):
 		coaches[cid] = CoachPathway.make_coach(p, played, season_year, career_seed)
+		OldPlayers.remember(self, cid)
 
 
 ## A departed man's name card, with what a later generated son needs of him:
@@ -19962,9 +20096,11 @@ func staff_shortlist(job: String) -> Array:
 func appoint_staff(job: String, cid: String, over := 0.0) -> void:
 	if not coaches.has(cid) or coach_short(cid, job, over) > 0:
 		return
+	var ours := str(coaches[cid].get("status", "")) == "club" and str(coaches[cid].get("club", "")) == my_club
 	var left := CoachMarket.appoint_mine(coaches, cid, my_club, job, season_year, career_seed, over)
 	_let_down(job, cid)
 	_close_vacancy(job)
+	OldPlayers.hired(self, job, cid, ours)
 	if left != "":
 		staff_vacancies.append({"job": left, "reason": "%s stepped up to %s." % [
 				GameDB.player_display_name(coaches[cid]), CoachMarket._job_word(job)]})
@@ -19977,8 +20113,9 @@ func auto_fill_staff(job: String) -> void:
 	var left := CoachMarket.auto_fill(coaches, my_club, job, season_year, career_seed, _staff_most(job))
 	_let_down(job, str(Coaches.staff(coaches, my_club).get(job, "")))
 	_close_vacancy(job)
+	OldPlayers.hired(self, job, str(Coaches.staff(coaches, my_club).get(job, "")), left != "")
 	if left != "":
-		staff_vacancies.append({"job": left, "reason": "Filled from within: his old job is open."})
+		staff_vacancies.append({"job": left, "reason": Coaches.said("Filled from within: his old job is open.", club_staff(my_club).get(job, {}))})
 	_dirty = true
 
 
@@ -20053,7 +20190,7 @@ func resign_staff(cid: String) -> void:
 func _settle_staff_contracts() -> void:
 	for c in expiring_staff():
 		if coach_short(str(c["cid"]), str(c["job"])) > 0:
-			add_news("coaching", "%s leaves: his new deal was more than our football department had left." % _coach_name(c))
+			add_news("coaching", "%s leaves: %s new deal was more than our football department had left." % [_coach_name(c), Coaches.pronouns(c)["his"]])
 			release_staff(str(c["cid"]), "unpaid")
 			continue
 		CoachMarket.resign(c, season_year)
@@ -20847,7 +20984,7 @@ func _captaincy_week() -> void:
 			if str((s as Dictionary)["id"]) != lead_id:
 				kept.append(s)
 		rec["slots"] = kept
-		var made := Captaincy.fill(rec, roster)
+		var made := Captaincy.fill(rec, roster.filter(func(q): return str(q["id"]) != lead_id))  # never the man who just stood down
 		rec["since"] = season_year
 		var line := why
 		if made != "":

@@ -152,6 +152,12 @@ static func your_name(gs) -> String:
 	return n if n != "" else "the old coach"
 
 
+## Who your coach was before he was yours, for the words a line uses for him (Coaches.pronouns): {"cid"}, "" for your
+## first coach, a son, or a save from before it was kept.
+static func your_record(gs) -> Dictionary:
+	return {"cid": str(line(gs).get("cid", ""))}
+
+
 static func age(gs) -> int:
 	return int(gs.season_year) - int(line(gs)["born"])
 
@@ -433,9 +439,10 @@ static func first_day_card(gs) -> Dictionary:
 	var name := GameDB.player_display_name(p)
 	var hewett := short(name)
 	var f: Dictionary = l["felt"][str(p["id"])]
-	var did := grievance(str(f["why"]), int(f["y"]))
-	var says := "\"%s %s,\" he says. \"I hope you're not like him.\"" % [start, did] if did != "" \
-			else "\"%s and I never got on,\" he says. \"I hope you're not like him.\"" % start
+	var did := Coaches.said(grievance(str(f["why"]), int(f["y"])), h)
+	var him: String = Coaches.pronouns(h)["him"]
+	var says := "\"%s %s,\" he says. \"I hope you're not like %s.\"" % [start, did, him] if did != "" \
+			else "\"%s and I never got on,\" he says. \"I hope you're not like %s.\"" % [start, him]
 	return {"tid": TID_FIRST, "player_id": str(p["id"]), "title": "%s remembers %s" % [name, old],
 		"text": "%s stops you in the car park on your first day as %s coach. %s" % [name, CopyRules.possessive(club), says],
 		"options": [
@@ -546,9 +553,10 @@ static func retire_afl(gs) -> void:
 # Who can take over
 # ---------------------------------------------------------------------------
 
-## The career is over: nothing more to coach as this man.
+## The career is over: nothing more to coach as this man, or only a state league job he can leave for the
+## next coach instead (LastClimb).
 static func over(gs) -> bool:
-	return StateJob.over(gs) or (str(gs.my_club) != "" and ClubMoves.career_over(gs))
+	return StateJob.over(gs) or LastClimb.choosing(gs) or (str(gs.my_club) != "" and ClubMoves.career_over(gs))
 
 
 ## The career is over and someone can carry it on: the off-season waits while he chooses.
@@ -645,7 +653,7 @@ static func _old_line(gs, c: Dictionary) -> String:
 	if v <= OldAssistants.HOLDS_IT:
 		tail = " The two of them don't get on."
 	elif v >= OldAssistants.RATES_YOU:
-		tail = " He still speaks well of %s." % doyle
+		tail = " %s still speaks well of %s." % [Coaches.said("He", c), doyle]
 	if _with_you_now(gs, c):
 		return "%s was %s assistant at %s right to the end.%s" % [name, CopyRules.possessive(you), GameDB.club_name(gs.my_club), tail]
 	var sp := OldAssistants.spell(gs, c)
@@ -655,14 +663,14 @@ static func _old_line(gs, c: Dictionary) -> String:
 	match str(sp["how"]):
 		"let_go":
 			if v <= OldAssistants.HOLDS_IT:
-				return "%s was sacked by %s at %s in %d and has never forgiven him." % [name, you, club, y]
+				return "%s was sacked by %s at %s in %d and has never forgiven %s." % [name, you, club, y, Coaches.pronouns(your_record(gs))["him"]]
 			return "%s was sacked by %s at %s in %d.%s" % [name, you, club, y, tail]
 		"unpaid":
 			return "%s, when the club ran out of money to pay %s.%s" % [under, name, tail]
 		"walked":
 			return "%s walked out on %s at %s in %d.%s" % [name, you, club, y, tail]
 		"backed":
-			return "%s, when %s helped him get a bigger job.%s" % [under, doyle, tail]
+			return "%s, when %s helped %s get a bigger job.%s" % [under, doyle, Coaches.pronouns(c)["him"], tail]
 		"took_job":
 			return "%s replaced %s as %s coach in %d.%s" % [name, you, CopyRules.possessive(club), y, tail]
 		"you_sacked":
@@ -771,7 +779,7 @@ static func take(gs, id: String, to: String) -> bool:
 		_start_afl(gs, from, to, senior)
 	var old := str(line(gs)["heir"]["of"])
 	gs.add_news(ClubArcs.NEWS_KIND, "%s is the new senior coach of %s. %s" % [str(who["name"]), GameDB.club_name(to),
-			"He is the son of %s." % old if str(who["rel"]) == "son" else "He used to be %s assistant." % CopyRules.possessive(old)])
+			"He is the son of %s." % old if str(who["rel"]) == "son" else "%s used to be %s assistant." % [Coaches.said("He", {"cid": id}), CopyRules.possessive(old)]])
 	line(gs)["real"] = str(c.get("real_name", "")) != ""
 	_new_son(gs, line(gs))
 	if state:
@@ -790,15 +798,16 @@ static func _hand_over(gs, who: Dictionary) -> void:
 	var l := line(gs)
 	var year := int(gs.season_year)
 	var old := your_name(gs)
+	var old_cid := str(your_record(gs)["cid"])
 	var r := ClubMoves.record(gs)
 	var spells: Array = r["clubs"]
 	var record: Array = Array(ClubMoves.record_lines(gs)) if not spells.is_empty() else []
 	for h in gs.state_job.get("history", []):
 		record.append("%d: %s finished %s in the %s." % [int(h["year"]), GameDB.club_name(str(h["club"])), gs.ordinal(int(h["position"])), str(h["league"])])
-	(st["past"] as Array).append({"name": old, "from": _first_season(gs, st), "to": year,
+	(st["past"] as Array).append({"name": old, "cid": old_cid, "from": _first_season(gs, st), "to": year,
 			"why": "retired" if ClubMoves.retired(gs) or int(gs.state_job.get("retired", 0)) > 0 else "sacked",
 			"record": record,
-			"story": _story_of(CoachTale.tell(CoachTale.context()), old)})
+			"story": _story_of(CoachTale.tell(CoachTale.context()), old, your_record(gs))})
 	var rel := str(who["rel"])
 	var cid := str(son(gs).get("cid", "")) if rel == "son" else str(who["id"])
 	var foe: Dictionary = st["nemesis"]
@@ -810,8 +819,8 @@ static func _hand_over(gs, who: Dictionary) -> void:
 		if bool((e as Dictionary).get("you", false)):
 			e["you"] = false
 	var born := year - int(who["age"])
-	st["line"] = {"born": born, "n": int(l["n"]) + 1, "plan": 0, "real": false, "told": {}, "son": {},
-			"heir": {"rel": rel, "of": old, "year": year}, "felt": felt}
+	st["line"] = {"born": born, "n": int(l["n"]) + 1, "plan": 0, "real": false, "told": {}, "son": {}, "cid": cid,
+			"heir": {"rel": rel, "of": old, "cid": old_cid, "year": year}, "felt": felt}
 	var fresh := CoachArcs.new_state()
 	fresh["coach"]["start"] = year + 1
 	fresh["coach"]["seen"] = year
@@ -824,6 +833,7 @@ static func _hand_over(gs, who: Dictionary) -> void:
 		if str(k).begins_with("coach|"):
 			gs.milestone_log["seen"].erase(k)
 	gs.coach_name = str(who["name"])
+	PhoneTexts.new_phone(gs)
 	gs.coach_arch = {}
 	CoachEffects.my_arch = {}
 	for k in (gs.media_memory as Dictionary).keys():
@@ -832,20 +842,21 @@ static func _hand_over(gs, who: Dictionary) -> void:
 
 
 ## The old coach's chapters, told about him instead of to him.
-static func _story_of(chapters: Array, name: String) -> Array:
+static func _story_of(chapters: Array, name: String, c := {}) -> Array:
 	var out := []
-	for c in chapters:
-		out.append({"title": str(c["title"]), "club": str(c["club"]), "from": int(c["from"]), "to": int(c["to"]),
-				"text": about(str(c["text"]), name)})
+	for ch in chapters:
+		out.append({"title": str(ch["title"]), "club": str(ch["club"]), "from": int(ch["from"]), "to": int(ch["to"]),
+				"text": about(str(ch["text"]), name, c)})
 	return out
 
 
 ## "You finished 12th, and they sacked you." as "Sam finished 12th, and they sacked him."
-static func about(text: String, name: String) -> String:
+static func about(text: String, name: String, c := {}) -> String:
 	var who := first_of(name) if name != "the old coach" else "the coach"
 	var out := text
 	for v in ["gave", "sacked", "handed", "got", "put", "without"]:
-		out = out.replace("%s you" % v, "%s him" % v)
+		out = out.replace("%s you your" % v, "%s %s your" % [v, Coaches.whom(c, name)])
+		out = out.replace("%s you" % v, "%s %s" % [v, Coaches.pronouns(c)["him"]])
 	out = out.replace("became your", "became %s" % CopyRules.possessive(who))
 	var re := RegEx.new()
 	re.compile("\\byour ((?:only |\\w+ )?games? against each other)")
@@ -855,7 +866,7 @@ static func about(text: String, name: String) -> String:
 	re.compile("\\bYou were\\b")
 	out = re.sub(out, _cap(who) + " was", true)
 	re.compile("\\byour\\b")
-	out = re.sub(out, "his", true)
+	out = re.sub(out, Coaches.pronouns(c)["his"], true)
 	re.compile("\\byou\\b")
 	out = re.sub(out, who, true)
 	re.compile("\\bYou\\b")
@@ -871,6 +882,8 @@ static func _pass_on(gs, rel: String, old: String) -> Dictionary:
 	var who := "your dad" if rel == "son" else "%s, your old boss" % old
 	for key in (gs.relations as Dictionary).keys():
 		var k := str(key)
+		if k.begins_with(OldAssistants.KEY_PREFIX) and OldPlayers.pass_on(gs, k.trim_prefix(OldAssistants.KEY_PREFIX), share, who):
+			continue
 		if k.begins_with(Council.KEY_PREFIX) or k.begins_with(OldAssistants.KEY_PREFIX):
 			gs.relations.erase(key)
 			continue
@@ -942,6 +955,7 @@ static func _not_you(gs, old: String, cid: String) -> void:
 	for c in gs.coaches.values():
 		c.erase("shuns")
 		c.erase("you_met")
+	OldPlayers.new_you(gs, cid)
 	for p in gs.draftee_pool + GameDB.draftees + GameDB.late_draftees:
 		if p.get("son") is Dictionary:
 			gs.relations.erase(Opinion.player_key(str(p["id"])))

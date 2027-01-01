@@ -353,7 +353,7 @@
 		"choices": [
 			{"key": "trade", "label": "Do the trade",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The club traded for a target now"}, {"op": "odds", "chance": 60, "hit": [{"op": "morale", "d": 3, "who": "side"}], "miss": [{"op": "board", "d": -3, "was": "members"}], "hit_result": "He kicks a bag in his first few games.", "miss_result": "He doesn't fire, and the pick is gone."}],
-			 "result": "A target arrives. A young future leaves with the pick."},
+			 "result": "The tall forward joins us. His old club gets our first-round pick, so we miss out on one of the best kids in the draft."},
 			{"key": "draft", "label": "Keep the pick and draft a tall",
 			 "effects": [{"op": "board", "d": -2, "was": "members"}, {"op": "odds", "chance": 25, "hit": [{"op": "culture", "strand": "ambition", "d": 2, "why": "A home-grown key forward is coming"}], "miss": [], "hit_result": "The young tall looks the real thing."}],
 			 "result": "Cheap and long-term. Three years before he's ready."},

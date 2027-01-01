@@ -14,6 +14,7 @@ const THEM := "SYD"
 var _gs: Node
 var _db: Node
 var _cards: GDScript
+var _ties: GDScript
 var _opinion: GDScript
 var _council: GDScript
 var _promises: GDScript
@@ -41,6 +42,7 @@ func _run() -> void:
 	_gs = root.get_node("GameState")
 	_db = root.get_node("GameDB")
 	_cards = load("res://scripts/state/OffseasonCards.gd")
+	_ties = load("res://scripts/state/ClubTies.gd")
 	_opinion = load("res://scripts/sim/Opinion.gd")
 	_council = load("res://scripts/sim/Council.gd")
 	_promises = load("res://scripts/sim/Promises.gd")
@@ -61,6 +63,7 @@ func _run() -> void:
 	_t("_test_replacement")
 	_t("_test_save_and_old_save")
 	await _t("_test_trade_page")
+	await _t("_test_trade_rows_fit")
 	await _t("_test_draft_page")
 	_gs.delete_saved_career()
 	_gs.reset()
@@ -264,11 +267,14 @@ func _test_star_rung() -> void:
 			var after: Dictionary = _gs.evaluate_trade(THEM, mine, [id])
 			_check(float(after["out"]) < float(before["out"]) * 0.75, "He costs a lot less (%.0f, then %.0f)" % [float(before["out"]), float(after["out"])])
 			_check(not _cards.shut(_gs, THEM), "and his club still deals with us")
+			_check(_ties.band(_gs, THEM, _ties.YOU) == "", "and thinks no less of us")
 			if got == 1:
 				print(out, "\n", _cards.wants_line(_gs, p))
 		else:
 			shut += 1
 			_check(_cards.shut(_gs, THEM), "Found out, his club is shut to us")
+			_check(_ties.band(_gs, THEM, _ties.YOU) == "sour" and str(_ties.reasons(_gs, THEM)[0]).contains(" manager in "), "and likes us less (%s)" % str(_ties.reasons(_gs, THEM)))
+			_gs.club_ties = {}
 			_check(str(_gs.evaluate_trade(THEM, mine, [id])["code"]).begins_with("trade_shut"), "and turns every deal down (%s)" % str(_gs.evaluate_trade(THEM, mine, [id])))
 			_check(str(_gs.evaluate_trade("CAR", mine, [str(_gs.season.lists["CAR"][0]["id"])]).get("code", "")) != "trade_shut", "Other clubs still deal")
 			_gs.season_year += 1
@@ -439,6 +445,36 @@ func _test_save_and_old_save() -> void:
 func _frames(n := 6) -> void:
 	for i in n:
 		await process_frame
+
+
+## On the smallest phone both ratings end before the Profile key on every player's row, and a row that
+## says something happened says all of it.
+func _test_trade_rows_fit() -> void:
+	_open(THEM)
+	root.size = Vector2i(360, 740)
+	_cards.waiting(_gs, "star")["seen"] = true
+	_cards.waiting(_gs, "star")["title"] = "Nasiah Wanganeen-Milera is unhappy at Greater Western Sydney"
+	var off: Node = load("res://scenes/OffseasonScene.tscn").instantiate()
+	root.add_child(off)
+	off.set("_tab", "trade")
+	off.call("_build")
+	await _frames()
+	var title: Label = off.find_child("TradeStar", true, false).find_child("Title", true, false)
+	_check(title.get_line_count() > 1 and title.get_visible_line_count() == title.get_line_count(), "The star's row says all of its title")
+	var seen := 0
+	for key in off.find_children("Profile_*", "Button", true, false):
+		var pot: Control = key.get_parent().find_child("RowPot", true, false)
+		if pot == null:
+			continue
+		seen += 1
+		# The word stands in the middle of its key.
+		var word: float = key.get_theme_font("font").get_string_size(key.text, HORIZONTAL_ALIGNMENT_LEFT, -1, key.get_theme_font_size("font_size")).x
+		_check(pot.get_global_rect().end.x < key.get_global_rect().get_center().x - word / 2.0, "%s: his potential ends before the word" % key.name)
+		_check(key.size.x >= 44.0 and key.size.y >= 44.0, "%s is a thumb's target" % key.name)
+	_check(seen > 10, "The club's players are there: %d" % seen)
+	off.queue_free()
+	await _frames()
+	root.size = Vector2i(390, 844)
 
 
 func _test_trade_page() -> void:

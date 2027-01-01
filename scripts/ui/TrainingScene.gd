@@ -1254,7 +1254,8 @@ func _set_role(role: String) -> void:
 ## How a group is started, or added to once there is one.
 func _group_hint() -> PackedStringArray:
 	if not _bulk_selected.is_empty():
-		return PackedStringArray(["Tap a player to add him or take him out.", "Tap to add him or take him out."])
+		return PackedStringArray(["%s a player to add him or take him out." % ScreenLayout.tap_word(),
+				"%s to add him or take him out." % ScreenLayout.tap_word()])
 	return PackedStringArray(["%s and hold a player to pick several." % ("Press" if _pc_mode() != "" else "Touch"),
 			"Hold a player to pick several.", "Hold to pick several."])
 

@@ -174,7 +174,9 @@ static func card_rivals(gs, a: String, b: String, s: int, tid: String) -> void:
 	if not _is_rivalry(_tie(gs, a, b)):
 		Bonds.form(gs.bonds, a, b, "rival", s, int(gs.season_year))
 	if tid == "training_match_sim_heated":
+		var filmed := Documentary.fight(gs, str(gs.my_club), a, b)
 		clash(gs, a, b, FIGHT, "fight")
+		Documentary.fought(gs, str(gs.my_club), filmed)
 	else:
 		# The card picks `a` for the spot `b` holds.
 		clash(gs, a, b, BACKED, "spot", b)
@@ -210,10 +212,22 @@ static func _settle_kind(gs, club: String, a: String, b: String) -> void:
 			e["told"] = int(gs.season_year)
 			_tie(gs, b, a)["told"] = int(gs.season_year)
 			gs.add_news("club", warning_line(gs, a, b))
+		Documentary.feud(gs, club, a, b)
 	elif k == "feud" and h <= COOL_AT:
 		_make_peace(gs, a, b)
 		if club != "" and club == str(gs.my_club):
 			gs.add_news("club", "%s and %s have put their feud behind them." % [_name(gs._player_now(a)), _name(gs._player_now(b))])
+
+
+## Their coach has got them talking: they are rivals for a spot again, and nothing is held (Documentary).
+static func make_up(gs, a: String, b: String) -> void:
+	_make_peace(gs, a, b)
+
+
+## Are these two still at each other?
+static func at_odds(gs, a: String, b: String) -> bool:
+	var e := _tie(gs, a, b)
+	return _is_rivalry(e) and float(e.get("h", 0.0)) > COOL_AT
 
 
 static func _has_feud(gs, id: String) -> bool:
@@ -335,7 +349,9 @@ static func _fight(gs, code: String, a: String, b: String) -> void:
 		return
 	if code == str(gs.my_club):
 		gs.add_news("club", "%s and %s had to be pulled apart at training." % [_name(gs._player_now(a)), _name(gs._player_now(b))])
+	var filmed := Documentary.fight(gs, code, a, b)
 	clash(gs, a, b, FIGHT, "" if before.has("why") else "fight")
+	Documentary.fought(gs, code, filmed)
 
 
 ## A new season (GameState._bonds_refresh): a summer apart takes some heat out.
@@ -550,15 +566,20 @@ static func _threat(year_out: bool) -> String:
 	return "I won't sign another contract" if year_out else "I'll ask for a trade myself"
 
 
-## His complaint in his own words, straight after he has named the other man.
+## His complaint in his own words, straight after he has named the other man. You may have taken over
+## since the season ended: then it was the coach before you who picked the side and named the captain.
 static func complaint(gs, who: Dictionary, other: Dictionary) -> String:
+	var yours := not ClubMoves.just_arrived(gs)
 	match str(_tie(gs, str(who["id"]), str(other["id"])).get("why", "spot")):
 		"captain":
+			if not yours:
+				return "He was made captain instead of me." if int(_tie(gs, str(who["id"]), str(other["id"])).get("g", 0)) > 0 \
+						else "We've been at each other since he was made captain."
 			return "You made him captain instead of me." if int(_tie(gs, str(who["id"]), str(other["id"])).get("g", 0)) > 0 \
 					else "We've been at each other since you named the captain."
 		"fight":
 			return "We've had to be pulled apart at training, and nothing has changed since."
-	return "You keep picking him ahead of me."
+	return "You keep picking him ahead of me." if yours else "He kept getting picked ahead of me."
 
 
 static func _card(gs, who: Dictionary, other: Dictionary) -> Dictionary:
@@ -669,6 +690,11 @@ static func _unsigned(p: Dictionary) -> bool:
 	return int(p.get("contract_years", 1)) <= 1 and not bool(p.get("resigned", false))
 
 
+## Is his contract up, and has he told us he won't sign another?
+static func walked_out(p: Dictionary) -> bool:
+	return _unsigned(p) and bool((p.get("talks", {}) as Dictionary).get("walked", false))
+
+
 static func _walks(gs, who: Dictionary, other: Dictionary) -> void:
 	var talks: Dictionary = who.get("talks", {})
 	talks["walked"] = true
@@ -740,13 +766,25 @@ static func warning_line(gs, a: String, b: String) -> String:
 	var two: Dictionary = gs._player_now(b if first == a else a)
 	var w := surname(one, two)
 	var o := surname(two, one)
-	var why := "The two of them had to be pulled apart at training, and neither has let it go."
+	var why := cause_line(gs, a, b)
+	if why == "":
+		why = "The two of them had to be pulled apart at training, and neither has let it go."
+	return "%s and %s aren't speaking. %s If it gets worse, one of them could want to leave." % [_name(one), _name(two), why]
+
+
+## What one of them holds against the other, in a sentence, or "" when it is only that they fought.
+static func cause_line(gs, a: String, b: String) -> String:
+	var ea := _tie(gs, a, b)
+	var eb := _tie(gs, b, a)
+	var first := a if int(ea.get("g", 0)) >= int(eb.get("g", 0)) else b
+	var one: Dictionary = gs._player_now(first)
+	var two: Dictionary = gs._player_now(b if first == a else a)
 	match str(ea.get("why", "spot")):
 		"spot":
-			why = "%s is angry that %s keeps getting picked ahead of him." % [w, o]
+			return "%s is angry that %s keeps getting picked ahead of him." % [surname(one, two), surname(two, one)]
 		"captain":
-			why = "%s is angry that %s was made captain instead of him." % [w, o]
-	return "%s and %s aren't speaking. %s If it gets worse, one of them could want to leave." % [_name(one), _name(two), why]
+			return "%s is angry that %s was made captain instead of him." % [surname(one, two), surname(two, one)]
+	return ""
 
 
 ## A trade request over a feud, for the news and his card.

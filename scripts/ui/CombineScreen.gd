@@ -26,8 +26,8 @@ const ROLES := ["DEF", "MID", "RUCK", "FWD"]
 const MAX_WIDTH := 640.0
 ## The smallest difference between two results in each test, in its own unit.
 const UNIT := {"sprint": 0.01, "trial": 1.0, "leap": 1.0, "kick": 1.0}
-## Said once, wherever the results are.
-const CAVEAT := "A quick time doesn't make a footballer. His junior football and our scouts' read are on his sheet: tap a name."
+## Said once, wherever the results are ("%s": tap or click).
+const CAVEAT := "A quick time doesn't make a footballer. His junior football and our scouts' read are on his sheet: %s a name."
 
 ## The draft whose class is shown.
 var draft: Draft
@@ -286,7 +286,7 @@ func _count_line() -> Label:
 
 ## What testing isn't.
 func _caveat() -> Label:
-	var note := Parts.sentence(CAVEAT, UiKit.SECONDARY, UiKit.MUTED)
+	var note := Parts.sentence(CAVEAT % ScreenLayout.tap_word().to_lower(), UiKit.SECONDARY, UiKit.MUTED)
 	note.name = "CombineCaveat"
 	return note
 
@@ -630,7 +630,7 @@ func _face(prefix: String, p: Dictionary, rank: String) -> UiParts.RowButton:
 func _kind_ways(p: Dictionary, short := "") -> PackedStringArray:
 	var id := str(p.get("id", ""))
 	if not draft.has(id):
-		var kind := PlayerProfile.player_type(p)
+		var kind := PlayerProfile.player_type(draft.scouted_copy(p))   # as his sheet has it
 		return PackedStringArray([kind, kind.replace("midfielder", "mid"), short])
 	var pick := "Pick %d" % int(draft.pick_details(id).get("pick", 0))
 	var went := draft.drafted_by(id)

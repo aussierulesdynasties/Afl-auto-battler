@@ -66,6 +66,8 @@ static func parting(gs, code: String, p: Dictionary) -> Dictionary:
 			flags.append(int(e.get("year", 0)))
 	if not flags.is_empty():
 		out["flags"] = flags
+	if Captaincy.role_of(gs.captaincy.get(code, {}), id) == "captain":
+		out["captain"] = true
 	return out
 
 

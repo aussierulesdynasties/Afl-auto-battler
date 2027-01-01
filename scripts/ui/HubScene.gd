@@ -149,6 +149,10 @@ func _show_week_ask() -> void:
 		return
 	if _show_postseason_intro():
 		return
+	# A man you coached goes into the Australian Football Hall of Fame (HallNight), once by itself.
+	if HallNight.opens_itself() and not GameState.media_conference_pending() and not _popup_open():
+		HallNight.open(self, _after_hall)
+		return
 	# A new club card opens over the hub first, once (director, 2026-11-08:
 	# "it feels bad to think youve missed event cards"); closing it brings
 	# the next new one, then the rest of the week's asks. The press
@@ -203,6 +207,14 @@ func _with_night(row: Control) -> Control:
 		night = "brownlow_night"
 	elif ClubNight.due():
 		night = "club_night"
+	if night == "" and HallOfFame.waiting(GameState):
+		var hall := UiKit.vbox(UiKit.Space.SLIM)
+		hall.size_flags_horizontal = row.size_flags_horizontal
+		hall.size_flags_vertical = row.size_flags_vertical
+		hall.size_flags_stretch_ratio = row.size_flags_stretch_ratio
+		hall.add_child(HallNight.button(self, _after_hall))
+		hall.add_child(row)
+		return hall
 	if night == "":
 		return row
 	var box := UiKit.vbox(UiKit.Space.SLIM)
@@ -257,7 +269,7 @@ func _show_weekly_loop_intro() -> void:
 	for line in [
 		"This is home base. Who we play next is up top.",
 		"Pick the side in Team. Set how we play in Coaching.",
-		"The week's open jobs sit here. Tap one to go to it; it ticks when done.",
+		"The week's open jobs sit here. %s one to go to it; it ticks when done." % ScreenLayout.tap_word(),
 		"The list is a guide, never a gate. Play match or Sim the week, jobs left or not.",
 	]:
 		v.add_child(UiKit.lbl(line, UiKit.BODY, UiKit.TEXT))
@@ -710,10 +722,22 @@ func _build() -> void:
 	search.custom_minimum_size = Vector2(64, 44)
 	search.add_theme_color_override("font_color", UiKit.MUTED)
 	search.pressed.connect(func(): HubSearch.open(self))
+	# The phone shares this bar now. Where the words don't all fit, a picture stands in for Search.
+	if PhoneKit.tight():
+		search.text = ""
+		search.tooltip_text = "Search"
+		search.custom_minimum_size.x = 44
+		PhoneKit.pictured(search, "search", UiKit.MUTED)
 	var bar_tools := UiKit.hbox(UiKit.Space.TIGHT)
+	var phone := PhoneKit.entry()
+	if phone != null:
+		bar_tools.add_child(phone)
 	bar_tools.add_child(search)
 	bar_tools.add_child(settings)
-	_root.add_child(UiKit.top_bar(_week_title(season), false, bar_tools))
+	var bar := UiKit.top_bar(_week_title(season), false, bar_tools)
+	if PhoneKit.tight() and UiKit.text_scale > 1.0:
+		UiKit.set_font_size(bar.get_child(0), UiKit.SECTION_HEAD)
+	_root.add_child(bar)
 	if GameState.is_sacked():
 		# The jobs on offer and the record run past a phone's height: it scrolls.
 		var sp := UiKit.vbox(UiKit.SECTION)
@@ -723,12 +747,12 @@ func _build() -> void:
 		# (spec 4.1): its button too.
 		# A finished career (retired, or no second chance left) has one job:
 		# the record. The club's standing, pick and board mean nothing now.
+		if _heirs_open and Heirs.choosing(GameState):
+			sp.add_child(HeirPage.build(_narrow(), _job_card, _build, func():
+				_heirs_open = false
+				_build(), _become))
+			return
 		if ClubMoves.career_over(GameState):
-			if _heirs_open and Heirs.choosing(GameState):
-				sp.add_child(HeirPage.build(_narrow(), _job_card, _build, func():
-					_heirs_open = false
-					_build(), _become))
-				return
 			sp.add_child(_with_night(_career_end()))
 			return
 		sp.add_child(_with_night(_sacked_card()))
@@ -899,6 +923,13 @@ func _popup_open() -> bool:
 		if (c as Control).visible and not c.is_queued_for_deletion():
 			return true
 	return false
+
+
+## The Hall of Fame night is closed: the page again, then the rest of the week's asks.
+func _after_hall() -> void:
+	_build()
+	if not HallNight.opens_itself():
+		_show_week_ask.call_deferred()
 
 
 ## From the training report: Training, at that player's choice.
@@ -1467,6 +1498,8 @@ func _career_end() -> Control:
 	var club := GameDB.club_name(GameState.my_club)
 	var why := "%s Your time at %s is over. You had used your second chance. That's the end of your coaching career." % [
 			_sack_reason(), club]
+	if int(ClubArcs._st(GameState)["coach"]["climbed"]) > 0:
+		why = "%s Your time at %s is over. %s" % [_sack_reason(), club, LastClimb.spent_line()]
 	if retired:
 		why = "Sacked by %s, you chose to retire from coaching." % club
 		if str((ClubArcs._st(GameState)["sack"] as Dictionary).get("why", "")) == "retired":
@@ -1489,7 +1522,8 @@ func _sacked_ways(over: bool) -> BoxContainer:
 	var review := _nav_button("Season review", func(): Router.go("season_review"))
 	review.name = "SackedSeasonReview"
 	ways.add_child(review)
-	var heirs := over and Heirs.choosing(GameState)
+	# On his last go he can leave the state league jobs and carry on as the next coach (LastClimb).
+	var heirs := Heirs.choosing(GameState)
 	var menu := _nav_button("Main menu", func(): Router.to_main_menu(), over and not heirs)
 	menu.name = "SackedMainMenu"
 	ways.add_child(menu)
@@ -1499,7 +1533,7 @@ func _sacked_ways(over: bool) -> BoxContainer:
 	var rows := UiKit.vbox(UiKit.GAP)
 	var on := _nav_button("Carry on as someone else", func():
 		_heirs_open = true
-		_build(), true)
+		_build(), over)
 	on.name = "CarryOn"
 	rows.add_child(on)
 	rows.add_child(ways)
@@ -1518,8 +1552,10 @@ func _sacked_card() -> Control:
 	var head := UiKit.vbox(UiKit.GAP)
 	v.add_child(head)
 	head.add_child(UiParts.moment(GameState.my_club, "Sacked", [GameDB.club_name(GameState.my_club)], false))
-	head.add_child(UiKit.lbl("%s Your time at %s is over." % [_sack_reason(), GameDB.club_name(GameState.my_club)],
-			UiKit.BODY, UiKit.TEXT))
+	var why := "%s Your time at %s is over." % [_sack_reason(), GameDB.club_name(GameState.my_club)]
+	if LastClimb.choosing(GameState):
+		why = "%s %s" % [_sack_reason(), LastClimb.sacked_line(GameDB.club_name(GameState.my_club), ClubMoves.state_offers(GameState).size())]
+	head.add_child(UiKit.lbl(why, UiKit.BODY, UiKit.TEXT))
 	_job_offers(v, ClubMoves.offers(GameState), wide)
 	var ways := _sacked_ways(false)
 	var retire := _nav_button("Retire from coaching", _confirm_retire)
@@ -1536,22 +1572,27 @@ func _sacked_card() -> Control:
 ## The clubs with a job open after a sacking: facts only (_job_facts), each with its own
 ## button, in ladder order; side by side on a wide screen. Then the state league jobs, one a
 ## league, with the way back from them (TODO row 128), and what the next sacking would mean.
+## With no second chance left there are only the state league jobs (LastClimb).
 func _job_offers(v: VBoxContainer, jobs: Array, wide: bool) -> void:
-	var head := UiKit.section("Clubs with a job open")
-	head.name = "JobOffersHead"
-	v.add_child(head)
+	var last := LastClimb.choosing(GameState)
+	if not last:
+		var head := UiKit.section("Clubs with a job open")
+		head.name = "JobOffersHead"
+		v.add_child(head)
 	var cards := []
 	for o in jobs:
 		var code := str(o["code"])
 		cards.append(_job_card(o, func():
 			_move_clubs(code, func(): return ClubMoves.take_job(GameState, code))))
-	v.add_child(_card_grid(cards, 3 if wide else 1))
+	if not last:
+		v.add_child(_card_grid(cards, 3 if wide else 1))
 	var state_jobs := ClubMoves.state_offers(GameState)
 	if not state_jobs.is_empty():
 		var state_head := UiKit.section("State league jobs")
 		state_head.name = "StateJobOffersHead"
 		v.add_child(state_head)
-		var way := UiKit.lbl("The way back: meet the board's goal and play finals there, and an AFL board offers you its senior job.",
+		var way := UiKit.lbl(LastClimb.terms() if last
+				else "The way back: meet the board's goal and play finals there, and an AFL board offers you its senior job.",
 				UiKit.BODY, UiKit.TEXT)
 		way.name = "StateJobWayBack"
 		v.add_child(way)
@@ -1559,9 +1600,13 @@ func _job_offers(v: VBoxContainer, jobs: Array, wide: bool) -> void:
 		for o in state_jobs:
 			state_cards.append(_job_card(o, _take_state_job.bind(str(o["code"]))))
 		v.add_child(_card_grid(state_cards, 3 if wide else 1))
+	if last:
+		return
 	var left := ClubMoves.reprieves(GameState) - 1
 	var line := "Take a job and it is your last chance: sacked again and your coaching career is over. A premiership earns you another." \
 			if left <= 0 else "Take a job and you still have a second chance left after it."
+	if left <= 0 and LastClimb.possible(GameState):
+		line = LastClimb.second_chance_line()
 	var rl := UiKit.lbl(line, UiKit.BODY, UiKit.TEXT)
 	rl.name = "ReprieveLine"
 	v.add_child(UiParts.point(rl, UiKit.BAD))
@@ -3058,14 +3103,14 @@ func _offer_title(a: Dictionary) -> String:
 func _offer_facts(i: int) -> Array[Control]:
 	var a: Dictionary = GameState.coach_approaches[i]
 	var c: Dictionary = GameState.coaches.get(str(a["cid"]), {})
-	var why := UiKit.lbl("Our %s. They have offered him the %s job." % [
+	var why := UiKit.lbl(Coaches.said("Our %s. They have offered him the %s job.", c) % [
 			CoachMarket._job_word(str(a["from_job"])), CoachMarket._job_word(str(a["job"]))], UiKit.BODY, UiKit.TEXT)
 	# What they pay him, and what paying over his ask does to his weighing.
 	var ask := ClubMoney.coach_ask(c, str(a["job"]))
 	var over := float(a.get("over", 0.0))
 	var year := GameState.season_year + 1
 	var pay := UiKit.lbl("They offer %s a season." % ClubMoney.text(ClubMoney.offer(ask, over), year) if over <= 0.0
-			else "They offer %s a season, %d%% over his ask. That takes %d points off staying." % [
+			else Coaches.said("They offer %s a season, %d%% over his ask. That takes %d points off staying.", c) % [
 			ClubMoney.text(ClubMoney.offer(ask, over), year), int(round(over * 100.0)),
 			ClubMoney.over_ask_points(over)], UiKit.BODY, UiKit.TEXT)
 	pay.name = "Approach_%d_wage" % i
@@ -3083,7 +3128,7 @@ func _offer_answers(i: int, after: Callable) -> Array[Control]:
 	var out: Array[Control] = []
 	if GameState.approach_promote_block(i) == "":
 		out.append(_approach_option(i, "promote", "Senior assistant now",
-				"The job is his next season on %s a season. He's on %s now. His %s job opens for you to fill." % [
+				Coaches.said("The job is his next season on %s a season. He's on %s now. His %s job opens for you to fill.", c) % [
 					ClubMoney.text(ClubMoney.coach_ask(c, "SA"), year), ClubMoney.text(int(c.get("wage", 0)), year), job_word], after))
 	elif not Coaches.staff(GameState.coaches, GameState.my_club).has("SA") and str(a["from_job"]) != "SA" \
 			and not Coaches.OFFICE_JOBS.has(str(a["from_job"])):
@@ -3092,10 +3137,10 @@ func _offer_answers(i: int, after: Callable) -> Array[Control]:
 		out.append(cannot)
 	if GameState.approach_promise_block(i) == "":
 		out.append(_approach_option(i, "promise", "Promise the job",
-				"Senior assistant by %d. Give the job to anyone else or miss the date, and every later offer to him weighs %d less." % [
+				Coaches.said("Senior assistant by %d. Give the job to anyone else or miss the date, and every later offer to him weighs %d less.", c) % [
 					by, int(round(CoachMarket.BROKEN_TRUST * 100.0))], after))
-	out.append(_approach_option(i, "stay", "Ask him to stay", "Nothing promised, nothing owed.", after))
-	out.append(_approach_option(i, "go", "Let him go", "He leaves after the season and his %s job opens." % job_word, after))
+	out.append(_approach_option(i, "stay", Coaches.said("Ask him to stay", c), "Nothing promised, nothing owed.", after))
+	out.append(_approach_option(i, "go", Coaches.said("Let him go", c), Coaches.said("He leaves after the season and his %s job opens.", c) % job_word, after))
 	return out
 
 
@@ -3322,17 +3367,18 @@ func _approach_option(i: int, choice: String, text: String, what: String, after:
 		GameState.answer_approach(i, choice)
 		after.call())
 	var says := []
+	var c: Dictionary = GameState.coaches.get(str(GameState.coach_approaches[i]["cid"]), {})
 	if choice != "go":
 		# How he weighs it as a bar, with the mark he has to reach to stay.
 		var w := GameState.approach_weight(i, choice)
 		var weighs := UiKit.vbox(UiKit.Space.TIGHT)
 		var bar := int(CoachMarket.STAY_BAR * 100.0)
-		var odds := UiKit.lbl("He weighs it %d out of 100: %s" % [w, "stays" if w >= bar else "goes"],
+		var odds := UiKit.lbl(Coaches.said("He weighs it %d out of 100: %s", c) % [w, "stays" if w >= bar else "goes"],
 				UiKit.BODY, UiKit.TEXT, true)
 		odds.name = "Approach_%d_%s_weight" % [i, choice]
 		weighs.add_child(odds)
 		weighs.add_child(UiKit.meter(w / 100.0, UiKit.label_ink(), 8.0, CoachMarket.STAY_BAR))
-		weighs.add_child(UiKit.lbl("The mark is %d. Under it, he leaves." % bar, UiKit.SECONDARY, UiKit.TEXT))
+		weighs.add_child(UiKit.lbl(Coaches.said("The mark is %d. Under it, he leaves.", c) % bar, UiKit.SECONDARY, UiKit.TEXT))
 		says.append(weighs)
 	says.append(UiKit.lbl(what, UiKit.BODY, UiKit.TEXT))
 	return UiParts.answer_box(b, says)
@@ -3706,6 +3752,8 @@ func handle_back() -> bool:
 		_ceremony.finish_now()     # Back leaves the ceremony, as Continue does
 		return true
 	if FirstVisitIntro.close_open(self):
+		return true
+	if HallNight.back(self):
 		return true
 	if TrainingReportSheet.close_top(self):
 		return true
