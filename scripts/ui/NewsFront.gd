@@ -283,6 +283,11 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 40)),
 				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
 		return _mine(s, my_club)
+	elif kind == HallOfFame.NEWS_KIND:
+		# The Australian Football Hall of Fame: who went in, and who missed out.
+		s.merge({"club": str(item.get("club", "")), "weight": int(item.get("weight", 60)),
+				"headline": str(item.get("headline", text)), "standfirst": str(item.get("standfirst", ""))}, true)
+		return _mine(s, my_club)
 	elif kind == "trade_verdict":
 		# The papers judge an old trade of yours (TradeVerdicts): under the flag and the Brownlow,
 		# over the season's other awards. Yours even at a club you have left.

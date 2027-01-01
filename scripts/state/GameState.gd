@@ -204,6 +204,8 @@ var honour_boards := {}
 var draft_classes := {}
 ## Every club's named eras, great, terrible and near misses (ClubEras.gd): {"years", "eras"}. Saved.
 var club_eras := {}
+## The Australian Football Hall of Fame (HallOfFame.gd): who is in it, who is waiting, and the year's night. Saved.
+var hall := {}
 ## Every coach in the game, once: cid -> record (Coaches.gd). A club's staff
 ## is read from the records, never stored beside them.
 var coaches := {}
@@ -1272,6 +1274,7 @@ func _save_state() -> Dictionary:
 		"honour_boards": honour_boards,
 		"draft_classes": draft_classes,
 		"club_eras": club_eras,
+		"hall": hall,
 		"records": records,
 		"rivalry_history": rivalry_history,
 		"finals_counted_since": finals_counted_since,
@@ -1830,6 +1833,9 @@ func _restore_career(state: Dictionary) -> bool:
 	club_eras = state.get("club_eras", {}) if state.get("club_eras") is Dictionary else {}
 	if not state.has("club_eras"):
 		ClubEras.backfill(self)
+	hall = state.get("hall", {}) if state.get("hall") is Dictionary else {}
+	if not state.has("hall"):
+		HallOfFame.backfill(self)
 	# The honour board (row 122): an older save had none, so it is built once
 	# from what the career recorded; never guessed.
 	Season.beat()
@@ -2563,6 +2569,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	honour_board = {}
 	draft_classes = {}
 	club_eras = {}
+	hall = {}
 	honour_boards = {}
 	records = {}
 	rivalry_history = {}
@@ -9506,6 +9513,7 @@ func _close_season_awards() -> void:
 			my_club, season_year, my_first_season, start_mode)
 	DraftClasses.season_end(self)
 	ClubEras.season_end(self)
+	HallOfFame.season_end(self)
 	LifetimeKid.season_end(self)
 	# Your club annual starts with your first season: the years played
 	# without you (sim_ahead) are on the honour roll, not in your annual.
@@ -18837,6 +18845,7 @@ func _board_season_end() -> void:
 ## week's coach arcs, Legacy and career-end steps.
 func _next_week_event() -> void:
 	ExpansionBuild.week(self)
+	HallOfFame.week(self)
 	_dev_promise_week()
 	week_events = []
 	# The league's real year events land whatever your week holds (a sacked
@@ -19849,6 +19858,7 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	var gone_id := str(p.get("id", ""))
 	HonourBoard.leave(self, p, how)
 	GreatNumbers.leave(self, p, how)
+	HallOfFame.leave(self, p)
 	Departures.ended(career_facts, gone_id, season_year, _left_when(), str(p.get("club", "")), how,
 			coach_of_record(str(p.get("club", ""))), numbers_now(p), Sons.parting(self, str(p.get("club", "")), p))
 	if gone_id != "" and not departed_names.has(gone_id):
