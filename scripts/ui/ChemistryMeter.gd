@@ -19,6 +19,8 @@ const FADE_H := 132.0
 const PCT_W := 40.0
 ## A bar tall enough to carry its figure, and the least fill the figure fits inside.
 const FIGURE_H := 22.0
+## The meter's height on Team selection (px).
+const METER_H := 44.0
 ## The space between the figure and the fill's end (px).
 const FIGURE_PAD := 6.0
 ## The least fill share that carries its figure inside; below it the figure stands on the track.
@@ -113,49 +115,48 @@ static func _share() -> float:
 	return TeamFamiliarity.chemistry(GameState.familiarity_side())
 
 
-## The meter: thumb-sized, the whole strip is the target.
+## The meter: thumb-sized, the whole strip is the target. It keeps to the end of the line it is on,
+## quieter than the switch beside it.
 static func meter(on_tap: Callable) -> Button:
 	var b := Button.new()
 	b.name = "ChemistryMeter"
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 48)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var row := UiKit.hbox(UiKit.Space.ROOM)
+	b.tooltip_text = "Team Chemistry"
+	b.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.add_child(UiKit.line("Team Chemistry", UiKit.BODY, UiKit.TEXT, true))
+	row.add_child(UiKit.line("Chemistry", UiKit.BODY, UiKit.TEXT))
 	var share := _share()
-	row.add_child(figure_bar(share, _ink(), "ChemistryFill"))
+	var fig := UiKit.line("%d%%" % percent(share), UiKit.BODY, UiKit.TEXT, true)
+	fig.name = "ChemistryFigure"
+	fig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# As wide as "100%" from the start, so nothing beside it moves while it counts.
+	fig.custom_minimum_size.x = ceilf(UiKit.BOLD.get_string_size("100%", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x) + 1.0
+	row.add_child(fig)
 	row.add_child(UiKit.chevron(UiKit.TEXT))
+	# As wide as what is on it, once it is there to measure.
+	var fit := func() -> void: b.custom_minimum_size = Vector2(row.get_combined_minimum_size().x, METER_H)
+	row.minimum_size_changed.connect(fit)
+	b.ready.connect(fit)
+	fit.call()
 	b.set_meta("share", share)
 	b.pressed.connect(on_tap)
 	return b
 
 
-## Arriving at the screen: the bar fills from empty and its figure counts up
-## with it (Reduced motion: both are simply there).
+## Arriving at the screen: the figure counts up (Reduced motion: it is simply there).
 static func arrive(b: Button) -> void:
-	var share := float(b.get_meta("share", 0.0))
-	var fill: Control = b.find_child("ChemistryFill", true, false)
-	var fig: Label = fill.get_node_or_null("ChemistryFigure") if fill != null else null
-	UiKit.fill_bar(fill, 0.0, share)
-	if fig != null:
-		# On the way up the figure sits where the meter puts that figure: past a
-		# short fill, inside a long one, never over the words beside the bar.
-		var say := func(n: int) -> String:
-			_set_figure(fill, n / 100.0)
-			return fig.text
-		UiKit.count_up(fig, percent(share), say, UiKit.Motion.DUR_BAR)
+	var fig: Label = b.find_child("ChemistryFigure", true, false)
+	UiKit.count_up(fig, percent(float(b.get_meta("share", 0.0))), func(n: int) -> String: return "%d%%" % n, UiKit.Motion.DUR_BAR)
 
 
-## The side changed: the bar moves to where it now stands.
+## The side changed: the figure says where it now stands.
 static func refresh(b: Button) -> void:
 	var share := _share()
-	var fill: Control = b.find_child("ChemistryFill", true, false)
-	UiKit.fill_bar(fill, float(b.get_meta("share", share)), share)
-	_set_figure(fill, share)
+	(b.find_child("ChemistryFigure", true, false) as Label).text = "%d%%" % percent(share)
 	b.set_meta("share", share)
 
 
@@ -167,7 +168,7 @@ static func open(host: Control, on_close := Callable()) -> Control:
 	var ink := _ink()
 	var men := TeamFamiliarity.new_club_men(side)
 	var others := side.filter(func(p: Dictionary) -> bool: return TeamFamiliarity.value(p) < TeamFamiliarity.FULL and not men.has(p))
-	var box := UiKit.modal_box(host, SHEET_W, 0.0)
+	var box := UiKit.modal_box(host, SHEET_W, 0.0, UiKit.PANEL)
 	var overlay: Control = box["overlay"]
 	overlay.name = "ChemistrySheet"
 	UiKit.close_on_outside_tap(box, on_close)

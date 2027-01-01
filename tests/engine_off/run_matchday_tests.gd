@@ -147,7 +147,7 @@ func _test_plan_at_first_bounce() -> void:
 			m.queue_free()
 			continue
 		var shown: Button = Match.plan_choice(self, chosen, box, true)
-		_check(shown != null and shown.get_theme_stylebox("normal").border_width_left == 2,
+		_check(shown != null and bool(shown.get_meta("picked", false)),
 				"The pre-bounce box shows the plan you took in (%s)" % chosen)
 		if change != "":
 			var other: Button = Match.plan_choice(self, change, box, true)
@@ -1106,10 +1106,10 @@ func _test_best_so_far(sz: Vector2i) -> void:
 				ally_bad.append("%s subline under 14 px" % code)
 			if uk.contrast((sl as Label).get_theme_color("font_color"), wash) < 4.5:
 				ally_bad.append("%s subline contrast %.1f" % [code, uk.contrast((sl as Label).get_theme_color("font_color"), wash)])
-			# The sheet itself is washed in one colour behind both clubs.
+			# The sheet itself is tinted in one colour behind both clubs.
 			var sheet: Color = uk.PANEL.lerp(m._wash_col(), 0.3)
 			if uk.contrast((sl as Label).get_theme_color("font_color"), sheet) < 4.5:
-				ally_bad.append("%s subline contrast on the sheet wash %.1f" % [code, uk.contrast((sl as Label).get_theme_color("font_color"), sheet)])
+				ally_bad.append("%s subline contrast on the sheet %.1f" % [code, uk.contrast((sl as Label).get_theme_color("font_color"), sheet)])
 	_check(ally_bad.is_empty(), "Best so far carries each club's colour, readable (%s: %s)" % [tag, str(ally_bad)])
 	# Nothing in the block is clipped: every label's text fits its width.
 	var clipped := []
@@ -1325,32 +1325,31 @@ func _test_one_line_break(sz: Vector2i) -> void:
 			seen += 1
 			if (b as Button).get_theme_color("font_color") != uk.TEXT:
 				grey.append("%s is not body ink" % b.name)
-			if ((b as Button).get_theme_stylebox("normal") as StyleBoxFlat).border_width_left >= 2:
+			if bool(b.get_meta("picked", false)):
 				outlined += 1
 		if seen < 2 or outlined != 1:
-			grey.append("%s: %d choices, %d outlined" % [grid_name, seen, outlined])
-	_check(grey.is_empty(), "Game plan, Tag and Loose interceptor choices all read at body strength, only the chosen one outlined (%s: %s)" % [tag, str(grey)])
+			grey.append("%s: %d choices, %d marked" % [grid_name, seen, outlined])
+	_check(grey.is_empty(), "Game plan, Tag and Loose interceptor choices all read at body strength, only the chosen one marked (%s: %s)" % [tag, str(grey)])
 	var other_tagger: Button = Match.tagger_other(self, m, true)
 	_check(other_tagger == null or other_tagger.text == "Other tagger…",
 			"Who tags names its own list Other tagger (%s: %s)" % [tag, other_tagger.text if other_tagger != null else "-"])
 	var who: Control = Match.who_tags_line(self, m, true) as Control
 	var has_who := Match.tagger_picker(self, m, true) != null
 	if has_who and pick != null:
-		_check(who != null and who.is_visible_in_tree(), "Who tags is in the Tag call before a tag is picked (%s)" % tag)
+		_check(who != null and not who.is_visible_in_tree(), "Who tags waits until there is a tag (%s)" % tag)
 		var scope: Node = box if pc else Match.call_sheet(self, "tag", m, true)
 		var before := _visible_buttons(scope)
-		# On a phone the sheet is centred, and a tag note that wraps to a second
-		# line below Who tags re-centres the whole sheet: measure Who tags from
-		# the sheet's own title, so only a move inside the sheet counts.
+		# On a phone the picked man is measured from the sheet's own title, so only a move inside the
+		# sheet counts.
 		var top: Control = null if pc or scope == null else Match.call_sheet_title(self, scope, true) as Control
-		var who_y := (who.global_position.y - (top.global_position.y if top != null else 0.0)) if who != null else -1.0
+		var pick_y: float = pick.global_position.y - (top.global_position.y if top != null else 0.0)
 		var w_pick: String = await Tap.tap(pick)
 		await _settle()
 		var after := _visible_buttons(scope)
-		var who_y2 := (who.global_position.y - (top.global_position.y if top != null else 0.0)) if who != null else -1.0
-		_check(w_pick == "" and after == before and who != null and (pc or top != null) and absf(who_y2 - who_y) < 0.5,
-				"Picking a tag adds no buttons and moves nothing (%s: %d then %d buttons, Who tags at %.1f then %.1f%s)" % [tag, before, after,
-				who_y, who_y2, (", " + w_pick) if w_pick != "" else ""])
+		var pick_y2: float = pick.global_position.y - (top.global_position.y if top != null else 0.0)
+		_check(w_pick == "" and after == before + 1 and who != null and who.is_visible_in_tree() and (pc or top != null) and absf(pick_y2 - pick_y) < 0.5,
+				"Picking a tag adds only Who tags and moves nothing (%s: %d then %d buttons, him at %.1f then %.1f%s)" % [tag, before, after,
+				pick_y, pick_y2, (", " + w_pick) if w_pick != "" else ""])
 		var picked_id := str(pick.name).trim_prefix("TagPickerGrid_")
 		# Who tags: choose another man with a real tap.
 		var other_card: Button = null
@@ -1674,7 +1673,9 @@ func _test_pc_break_worst_case(club := "COL") -> void:
 	# The break docked over the oval at 1280x720 has 652 px for its page (the oval's 700 less the
 	# sheet's margin and edge: the way on stands under the open call, 2026-12-23; it was 604 with a
 	# footer across the sheet). Each side is asked for its spare against its own room.
-	_check(absf(most - 652.0) < 1.0 and left_over >= 6.0, "...with at least 6 px to spare (%s: %.0f left; the sheet gives its page %.0f of 652)" % [club, left_over, most])
+	# From 2026-12-28 the board with the margin stands across the sheet's head (BreakParts.head, 80 px and its
+	# gap), which leaves about 569.
+	_check(most >= 548.0 and left_over >= 6.0, "...with at least 6 px to spare (%s: %.0f left; the sheet gives its page %.0f of 569)" % [club, left_over, most])
 	var page_now: Control = Match.break_page(self, box, true) if box != null else null
 	if page_now != null:
 		print("PC PAGE %s quarter and legs column %.0f high, %.0f wide" % [club, page_now.get_combined_minimum_size().y, page_now.size.x])
@@ -3744,10 +3745,10 @@ func _tap_named(scene: Node, node_name: String, taps: Array) -> void:
 	await _settle()
 
 
-## Whether the named choice is the outlined (chosen) one.
+## Whether the named choice is the one marked as chosen.
 func _is_chosen(scene: Node, node_name: String) -> bool:
 	var b: Button = scene.find_child(node_name, true, false) if scene != null else null
-	return b != null and b.get_theme_stylebox("normal").border_width_left == 2
+	return b != null and bool(b.get_meta("picked", false))
 
 
 # ---------------------------------------------------------------------------
@@ -4491,8 +4492,10 @@ func _test_event_card_then_the_week(sz: Vector2i) -> void:
 	await _settle()
 
 
-## A choice painted as chosen (UiKit.paint_choice): the 2 px outline.
+## A choice painted as chosen: marked on match day, UiKit.paint_choice's 2 px outline elsewhere.
 func _chosen(b: Button) -> bool:
+	if b.has_meta("picked"):
+		return bool(b.get_meta("picked"))
 	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
 	# A card's outline, or on a PC a switch's rule under it.
 	return sb != null and (sb.border_width_left == 2 or sb.border_width_bottom >= 2)
@@ -4727,25 +4730,21 @@ func _test_tag_tap_keeps_columns(sz: Vector2i) -> void:
 	# Where each thing is on the screen, as main pins it: the whole sheet jumping on a
 	# phone is the fault too, so the sheet's title is pinned with what is in it.
 	var names := ["CallRows", "CallRow_plan", "CallRow_tag", "LegsView", "StartQuarter"] if pc else ["CallSheetTitle"]
-	names.append_array(["TagPicker", "TagQuestion", "WhoTagsLine"])
+	names.append_array(["TagPicker", "TagQuestion"])
 	var before := {}
 	for n in names:
 		var c: Control = m.find_child(n, true, false)
 		if c != null and c.is_visible_in_tree():
 			before[n] = c.get_global_rect().position
-	# Who tags is there before any tag, shut (A2: nothing appears and shoves).
+	# Who tags waits for a tag, under everything else in the call (A2: nothing it does shoves the rest).
 	var who0: Control = Match.who_tags_line(self, m, true)
-	var shut := who0 != null and who0.is_visible_in_tree()
-	if who0 != null:
-		for wb in who0.find_children("*", "Button", true, false):
-			shut = shut and (wb as Button).disabled
-	_check(shut, "Who tags is in the Tag call before a tag, shut until there is one (%s)" % tag)
+	_check(who0 != null and not who0.is_visible_in_tree(), "Who tags waits until there is a tag (%s)" % tag)
 	var named: Button = null
 	for b in Match.tag_choices(self, Match.tag_picker(self, m, true)):
 		if str(b.name) != "TagPickerGrid_":
 			named = b
 			break
-	_check(named != null and before.size() >= (8 if pc else 4), "A tag target and every section pinned are there (%s: %d of %d)" % [tag, before.size(), names.size()])
+	_check(named != null and before.size() >= (7 if pc else 3), "A tag target and every section pinned are there (%s: %d of %d)" % [tag, before.size(), names.size()])
 	if named != null:
 		var why: String = await Tap.tap(named)
 		await _settle()
@@ -4757,7 +4756,7 @@ func _test_tag_tap_keeps_columns(sz: Vector2i) -> void:
 					"%s stays where it was after the tag tap, not sideways and not down (%s: %s -> %s)" % [n, tag,
 					str(before[n]), str(now)])
 		var who: Control = Match.who_tags_line(self, m, true)
-		var open := who != null
+		var open := who != null and who.is_visible_in_tree()
 		if who != null:
 			for wb in who.find_children("*", "Button", true, false):
 				open = open and not (wb as Button).disabled

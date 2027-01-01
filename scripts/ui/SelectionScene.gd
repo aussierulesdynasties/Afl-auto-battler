@@ -27,6 +27,8 @@ const WEEK_W_MAX := 600.0
 ## the interchange goes to the top of the right-hand column (director,
 ## 2026-11-25: "A · ground across"). Wider windows keep the interchange under the oval.
 const ACROSS_BELOW := 1000.0
+## Whose the side is until your first move.
+const AUTO_SAYS := "Auto-pick names our side until you move someone."
 ## The oval's column width when the interchange goes across (px).
 const ACROSS_OVAL_W := 586.0
 
@@ -53,6 +55,8 @@ var _chemistry: Control           # the Team Chemistry sheet, open over the side
 var _list_host: VBoxContainer = null  # a wide screen's column for the players not picked
 ## The interchange's place in that column.
 var _bench_host: VBoxContainer = null  # the interchange's place in that column, under ACROSS_BELOW wide
+## A phone's place for the sheet of the players not picked.
+var _sheet_host: VBoxContainer = null
 ## On the stage of the players not picked, the place of its own switch for the figures shown.
 var _figure_host: VBoxContainer = null
 ## True once the page was built this visit.
@@ -112,6 +116,7 @@ func _build() -> void:
 	var pick := MenuButton.new()
 	pick.name = "AutoPick"
 	pick.text = "Auto-pick"
+	pick.tooltip_text = AUTO_SAYS if GameState.my_selection().is_empty() else ""
 	pick.flat = false
 	UiKit.style_button(pick, UiKit.BODY)
 	pick.custom_minimum_size = Vector2(0, 44)
@@ -149,6 +154,12 @@ func _build() -> void:
 	if not auto and not GameState.my_selection().has("WING"):
 		GameState.set_selection(GameState.current_side())
 	if _wide:
+		if UiKit.view_width(self) < ACROSS_BELOW:
+			# The chosen stage's outline stands clear of the bar.
+			var clear := Control.new()
+			clear.custom_minimum_size.y = UiKit.Space.CLOSE
+			clear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_root.add_child(clear)
 		var cols := UiKit.hbox(UiKit.Space.LOOSE)
 		cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_root.add_child(cols)
@@ -175,6 +186,7 @@ func _build() -> void:
 		else:
 			_stage = "side"
 		_make_foot()
+		_sheet_host = null
 		var side_page := _side_page(auto)
 		if across:
 			side_page.custom_minimum_size.x = ACROSS_OVAL_W
@@ -200,6 +212,7 @@ func _build() -> void:
 		side.minimum_size_changed.connect(give_way)
 		give_way.call()
 		var week_page := _week.page()
+		_plain_points(week_page)
 		var week := _scroller(week_page, "WeekScroll")
 		if across:
 			# Our side | Not picked: the list has a stage of its own, and the
@@ -251,10 +264,14 @@ func _build() -> void:
 		# button's right border with it. A small PC window's page is longer than
 		# the window, so there the bar shows, in a lane of its own.
 		_make_foot()
+		# The list rests between the page and the foot, in view however long the page is.
+		_sheet_host = UiKit.vbox(0)
+		_sheet_host.name = "SheetHost"
 		var sc := _scroller(_side_page(auto), "SelectionScroll")
 		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if UiKit.view_height(self) > UiKit.view_width(self) \
 				else ScrollContainer.SCROLL_MODE_RESERVE
 		_root.add_child(sc)
+		_root.add_child(_sheet_host)
 		_root.add_child(_foot)
 	UiKit.restore_places(_root, places)
 
@@ -295,6 +312,7 @@ func _scroller(page: Control, node_name: String) -> ScrollContainer:
 ## The side: the oval you can look at theirs on, your 18 and the bench, and the players not picked.
 ## What acts on the side stands in the foot.
 func _side_page(auto: bool) -> Control:
+	# Whose side it is and its chemistry are the quiet line right over the row that turns the cards.
 	var page := UiKit.vbox(UiKit.GAP)
 	page.name = "SidePage"
 	var nxt := GameState.my_next_opponent()
@@ -309,6 +327,7 @@ func _side_page(auto: bool) -> Control:
 	builder.rest_host = _list_host if _wide else null
 	builder.bench_host = _bench_host if _wide else null
 	builder.figure_host = _figure_host if _wide else null
+	builder.sheet_host = _sheet_host
 	builder.list_rows = _wide
 	builder.pull_up = not _wide
 	builder.condition = true
@@ -321,6 +340,7 @@ func _side_page(auto: bool) -> Control:
 		var proj := UiKit.lbl("Projected: %s as they would line up this week. They name their side on match day. They kick the other way." % GameDB.club_name(opp_code),
 				UiKit.SECONDARY, UiKit.TEXT)
 		proj.name = "OppProjected"
+		page.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		page.add_child(proj)
 		page.add_child(builder)
 		var their: Dictionary = GameState.opponent_side(opp_code)
@@ -336,7 +356,8 @@ func _side_page(auto: bool) -> Control:
 	builder.note_host = _foot.find_child("StageNote", true, false) as Control
 	builder.start_note = _notice
 	builder.memory_note = str(_memory[1]) if str(_memory[0]) == _notice else ""
-	builder.hint_extra = "Auto-pick names our side until you move someone." if auto else ""
+	# A small window's foot has two lines for its note: Auto-pick's own key says it there.
+	builder.hint_extra = AUTO_SAYS if auto and _bench_host == null else ""
 	# Team Chemistry (row 125), read at a glance above the oval; a tap says
 	# why. It shares the line of the Our team / opponent switch, so the
 	# height it used goes to the players not picked.
@@ -344,17 +365,14 @@ func _side_page(auto: bool) -> Control:
 	if not _settled:
 		ChemistryMeter.arrive(meter)
 	var tabs: Control = page.get_node_or_null("OvalView")
-	# (A larger text size, Settings, has no room for both on a phone's line.)
-	if tabs != null and (_wide or UiKit.text_scale <= 1.0):
+	# A larger text size, Settings, keeps both on a phone's line where the opponent's name is short enough.
+	if tabs != null and (_wide or UiKit.text_scale <= 1.0 or tabs.get_combined_minimum_size().x + UiKit.Space.PAD
+			+ meter.get_combined_minimum_size().x <= UiKit.view_width(self) - _margin_x()):
 		var top := UiKit.hbox(UiKit.Space.PAD)
 		top.name = "SideTop"
 		tabs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		page.remove_child(tabs)
 		top.add_child(tabs)
-		if _wide:
-			# Beside a wide oval the bar is a meter, not a rule across the page.
-			meter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			meter.custom_minimum_size.x = 360
 		top.add_child(meter)
 		page.add_child(top)
 	else:
@@ -412,7 +430,8 @@ func _fit_actions(actions: HBoxContainer) -> void:
 		need += UiKit.GAP + b.get_theme_stylebox("normal").get_minimum_size().x + b.get_theme_font("font").get_string_size(
 				b.text.replace("\n", " "), HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
 	var note := actions.get_parent().get_node_or_null("StageNote") as Control
-	var fits := need <= actions.size.x + 0.5
+	# The row grows with its words, so a phone's is measured against the page.
+	var fits := need <= UiKit.view_width(self) - _margin_x() + 0.5
 	if note != null:
 		var room := (actions.get_parent() as Control).size.x - need - UiKit.Space.PAD
 		var deep := 0.0
@@ -466,7 +485,8 @@ func _fill_actions() -> void:
 		row.append(back)
 	for b in row:
 		b.custom_minimum_size = Vector2(0, 48)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# The quiet ones are as wide as their words; what is left goes to the last, the main one.
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if b == row[-1] else Control.SIZE_FILL
 		actions.add_child(b)
 	_foot.visible = not row.is_empty()
 	_fit_actions.call_deferred(actions)
@@ -527,8 +547,18 @@ func _switch_view(k: String) -> void:
 ## the oval shows the opponent's).
 func _stage_bar(node_name: String) -> HBoxContainer:
 	var bar := UiKit.segmented(node_name, [["side", _side_word()], ["rest", "Not picked"]], _stage, _show_stage)
+	bar.remove_meta("tabs")
 	_stage_bars.append(bar)
+	_paint_stages()
 	return bar
+
+
+## Paints every stage bar for the stage that shows.
+func _paint_stages() -> void:
+	for bar in _stage_bars:
+		if is_instance_valid(bar):
+			for key in ["side", "rest"]:
+				TeamBuilder.paint_pick(bar.get_node("%s_%s" % [bar.name, key]) as Button, key == _stage)
 
 
 ## "Their side" or "Our side", by whose side shows.
@@ -551,10 +581,7 @@ func _show_stage(k: String) -> void:
 		_side_cols.visible = k == "side"
 	if is_instance_valid(_rest_page):
 		_rest_page.visible = k == "rest"
-	for bar in _stage_bars:
-		if is_instance_valid(bar):
-			for key in ["side", "rest"]:
-				UiKit.paint_tab(bar.get_node("%s_%s" % [bar.name, key]) as Button, key == k)
+	_paint_stages()
 
 
 ## After a move: the week and the foot, without rebuilding the builder (or
@@ -564,10 +591,18 @@ func _refresh_facts() -> void:
 	if v != null:
 		UiKit.clear(v)
 		_week.fill(v)
+		_plain_points(v)
 	_fill_actions()
 	var meter: Button = _root.find_child("ChemistryMeter", true, false)
 	if meter != null:
 		ChemistryMeter.refresh(meter)
+
+
+## Our news here is short lines, apart enough to need no mark before each.
+func _plain_points(page: Control) -> void:
+	for h in page.find_children("*", "HBoxContainer", true, false):
+		if h.get_child_count() > 0 and h.get_child(0) is UiParts.Bullet:
+			(h.get_child(0) as Control).hide()
 
 
 ## Their player's profile: who he is and how he plays, nothing to change.

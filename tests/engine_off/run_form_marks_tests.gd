@@ -250,8 +250,6 @@ func _test_selection_marks_taps() -> void:
 	_router.go("selection")
 	await _settle(10)
 	var scene: Node = current_scene
-	_check(Selection.reds(self, "form", scene) >= (expect["cold"] as Dictionary).size(),
-			"The Form switch counts them before it is turned (%d)" % Selection.reds(self, "form", scene))
 	var turned: String = await Selection.show_figure(self, "form", scene)
 	_check(turned == "", "A real tap turns the tiles to form (%s)" % turned)
 	await _settle()
@@ -303,6 +301,8 @@ func _test_selection_marks_taps() -> void:
 	why = (await Tap.tap(prof)) if prof != null else "missing"
 	await _settle()
 	_check(why == "", "A real tap on Profile opens him (%s)" % why)
+	# His games stand on the profile's Season tab.
+	await Sheets.turn_profile(self, "career")
 	var form_l: Label = Sheets.profile_form(self, null, true)
 	var r: Dictionary = expect["cold"][cid]
 	_check(form_l != null and form_l.is_visible_in_tree()

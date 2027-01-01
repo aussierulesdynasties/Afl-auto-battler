@@ -66,6 +66,8 @@ func _run() -> void:
 	for club in ["FRE", "MEL"]:
 		for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 			await _t("_test_sheet_flow", [club, sz])
+	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
+		await _t("_test_dormant_plain", [sz])
 	await _t("_test_line_flow", [Vector2i(390, 844)])
 	await _t("_test_line_flow", [Vector2i(1280, 720)])
 	await _t("_test_training_news", [Vector2i(390, 844)])
@@ -110,6 +112,51 @@ func _touch(pos: Vector2, down: bool) -> void:
 	Input.parse_input_event(t)
 	Input.flush_buffered_events()
 	await process_frame
+
+
+## A dormant DNA on the profile is its name greyed out with nothing beside it (director 31 Dec 2026);
+## an active one has its tier. A tap on either opens its sheet.
+func _test_dormant_plain(sz: Vector2i) -> void:
+	_gs.reset()
+	_gs.start_season("MEL", _db.club_list("MEL"))
+	root.size = sz
+	var host := Control.new()
+	host.name = "Screen"
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(host)
+	current_scene = host
+	var men := [{}, {}]   # one with a dormant DNA, one with an active one
+	for q in _gs.my_list:
+		for d in _dna.of(q):
+			var at := 0 if _dna.dormant(d) else 1
+			if (men[at] as Dictionary).is_empty():
+				men[at] = q
+	for p in men:
+		_check(not p.is_empty(), "%s: Melbourne has a dormant DNA and an active one" % sz)
+		if p.is_empty():
+			continue
+		_ps.open(host, p)
+		await _settle()
+		for d in _dna.of(p):
+			var plate := host.find_child("DNA_" + _dna.name_of(d).replace(" ", ""), true, false) as Control
+			_check(plate != null and plate.size.y >= 44.0, "%s: %s stands 44 px or more" % [sz, _dna.name_of(d)])
+			await Tap.tap(plate)
+			await _settle()
+			var opened := _overlay(host, _tl.SHEET_NAME)
+			_check(opened != null, "%s: a tap on %s opens its sheet" % [sz, _dna.name_of(d)])
+			if _dna.dormant(d):
+				_check(plate.get_child_count() == 1 and plate.get_child(0) is Label
+						and (plate.get_child(0) as Label).text == _dna.name_of(d),
+						"%s: a dormant %s is its name alone" % [sz, _dna.name_of(d)])
+			else:
+				_check(plate.find_child("Tier", true, false) != null, "%s: %s shows its tier" % [sz, _dna.name_of(d)])
+			if opened != null:
+				opened.queue_free()
+				await _settle()
+		_overlay(host, "PlayerProfile").queue_free()
+		await _settle()
+	host.queue_free()
+	await _settle()
 
 
 ## A player with traits, on a player sheet over a screen.

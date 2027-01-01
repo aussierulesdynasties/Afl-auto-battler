@@ -13,21 +13,8 @@ const OPINION_RULE := "%s's opinion of you sets how much a talk lifts him.\nUnde
 ## The attribute rows on his card (Attributes.CARD_ROWS).
 const ATTR_ROWS := Attributes.CARD_ROWS
 
-## How wide the sheet is on a phone, and on a wide screen at standard text, where he stands in
-## columns (_wide_sheet).
-const SHEET_W := [560.0, 1240.0]
-## The view width a wide sheet needs.
-const WIDE := 900.0
-## The room inside a wide sheet, at standard text (_inside), that gives him three columns and his
-## season a place in the head; under it he has two columns.
-const THREE := 1000.0
-## The room that sets his head in one row.
-const HEAD_ROW := 820.0
-## The attribute groups in the two columns of ratings that stand in the middle of three columns.
-const RATING_COLUMNS := [[0, 2], [1, 3]]
-## The least a side column of three is wide, and the longest a rating's bar is wanted, at standard text.
-const SIDE_LEAST := 240.0
-const BAR_WANTED := 84.0
+## The page and the wide sheet his profile opens as.
+const CARD := preload("res://scripts/ui/PlayerCard.gd")
 ## How wide the draft's sheet takes a column of ratings to be (_column_room).
 const RATINGS_W := 1040.0
 
@@ -41,57 +28,7 @@ const RATINGS_W := 1040.0
 ## leaving him out would cost).
 static func open(host: Control, p: Dictionary, on_close: Callable = Callable(),
 		actions: Array = [], lead: Control = null) -> Control:
-	var wide := UiKit.view_width(host) >= WIDE
-	var box := UiKit.modal_box(host, _wide_sheet() if wide else SHEET_W[0], 0.0)
-	var overlay: Control = box["overlay"]
-	overlay.name = "PlayerProfile"
-	UiKit.close_on_outside_tap(box, on_close)
-	var v: VBoxContainer = box["body"]
-	var nickname_row: Control = null
-	if wide:
-		_wide_body(v, p, host)
-	else:
-		nickname_row = profile_body(v, p, host)
-	if lead != null:
-		# Under how he is now: his availability, and his load and readiness when shown.
-		var after: Node = null
-		for n in ["ProfileReadiness", "ProfileState"]:
-			after = v.find_child(n, true, false)
-			if after != null:
-				break
-		if after == null:
-			v.add_child(lead)
-		else:
-			after.get_parent().add_child(lead)
-			after.get_parent().move_child(lead, after.get_index() + 1)
-	if nickname_row != null:
-		v.add_child(UiKit.spacer(UiKit.Space.ROOM))
-		v.add_child(nickname_row)
-		v.add_child(UiKit.spacer(UiKit.Space.LOOSE))   # clear of Close
-
-	# What the host offers sits in its own block under a rule, so a line about the
-	# action is never read as the end of the scrolled sheet above it. The last of them
-	# shares its row with Close.
-	var close := UiKit.btn("Close", UiKit.NAME)
-	close.name = "ProfileClose"
-	close.pressed.connect(func():
-		overlay.queue_free()
-		if on_close.is_valid():
-			on_close.call())
-	if actions.is_empty():
-		UiParts.foot(box["footer"], null, [close], wide)
-		return overlay
-	box["footer"].add_child(UiKit.rule())
-	for i in range(actions.size()):
-		var action: Dictionary = actions[i]
-		var detail := UiKit.lbl(str(action.get("detail", "")), UiKit.SECONDARY, UiKit.TEXT)
-		detail.name = "Detail_" + str(action.get("name", ""))
-		var act := UiKit.btn(str(action.get("label", "")), UiKit.BODY)
-		act.name = str(action.get("name", "Action"))
-		act.disabled = bool(action.get("disabled", false))
-		act.pressed.connect(action["run"])
-		UiParts.foot(box["footer"], detail, [act, close] if i == actions.size() - 1 else [act], wide)
-	return overlay
+	return CARD.open(host, p, on_close, actions, lead)
 
 
 ## The profile itself, into `v`: everything the sheet shows above its foot, in the order
@@ -105,262 +42,6 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 	var nickname_row := _record(v, p, host)
 	_ratings(v, p, host)
 	return nickname_row
-
-
-## The profile on a wide sheet, seen in one view: who he is, how good and his season across the
-## top; under it how he is now and his career, every rating with his DNA, and his life at the
-## club, side by side. With less room the first and the last share a column.
-static func _wide_body(v: VBoxContainer, p: Dictionary, host: Control) -> void:
-	var his_club := str(p.get("club", ""))
-	var mine := not GameState.list_player(str(p.get("id", ""))).is_empty()
-	var inside := _inside(host)
-	var room := inside / UiKit.text_scale
-	var three := room >= THREE
-	var head := _head(p, his_club, room >= HEAD_ROW)
-	if three:
-		(head.find_child("HeadRow", true, false) as Container).add_child(_season_in_head(p))
-	v.add_child(head)
-	var cols := UiKit.hbox(UiKit.Space.BROAD)
-	cols.name = "ProfileColumns"
-	v.add_child(cols)
-	var boosts := BrainRules.dna_rating_boosts(p)
-	var shape := _ratings_shape(p, inside, three, not boosts.is_empty())
-	var parts := {}
-	for one in [["ProfileNow", shape["side"]], ["ProfileRatings", shape["wide"]], ["ProfileLife", shape["side"]]]:
-		if str(one[0]) == "ProfileLife" and not three:
-			parts["ProfileLife"] = parts["ProfileNow"]
-			break
-		var c := UiKit.vbox(UiKit.GAP)
-		c.name = str(one[0])
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.size_flags_stretch_ratio = float(one[1])
-		cols.add_child(c)
-		parts[c.name as String] = c
-	# How he is now, then what he has done and what the club remembers.
-	var now: VBoxContainer = parts["ProfileNow"]
-	now.add_child(UiKit.section("Condition"))
-	_now(now, p, is_rival(p), mine)
-	if three:
-		_runs(now, p)
-	else:
-		_season(now, p)
-	_career(now, p, mine, his_club)
-	# Every rating, and the DNA that lifts some of them in a match.
-	var how: VBoxContainer = parts["ProfileRatings"]
-	_wide_ratings(how, p, host, boosts, shape)
-	var his := UiKit.vbox(UiKit.GAP)
-	his.name = "ProfileDNA"
-	_dna(his, p, 2 if float(shape["wide"]) >= UiKit.px(DNA_PAIR) else 1, DNA_ROW)
-	how.add_child(his)
-	his.visible = his.get_child_count() > 0
-	if his.visible:
-		(his.get_child(0) as Control).visible = false  # its heading's rule keeps it off the ratings
-	# His life off the field.
-	var life: VBoxContainer = parts["ProfileLife"]
-	var nickname_row := _off_field(life, p, host)
-	if nickname_row != null:
-		# On a wide sheet it is as long as its words, not a bar across the column.
-		var add := nickname_row.find_child("NicknameEdit", true, false) as Button
-		add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		add.custom_minimum_size = Vector2(0.0, 36.0)
-		life.add_child(nickname_row)
-	if three:
-		_weighs_apart(life, how, p, float(shape["wide"]))
-		_even_out(v, now, how, life, p)
-
-
-## On three columns how he takes our calls opens at the foot of the widest one, a line each; what
-## his opinion does, and what he holds on to, stay under it. The page comes down to show both.
-static func _weighs_apart(life: VBoxContainer, how: VBoxContainer, p: Dictionary, across: float) -> void:
-	var there := life.find_child("TemperamentReactions", true, false)
-	if there == null:
-		return
-	there.get_parent().remove_child(there)
-	there.free()
-	_weighs(how, p, across)
-	var box := how.get_node("TemperamentReactions") as Control
-	box.visible = false
-	(life.find_child("TrustWhy", true, false) as Button).pressed.connect(func() -> void:
-		box.visible = not box.visible
-		if not box.visible:
-			return
-		await box.get_tree().process_frame
-		if not is_instance_valid(box):
-			return
-		var up := box.get_parent()
-		while up != null and not up is ScrollContainer:
-			up = up.get_parent()
-		if up != null:
-			(up as ScrollContainer).ensure_control_visible(box))
-
-
-## Three columns evened out, once every line has its width. Where one runs past the sheet, what can
-## move goes to his life's column: his DNA over it, what the club
-## remembers of him under it, or both, whichever fits first or else comes nearest. A column that still
-## runs past closes up. The columns show once that is settled.
-static func _even_out(v: VBoxContainer, now: VBoxContainer, how: VBoxContainer, life: VBoxContainer, p: Dictionary) -> void:
-	var cols := now.get_parent() as Control
-	cols.modulate.a = 0.0
-	for _i in 3:
-		if not v.is_inside_tree():
-			return
-		await v.get_tree().process_frame
-		if not is_instance_valid(v):
-			return
-	cols.modulate.a = 1.0
-	var view := v.get_parent()
-	while view != null and not view is ScrollContainer:
-		view = view.get_parent()
-	if view == null:
-		return
-	var tall := func(c: Control) -> float: return c.get_combined_minimum_size().y
-	var room: float = (view as Control).size.y - (tall.call(v) - tall.call(cols))
-	if tall.call(cols) <= room:
-		return
-	var his := how.get_node("ProfileDNA") as VBoxContainer
-	var us := now.get_node_or_null("ProfileWithUs") as Control
-	var down := UiKit.vbox(UiKit.GAP)
-	down.name = "ProfileDNA"
-	if his.visible:
-		_dna(down, p, 1, DNA_ROW)
-		(down.get_child(0) as Control).visible = false  # the air over it: it stands first there
-	var dna_moves := down.get_child_count() > 0
-	var best: float = tall.call(cols)
-	var picked := [false, false]
-	for moves: Array in [[true, false], [false, true], [true, true]]:
-		if moves[0] and not dna_moves or moves[1] and us == null or best <= room:
-			continue
-		var heights: Array = [tall.call(now), tall.call(how), tall.call(life)]
-		if moves[0]:
-			heights[1] -= tall.call(his) + UiKit.GAP
-			heights[2] += tall.call(down) + UiKit.GAP
-		if moves[1]:
-			heights[0] -= tall.call(us) + UiKit.GAP
-			heights[2] += tall.call(us) + UiKit.GAP * 2.0 + UiKit.Space.TIGHT
-		if float(heights.max()) < best:
-			best = heights.max()
-			picked = moves
-	if picked[0]:
-		how.remove_child(his)
-		his.queue_free()
-		life.add_child(down)
-		life.move_child(down, 0)
-	else:
-		down.free()
-	if picked[1]:
-		now.remove_child(us)
-		_apart(life)
-		life.add_child(us)
-	_close_up(how, tall.call(how) - room)
-	for column: VBoxContainer in [now, how, life]:
-		if tall.call(column) > room:
-			column.add_theme_constant_override("separation", UiKit.Space.SNUG)
-
-
-## Takes `over` out of his ratings' rows, as far as their words let them close up.
-static func _close_up(how: VBoxContainer, over: float) -> void:
-	var rows := []
-	var most := 0
-	for column in how.find_children("AttrColumn_*", "", true, false):
-		var its := []
-		for grid in column.find_children("AttrGrid_*", "", true, false):
-			its.append_array(grid.get_children())
-		most = maxi(most, its.size())
-		rows.append_array(its)
-	if over <= 0.0 or most == 0:
-		return
-	var least := UiKit.FONT.get_height(UiKit.px(UiKit.BODY)) + UiKit.Space.SLIM
-	for row: Control in rows:
-		row.custom_minimum_size.y = maxf(least, floorf(row.custom_minimum_size.y - over / most))
-
-
-## The width that stands two of his DNA side by side, and the heights of a DNA's row and of a
-## rating's on a wide sheet, where a mouse picks them.
-const DNA_PAIR := 480.0
-const DNA_ROW := 30.0
-const RATING_ROW := 24.0
-
-
-## The most a wide sheet is wide: bigger text asks for a wider one, so a window with the room keeps
-## his three columns.
-static func _wide_sheet() -> float:
-	return SHEET_W[1] * UiKit.text_scale
-
-
-## How wide a wide sheet's page is (UiKit.modal_box, less its sides and the scroll bar's lane).
-static func _inside(host: Control) -> float:
-	return minf(_wide_sheet(), UiKit.view_width(host) - UiKit.Space.PAD * 2.0) - UiKit.Space.COLUMN - UiKit.SCROLL_RAIL
-
-
-## How a wide sheet's columns share its page: "side" and "wide", the widths of a side column and
-## the ratings' own; "groups", the attribute groups in each column of ratings; "names", how wide
-## the names in each are; "rooms", how wide each is. The ratings take what their longest names
-## and a readable bar need, every bar as long as the next, and the side columns share the rest.
-static func _ratings_shape(p: Dictionary, inside: float, three: bool, boosted: bool) -> Dictionary:
-	var gaps := float(UiKit.Space.BROAD) * (2.0 if three else 1.0)
-	var groups: Array = RATING_COLUMNS if three else [[0, 1, 2, 3]]
-	var names := []
-	var needs := 0.0
-	for column in groups:
-		var w := 0.0
-		for gi in column:
-			var words: Array = (Attributes.GROUPS[gi][1] as Array).map(func(k): return Attributes.label(str(k)))
-			if int(gi) == Attributes.GROUPS.size() - 1:
-				words.append("Leadership")
-			for said in words:
-				w = maxf(w, UiKit.BOLD.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x)
-		names.append(ceilf(w) + 2.0)
-		needs += names[-1] + UiKit.Space.ROOM * 2.0 + UiKit.px(28)
-		if boosted:
-			needs += UiKit.px(28) + UiKit.Space.ROOM
-	var between := float(UiKit.Space.GUTTER) * (groups.size() - 1)
-	var wide := (inside - gaps) / 2.0
-	if three:
-		var most := inside - gaps - UiKit.px(SIDE_LEAST) * 2.0
-		wide = clampf(needs + between + UiKit.px(BAR_WANTED) * groups.size(), minf((inside - gaps) * 0.44, most), most)
-	var bar := (wide - between - needs) / groups.size()
-	var rooms := []
-	for w in names:
-		rooms.append(w + UiKit.Space.ROOM * 2.0 + UiKit.px(28) + bar + (UiKit.px(28) + UiKit.Space.ROOM if boosted else 0.0))
-	return {"side": (inside - gaps - wide) / (2.0 if three else 1.0), "wide": wide, "groups": groups, "names": names,
-			"rooms": rooms, "best": PlayerProfile.top_attributes(p).map(func(t): return str(t["key"]))}
-
-
-## Every rating on a wide sheet, his best three in bold, and under the shorter column how he sits
-## against players of his position.
-static func _wide_ratings(v: VBoxContainer, p: Dictionary, host: Control, boosts: Dictionary, shape: Dictionary) -> void:
-	if not (p.get("attr") is Dictionary) or (p["attr"] as Dictionary).is_empty():
-		return
-	if boosts.is_empty():
-		v.add_child(UiKit.section("Ratings"))
-	else:
-		# What a + is stands beside the heading, over the numbers that carry one.
-		var head := UiKit.section_row("Ratings", "+ is what his DNA adds in a match", "+ from his DNA in a match")
-		var note := head.find_child("Side", true, false) as Control
-		note.name = "ProfileBoostNote"
-		note.tooltip_text = BOOST_SAYS
-		note.mouse_filter = Control.MOUSE_FILTER_PASS
-		v.add_child(head)
-	var last: int = (shape["groups"] as Array).size() - 1
-	var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)), {}, not boosts.is_empty(), INF,
-			float(shape["names"][last]) / UiKit.text_scale)
-	lead.name = "ProfileLeadership"
-	lead.tooltip_text = Leadership.basis_text()
-	lead.mouse_filter = Control.MOUSE_FILTER_PASS
-	var groups := attr_groups(host, p["attr"], [lead], boosts, shape["groups"], shape)
-	groups.name = "ProfileAttributes"
-	var row_h := maxf(RATING_ROW, UiKit.FONT.get_height(UiKit.px(UiKit.BODY)) + UiKit.Space.SLIM)
-	for grid in groups.find_children("AttrGrid_*", "", true, false):
-		for row: Control in grid.get_children():
-			row.custom_minimum_size.y = row_h
-	v.add_child(groups)
-	var says := PlayerProfile.needs_work_line(p)
-	if says != "":
-		var nl := UiKit.lbl(says, UiKit.SECONDARY, UiKit.TEXT)
-		nl.name = "NeedsWork"
-		var under := groups.get_child(0) as Container
-		under.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-		under.add_child(nl)
 
 
 ## Who he is, how he is now and what he is picked for: his top attributes and his DNA.
@@ -568,7 +249,7 @@ static func _apart(v: VBoxContainer) -> void:
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 
 
-## His season (PlayerProfile.production): "title" ("2026 season"), "side" ("A game, over 23
+## His season (PlayerProfile.production): "title" ("2026 season"), "side" ("Average over 23
 ## games"), the "figures" and a "note" (his Brownlow votes).
 static func _season_said(p: Dictionary) -> Dictionary:
 	var prod := PlayerProfile.production(p)
@@ -576,41 +257,22 @@ static func _season_said(p: Dictionary) -> Dictionary:
 	var figures: Array = prod.get("items", [])
 	var side := said[1] if said.size() > 1 else ""
 	if not figures.is_empty():
-		side = "A game, over %s" % side if side != "" else "A game"
+		side = "Average over %s" % side if side != "" else "A game"
 	return {"title": said[0], "side": side, "figures": figures, "note": str(prod.get("note", ""))}
 
 
-## What he has done: his season's figures side by side, and how far he runs.
-static func _season(v: VBoxContainer, p: Dictionary) -> void:
+## What he has done: his season's figures side by side, set at `fs`, and how far he runs.
+static func _season(v: VBoxContainer, p: Dictionary, fs := UiKit.NUMBER) -> void:
 	var said := _season_said(p)
 	_apart(v)
 	v.add_child(UiKit.section_row(said["title"], said["side"]))
 	if (said["figures"] as Array).is_empty():
 		v.add_child(UiKit.lbl("No stats on record.", UiKit.BODY, UiKit.MUTED))
 	else:
-		v.add_child(UiParts.stat_strip(said["figures"]))
+		v.add_child(UiParts.stat_strip(said["figures"], fs))
 	if said["note"] != "":
 		v.add_child(UiKit.lbl(said["note"], UiKit.BODY, UiKit.TEXT, true))
 	_runs(v, p)
-
-
-## The same at the end of a wide sheet's head: what season, over its figures.
-static func _season_in_head(p: Dictionary) -> Control:
-	var said := _season_said(p)
-	var c := UiKit.vbox(UiKit.Space.THIN)
-	c.name = "HeadSeason"
-	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var top := UiKit.hbox(UiKit.Space.ROOM)
-	top.add_child(UiKit.line(said["title"], UiKit.SECONDARY, UiKit.TEXT, true))
-	var beside := " · ".join(PackedStringArray([said["side"], said["note"]]).slice(0, 2 if said["note"] != "" else 1))
-	top.add_child(UiKit.fit_line(PackedStringArray([beside, said["side"], ""]), UiKit.SECONDARY, UiKit.TEXT))
-	c.add_child(top)
-	if (said["figures"] as Array).is_empty():
-		c.add_child(UiKit.lbl("No stats on record.", UiKit.BODY, UiKit.TEXT))
-	else:
-		c.add_child(UiParts.stat_strip(said["figures"]))
-	return c
 
 
 ## How far he has run a game this season, once he has played one.
@@ -650,9 +312,11 @@ static func _career(v: VBoxContainer, p: Dictionary, mine: bool, his_club: Strin
 		_apart(v)
 		v.add_child(UiKit.section("Career"))
 	if not story.is_empty():
-		# One passage beside a bar in his club's colour, set apart from the facts.
-		var story_box := UiKit.club_section_body(his_club, _story_body(story, his_club),
-				UiKit.club_ink(his_club) if his_club != "" else UiKit.MUTED)
+		var story_box := _story_body(story, his_club)
+		if story_box.name == &"CareerStory":
+			var alone := UiKit.vbox(0)   # the passage keeps its own name
+			alone.add_child(story_box)
+			story_box = alone
 		story_box.name = "CareerStoryBox"
 		v.add_child(story_box)
 		v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
@@ -1201,34 +865,45 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	var id := str(p.get("id", ""))
 	var o := RelationsView.opinion(GameState.relations, id)
 	var name := GameDB.player_display_name(p)
-	var row := UiKit.hbox(UiKit.GAP)
+	var row := UiKit.hbox(UiKit.Space.COLUMN)
 	row.name = "ProfileTrust"
 	# "50 out of 100" wraps as one piece, never "out of" on one line and "100." on the next.
 	var nb := String.chr(0xA0)
 	var tl := UiKit.lbl(Trust.OPINION_LINE.replace(" out of ", nb + "out" + nb + "of" + nb) % [name, int(o["shown"])] + ".",
-			UiKit.BODY, UiKit.TEXT)
+			UiKit.BODY, UiKit.BAD if int(o["shown"]) < Contracts.REFUSE_BELOW else UiKit.TEXT)
 	tl.name = "TrustWords"
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(tl)
-	var why := UiKit.btn("Why", UiKit.SMALL)
+	var why := UiKit.text_action("Why ›", UiKit.BODY)
 	why.name = "TrustWhy"
-	why.custom_minimum_size = Vector2(72, 48)
+	why.custom_minimum_size = Vector2(0, 48)
+	why.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		(why.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = 0.0
 	row.add_child(why)
+	# The room past his words goes after Why, so Why stands beside them. Shared out by ratio: a width set on the
+	# words would hold the page wider than a small phone.
+	var rest := Control.new()
+	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(rest)
+	row.resized.connect(func() -> void:
+		var words := ceilf(tl.get_theme_font("font").get_string_size(tl.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				tl.get_theme_font_size("font_size")).x) + 2.0
+		var spare := row.size.x - why.get_combined_minimum_size().x - UiKit.Space.COLUMN * 2.0 - words
+		rest.visible = spare > 1.0
+		tl.size_flags_stretch_ratio = words
+		rest.size_flags_stretch_ratio = maxf(1.0, spare))
 	block.add_child(row)
-	# How much of 100, with a line where he starts to think of leaving.
-	var bar := UiKit.meter(float(o["shown"]) / 100.0, UiKit.BAD if int(o["shown"]) < Contracts.REFUSE_BELOW
-			else UiKit.label_ink(), 9.0, float(Contracts.REFUSE_BELOW) / 100.0)
-	bar.name = "TrustMeter"
-	block.add_child(bar)
-	# The breakdown: the rule in three points, then each list under its own heading.
+	# The breakdown: the rule in three lines, then each list under its own heading.
 	var list := UiKit.vbox(UiKit.Space.OPEN)
 	list.name = "TrustReasons"
 	list.visible = false
 	var rule := UiKit.vbox(UiKit.Space.THIN)
 	for said in (OPINION_RULE % [name, Contracts.REFUSE_BELOW, Contracts.REFUSE_PER_POINT]).split("\n"):
-		rule.add_child(UiParts.point(UiKit.lbl(said, UiKit.BODY, UiKit.TEXT)))
+		rule.add_child(UiKit.lbl(said, UiKit.BODY, UiKit.TEXT))
 	list.add_child(rule)
 	# Scars (a mark that never fades) are set apart from what fades: bold, and
 	# listed with what he remembers.
@@ -1244,48 +919,59 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	block.add_child(list)
 	why.pressed.connect(func():
 		list.visible = not list.visible
-		why.text = "Hide" if list.visible else "Why")
+		why.text = "Hide ›" if list.visible else "Why ›")
 
 
-## How his temperament weighs what happens to him, a row each: what it is, a bar to the
-## right for more and to the left for less, and how much more or less it counts with him,
-## under the temperament that does it. `across`: how wide `list` is when that is room enough for
-## each on one line, the bars taking what the words leave.
-static func _weighs(list: VBoxContainer, p: Dictionary, across := 0.0) -> void:
+## The widest a row of _weighs stands.
+const WEIGHS_W := 400
+
+
+## How his temperament weighs what happens to him, a row each: what it is, and at the right how much
+## more or less it counts with him, under the temperament that does it. The words before the figure,
+## the figure and the words after it each stand in a column, so the figures line up.
+static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
 	var reactions := Temperament.reactions(p)
 	if reactions.is_empty():
 		return
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "TemperamentReactions"
-	box.add_child(UiKit.section("How he takes your calls") if across > 0.0 else UiKit.subhead("How he takes your calls"))
-	var words_w := 0.0
-	if across > 0.0:
-		box.add_theme_constant_override("separation", UiKit.Space.THIN)
-		for r in reactions:
-			words_w = maxf(words_w, ceilf(UiKit.FONT.get_string_size(str(Temperament.reaction_parts(str(r["lever"]), 1.1)[0]),
-					HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x) + 2.0)
-	var said := ""
+	box.add_child(UiKit.subhead("How he takes your calls"))
+	var fs := UiKit.SECONDARY
+	var space := ceilf(UiKit.BOLD.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
+	var rows: Array = []
+	var widths := [0.0, 0.0, 0.0]
 	for r in reactions:
-		if str(r["label"]) != said:
-			said = str(r["label"])
-			box.add_child(UiKit.lbl(said, UiKit.SECONDARY, UiKit.TEXT, true))
-		var row := UiKit.hbox(UiKit.GAP)
-		row.name = "Weighs_" + str(r["lever"])
 		var words := Temperament.reaction_parts(str(r["lever"]), float(r["mult"]))
-		var what := UiKit.lbl(str(words[0]), UiKit.SECONDARY, UiKit.TEXT)
+		var much := str(words[1]).split(" ")
+		if much.size() == 2:
+			much.insert(0, "")   # "25% quicker": nothing before the figure
+		rows.append([str(words[0]), much])
+		for i in 3:
+			widths[i] = maxf(widths[i], ceilf(UiKit.BOLD.get_string_size(much[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x) + 1.0)
+	var said := ""
+	for n in reactions.size():
+		if str(reactions[n]["label"]) != said:
+			said = str(reactions[n]["label"])
+			box.add_child(UiKit.lbl(said, fs, UiKit.TEXT, true))
+		var row := UiKit.hbox(UiKit.Space.COLUMN)
+		row.name = "Weighs_" + str(reactions[n]["lever"])
+		var what := UiKit.lbl(rows[n][0], fs, UiKit.TEXT)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(what)
-		var swing := UiParts.Swing.new(float(r["mult"]))
-		row.add_child(swing)
-		if across > 0.0:
-			what.custom_minimum_size.x = words_w
-			what.size_flags_horizontal = Control.SIZE_FILL
-			swing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var much := UiKit.line(str(words[1]), UiKit.SECONDARY, UiKit.TEXT, true)
-		much.custom_minimum_size.x = float(UiKit.px(104))
+		var much := UiKit.hbox(int(space))
+		for i in 3:
+			var word := UiKit.line(rows[n][1][i], fs, UiKit.TEXT, true)
+			word.custom_minimum_size.x = widths[i]
+			word.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if i == 1 else HORIZONTAL_ALIGNMENT_LEFT
+			much.add_child(word)
 		row.add_child(much)
 		box.add_child(row)
-	list.add_child(box)
+	# On a wide page the figures stay near what they are about, not at its far edge.
+	var near := MarginContainer.new()
+	near.resized.connect(func() -> void:
+		near.add_theme_constant_override("margin_right", int(maxf(0.0, near.size.x - UiKit.px(WEIGHS_W)))))
+	near.add_child(box)
+	list.add_child(near)
 
 
 ## A small heading and its lines, into `list`; nothing when there are none.
@@ -1321,13 +1007,13 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 	var mine := not GameState.list_player(str(p.get("id", ""))).is_empty()
 	if mine:
 		var add_text := "Add a nickname"
-		var edit := UiKit.btn(add_text if nick == "" else "Change", UiKit.SMALL)
+		var edit := UiKit.btn(add_text if nick == "" else "Change", UiKit.BODY)
 		edit.name = "NicknameEdit"
 		edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if nick == "":
-			# No nickname yet: a button across the foot, not a chip.
+			# No nickname yet: it stands at the foot, a thumb high.
 			edit.custom_minimum_size = Vector2(0, 48)
-			edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			edit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var field := UiKit.search_field(nick, "Nickname, or leave it blank")
 		field.name = "NicknameField"
 		field.max_length = GameState.NICKNAME_MAX

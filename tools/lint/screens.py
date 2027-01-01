@@ -105,8 +105,7 @@ COLOUR_CUES = {
     "MatchScene.gd": [
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
         ["margin_colour(worth > 0.0)", "the signed +/- points", 1],
-        ["bool(f[2])", "the legs word", 1],
-        ["margin_colour(false)", "Won by / Lost by", 1]],
+        ["bool(f[2])", "the legs word", 1]],
     "OffseasonScene.gd": [["UiKit.GOOD if points > 0 else UiKit.BAD)", "the points beside the words say up or down", 1],
         ["var ink: Color = UiKit.GOOD if side > 0 else (UiKit.BAD if side < 0 else UiKit.label_ink())", "the words beside the bar say his opinion and whether his players cost more or less", 1],
         
@@ -144,6 +143,9 @@ COLOUR_CUES = {
         ["UiKit.MUTED if mine == the", "the block points up for a win and down for a loss", 1],
         ["ink = UiKit.TEXT if by == 0", "the word itself: Won, Lost or Drew", 1]],
     "TeamBuilder.gd": [
+        ["_key_words([[key[1][0]", "the line is the key's own words: Carrying a load / Needs a break, Above season / Below season", 1],
+        ["and said == \"0\"", "the figure itself, 0, and the key on the ground: 0 is fresh", 1],
+        ["UiKit.BAD if cold", "his Form figure itself, and the key on the ground: Rating a game / Below season", 1],
         ["start_note != \"\"", "the note in words", 1],
         ["UiKit.GOOD if fresh", "the word Fresh after the 0", 1],
         ["fill.color = UiKit.BAD", "his Form figure beside the bar, well below his season's (director, 2026-11-25)", 1]],
