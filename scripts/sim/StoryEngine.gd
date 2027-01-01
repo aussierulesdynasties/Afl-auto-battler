@@ -1289,7 +1289,11 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 		"president":
 			return Presidents.effect_chips(facts, str(e.get("do", "")))
 		"told":
-			return [[str(e.get("what", "other")), str(e.get("fig", "")), str(e.get("when", ""))]]
+			var chip := [str(e.get("what", "other")), str(e.get("fig", "")), str(e.get("when", ""))]
+			# The few words on the card, when its picture and figure don't say it.
+			if str(e.get("words", "")) != "":
+				chip.append(str(e["words"]))
+			return [chip]
 		"crisis_goal":
 			return [["board", "You know the target" if bool(e.get("ask", false)) else "No target given"]]
 		"morale":

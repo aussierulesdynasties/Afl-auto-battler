@@ -2259,10 +2259,16 @@ func price(p: Dictionary) -> int:
 ## 2.4, to 2.
 ## Only what you see uses it; the player underneath never changes. `p` itself
 ## when your read of him is exact.
+## A National Draft prospect's skills each miss by an error of their own, and
+## still make the OVR your scouts read (DraftScouting.read_skills).
 func scouted_copy(p: Dictionary) -> Dictionary:
 	var view := user_view(p)
 	if not bool(view["scouted"]) or not p.has("attr"):
 		return p
+	if intake_mode and bool(p.get("projected", false)):
+		var q := DraftScouting.seen_copy(p, user_club, seed, scouting_mult_for(user_club))
+		q["overall"] = int(view["overall_mid"])
+		return q
 	var shift := Rating.unstretch(float(int(view["overall_mid"])), Rating.apos_of(p)) - Rating.unstretch(float(int(Rating.ovr(p, 64))), Rating.apos_of(p))
 	var c := p.duplicate(true)
 	var attr: Dictionary = c["attr"]

@@ -223,7 +223,7 @@ average, on the OVR scale; under 5 games, Form = OVR.
 | Trades | Now and future kept apart (director, 2026-11-28, ratings decision 3, option B; supersedes "(Worth ÷ 70)^5"): `TradeValue.value` = (phase weight × now + phase weight × future) × contract × durability factor. Now = curve(0.8 × OVR + 0.2 × Form, less 0.72 a year past 30) × availability (last season's games, current injury) × fit; future = curve(part of the way to POT) × runway × cover; curve = ((rating − 27.6) ÷ 50.4)^5, which is (rating ÷ 70)^5 on the 1 Dec scale. The durability factor (0.85 at 20, 1.00 at 75, 1.05 at 95) multiplies the total once, outside the curve, so rebuilders and contenders take the same discount. |
 | Draft ranking | OVR·(1−w) + POT·w (w 0.25 and 0.65), from fogged attributes |
 | AI selection | Best 0.8 × OVR at the slot + 0.2 × Form; ruck and key posts by position OVR |
-| Scouting blur | ±6 per attribute at full uncertainty, scout tiers ×1.25/1.00/0.80/0.65; shown OVR from fogged attributes |
+| Scouting blur | ±6 per attribute at full uncertainty, scout tiers ×1.25/1.00/0.80/0.65; the shown OVR and the fogged attributes always agree (`DraftScouting.read_skills`) |
 
 **Past starts (director, 2026-11-25, question box: "Nearest stats").** The 1990, 2000 and 2010 starts rate the
 1989, 1999 and 2009 seasons from AFL Tables: each attribute uses the closest count the season kept (kicks for Kicking,
@@ -267,8 +267,8 @@ derived OVR (`Rating.ovr`, from #2239). A search of `scripts/` for the old model
 | Worth with Durability | `Contracts::worth` (0.50 OVR + 0.20 Form + 0.30 POT, −1.08 a year past 29, × `Contracts::durability_factor` 0.85/1.00/1.05); Form from `Contracts::form` / `note_form` (#2372) | Done |
 | Contracts | `Contracts::asking_salary` = `asking_at(worth)`; `asking_after` (#2372); `Ratings::value_of` reads `Rating.ovr` | Done |
 | Trades | `TradeValue::value` = (phase weights × now + future) × `contract_factor` × durability factor; `now_rating` takes 0.2 Form, −0.72 a year past 30; `curve` ((r − 27.6) ÷ 50.4)^5 (#2372; (r ÷ 70)^5 before the 12 Dec rescale) | Done |
-| Draft ranking | `Draft::_worth`, `DraftScouting::scouted_worth`: OVR·(1−w) + POT·w, `AI_POT_WEIGHT_LEAGUE` 0.25, `AI_POT_WEIGHT_INTAKE` 0.65 (older code, now on `Rating.ovr`) | Done, but on a fogged OVR, not fogged attributes (next row) |
-| Scouting blur | Tiers `ClubBudget.SCOUT_UNCERTAINTY` [1.25, 1.00, 0.80, 0.65] (#208). `DraftScouting::projection` blurs the derived OVR (`OVR_SD` 1.58) and POT (`POT_SD` 2.52); no ±6 per attribute, no OVR from fogged attributes | Left |
+| Draft ranking | `Draft::_worth`, `DraftScouting::scouted_worth`: OVR·(1−w) + POT·w, `AI_POT_WEIGHT_LEAGUE` 0.25, `AI_POT_WEIGHT_INTAKE` 0.65 (older code, now on `Rating.ovr`) | Done, on the fogged OVR, which the fogged attributes always make (next row) |
+| Scouting blur | Tiers `ClubBudget.SCOUT_UNCERTAINTY` [1.25, 1.00, 0.80, 0.65] (#208). `DraftScouting::read_skills` gives each skill of a draft prospect an error of its own (`SKILL_SD` 6), then shares out what is left so the skills make the club's OVR read (`projection`, `OVR_SD` 1.58, unchanged, so no range, rank or pick moved). The prospect's sheet, what the scouts saw and draft fit all read it. The League Draft's real players still move evenly (`Draft::scouted_copy`) | Done for the National Draft |
 | AI selection | `Ratings::select_22` → `_line_order` → `line_rating` → `Rating::at_line`: OVR at the slot (#2372). Form is not in it (order = OVR × `Workload.selection_factor`); the ruck is picked on the Ruck attribute then OVR (`Ratings::by_ruck`), not Ruck OVR | Slot OVR done; Form 0.2 and ruck by Ruck OVR left |
 
 Not checked: whether the draft, contract and trade suites (Phase 5's proof) were re-read against these formulas.
