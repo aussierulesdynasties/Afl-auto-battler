@@ -54,14 +54,14 @@ const LOG_KEEP := 400
 const KINDS := ["club", "player"]
 ## Facts an arc's text may name beyond the deck's own (ClubArcs.arc_facts).
 const ARC_FACTS := ["chairman", "journalist", "rival_club", "father", "seasons_coached",
-		"coach_games", "coach_flags", "drought", "arc_year", "arc_seasons", "opp_is_rival",
-		"old_club", "old_chairman", "former", "suitor", "suitor_president", "suitor_wants", "assistant", "assistant_to", "opp_is_old",
+		"coach_games", "coach_season", "coach_flags", "drought", "arc_year", "arc_seasons", "opp_is_rival",
+		"old_club", "old_chairman", "old_met", "former", "suitor", "suitor_president", "suitor_wants", "assistant", "assistant_to", "opp_is_old",
 		"crisis_spark", "crisis_goal", "arc_times", "flag_year", "flag_years_on", "flag_reunion",
 		# A rival's senior coach who once worked for you (OldAssistants.facts).
 		# Your president, and who is running against him (Presidents.facts).
 		"challenger", "president_backed", "president_says", "president_wants", "president_no",
 		"president_odds", "president_odds_backed",
-		"old_name", "old_job", "old_from", "old_year", "old_how", "old_side", "old_until", "old_said",
+		"old_name", "old_job", "old_from", "old_year", "old_how", "old_side", "old_until", "old_said", "old_here",
 		# Your nemesis (Nemesis.facts, Nemesis.live).
 		"nem_scene", "nem_club", "nem_over", "nem_year", "nem_stand", "nem_count", "nem_level", "nem_final_loss",
 		"nem_from", "nem_sacked", "nem_here", "nem_who", "nem_heir",

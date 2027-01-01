@@ -328,6 +328,7 @@ static func season_end(gs) -> Array:
 	if gs.season == null:
 		return out
 	var year := int(gs.season_year)
+	var new_to_you := str(gs.my_club) if ClubMoves.just_arrived(gs) else ""
 	for code in gs.season.lists:
 		for p in gs.season.lists[code]:
 			var a := of(p, year)
@@ -336,6 +337,8 @@ static func season_end(gs) -> Array:
 			if str(kind_cfg(str(a["k"])).get("goal", "")) == "contract":
 				continue
 			var e := "lapsed" if int(p.get("injury_weeks", 0)) > 0 and str(a["k"]) != "win_now" else "soured"
+			if str(code) == new_to_you:
+				e = "lapsed"   # he hoped for it from the coach before you
 			settle(gs, str(code), p, e)
 			out.append({"club": str(code), "p": p, "e": e})
 	return out

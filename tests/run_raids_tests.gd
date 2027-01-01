@@ -57,6 +57,8 @@ func _run() -> void:
 	_t("_test_no_cheaper")
 	_t("_test_a_rival_raids_you")
 	_t("_test_rivals_raid_each_other")
+	_t("_test_rivals_raid_without_you")
+	_t("_test_talked_round_is_settled")
 	_t("_test_rivals_remember")
 	_t("_test_without_a_group")
 	_t("_test_save_and_old_save")
@@ -345,6 +347,40 @@ func _test_rivals_raid_each_other() -> void:
 	_gs.raids["yours"] = {"y": _gs.season_year, "by": ME, "club": "CAR", "id": "x", "how": "quiet"}
 	_open()
 	_check(_raids.between(_gs).size() == 1 and _raids._held(_gs).is_empty(), "With nobody for you to ring, they ring as trades open")
+
+
+## You are coaching in a state league: your club isn't one of theirs, and they still raid each other.
+func _test_rivals_raid_without_you() -> void:
+	_season()
+	for club in [THEM, "CAR"]:
+		_stage(club)
+	_gs.my_club = ""
+	_raids.rivals(_gs)
+	var raids: Array = _raids.between(_gs)
+	_gs.my_club = ME
+	_check(not raids.is_empty(), "Rivals ring each other's players with no club of yours in the league (%d raids)" % raids.size())
+
+
+## He asked to go, his coach talked him into staying, and that is the end of it for the off-season.
+func _test_talked_round_is_settled() -> void:
+	_season()
+	_stage(ME)
+	_gs.offseason_year = _gs.season_year
+	var men: Array = _raids.men(_gs, ME)
+	_check(men.size() > 1, "(setup) some of the group can be rung (%d)" % men.size())
+	if men.size() < 2:
+		return
+	var id := str(men[0]["id"])
+	_gs.trade_requests[id] = {"why": "unsettled", "to": [THEM], "club": ME}
+	_gs.relations.erase(_opinion.player_key(id))
+	for i in 2:
+		_opinion.add_raw(_gs.relations, _opinion.player_key(id), "up%d" % i, 30.0, 0.0, "praise", "Backed", _gs.season_year, "Round 1", ME)
+	_check(_gs._ask_to_stay(id) and not _gs.trade_requests.has(id), "A man who loves his coach is talked round")
+	var left := _ids(_raids.men(_gs, ME))
+	_check(not left.has(id) and left.has(str(men[1]["id"])), "Nobody rings him again this off-season, only the others")
+	_gs.season_year += 1
+	_check(_raids._talked(_gs).is_empty(), "Next year is another year")
+	_gs.season_year -= 1
 
 
 func _test_rivals_remember() -> void:

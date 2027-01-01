@@ -327,13 +327,15 @@ static func profile_line(gs, p: Dictionary) -> String:
 static func moved(gs, p: Dictionary, to: String) -> void:
 	for r in gs.great_numbers:
 		if str(r["kid"]) == str(p.get("id", "")) and str(r["club"]) != to:
-			_back_on_the_peg(gs, r, to)
+			_back_on_the_peg(gs, r, to, GameDB.player_display_name(p))
 	if his(gs, to, str(p.get("id", ""))) == 0:
 		p.erase(KEY)
 
 
-static func _back_on_the_peg(gs, r: Dictionary, to: String) -> void:
-	var kid := name_of(gs, str(r["kid"]))
+## `kid`: his name, when he is between clubs and no list has him.
+static func _back_on_the_peg(gs, r: Dictionary, to: String, kid := "") -> void:
+	if kid == "":
+		kid = name_of(gs, str(r["kid"]))
 	r["kid"] = ""
 	r["from"] = int(gs.season_year) + (1 if to != "" and not _in_time(gs) else 0)
 	r["kids"] = []
