@@ -587,7 +587,7 @@ static func _turns(ch: Dictionary, ctx: Dictionary) -> Array:
 			f["one"] = int(e["years"][0])
 			f["two"] = int(e["years"][1])
 		if e.has("left"):
-			f["left"] = DraftClasses._and(e["left"])
+			f["left"] = CoachTurns.of_them(e["left"])
 		if e.has("from"):
 			f["old"] = str(said.call(e["from"]))
 			f["owner"] = CopyRules.possessive(f["old"])

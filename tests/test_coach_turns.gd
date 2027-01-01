@@ -110,7 +110,7 @@ func _test_players_leave() -> void:
 	var had := GameState.news.size()
 	_check(_ask(THEM, 5) == "meet", "The next group to ask gets a yes")
 	var said := _news(had)
-	var want := "%s said no to Sydney's unhappy players in %d and %d, and %s left the club. This season %s gave a group of fringe players what they asked for." % [
+	var want := "%s said no to Sydney's unhappy players in %d and %d, and one of them, %s, left the club. This season %s said yes to a group of fringe players who wanted a fair go at selection." % [
 			name, year, year + 1, who, CoachTurns.surname(name)]
 	_check(said.has(want), "The news says what changed him: %s, not %s" % [want, said])
 	_check(said.filter(func(t): return str(t).contains(CoachTurns.surname(name)) or str(t).contains("coach has met")).size() == 1, "and says it once: %s" % [said])
@@ -124,7 +124,7 @@ func _test_players_leave() -> void:
 	var tale := RivalTale._turns({"club": THEM, "from": 2020, "to": 0, "name": CoachTurns.surname(name)}, RivalTale.context(c))
 	_check(tale.size() == 1 and str(tale[0]["phrase"]) == "turn_heed", "His story has it: %s" % [tale])
 	var lines := RivalTale._say(tale, CoachTurns.surname(name), Coaches.pronouns(c))
-	_check(lines == ["%s said no to unhappy players in %d and %d, and %s left the club. In %d %s started saying yes." % [
+	_check(lines == ["%s said no to unhappy players in %d and %d, and one of them, %s, left the club. In %d %s started saying yes." % [
 			CoachTurns.surname(name), year, year + 1, who, year + 2, CoachTurns.surname(name)]], "in these words: %s" % [lines])
 
 
@@ -172,8 +172,8 @@ func _test_sacked() -> void:
 	_check(int(s["base"][0]) >= int(s["base"][1]), "He starts with more Respect than Authority: %s, by type %s" % [s["base"], type])
 	var had := GameState.news.size()
 	_check(_ask(NEXT, 0, "demand", "senior") == "meet", "and says yes")
-	var want := "Sydney sacked %s in %d after Sydney's players turned on %s. This season, at Adelaide, %s gave %s what they asked for." % [
-			name, year, Coaches.pronouns(c)["him"], CoachTurns.surname(name), Factions.rival_word("senior")]
+	var want := "Sydney sacked %s in %d after Sydney's players turned on %s. This season, at Adelaide, %s said yes to a group of senior players who wanted a say in how the side is picked." % [
+			name, year, Coaches.pronouns(c)["him"], CoachTurns.surname(name)]
 	_check(_news(had).has(want), "The news says why: %s, not %s" % [want, _news(had)])
 	# It is where he starts, not a rule: a standing that turns on him still says no.
 	_stand(NEXT, true)
@@ -199,7 +199,7 @@ func _test_losing() -> void:
 	_stand(THEM, false)
 	var had := GameState.news.size()
 	_check(_ask(THEM, 7) == "refuse", "He says no")
-	var want := "%s said yes to every group of Sydney players that asked for something in %d and %d, and Sydney missed the finals both years. This season %s said no to a group of fringe players." % [
+	var want := "%s said yes to every group of Sydney players that asked for something in %d and %d, and Sydney missed the finals both years. This season %s said no to a group of fringe players who wanted a fair go at selection." % [
 			name, year, year + 1, CoachTurns.surname(name)]
 	_check(_news(had).has(want), "The news says why: %s, not %s" % [want, _news(had)])
 	_check(_ask(THEM, 7, "ultimatum") == "split", "and means it")

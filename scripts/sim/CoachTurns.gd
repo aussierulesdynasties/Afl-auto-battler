@@ -173,20 +173,26 @@ static func line(c: Dictionary, due: Dictionary) -> String:
 	var name := GameDB.player_display_name(c)
 	var last := surname(name)
 	var club := ClubEras.said(str(due["club"]))
-	var group := Factions.rival_word(str(due["who"]))
+	var k := str(due["who"])
+	var group := "%s who wanted %s" % [Factions.rival_word(k), str(Factions.kind_cfg(k).get("wanted", "a fair go")).format({"coach": last})]
 	var said := ""
 	match str(due["k"]):
 		"heed":
-			said = "%s said no to %s unhappy players in %d and %d, and %s left the club. This season %s gave %s what they asked for." % [
-					name, CopyRules.possessive(club), int(due["years"][0]), int(due["years"][1]), DraftClasses._and(due["left"]), last, group]
+			said = "%s said no to %s unhappy players in %d and %d, and %s, left the club. This season %s said yes to %s." % [
+					name, CopyRules.possessive(club), int(due["years"][0]), int(due["years"][1]), of_them(due["left"]), last, group]
 		"sacked":
 			var old := ClubEras.said(str(due["from"]))
-			said = "%s sacked %s in %d after %s players turned on %s. This season, at %s, %s gave %s what they asked for." % [
+			said = "%s sacked %s in %d after %s players turned on %s. This season, at %s, %s said yes to %s." % [
 					old, name, int(due["when"]), CopyRules.possessive(old), Coaches.pronouns(c)["him"], club, last, group]
 		"tough":
 			said = "%s said yes to every group of %s players that asked for something in %d and %d, and %s missed the finals both years. This season %s said no to %s." % [
 					name, club.trim_prefix("the "), int(due["years"][0]), int(due["years"][1]), club, last, group]
 	return said.left(1).to_upper() + said.substr(1)
+
+
+## "one of them, Sam Jones" or "two of them, Sam Jones and Ned Kerr".
+static func of_them(names: Array) -> String:
+	return "%s of them, %s" % [DraftClasses.count_word(names.size()), DraftClasses._and(names)]
 
 
 ## The changes he made at `club` from `from` to `to` (0: still there), oldest first, for his story (RivalTale).
