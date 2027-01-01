@@ -723,7 +723,7 @@ const STRIP_H := 44
 
 ## What a hand does to a player here: a finger taps him, a mouse clicks.
 func _press() -> String:
-	return "Tap" if ScreenLayout.is_touch() or not _wide else "Click"
+	return ScreenLayout.tap_word()
 
 
 ## The last move's words in green (plain when it could not be made) and the remembered fact under
@@ -1014,8 +1014,8 @@ func _fill_lane() -> void:
 	_rest_says = null
 	_lane_hint = null
 	if _picked != "":
-		var next := UiKit.fit_line(PackedStringArray(["Tap who he swaps with, or one of the %d not picked" % _left_out(),
-				"Tap who he swaps with"]), UiKit.SECONDARY, UiKit.TEXT, true)
+		var next := UiKit.fit_line(PackedStringArray(["%s who he swaps with, or one of the %d not picked" % [_press(), _left_out()],
+				_press() + " who he swaps with"]), UiKit.SECONDARY, UiKit.TEXT, true)
 		next.name = "LaneSays"
 		_lane_box.add_child(next)
 		return
@@ -1027,8 +1027,8 @@ func _fill_lane() -> void:
 	_rest_says.name = "LaneCount"
 	_say_rest()
 	row.add_child(_rest_says)
-	var how := PackedStringArray(["Tap a player to see him", ""]) if _read_only \
-			else PackedStringArray(["Tap two of our players to swap them", "Tap two to swap them", ""])
+	var how := PackedStringArray([_press() + " a player to see him", ""]) if _read_only \
+			else PackedStringArray([_press() + " two of our players to swap them", _press() + " two to swap them", ""])
 	var hint := UiKit.fit_line(how, UiKit.SECONDARY, UiKit.TEXT)
 	hint.name = "LaneHint"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

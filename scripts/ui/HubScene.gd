@@ -269,7 +269,7 @@ func _show_weekly_loop_intro() -> void:
 	for line in [
 		"This is home base. Who we play next is up top.",
 		"Pick the side in Team. Set how we play in Coaching.",
-		"The week's open jobs sit here. Tap one to go to it; it ticks when done.",
+		"The week's open jobs sit here. %s one to go to it; it ticks when done." % ScreenLayout.tap_word(),
 		"The list is a guide, never a gate. Play match or Sim the week, jobs left or not.",
 	]:
 		v.add_child(UiKit.lbl(line, UiKit.BODY, UiKit.TEXT))

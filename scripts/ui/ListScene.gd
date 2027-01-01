@@ -280,7 +280,7 @@ func _full_stage() -> Control:
 	var top := UiKit.hbox(UiKit.GAP)
 	page.add_child(top)
 	_spots(top, page)
-	var hint := UiKit.lbl("Tap a name for his profile", UiKit.SMALL, UiKit.MUTED)
+	var hint := UiKit.lbl("%s a name for his profile" % ScreenLayout.tap_word(), UiKit.SMALL, UiKit.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	top.add_child(hint)
 	var ranked: Array = GameState.my_list.duplicate()
