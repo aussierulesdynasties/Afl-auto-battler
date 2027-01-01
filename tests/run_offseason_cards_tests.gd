@@ -61,6 +61,7 @@ func _run() -> void:
 	_t("_test_replacement")
 	_t("_test_save_and_old_save")
 	await _t("_test_trade_page")
+	await _t("_test_trade_rows_fit")
 	await _t("_test_draft_page")
 	_gs.delete_saved_career()
 	_gs.reset()
@@ -439,6 +440,36 @@ func _test_save_and_old_save() -> void:
 func _frames(n := 6) -> void:
 	for i in n:
 		await process_frame
+
+
+## On the smallest phone both ratings end before the Profile key on every player's row, and a row that
+## says something happened says all of it.
+func _test_trade_rows_fit() -> void:
+	_open(THEM)
+	root.size = Vector2i(360, 740)
+	_cards.waiting(_gs, "star")["seen"] = true
+	_cards.waiting(_gs, "star")["title"] = "Nasiah Wanganeen-Milera is unhappy at Greater Western Sydney"
+	var off: Node = load("res://scenes/OffseasonScene.tscn").instantiate()
+	root.add_child(off)
+	off.set("_tab", "trade")
+	off.call("_build")
+	await _frames()
+	var title: Label = off.find_child("TradeStar", true, false).find_child("Title", true, false)
+	_check(title.get_line_count() > 1 and title.get_visible_line_count() == title.get_line_count(), "The star's row says all of its title")
+	var seen := 0
+	for key in off.find_children("Profile_*", "Button", true, false):
+		var pot: Control = key.get_parent().find_child("RowPot", true, false)
+		if pot == null:
+			continue
+		seen += 1
+		# The word stands in the middle of its key.
+		var word: float = key.get_theme_font("font").get_string_size(key.text, HORIZONTAL_ALIGNMENT_LEFT, -1, key.get_theme_font_size("font_size")).x
+		_check(pot.get_global_rect().end.x < key.get_global_rect().get_center().x - word / 2.0, "%s: his potential ends before the word" % key.name)
+		_check(key.size.x >= 44.0 and key.size.y >= 44.0, "%s is a thumb's target" % key.name)
+	_check(seen > 10, "The club's players are there: %d" % seen)
+	off.queue_free()
+	await _frames()
+	root.size = Vector2i(390, 844)
 
 
 func _test_trade_page() -> void:
