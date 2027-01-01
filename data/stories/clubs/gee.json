@@ -135,7 +135,7 @@
 			 "result": "He's ready for senior footy now. His ceiling is lower and his career shorter."},
 			{"key": "teen", "label": "Take the teenager",
 			 "effects": [{"op": "xp", "d": 4, "who": "all"}, {"op": "board", "d": -2}],
-			 "result": "Long-term upside. The board wanted help now."}
+			 "result": "We draft the teenager, who might be the better player in five years. The board wanted someone who could help us win next season."}
 		]
 	},
 	{

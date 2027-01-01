@@ -230,7 +230,7 @@
 			 "result": "It's on the wall by Tuesday. A loss would hurt twice."},
 			{"key": "read", "label": "\"We don't read it.\"",
 			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "The club didn't let the eastern press set its week"}, {"op": "board", "d": -1, "was": "members"}],
-			 "result": "No sting either way. The members wanted a bit of mongrel."}
+			 "result": "You tell the reporter that nobody at Fremantle reads the Melbourne papers. Our members wanted you to have a crack back at them."}
 		]
 	},
 	{

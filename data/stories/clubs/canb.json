@@ -66,7 +66,7 @@
 		"choices": [
 			{"key": "own", "label": "Look after our own clubs first",
 			 "effects": [{"op": "board", "d": 2}],
-			 "result": "Our own clubs first. They noticed."},
+			 "result": "We spend our time helping Canberra's footy clubs instead of visiting the rugby league schools. The footy clubs are grateful."},
 			{"key": "every", "label": "Run clinics in every league school",
 			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The list worked the schools together"}, {"op": "board", "d": 3}, {"op": "morale", "d": -2, "who": "all"}],
 			 "result": "Clinics in every school. Long days for the players."}

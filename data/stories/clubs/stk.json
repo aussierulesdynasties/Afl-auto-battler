@@ -202,7 +202,7 @@
 			 "result": "The members love it. He'd run through a wall for the club."},
 			{"key": "best", "label": "Take the best available",
 			 "effects": [{"op": "culture", "strand": "ambition", "d": 1, "why": "The club took the higher ceiling"}, {"op": "board", "d": -2, "was": "members"}],
-			 "result": "The higher ceiling. The heartland grumbles about another one that got away."}
+			 "result": "We draft the player {list_manager_name} rated higher. Saints supporters are annoyed that we let a local kid go to another club."}
 		]
 	},
 	{
@@ -255,7 +255,7 @@
 		"choices": [
 			{"key": "takeover", "label": "Back his takeover",
 			 "effects": [{"op": "board", "d": 6, "was": "funds"}, {"op": "odds", "chance": 40, "hit": [{"op": "board", "d": -4}], "hit_result": "The new president loses patience and starts leaning on the coach."}],
-			 "result": "The debts are sorted fast. A new president has your number."},
+			 "result": "The new president pays off the club's debts quickly. Now he expects a say in how you run the team."},
 			{"key": "appeal", "label": "Run a members' appeal instead",
 			 "effects": [{"op": "culture", "strand": "together", "d": 1, "why": "The club stayed the members' own"}, {"op": "odds", "chance": 60, "hit": [{"op": "board", "d": 4, "was": "funds"}], "miss": [{"op": "board", "d": -2}], "hit_result": "The members dig deep. The debt comes down.", "miss_result": "The appeal falls short, and the board wanted it done faster."}],
 			 "result": "The club asks its own people for help."},
