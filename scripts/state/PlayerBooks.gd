@@ -822,7 +822,7 @@ static func answer(gs, b: Dictionary, what: String) -> String:
 	var men := mates(gs, b)
 	var why := "You said sorry to %s after he wrote a book" % name if sorry else "You told the papers you'd treat %s the same way again" % name
 	if not us:
-		why = "His coach said sorry to %s after he wrote a book" % name if sorry else "His coach said he'd treat %s the same way again" % name
+		why = "His coach said sorry to %s after he wrote a book" % name if sorry else "His coach said %s'd treat %s the same way again" % [Coaches.pronouns({"cid": str(b["coach"])})["he"], name]
 	for p in men:
 		Opinion.add_raw(gs.relations, Opinion.player_key(str(p["id"])), "book_answer", float(SORRY_MATES if sorry else AGAIN_MATES),
 				float(Opinion.def("mate_wronged")["fade"]), "bond", why, int(gs.season_year), "Pre-season", club, str(b["id"]))

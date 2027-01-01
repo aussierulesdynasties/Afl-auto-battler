@@ -36,6 +36,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_report")
 	_t("_test_cards")
 	_t("_test_moves")
+	_t("_test_books")
 	_t("_test_carry_on")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
@@ -347,6 +348,17 @@ func _test_moves() -> void:
 		ClubMoves._senior_coach(GameState, "HAW")["stints"] = [["HAW", "SC", _year() + 1, 0]]
 		out.append(ClubMoves.why_open_line(GameState, "HAW", _year()))
 		return out)
+
+
+## A rival coach answers a player's bitter book: what the club's players hear of it.
+func _test_books() -> void:
+	_both("a rival coach answers a book", func(cid):
+		var c := _cast(cid, "SA")
+		c["club"] = "GEE"
+		c["job"] = "SC"
+		(Promises.standing(GameState, false, "GEE")["log"] as Array).clear()
+		PlayerBooks.answer(GameState, {"id": "x", "name": "Lachie Brandt", "coach": cid, "real": false, "clubs": [], "mates": []}, "again")
+		return Promises.standing(GameState, false, "GEE")["log"].map(func(r): return str(r["why"]).replace("His coach", "The player's coach")))
 
 
 ## Your career carried on as that coach, and then by the coach who worked for that one.
