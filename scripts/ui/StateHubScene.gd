@@ -561,8 +561,10 @@ func _letter_card() -> Control:
 		start = "You would take over at the %d National Draft and make their picks." % int(l["year"])
 	if LastClimb.on(GameState):
 		v.add_child(_line(LastClimb.won_line(GameState), "StateLetterWon"))
-	v.add_child(_line("%s, their president, offers you the senior job. %s" % [str(l["president"]), start], "StateLetterOffer"))
-	_job(v, l, "Their board's goal")
+	# Under a line about his own club, "their" would be that club's: the AFL club goes by its name.
+	v.add_child(_line(LastClimb.offer_line(l) if LastClimb.on(GameState)
+			else "%s, their president, offers you the senior job. %s" % [str(l["president"]), start], "StateLetterOffer"))
+	_job(v, l, "The %s board's goal" % str(l["name"]) if LastClimb.on(GameState) else "Their board's goal")
 	if LastClimb.on(GameState):
 		v.add_child(_said(LastClimb.letter_risk(GameState, str(l["name"])), "StateLetterRisk", UiKit.BAD))
 	# Side by side, or one over the other where two long names would push a phone's page past its edge.

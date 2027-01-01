@@ -87,6 +87,15 @@ static func letter_news(gs, club: String) -> String:
 	return "%s %s have offered you their senior job." % [won_line(gs), club]
 
 
+## Who offers it (`l`: StateJob.letter) and when he would start, under won_line on the letter.
+static func offer_line(l: Dictionary) -> String:
+	var club := CopyRules.possessive(str(l["name"]))
+	var start := "You would start now, with %s contracts, trades and draft." % club
+	if int(l.get("joins", 0)) > 0:
+		start = "You would take over at the %d National Draft and make %s picks." % [int(l["year"]), club]
+	return "%s president, %s, offers you the senior job. %s" % [club, str(l["president"]), start]
+
+
 ## What each answer to that offer means for him.
 static func letter_risk(gs, club: String) -> String:
 	return "If you take the job and %s sack you, your coaching career is over. If you stay at %s, you have to win another premiership to get another offer." % [

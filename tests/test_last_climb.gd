@@ -238,7 +238,9 @@ func _test_premiership() -> void:
 	_check(_news("%s have won the %d %s premiership, a year after Richmond sacked you." % [GameDB.club_name(_to), year, StateJob.league(GameState)]), "The news tells it (%s)" % [GameState.news.map(func(n): return n["text"]).slice(0, 4)])
 	var code := str(StateJob.letter(GameState)["code"])
 	_check(code != CLUB, "It is not from the club that sacked him")
-	for line in [LastClimb.letter_risk(GameState, GameDB.club_name(code)), LastClimb.won_line(GameState), LastClimb.aim(GameState), LastClimb.terms(), LastClimb.warning(), LastClimb.second_chance_line(), LastClimb.spent_line(), LastClimb.heir_line("Sam Doyle"), LastClimb.sacked_line("Richmond", 3)]:
+	var l := StateJob.letter(GameState)
+	_check(LastClimb.offer_line(l).begins_with("%s president, %s, offers you" % [CopyRules.possessive(str(l["name"])), str(l["president"])]) and not LastClimb.offer_line(l).contains("their"), "The letter names the club it is from (%s)" % LastClimb.offer_line(l))
+	for line in [LastClimb.offer_line(l), LastClimb.letter_risk(GameState, GameDB.club_name(code)), LastClimb.won_line(GameState), LastClimb.aim(GameState), LastClimb.terms(), LastClimb.warning(), LastClimb.second_chance_line(), LastClimb.spent_line(), LastClimb.heir_line("Sam Doyle"), LastClimb.sacked_line("Richmond", 3)]:
 		_check(CopyRules.check(line).is_empty(), "Plain copy: %s %s" % [line, CopyRules.check(line)])
 	_check(GameState.save_career(), "(setup) saved with the letter open")
 	_check(StateJob.decline_letter(GameState) and LastClimb.on(GameState), "He can turn it down and stay")
