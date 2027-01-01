@@ -20,7 +20,8 @@ extends RefCounted
 ##                 offers from low clubs in his league (one reprieve, a
 ##                 premiership restores it) or the career ends; a strong season
 ##                 (goal met and finals), an AFL board's letter by the rival-board
-##                 letter rule (ClubMoves._rival_letter).
+##                 letter rule (ClubMoves._rival_letter). A coach on his last go
+##                 (LastClimb) needs the premiership for one.
 ##   step          a headless week or off-season step (as sim_ahead_step).
 ##
 ## The state board follows the AFL board's rules (ClubLife), reading his
@@ -92,11 +93,12 @@ static func _fresh(code: String, id: String, since: int, reprieves: int) -> Dict
 ## The state jobs open to an AFL coach sacked at this season's close: one in
 ## each state league with a season on (none in a year without them), by the
 ## state sacking's own rule (_low_jobs), never a club that has sacked him.
-static func jobs_after_afl_sack(gs) -> Array:
+## `from`: how many of the lowest clubs it is picked from.
+static func jobs_after_afl_sack(gs, from := ClubMoves.SACKED_FROM_BOTTOM) -> Array:
 	var out := []
 	for id in GameDB.STATE_LEAGUE_IDS:
 		if (gs.state_seasons as Dictionary).has(id):
-			out.append_array(_low_jobs(gs, str(id), 1, "aflsack|%s|%d" % [id, int(gs.season_year)]))
+			out.append_array(_low_jobs(gs, str(id), 1, "aflsack|%s|%d" % [id, int(gs.season_year)], from))
 	return out
 
 
@@ -331,13 +333,15 @@ static func season_close(gs) -> void:
 	if int(b.get("ended", 0)) != int(gs.season_year):
 		return
 	var h: Dictionary = (gs.state_job["history"] as Array)[-1]
-	if bool(h.get("premier", false)):
+	# The coach on his last go wins an AFL job with it, not a second chance (LastClimb).
+	var climb := LastClimb.on(gs)
+	if bool(h.get("premier", false)) and not climb:
 		gs.state_job["reprieves"] = maxi(int(gs.state_job["reprieves"]), 1)
 	if Heirs.finishing(gs):
 		retire(gs)
 	elif bool(b.get("sacked", false)):
 		_sacked(gs)
-	elif bool(h.get("met", false)) and bool(h.get("finals", false)):
+	elif bool(h.get("premier", false)) if climb else (bool(h.get("met", false)) and bool(h.get("finals", false))):
 		_letter(gs)
 
 
@@ -371,10 +375,10 @@ static func _offers(gs) -> Array:
 
 
 ## `n` senior jobs at standalone clubs of league `id`, picked (seeded by `key`)
-## from the bottom ClubMoves.SACKED_FROM_BOTTOM of them on its ladder, never his
+## from the bottom `from` of them on its ladder, never his
 ## own or one that sacked him; best finish first. Facts only: the finish and the
 ## goal the board would set.
-static func _low_jobs(gs, id: String, n: int, key: String) -> Array:
+static func _low_jobs(gs, id: String, n: int, key: String, from := ClubMoves.SACKED_FROM_BOTTOM) -> Array:
 	var s: StateSeason = (gs.state_seasons as Dictionary).get(id, null)
 	if s == null:
 		return []
@@ -388,7 +392,7 @@ static func _low_jobs(gs, id: String, n: int, key: String) -> Array:
 		finish[code] = i + 1
 		if code == club(gs) or sacked_by.has(code) or not ok.has(code):
 			continue
-		if bottom.size() < ClubMoves.SACKED_FROM_BOTTOM:
+		if bottom.size() < from:
 			bottom.append(code)
 	var picked := ClubMoves._pick(gs, bottom, n, key)
 	picked.sort_custom(func(a, b): return int(finish[a]) < int(finish[b]))
@@ -448,7 +452,8 @@ static func _letter(gs) -> void:
 				"goal": str(ClubLife.board_goal(rank, int(finish.get(code, 0)), table.size(), gs.season.finalists()).get("text", "")),
 				"why_open": ClubMoves.why_open_line(gs, code, year)})
 	gs.state_job["letter"] = l
-	gs.add_news("career", "A letter from %s: their board offers you the senior job." % GameDB.club_name(code))
+	gs.add_news("career", LastClimb.letter_news(gs, GameDB.club_name(code)) if LastClimb.on(gs)
+			else "A letter from %s: their board offers you the senior job." % GameDB.club_name(code))
 
 
 ## Where AFL club `code`'s list ranks on paper this season, as the AFL boards rank lists.

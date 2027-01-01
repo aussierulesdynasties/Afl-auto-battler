@@ -42,6 +42,7 @@ Every club runs on the same rules.
 | data/relations/factions.json | Faction kinds and thresholds. |
 | data/relations/ambitions.json | Ambition kinds and settings. |
 | scripts/state/Sons.gd | Sons of men you coached: where their opinion of you starts, who won't nominate, their cards. |
+| scripts/state/PlayerBooks.gd | Books retired players write about the coach they had: who writes one, what it says, the news, the card after a bitter one. |
 | data/stories/bonding.json | Pre-season Team bonding deck (eight cards). |
 | data/player_relations.csv | Sourced family rows, one direction per row. |
 
@@ -215,6 +216,14 @@ left, as the lasting part of his opinion (`p["son"]`). At 40 or under he won't n
 coach (`p["no_nomination"]`): he is in the open draft with no tie. A rival's coach is judged the same
 way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks a dad from this
 career ahead of the past greats until he has had one son.
+
+**Books** (director, 2027-01-01). `PlayerBooks.leave` runs when any career ends: a man with 100 games or
+a flag under one coach (50 games if he fell out with him) goes on `player_books["shelf"]` with what the save kept about the two of them
+(the `Departures` view, and finals and event cards noted as they happen in `player_books["kept"]`,
+because those marks fade). `PlayerBooks.open` brings them out in the pre-season two to five years on, one
+about each coach every three seasons at most. His old mates still with that coach take a small mark
+(`mate_praised`, `mate_wronged`); a bitter one about you is a pre-season card. An invented player is
+quoted; a real one never is, and his family is left out.
 
 **Families** (director, 2026-12-31). `FamilyTree.all` joins the sourced ties (`PlayerRelations`,
 `PastFathers`) and `FamilyTies`' made-up ones into trees. A man's card in `departed_names` keeps his

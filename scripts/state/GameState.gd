@@ -202,6 +202,8 @@ var honour_boards := {}
 ## Every National Draft class by its own name, and what became of its men
 ## (DraftClasses.gd): draft year (string) -> class. Saved.
 var draft_classes := {}
+## The books retired players write about the coach they had (PlayerBooks.gd). Saved.
+var player_books := {}
 ## Every club's named eras, great, terrible and near misses (ClubEras.gd): {"years", "eras"}. Saved.
 var club_eras := {}
 ## Every coach in the game, once: cid -> record (Coaches.gd). A club's staff
@@ -454,6 +456,9 @@ var media_memory := {}           # question key -> {year, round} last asked (leg
 ## What each club thinks of you and of its rivals' coaches (ClubTies.gd). Saved; a save
 ## without it has every club neutral.
 var club_ties := {}
+## The coach's phone: everyone who has texted you and what was said (PhoneTexts.gd). Saved; a save
+## without it has an empty phone.
+var phone := {}
 ## The match makes the story: one record per match of yours, oldest first
 ## (MatchStory.record). Empty, and not saved, until the first.
 var match_stories: Array = []
@@ -1274,6 +1279,7 @@ func _save_state() -> Dictionary:
 		"honour_board": honour_board,
 		"honour_boards": honour_boards,
 		"draft_classes": draft_classes,
+		"player_books": player_books,
 		"club_eras": club_eras,
 		"records": records,
 		"rivalry_history": rivalry_history,
@@ -1336,6 +1342,7 @@ func _save_state() -> Dictionary:
 		"media_memory": media_memory,
 		"losing_streak": losing_streak,
 		"club_ties": club_ties,
+		"phone": phone,
 		"last_side": last_side,
 		"db_draftees": GameDB.draftees,
 		"db_late_draftees": GameDB.late_draftees,
@@ -1704,6 +1711,7 @@ func _restore_career(state: Dictionary) -> bool:
 	media_memory = state.get("media_memory", {})
 	losing_streak = int(state.get("losing_streak", 0))
 	club_ties = state.get("club_ties", {}) if state.get("club_ties") is Dictionary else {}
+	phone = state.get("phone", {}) if state.get("phone") is Dictionary else {}
 	# "my_matchups" in an older save is ignored: key match-ups are cut
 	# (director, 2026-11-07: "Roles replace match-ups").
 	last_side = state.get("last_side", [])
@@ -1832,6 +1840,7 @@ func _restore_career(state: Dictionary) -> bool:
 	draft_classes = state.get("draft_classes", {}) if state.get("draft_classes") is Dictionary else {}
 	if not state.has("draft_classes"):
 		DraftClasses.backfill(self)
+	player_books = state.get("player_books", {}) if state.get("player_books") is Dictionary else {}
 	club_eras = state.get("club_eras", {}) if state.get("club_eras") is Dictionary else {}
 	if not state.has("club_eras"):
 		ClubEras.backfill(self)
@@ -2567,6 +2576,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	almanac = []
 	honour_board = {}
 	draft_classes = {}
+	player_books = {}
 	club_eras = {}
 	honour_boards = {}
 	records = {}
@@ -2645,6 +2655,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	media_memory = {}
 	losing_streak = 0
 	club_ties = {}
+	phone = {}
 	last_side = []
 	board_patience = new_career_dial(DifficultyDials.BOARD)
 	rival_recruiting = new_career_dial(DifficultyDials.RIVALS)
@@ -5480,6 +5491,7 @@ func open_preseason(save := true) -> void:
 	_ensure_plan_known()
 	_draft_class_news()
 	GreatNumbers.open(self)
+	PlayerBooks.open(self)
 	_preseason_opener()
 	Standoffs.open(self)   # a star who won't train until he is paid
 	mark_dirty()
@@ -6548,15 +6560,16 @@ func _recruit_captain_card() -> void:
 
 
 ## What your nemesis did over the off-season comes to you before the player meetings
-## (Nemesis.gd): his card waits as the bonding week's does, Round 1's set aside.
+## (Nemesis.gd), and so does a retired player's book about you (PlayerBooks.gd): their
+## cards wait as the bonding week's does, Round 1's set aside.
 func _preseason_opener() -> void:
 	if my_club == "" or not stories_on or is_sacked():
 		return
-	var card := ClubArcs.start_card(self, Nemesis.ARC)
-	if card.is_empty():
+	var cards := [ClubArcs.start_card(self, Nemesis.ARC), PlayerBooks.card(self)].filter(func(c): return not c.is_empty())
+	if cards.is_empty():
 		return
 	preseason["round1"] = week_events
-	week_events = [card]
+	week_events = cards
 	preseason["story_pending"] = true
 
 
@@ -10691,6 +10704,7 @@ func open_offseason(keep_staff := false) -> void:
 	_open_market_from_day_one()
 	Season.beat()
 	Raids.tell(self)
+	PhoneTexts.offseason(self)
 	var cap_line := LeagueNews.cap_line(season_year + 1)
 	if cap_line != "":
 		add_news("league", cap_line)
@@ -15506,6 +15520,8 @@ func _execute_trade(a: String, b: String, a_gives: Array, b_gives: Array) -> voi
 	for x in b_gives:
 		_move_asset(x, b, a)
 		_note_pick_got(x, b, a, a_gave)
+	if my_club != "" and my_club in [a, b]:
+		PhoneTexts.traded(self, b if a == my_club else a, a_gives if a == my_club else b_gives, trade_requests.keys())
 	for x in a_gives + b_gives:
 		trade_requests.erase(str(x["id"]))
 		if not Contracts.is_pick(x):
@@ -17854,6 +17870,7 @@ func _open_board_season() -> void:
 	Presidents.ensure(self)
 	ClubArcs.season_start(self)
 	Heirs.season_start(self)
+	PhoneTexts.season_start(self)
 	_next_week_event()
 ## The board's confidence in you, 0 to 100.
 func board_confidence() -> int:
@@ -18140,6 +18157,7 @@ func _opinion_after_round(results: Array) -> void:
 						PlayerCalls.left_out(self, p)
 					if final:
 						TemperTurns.left_out_of_final(self, p, code)
+						PlayerBooks.left_out_of_final(self, p, code, when, int(res["score"][side]) > int(res["score"][1 - side]))
 					# The men tied to him take it too (Bonds.fallout).
 					apply_bond_fallout(id, "drop", club_of)
 	# Teammates who are rivals: a week apart or a win together (Feuds.gd).
@@ -19092,6 +19110,7 @@ func _settle_week_event() -> void:
 		StoryEngine.record_choice(story, card, -1, story_week())
 		ClubArcs.answered(self, card, -1)
 		Heirs.answered(self, card, -1)
+		PlayerBooks.answered(self, card, -1)
 		mark_dirty()
 
 
@@ -19128,6 +19147,8 @@ func resolve_card(index: int, choice: int) -> String:
 		ended = Heirs.answered(self, card, choice)
 	if ended == "":
 		ended = Standoffs.answered(self, card, choice)
+	if ended == "":
+		ended = PlayerBooks.answered(self, card, choice)
 	if ended != "":
 		out = ended
 		card["outcome"] = out
@@ -19676,6 +19697,7 @@ func _coaching_offseason() -> void:
 	for j in tops:
 		add_news(OldAssistants.NEWS_KIND, "%s. %s" % [j["headline"], j["line"]], "",
 				{"headline": j["headline"], "standfirst": j["line"], "club": j["club"]})
+		PhoneTexts.top_job(self, str(j["cid"]), str(j["club"]))
 	# Your watchlist (CoachBoard): a line for each watched coach the market moved.
 	for t in CoachBoard.watch_lines(watching, coaches, my_club, season_year):
 		add_news("coaching", str(t))
@@ -19885,6 +19907,7 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	if gone_id != "" and not departed_names.has(gone_id):
 		departed_names[gone_id] = _departed_card(p)
 	DraftClasses.leave(self, p)
+	PlayerBooks.leave(self, p)
 	if coaches.is_empty():
 		return
 	var pid := str(p.get("id", ""))

@@ -1312,6 +1312,7 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			applied["trust"] = int(applied.get("trust", 0)) + Opinion.card_move(gs.relations, key,
 					d, StoryEngine.fill(str(e.get("why", "")), facts), int(gs.season_year), when,
 					bool(e.get("scar", false)), gs.my_club)
+			PlayerBooks.deed(gs, p, d, StoryEngine.fill(str(e.get("why", "")), facts), when)
 			# His opinion of you before the first move and after the last.
 			applied["opinion"] = [int((applied.get("opinion", [before]) as Array)[0]),
 					Trust.opinion(Trust.value(gs.relations, key))]
