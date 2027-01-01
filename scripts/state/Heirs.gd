@@ -873,6 +873,8 @@ static func _pass_on(gs, rel: String, old: String) -> Dictionary:
 	var who := "your dad" if rel == "son" else "%s, your old boss" % old
 	for key in (gs.relations as Dictionary).keys():
 		var k := str(key)
+		if k.begins_with(OldAssistants.KEY_PREFIX) and OldPlayers.pass_on(gs, k.trim_prefix(OldAssistants.KEY_PREFIX), share, who):
+			continue
 		if k.begins_with(Council.KEY_PREFIX) or k.begins_with(OldAssistants.KEY_PREFIX):
 			gs.relations.erase(key)
 			continue
@@ -944,6 +946,7 @@ static func _not_you(gs, old: String, cid: String) -> void:
 	for c in gs.coaches.values():
 		c.erase("shuns")
 		c.erase("you_met")
+	OldPlayers.new_you(gs, cid)
 	for p in gs.draftee_pool + GameDB.draftees + GameDB.late_draftees:
 		if p.get("son") is Dictionary:
 			gs.relations.erase(Opinion.player_key(str(p["id"])))

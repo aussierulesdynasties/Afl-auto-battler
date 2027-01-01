@@ -12,11 +12,11 @@
 	"ultimatum_rounds": 4,
 	"pressure_max": 100,
 	"refused_jump": 25,
-	"reform_wait": 8,
+	"reform_wait": 30,
 	"club_wait": 6,
 	"climate": {"low_respect": 45, "high_respect": 60, "losing_run": 3, "snubbed": 10, "join_ease": 1, "quiet_join": 2, "rough_step": 1, "quiet_ease": 2},
 	"morale_shift": {"forming": 0, "demanding": -3, "ultimatum": -6},
-	"together": {"demanding": -2, "met": 2, "met_late": 1, "split": -3, "broken": -4},
+	"together": {"demanding": 0, "met": 2, "met_late": 1, "split": -3, "broken": -4},
 	"standing": {"met": [2, -3], "met_late": [1, -5], "refused": [0, 2], "split": [-2, 3], "broken": [-3, 0]},
 	"order": ["broken_word", "senior", "fringe"],
 	"kinds": {

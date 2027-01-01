@@ -490,6 +490,7 @@ func _deal(tid: String) -> Dictionary:
 
 
 func _test_rivals_keep_and_break() -> void:
+	_gs.documentary = {}   # no TV crew at the club: its coach would answer for it on camera as well (Documentary)
 	var list: Array = _gs.season.lists[RIVAL]
 	var p: Dictionary = list.filter(func(q): return str(q["role"]) == "MID")[0]
 	_owe(p, "position", RIVAL)

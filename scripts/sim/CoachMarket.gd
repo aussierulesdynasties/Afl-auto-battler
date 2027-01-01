@@ -133,6 +133,9 @@ static func would_take(c: Dictionary, club: String, job: String, year: int) -> b
 	# Your nemesis won't work for you (Nemesis.gd).
 	if club != "" and str(c.get("shuns", "")) == club:
 		return false
+	# Nor will a player who can't forgive the coach he once played for (OldPlayers).
+	if OldPlayers.wont(c, club, job):
+		return false
 	var status := str(c.get("status", ""))
 	if status == "club":
 		# Employed coaches only move up, and not straight out of a new role.
@@ -298,7 +301,8 @@ static func hire_score(c: Dictionary, club: String, job: String, year: int, seed
 	# A senior coach sacked in the last few years is a harder sell.
 	if job == "SC" and year + 1 - int(c.get("last_sacked", -99)) <= SACKED_SC_PENALTY_YEARS:
 		score -= 0.06
-	return score
+	# A coach he once played for and liked, or an old teammate after this club's staff (OldPlayers).
+	return score + OldPlayers.score(c, club, job)
 
 
 ## Does a club renew its expiring coach `inc`? Only if no candidate who would
@@ -586,13 +590,14 @@ const OVER_STEPS := [0.0, 0.10, 0.20]
 ## How far over his ask a rival club goes for another club's coach: the least of
 ## OVER_STEPS that outweighs what his club offers, and nothing over unless its
 ## money covers it with every department at Standard. -1 when he would stay anyway.
-static func over_needed(c: Dictionary, job: String, year: int, result: Dictionary, easy: int, paid: int) -> float:
+## `pull`: what liking that club's coach is worth (OldPlayers.pull_points).
+static func over_needed(c: Dictionary, job: String, year: int, result: Dictionary, easy: int, paid: int, pull := 0) -> float:
 	var ask := ClubMoney.coach_ask(c, job)
 	for over in OVER_STEPS:
 		var wage := ClubMoney.offer(ask, over)
 		if over > 0.0 and paid + ClubMoney.counted(wage, job) > easy:
 			break
-		if not stays(c, club_answer(c), job, year, 0, result, ClubMoney.over_ask_points(over)):
+		if not stays(c, club_answer(c), job, year, 0, result, ClubMoney.over_ask_points(over) + pull):
 			return over
 	return -1.0
 
@@ -666,6 +671,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 
 	for cid in coaches:
 		ensure_fields(coaches[cid], year)
+	OldPlayers.mark(coaches, my_club)
 
 	_develop(coaches, year, seed)
 	_develop_offices(coaches, year, seed)
@@ -805,6 +811,8 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 			# (would_listen): the rule you play by.
 			if moved.has(cid) or promised.has(cid) or held.has(cid) or not would_listen(c, club, job, year):
 				continue
+			if club != my_club and job != "SC" and OldPlayers.waits(coaches, c, my_club, year):
+				continue
 			var home := str(c.get("club", "")) if str(c.get("status", "")) == "club" else ""
 			var others := paid - (ClubMoney.paid_to(c) if home == club else 0)
 			if others + ClubMoney.counted(ClubMoney.coach_ask(c, job), job) > int(purse["most"]):
@@ -812,16 +820,16 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 			if home not in ["", club, my_club]:
 				# A rival's approach is answered once a season, by the same rule as yours.
 				held[cid] = true
-				var over := over_needed(c, job, year, results.get(home, {}), int(purse["easy"]), paid)
+				var over := over_needed(c, job, year, results.get(home, {}), int(purse["easy"]), paid, OldPlayers.pull_points(c, club))
 				if over < 0.0:
-					ai_counter(c, job, year, results.get(home, {}))
+					ai_counter(c, job, year, results.get(home, {}), OldPlayers.pull_points(c, club))
 					log["held"] += 1
 					continue
 				overs[cid] = over
 				held.erase(cid)
 			elif home == my_club and home != "":
 				# You answer for yours (GameState approaches): he is offered what would beat the usual answer.
-				overs[cid] = maxf(0.0, over_needed(c, job, year, results.get(home, {}), int(purse["easy"]), paid))
+				overs[cid] = maxf(0.0, over_needed(c, job, year, results.get(home, {}), int(purse["easy"]), paid, OldPlayers.pull_points(c, club)))
 			if str(c.get("status", "")) == "club" and str(c["club"]) == my_club \
 					and (poached_from_you >= MAX_POACHED_FROM_YOU or kept_by_you.has(cid)):
 				continue
@@ -863,6 +871,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 				news.append([1, "Our %s, %s, has accepted the %s role at %s." % [
 						_job_word(from_job), _name(best), _job_word(job), GameDB.club_name(club)]])
 		if job == "SC":
+			OldPlayers.mark(coaches, my_club)
 			log["sc_changes"] += 1
 			if from_club == club:
 				log["internal_sc"] += 1
@@ -1011,14 +1020,14 @@ static func _ai_make_room(coaches: Dictionary, clubs: Array, my_club: String, ye
 			if from not in ["", my_club]:
 				# His club answers once a season, by the same rule as yours.
 				held[str(best["cid"])] = true
-				over = over_needed(best, job, year, results.get(from, {}), int(purse["easy"]), paid)
+				over = over_needed(best, job, year, results.get(from, {}), int(purse["easy"]), paid, OldPlayers.pull_points(best, club))
 				if over < 0.0:
-					ai_counter(best, job, year, results.get(from, {}))
+					ai_counter(best, job, year, results.get(from, {}), OldPlayers.pull_points(best, club))
 					log["held"] += 1
 					continue
 				held.erase(str(best["cid"]))
 			if from == my_club and from != "":
-				over = maxf(0.0, over_needed(best, job, year, results.get(from, {}), int(purse["easy"]), paid))
+				over = maxf(0.0, over_needed(best, job, year, results.get(from, {}), int(purse["easy"]), paid, OldPlayers.pull_points(best, club)))
 				poached += 1
 			_room_move(coaches, inc, best, club, job, year, seed, my_club, moved, my_vacancies, news, log, over)
 			done[club] = true
@@ -1529,8 +1538,8 @@ static func _name(c: Dictionary) -> String:
 ## The news when a promise to him is broken.
 static func _broken_line(c: Dictionary) -> String:
 	var pr: Dictionary = c.get("promise", {})
-	return "You promised %s the senior assistant's job by %d. It went elsewhere, and he will weigh your word less from now on." % [
-			_name(c), int(pr.get("by", 0))]
+	return "You promised %s the senior assistant's job by %d. It went elsewhere, and %s will weigh your word less from now on." % [
+			_name(c), int(pr.get("by", 0)), _name(c)]
 
 
 ## A job in lower-case words for the news ("senior coach", "forwards coach").
@@ -1579,17 +1588,25 @@ static func _enter_from_pathway(coaches: Dictionary, year: int, my_club: String,
 ## Fremantle's forwards coach." Only for a notable former player or one of
 ## yours: not every retiree's first job is news.
 static func _first_job_news(c: Dictionary, club: String, job: String, my_club: String, news: Array) -> void:
+	var line := first_job_line(c, club, job, my_club)
+	if line != "":
+		var mine := my_club != "" and CoachPathway.played_for(c.get("played", {}), my_club)
+		news.append([1 if mine or club == my_club else 3, line])
+
+
+## That news, "" when his first job is none.
+static func first_job_line(c: Dictionary, club: String, job: String, my_club: String) -> String:
 	var played: Dictionary = c.get("played", {})
 	var mine := my_club != "" and CoachPathway.played_for(played, my_club)
 	if not mine and int(played.get("games", 0)) < 150:
-		return
+		return ""
 	var home := my_club if mine else CoachPathway.main_club(played)
 	var n := CoachPathway.games_for(played, home)
 	var who := "%s, who played %d game%s for %s," % [_name(c), n, "" if n == 1 else "s", GameDB.club_name(home)]
 	var where := "%s's %s" % [GameDB.club_name(club), _job_word(job)]
 	if club == my_club:
 		where = "our %s" % _job_word(job)
-	news.append([1 if mine or club == my_club else 3, "%s has been appointed %s." % [who, where]])
+	return "%s has been appointed %s." % [who, where]
 
 
 # ---------------------------------------------------------------------------
@@ -1613,6 +1630,10 @@ static func shortlist(coaches: Dictionary, my_club: String, job: String, year: i
 	var out := []
 	for s in scored.slice(0, n):
 		out.append(str(s[1]))
+	# An old player who has asked for the job is always there to choose (OldPlayers).
+	for s in scored.slice(n):
+		if coaches[s[1]].get("wants", []) == [year, job] and not out.is_empty():
+			out[-1] = str(s[1])
 	return out
 
 

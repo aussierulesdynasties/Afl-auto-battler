@@ -279,6 +279,7 @@ static func club_facts(gs, week: int, ph: String) -> Dictionary:
 			"pre_week": gs.preseason_week() if ph == "preseason" or ph == "bonding" else 0, "premiers": _premiers_last_year(gs),
 			"club_deck": deck_code(str(gs.my_club)), "opp_deck": _opponent_deck(gs),
 			"controversies": 0 if gs.get("controversies") != null and not bool(gs.get("controversies")) else 1,
+			"filming": int(Documentary.filming(gs, str(gs.my_club))),
 			"advisors": advisors(gs)}
 	# A line or development coach gone restless, and the group he backs (Council).
 	var rl: Dictionary = Council.restless(gs, str(gs.my_club)) if gs.get("council") != null else {}

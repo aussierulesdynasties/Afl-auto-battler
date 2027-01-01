@@ -381,7 +381,8 @@
 			}
 		],
 		"when": {
-			"winning_run_min": 3
+			"winning_run_min": 3,
+			"filming": 0
 		}
 	},
 	{
@@ -431,7 +432,7 @@
 					}
 				],
 				"result": "",
-				"rule": "The players listen to a teammate whose Leadership rating is {holds_at} or better. If {name} rates you {holds_opinion_at} out of 100 or better, {holds_trust_at} is enough. {name}: Leadership {leadership}, rates you {opinion} out of 100."
+				"rule": "The players will listen to {name} if his Leadership rating is {holds_at} or more. If his opinion of you is {holds_opinion_at} out of 100 or more, a Leadership rating of {holds_trust_at} is enough. Right now, {name}'s Leadership rating is {leadership} and his opinion of you is {opinion} out of 100."
 			},
 			{
 				"key": "private",
@@ -561,7 +562,7 @@
 						"who": "subject"
 					}
 				],
-				"result": "{name} goes back to his usual spot. Now we know he can play as a {trial_word}. The three weeks came out of the work on his own game."
+				"result": "{name} goes back to his usual position, and we know he can play as a {trial_word} if we need one. But he lost three weeks of work on the position he normally plays."
 			}
 		]
 	},
@@ -930,7 +931,7 @@
 			"words_behind_min": 1
 		},
 		"title": [
-			"You said {words_word}. {club} is {ladder_word}"
+			"You promised {words_word} on the ladder, and we're {ladder_word}"
 		],
 		"text": [
 			"Before the season you said we'd finish {words_word} or better. We sit {ladder_word}. The papers have thrown your words back at you."

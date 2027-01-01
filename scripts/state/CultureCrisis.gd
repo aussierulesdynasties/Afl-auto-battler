@@ -141,10 +141,18 @@ static func week(gs) -> void:
 	if n <= 0 or int(rec.get("last_headline", 0)) == gs.story_week():
 		return
 	rec["last_headline"] = gs.story_week()
-	var facts := {"club": GameDB.club_name(str(gs.my_club)), "journalist": str((ClubArcs._st(gs)["people"] as Dictionary).get("journalist", "The papers"))}
-	gs.add_news(ClubArcs.NEWS_KIND, StoryEngine.fill(str(HEADLINES[(n - 1) % HEADLINES.size()]), facts))
+	if not _played_out(gs):
+		var facts := {"club": GameDB.club_name(str(gs.my_club)), "journalist": str((ClubArcs._st(gs)["people"] as Dictionary).get("journalist", "The papers"))}
+		gs.add_news(ClubArcs.NEWS_KIND, StoryEngine.fill(str(HEADLINES[(n - 1) % HEADLINES.size()]), facts))
 	if not gs.board.is_empty():
 		gs.board["confidence"] = clampi(gs.board_confidence() + WEEKLY_BOARD, 0, 100)
+
+
+## The finals are on without you: there is no training for the cameras to camp outside.
+static func _played_out(gs) -> bool:
+	var top: Array = gs.season.finals.get("top", [])
+	var club := str(gs.my_club)
+	return not top.is_empty() and (not top.has(club) or gs.season.finals_eliminated(club))
 
 
 ## Has the season already settled it?

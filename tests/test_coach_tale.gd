@@ -130,7 +130,7 @@ func _test_whole_career() -> void:
 		return
 	var said := _all_text(story)
 	for want in ["wooden spoon", "lost it to Geelong", "beat Geelong", "Joe Day, the kid you took at pick 34 in 2028, won the Brownlow in 2031",
-			"two years after the flag, they sacked you", "a second go", "Fremantle won the 2034 flag without you, the year after they sacked you",
+			"two years after the flag, they sacked you", "another go", "Fremantle won the 2034 flag without you, the year after they sacked you",
 			"You traded for Tom Price from Collingwood after 2034, and he won the Coleman in 2035"]:
 		_check(said.to_lower().contains(str(want).to_lower()), "the story says \"%s\": %s" % [want, said])
 	_check(Tale.last_line(ctx) == "Ten seasons, two clubs, one flag.", "the closing line: %s" % Tale.last_line(ctx))

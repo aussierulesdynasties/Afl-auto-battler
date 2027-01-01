@@ -51,6 +51,7 @@ func run() -> void:
 	_t("_test_rivals_use_their_scouts")
 	_t("_test_picks_by_own_scouts")
 	_t("_test_nobody_is_traded_twice")
+	_t("_test_good_kids_where_a_club_is_full")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Potential", self))
@@ -1182,6 +1183,56 @@ func _winner(id: String, order: Array, prospects: Dictionary) -> String:
 ## A super draft is known from the last home-and-away round of the season
 ## before, to every club at once, and its picks are worth far more from then
 ## (director 2026-12-13).
+## A good kid who would hold a place in a club's side once he is grown counts there in full,
+## however many older men are in front of him today; a kid who wouldn't, and anyone past 26, is
+## still one more spare player (TradeValue.makes_it).
+func _test_good_kids_where_a_club_is_full() -> void:
+	var base: Array = GameDB.club_list("GEE").duplicate()
+	var fwd := func(id: String, age: float, ovr: int, pot: int) -> Dictionary:
+		var p: Dictionary = (base.filter(func(q): return str(q["role"]) == "FWD")[0] as Dictionary).duplicate(true)
+		p.merge({"id": id, "role2": "", "apos": "Gen. Forward", "age": age, "potential": pot, "career": {"games": 60},
+				"rehab": false, "draft_pick": 0}, true)
+		return Ovr.to(p, ovr)
+	# Seven forwards of 32 and 84, so no kid gets a game there now.
+	var old := base.filter(func(q): return str(q["role"]) != "FWD")
+	for i in 7:
+		old.append(fwd.call("t_old%d" % i, 32.0, 84, 84))
+	var kids := old.duplicate()
+	for i in 7:
+		kids.append(fwd.call("t_young%d" % i, 20.0, 80, 95))
+	var worth := func(p: Dictionary, list: Array, phase: String) -> float:
+		return float(TradeValue.value(p, {"phase": phase, "bars": TradeValue.selection_bars(list),
+				"proj": TradeValue.selection_bars(list, true)})["total"])
+	var kid: Dictionary = fwd.call("t_kid", 20.0, 75, 88)
+	_check(TradeValue.fit(kid, TradeValue.selection_bars(old)) < 0.7, "He wouldn't start in front of seven 84s")
+	_check(TradeValue.grown_bars(old)["FWD"] == 0.0, "Seven 32-year-olds are all gone in four seasons")
+	_check(TradeValue.makes_it(kid, TradeValue.selection_bars(old)) == 1.0
+			and TradeValue.makes_it(kid, TradeValue.selection_bars(kids)) == 0.0,
+			"He will start once they have gone, and not if seven better kids are there too")
+	for phase in TradeValue.PHASES:
+		_check(worth.call(kid, old, phase) > worth.call(kid, kids, phase) * 1.1,
+				"A %s club full of old forwards wants him more than one full of better kids" % phase)
+	# Its own good kid, with no game there yet, isn't let go for an older man a few points better.
+	var vet: Dictionary = fwd.call("t_vet", 32.0, 77, 77)
+	var bars := TradeValue.selection_bars(old)
+	var ctx := {"phase": "contending", "bars": bars, "proj": TradeValue.selection_bars(old, true)}
+	_check(float(TradeValue.value(kid, ctx.merged({"own": true}))["total"]) > 1.2 * float(TradeValue.value(kid, ctx)["total"]),
+			"A contender guards a good kid of its own")
+	_check(is_equal_approx(float(TradeValue.value(vet, ctx.merged({"own": true}))["total"]), float(TradeValue.value(vet, ctx)["total"])),
+			"Nobody guards a 32-year-old")
+	var older: Dictionary = fwd.call("t_27", 27.0, 75, 80)
+	_check(TradeValue.makes_it(older, TradeValue.selection_bars(old)) == 0.0
+			and is_equal_approx(TradeValue.room(older, TradeValue.selection_bars(old)), TradeValue.fit(older, TradeValue.selection_bars(old))),
+			"A 27-year-old with no game there counts as he always has")
+	var at24: Dictionary = fwd.call("t_24", 24.0, 75, 88)
+	_check(is_equal_approx(TradeValue.makes_it(at24, TradeValue.selection_bars(old)), 0.5), "At 24 half of it is left")
+	# The market's remembered answers are the same ones.
+	var loose := TradeValue.selection_bars(base)
+	TradeValue.remember_bars(true)
+	_check(str(TradeValue.selection_bars(base)) == str(loose), "The bars are the same remembered as worked out afresh")
+	TradeValue.remember_bars(false)
+
+
 func _test_super_draft_known() -> void:
 	GameState.replay_seed = 11
 	GameState.reset()

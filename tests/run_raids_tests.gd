@@ -15,6 +15,7 @@ const THEM := "SYD"
 var _gs: Node
 var _db: Node
 var _raids: GDScript
+var _ties: GDScript
 var _requests: GDScript
 var _opinion: GDScript
 var _contracts: GDScript
@@ -42,6 +43,7 @@ func _run() -> void:
 	_gs = root.get_node("GameState")
 	_db = root.get_node("GameDB")
 	_raids = load("res://scripts/state/Raids.gd")
+	_ties = load("res://scripts/state/ClubTies.gd")
 	_requests = load("res://scripts/sim/TradeRequests.gd")
 	_opinion = load("res://scripts/sim/Opinion.gd")
 	_contracts = load("res://scripts/sim/Contracts.gd")
@@ -57,6 +59,8 @@ func _run() -> void:
 	_t("_test_no_cheaper")
 	_t("_test_a_rival_raids_you")
 	_t("_test_rivals_raid_each_other")
+	_t("_test_rivals_raid_without_you")
+	_t("_test_talked_round_is_settled")
 	_t("_test_rivals_remember")
 	_t("_test_without_a_group")
 	_t("_test_save_and_old_save")
@@ -170,6 +174,7 @@ func _test_on_the_quiet() -> void:
 	_check(_gs.trade_requests[id]["to"] == [ME], "He asks to come to you and nobody else")
 	_check(str(_gs.trade_offers[-1]["status"]) == "withdrawn", "His club's offers to you are off")
 	_check(_raids.open(_gs).is_empty(), "One raid an off-season")
+	_check(_ties.band(_gs, THEM, _ties.YOU) == "sour", "His club likes you less")
 	var other := str(_gs.season.lists[THEM].filter(func(q): return str(q["id"]) != id and not _gs.retiring_now(q) and not _gs.trade_requests.has(str(q["id"])))[0]["id"])
 	var mine: Array = [str(_gs.my_list.filter(func(q): return not _gs.retiring_now(q) and not _gs.trade_requests.has(str(q["id"])))[0]["id"])]
 	_check(str(_gs.evaluate_trade(THEM, mine, [other])["code"]) == "trade_shut", "His club won't deal for anyone else")
@@ -182,6 +187,7 @@ func _test_on_the_quiet() -> void:
 		var done: Dictionary = _gs.make_trade(THEM, price["mine"], [id])
 		_check(bool(done["ok"]) and _ids(_gs.my_list).has(id), "The deal is done (%s)" % str(done["reason"]))
 		_check(bool(_raids.last_call(_gs, THEM)["got"]), "They remember that you got him")
+		_check(_ties.band(_gs, THEM, _ties.YOU) == "sour" and _ties.marks(_gs, THEM, _ties.YOU).size() == 1, "and his club is no happier for the deal")
 		_check(str(_gs.evaluate_trade(THEM, [str(_gs.my_list.filter(func(q): return not _gs.retiring_now(q) and str(q["id"]) != id and not _gs.trade_requests.has(str(q["id"])))[0]["id"])], [other])["code"]) == "trade_shut",
 				"and are still shut to you after it")
 	_gs.season_year += 1
@@ -231,6 +237,7 @@ func _test_he_stays() -> void:
 		var r: Dictionary = _raids.go(_gs, THEM, id, how)
 		_check(bool(r["stays"]) and not _gs.trade_requests.has(id), "His coach talks him round (%s)" % str(r["reason"]))
 		_check(_raids.shut(_gs, THEM) == (how == "quiet"), "His club is shut to you only if you rang behind its back (%s)" % how)
+		_check(_ties.band(_gs, THEM, _ties.YOU) == ("sour" if how == "quiet" else ""), "and only then likes you less")
 		_check(_raids.open(_gs).is_empty(), "That was your one for the off-season")
 		_check(_raids.last_call(_gs, THEM).is_empty() == (how == "front"), "and only a quiet call is remembered")
 
@@ -319,6 +326,7 @@ func _test_rivals_raid_each_other() -> void:
 		var by := str(e["by"])
 		var club := str(e["club"])
 		var id := str(e["id"])
+		_check(float(_ties.stance(_gs, club, by)["ask"]) > 0.0, "His club likes that coach less (%s, %s)" % [by, club])
 		_check(by != ME and club != ME and by != club and not rang.has(by) and not rung.has(club), "A club rings once and is rung once, and neither is you (%s, %s)" % [by, club])
 		rang[by] = true
 		rung[club] = true
@@ -345,6 +353,40 @@ func _test_rivals_raid_each_other() -> void:
 	_gs.raids["yours"] = {"y": _gs.season_year, "by": ME, "club": "CAR", "id": "x", "how": "quiet"}
 	_open()
 	_check(_raids.between(_gs).size() == 1 and _raids._held(_gs).is_empty(), "With nobody for you to ring, they ring as trades open")
+
+
+## You are coaching in a state league: your club isn't one of theirs, and they still raid each other.
+func _test_rivals_raid_without_you() -> void:
+	_season()
+	for club in [THEM, "CAR"]:
+		_stage(club)
+	_gs.my_club = ""
+	_raids.rivals(_gs)
+	var raids: Array = _raids.between(_gs)
+	_gs.my_club = ME
+	_check(not raids.is_empty(), "Rivals ring each other's players with no club of yours in the league (%d raids)" % raids.size())
+
+
+## He asked to go, his coach talked him into staying, and that is the end of it for the off-season.
+func _test_talked_round_is_settled() -> void:
+	_season()
+	_stage(ME)
+	_gs.offseason_year = _gs.season_year
+	var men: Array = _raids.men(_gs, ME)
+	_check(men.size() > 1, "(setup) some of the group can be rung (%d)" % men.size())
+	if men.size() < 2:
+		return
+	var id := str(men[0]["id"])
+	_gs.trade_requests[id] = {"why": "unsettled", "to": [THEM], "club": ME}
+	_gs.relations.erase(_opinion.player_key(id))
+	for i in 2:
+		_opinion.add_raw(_gs.relations, _opinion.player_key(id), "up%d" % i, 30.0, 0.0, "praise", "Backed", _gs.season_year, "Round 1", ME)
+	_check(_gs._ask_to_stay(id) and not _gs.trade_requests.has(id), "A man who loves his coach is talked round")
+	var left := _ids(_raids.men(_gs, ME))
+	_check(not left.has(id) and left.has(str(men[1]["id"])), "Nobody rings him again this off-season, only the others")
+	_gs.season_year += 1
+	_check(_raids._talked(_gs).is_empty(), "Next year is another year")
+	_gs.season_year -= 1
 
 
 func _test_rivals_remember() -> void:
@@ -435,5 +477,11 @@ func _test_trade_page() -> void:
 				for i in 6:
 					await process_frame
 				_check(_raids.shut(_gs, THEM) and off.find_child("TradeRaids", true, false) == null, "One tap rings him, and the tile is gone")
+				off.set("_trade_club", THEM)
+				var says: Node = off.call("_partner_says")
+				var view: Label = says.find_child("TradeClubView", true, false)
+				_check(view != null and view.text.contains("without telling Sydney") and view.text.ends_with("Sydney are unhappy with you, and will want more from us than they would from another club."),
+						"Their trade page says both (%s)" % (view.text if view != null else ""))
+				says.free()
 	off.queue_free()
 	await process_frame

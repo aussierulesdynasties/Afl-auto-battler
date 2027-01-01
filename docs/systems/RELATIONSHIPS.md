@@ -35,6 +35,7 @@ Every club runs on the same rules.
 | scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
+| scripts/state/OldPlayers.gd | Retired players who coach and remember the coaches they played for: who they will work for, whose staff they chase, the news and the cards. |
 | scripts/state/Heirs.gd | Your coach's age and son, retiring, and playing on as the son or an old assistant: a share of every player's opinion passes on with one reason. |
 | scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
 | scripts/state/OffseasonCards.gd | The four cards of the trade period and draft night. |
@@ -151,6 +152,15 @@ where he is after the market and after your own moves, and tells the news. Two a
 win the job you leave on the market's hiring score (`for_your_job`), he won't work for you (`shuns`),
 and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` entry like theirs. Never a real coach. It reaches no match or trade.
 
+**Old players who coach** (director, 2027-01-01: "Build it, help one"). `OldPlayers.remember` gives a
+retired player who becomes a coach `bosses`, what he thinks of each coach he left, from why he left
+(`Departures`, its `view`). `OldPlayers.mark` turns that into `likes`, `wont` and `hunted` on the coach
+records for the senior coaches as they stand, and `CoachMarket` reads only those: a small lift in
+`hire_score`, a no in `would_take`, points off his own club's hold. `OldPlayers.pull` is the same for an old
+teammate in free agency. His opinion of you is an `"x:<cid>"` entry; an heir keeps a share of it. Arcs
+`old_player` (a bitter one's first job) and `old_player_week`. One is helped to a senior job
+(`coach_arcs["old_star"]`). Every club by the same rules, bar the one who is helped. It reaches no match. Sizes are proposals.
+
 **Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
 `{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.
 `Factions.round_tick` builds pressure; for your club a demand or ultimatum becomes a story event
@@ -160,7 +170,8 @@ and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` ent
 
 **What clubs think of a coach** (director, 2026-12-31). `GameState.club_ties`, `ClubTies.gd`: each
 club's marks on you and on each rival senior coach. `GameState::_execute_trade` files a trade
-(`ClubTies.traded`), `ClubMoves.apply_move` a walk-out (`ClubTies.walked_out`), and
+(`ClubTies.traded`), `ClubMoves.apply_move` a walk-out (`ClubTies.walked_out`), `Raids.go`,
+`Raids.rivals` and the "star" card a player rung behind his club's back (`ClubTies.rang`), and
 `ClubTies.new_offseason` fades them from `open_offseason`. `GameState::evaluate_trade` and
 `_club_verdict` weigh every deal through `ClubTies.answer`; no club goes under `TradePrice`.
 
@@ -226,6 +237,7 @@ father, brother or cousin the game knows is given no made-up brother (`PlayerRel
 each with an empty default, runs `Bonds.ensure`, migrates an old story calendar
 (`StoryEngine.is_old_calendar`, `migrate_calendar`), then `StoryEngine.ensure`, `Council.ensure`
 and `Ambitions.ensure`. Temperament and ambition save with the player dictionary.
+The TV show about a club saves as `documentary`, and an older save starts with none.
 
 ## What other systems it touches
 
@@ -250,6 +262,7 @@ and `Ambitions.ensure`. Temperament and ambition save with the player dictionary
 | run_opinion_tests | Permanent part, fading marks, old saves, round marks, morale drift (tests/opinion_body.gd). |
 | run_temperament_tests | test_temperament.gd: data, one or two with no clash, same each start, levers, save. |
 | run_bonds_tests | Seeding, both sides, cap, fallout, season turn, save, match dice untouched. |
+| run_documentary_tests | test_documentary.gd: the TV show about a club, what it films and what it changes. |
 | run_feuds_tests | test_feuds.gd: how a feud starts, grows and ends, the card and each answer, rivals, trades closing on a promise, save. |
 | run_promises_tests | test_promises.gd: one door, coach_word, Respect and Authority at every club. |
 | run_council_tests | Seats, loyalty, pitches, side reading, walk-outs, sway, save, a real tap, dice untouched. |

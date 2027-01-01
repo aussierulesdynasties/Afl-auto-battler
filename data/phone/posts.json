@@ -1,0 +1,447 @@
+{
+	"fans": {
+		"ADE": [["Shaz", "shazcrows"], ["Gav", "gavfromglenelg"]],
+		"BRB": [["Leanne", "leannebears"], ["Trev", "trevbears"]],
+		"BRL": [["Kylie", "kylielions"], ["Big Dave", "bigdavelions"]],
+		"CANB": [["Priya", "priyaowls"], ["Warren", "warrenowls"]],
+		"CAR": [["Con", "conblues"], ["Lina", "linablues"]],
+		"COL": [["Deb", "debmagpies"], ["Macca", "maccamagpies"]],
+		"ESS": [["Robbo", "robbobombers"], ["Sue", "suebombers"]],
+		"FIT": [["Merv", "mervlions"], ["Joan", "joanlions"]],
+		"FRE": [["Jacko", "jackofreo"], ["Tina", "tinafreo"]],
+		"GCS": [["Brooke", "brookesuns"], ["Ando", "andosuns"]],
+		"GEE": [["Pam", "pamcats"], ["Stewie", "stewiecats"]],
+		"GWS": [["Ravi", "ravigiants"], ["Cheryl", "cherylgiants"]],
+		"HAW": [["Nick", "nickhawks"], ["Jan", "janhawks"]],
+		"MEL": [["Harry", "harrydemons"], ["Fiona", "fionademons"]],
+		"NTH": [["Kaz", "kazroos"], ["Terry", "terryroos"]],
+		"PAD": [["Donna", "donnapower"], ["Wayne", "waynepower"]],
+		"RIC": [["Simmo", "simmotigers"], ["Maria", "mariatigers"]],
+		"STK": [["Hoang", "hoangsaints"], ["Bev", "bevsaints"]],
+		"SYD": [["Mel", "melswans"], ["Craig", "craigswans"]],
+		"TAS": [["Tess", "tessdevils"], ["Lach", "lachdevils"]],
+		"WBD": [["Ange", "angedogs"], ["Rocco", "roccodogs"]],
+		"WCE": [["Steph", "stepheagles"], ["Dazza", "dazzaeagles"]]
+	},
+	"start": [
+		"The {year} season is about to start. {premier} are the reigning premiers.",
+		"{premier} won the flag last year. The {year} season starts soon, and every other club wants to take it off them.",
+		"Round 1 of the {year} season is nearly here. {premier} are the team to beat after winning last year's Grand Final."
+	],
+	"start_plain": [
+		"The {year} season is about to start."
+	],
+	"fell": [
+		"{club} won {games0} in {year0} and {games} in {year1}. I've dropped meat pies that held together better than that.",
+		"{club} won {games0} in {year0} and {games} in {year1}. My ute has had better years than that, and my ute doesn't start.",
+		"{club} won {games0} in {year0} and {games} in {year1}. I've seen wheelie bins roll down a hill slower than that."
+	],
+	"fell_reply_flags": [
+		"Leave our coach alone, Kev. {you} won {club} {flags}."
+	],
+	"fell_reply": [
+		"Leave our coach alone, Kev. One bad year doesn't make {you} a bad coach.",
+		"Kev, we won {games0} in {year0}. {you} hasn't forgotten how to coach."
+	],
+	"rose": [
+		"{club} won {games0} in {year0} and {games} in {year1}. I checked those numbers twice because I didn't believe them."
+	],
+	"rose_reply": [
+		"I wanted {club} to sack {you} after {year0}. I'd like everyone to forget I said that.",
+		"I said some things about {you} in {year0}. I take back most of them."
+	],
+	"bad": [
+		"{club} finished {pos} last year. I can't see {you} keeping the job after another year like that.",
+		"{club} finished {pos} last year. If it happens again, {club} will be looking for a new coach.",
+		"{club} finished {pos} last year. Every loss this season will come with a question about {you}, and I'll be the one asking it."
+	],
+	"bad_player": [
+		"We let {club_adj} fans down last year. Round 1 can't come quick enough.",
+		"We weren't good enough last year, and {club_adj} fans deserve better. We've worked hard all summer to fix it.",
+		"I've watched every game we lost last year, and it took me ages. I'm never doing that again."
+	],
+	"good": [
+		"{club} finished {pos} last year, and I think they'll win the flag this year. You heard it here first.",
+		"{club} finished {pos} last year. I'd be very surprised if they're not playing in the Grand Final this year.",
+		"{club} finished {pos} last year, and I haven't been able to find one thing wrong with them. I did look."
+	],
+	"good_premier": [
+		"{club} won the flag last year, and I can't see anybody stopping them this year. I have been wrong before, but not about this.",
+		"{club} won the flag last year. I think they'll win it again, and I'm already looking forward to saying I told you so."
+	],
+	"good_reply": [
+		"Please don't jinx {club}, Trish.",
+		"Trish, every time you say something nice about {club}, we lose.",
+		"Trish, I'd like you to say something mean about {club}. I'd feel a lot safer."
+	],
+	"even": [
+		"{club} finished {pos} last year. That's high enough to give the fans hope, and low enough to break their hearts.",
+		"{club} finished {pos} last year. Nobody is scared of {club}, and nobody is laughing at {club}. That has to change one way or the other.",
+		"{club} finished {pos} last year. Some of those players will never play in a flag, and this is the year they start to wonder about it."
+	],
+	"even_reply": [
+		"This is the year {club} win the flag. I say it every year, and one year I'll be right.",
+		"I've already booked Grand Final week off work. {club} won't let me down this time.",
+		"I told my wife {club} will win the flag this year. She told me I said that last year."
+	],
+	"new_coach": [
+		"{you} is the new senior coach of {club}."
+	],
+	"new_coach_believer": [
+		"Welcome to {club}, {you}. I like you already.",
+		"Welcome to {club}, {you}. Win us a flag and you'll never pay for a beer again."
+	],
+	"new_coach_grumbler": [
+		"I've seen a lot of coaches come and go at {club}. I'll clap for {you} when we win something.",
+		"I hope {you} knows that {club_adj} fans boo their own team. We don't mean it. We mostly don't mean it."
+	],
+	"walked_out": [
+		"{you} walked out on {from} to coach {club}. I hope {club} lose every week."
+	],
+	"sacked_goodbye": [
+		"Good luck at {club}, {you}. {from} sacked the wrong person."
+	],
+	"flag": [
+		"{premier} are the {year} premiers. They beat {runner} by {margin} in the Grand Final. {history}"
+	],
+	"flag_player": [
+		"{premier} are premiers. I'll never get sick of saying that. Thank you to every {premier_adj} fan.",
+		"I've still got my footy boots on and I'm not taking them off. {premier} are the premiers.",
+		"I've wanted to win a flag since I was five years old. Thank you, {premier_adj} fans.",
+		"I've lost my voice, my mouthguard and one sock. {premier} are the premiers and I don't care."
+	],
+	"flag_believer": [
+		"I've watched {premier} my whole life, and I'm crying in the front bar of the pub. Best day ever.",
+		"{premier} won the flag. My boss can find someone else to come in this week.",
+		"{premier} won the flag. I just hugged a man I've never met, and now we're best mates.",
+		"{premier} won the flag. I rang my dad and neither of us said anything. We just sat there.",
+		"{premier} won the flag. I've watched the last two minutes eleven times."
+	],
+	"flag_loser": [
+		"{runner} lost the Grand Final. Nobody talk to me until March.",
+		"{runner} lost the Grand Final. I'm going to the beach and I'm leaving my phone at home.",
+		"{runner} lost the Grand Final. I've mowed the lawn twice and it's only Sunday.",
+		"{runner} lost the Grand Final. I'd rather have finished last."
+	],
+	"flag_coach": [
+		"I've never been prouder of a group of players. Tonight belongs to the {premier_adj} fans.",
+		"{premier} are the premiers. I'd like to thank the players, the fans and whoever invented the final siren.",
+		"{premier} are the premiers. I told the players to enjoy it, and I can hear from here that they listened."
+	],
+	"flag_you": [
+		"{you} has coached {club} to a premiership. People at {club} will still be telling their grandkids about it in 50 years.",
+		"Players win a Grand Final, but somebody has to believe in them in the middle of winter. At {club}, that was {you}."
+	],
+	"last": [
+		"{club} finished last. I paid for three memberships. I need my head read.",
+		"{club} finished last. My kids asked me if they can pick another club, and I had to think about it.",
+		"{club} finished last. I left every home game at three-quarter time and I still saw too much.",
+		"{club} finished last. The best part of my Saturdays this year was the sausage roll."
+	],
+	"last_reply": [
+		"{club} finished last, so next year can't be any worse. I'm choosing to be happy about that.",
+		"{club} finished last and I'm still renewing my membership. Somebody has to.",
+		"{club} finished last, and I'll be back for Round 1 anyway. I've got nothing else on."
+	],
+	"year_more": [
+		"{club} won {games} this year and finished {pos}. They won {games0} last year."
+	],
+	"year_same": [
+		"{club} won {games} last year and {games} again this year. They finished {pos}."
+	],
+	"year_first": [
+		"{club} won {games} this year and finished {pos}."
+	],
+	"year_good": [
+		"{club} didn't win the flag, but I haven't enjoyed a year of footy this much for ages.",
+		"{club} finished {pos} and it still hurts. That's how I know we've got a good side.",
+		"{club} finished {pos}. We're close. I can feel it, and I'm only wrong about this most years."
+	],
+	"year_bad": [
+		"{club} finished {pos}. I want my Saturdays back.",
+		"{club} finished {pos}. I've started gardening on the weekends, and I'm enjoying it more than the footy.",
+		"{club} finished {pos}. I turned the radio off in Round 9 and my blood pressure has never been better."
+	],
+	"said_again_won": [
+		"{you} told me last year that {club} would win the flag again, and {club} did. I'm asking {you} for the lotto numbers next."
+	],
+	"said_again_lost": [
+		"{you} told me last year that {club} would win the flag again. I wrote it down. {club} finished {pos}."
+	],
+	"said_tip_won": [
+		"Before the season I told everyone {club} would win the flag. {club} won the flag. I'd like everyone to remember that."
+	],
+	"said_tip_lost": [
+		"Before the season I told everyone {club} would win the flag. {club} finished {pos}. Let's never talk about it again."
+	],
+	"brownlow": [
+		"{player} of {club} has won the {year} Brownlow Medal with {n} votes."
+	],
+	"brownlow_shared": [
+		"{player} have shared the {year} Brownlow Medal with {n} votes each."
+	],
+	"brownlow_player": [
+		"I don't know what to say about winning the Brownlow. Thank you to everyone at {club}.",
+		"I didn't write a speech for the Brownlow because I didn't think I'd win it. Thank you to everyone at {club}.",
+		"I've put the Brownlow on the kitchen table and I keep walking past to check it's still there."
+	],
+	"brownlow_fan": [
+		"{player} won the Brownlow. I've been telling people about {first} for years.",
+		"{player} won the Brownlow. My mates at work follow other clubs, and I'm going to be unbearable tomorrow.",
+		"{player} won the Brownlow. I've named my dog after worse players."
+	],
+	"coleman": [
+		"{player} of {club} has won the {year} Coleman Medal. {first} kicked {n} goals this season."
+	],
+	"rising_star": [
+		"{player} of {club} has won the {year} Rising Star award."
+	],
+	"norm_smith": [
+		"{player} of {club} has won the Norm Smith Medal as the best player in the {year} Grand Final."
+	],
+	"medal_player": [
+		"Thank you for all the messages about the {medal}. It means a lot to me and to everyone at {club}.",
+		"I've won the {medal}. My teammates have already asked me to buy them all dinner."
+	],
+	"sacked_you": [
+		"{club} have sacked senior coach {you}."
+	],
+	"sacked_you_press": [
+		"{club} have sacked {you}. I rang {club} to ask why, and nobody answered the phone."
+	],
+	"sacked_you_believer_flags": [
+		"{club} have sacked {you}, who won us {flags}. We'll regret this."
+	],
+	"sacked_you_believer": [
+		"{you} never got enough time at {club}. I think we'll regret this."
+	],
+	"sacked_you_grumbler": [
+		"{club} have sacked {you}. It was time for a change."
+	],
+	"sacked_you_player": [
+		"Thank you, {you}. You always backed me, and I won't forget it."
+	],
+	"coach_sacked": [
+		"{club} have sacked senior coach {old}. {new} will take over."
+	],
+	"coach_retired": [
+		"{club} coach {old} has retired. {new} will take over."
+	],
+	"coach_left": [
+		"{old} is no longer the senior coach of {club}. {new} will take over."
+	],
+	"coach_new": [
+		"{new} is the new senior coach of {club}."
+	],
+	"coach_goodbye": [
+		"I'm no longer the coach of {club}. Thank you to the players and the fans. I'll miss you.",
+		"My time as the coach of {club} is over. Please look after the players. They're good kids.",
+		"{club} have decided to find a new coach. I don't agree with it, but I'll always want {club} to win.",
+		"I won't be coaching {club} next year. I've cleaned out my desk, and I found a whistle I lost years ago."
+	],
+	"coach_retires": [
+		"I've retired from coaching. Thank you to {club} for everything. I'm going fishing, and I'm not taking my phone.",
+		"I've retired from coaching. Thank you to {club} for everything. I won't miss the phone calls after a loss."
+	],
+	"coach_hello": [
+		"I'm the new senior coach of {club}. I can't wait to get started.",
+		"I start as senior coach of {club} today. I've already got lost in the car park.",
+		"I'm the new senior coach of {club}. I met the players this morning, and they asked me to go easy on the running. I won't be.",
+		"I've been asked to coach {club}, and I said yes before they finished the question.",
+		"I'm the new senior coach of {club}. I've told the players that everyone starts again from scratch."
+	],
+	"coach_hello_fan": [
+		"Welcome to {club}, {new}. Please win something.",
+		"I don't know much about {new}, but I liked {old}, so {new} had better be good.",
+		"Good luck to {new}. Coaching {club} is the hardest job in the country.",
+		"I'm giving {new} one season. I gave {old} one season too, and I was still giving it at the end.",
+		"{old} is gone and {new} is in. I've bought a new scarf to mark the occasion."
+	],
+	"wants_out": [
+		"{player} has asked {club} for a trade."
+	],
+	"wants_out_grumbler": [
+		"If {player} doesn't want to play for {club}, I'll drive {first} to the airport myself.",
+		"{player} wants to leave {club}. Some weeks I want to leave {club} too, but I don't get to ask for a trade.",
+		"{player} wants a trade. I hope {club} get something good for it, because I'm sick of giving players away.",
+		"{player} wants to leave {club}. I've never liked that haircut anyway."
+	],
+	"wants_out_believer": [
+		"Please change {first}'s mind, {you}. {club} can't afford to lose {player}.",
+		"{you}, take {first} out for a steak and fix this. {club} need {player}.",
+		"{player} can't leave {club}. {first} is the reason I bought a membership.",
+		"{player}, if you're reading this, please stay at {club}. I'll do your gardening."
+	],
+	"trade": [
+		"Trade: {club} have sent {gave} to {other} for {got}."
+	],
+	"trade_bye": [
+		"Thank you, {club_adj}. I played {games} for you and I loved it.",
+		"I played {games} for {club}. Thank you to everyone who cheered for me, even when I missed.",
+		"I played {games} for {club} and made mates I'll have for life. Thank you.",
+		"I'm leaving {club} after {games}. Please be nice to me when I come back to play against you.",
+		"I played {games} for {club}. Thank you to every fan who stopped me for a chat after one of them."
+	],
+	"trade_bye_sour": [
+		"Thank you to the {club_adj} fans. I'm looking forward to playing for a coach who wants me.",
+		"I've left {club}. The fans were always great to me. I can't say that about everyone there.",
+		"I've left {club}, and I've already circled the day we play them."
+	],
+	"trade_hello": [
+		"Hello, {club_adj} fans. I can't wait to put on the jumper.",
+		"I'm a {club_adj} player now. Can somebody tell me where to get a good coffee near the club?",
+		"I've joined {club}. I've been learning the club song in the car, and my singing is terrible.",
+		"I'm a {club_adj} player now. I've got a lot of old club gear to give away if anyone wants it.",
+		"Thank you for the welcome, {club_adj} fans. I've had more messages today than on my birthday.",
+		"I've joined {club}. I got to training an hour early today so I wouldn't look lost.",
+		"I'm a {club_adj} player now. My old teammates have already stopped answering my messages.",
+		"I've joined {club} and I'm here to win games. I'm also here for the food, because I've heard it's good."
+	],
+	"trade_lost_star": [
+		"{club} have traded {player}. I bought that jumper last month, and it cost me a fortune.",
+		"{club} have traded {player}. I'm going for a long walk.",
+		"{club} have traded {player}. I want to speak to whoever said yes to that.",
+		"{club} have traded {player}. My daughter hasn't come out of her room.",
+		"{club} have traded {player}. I read it three times, hoping it would change.",
+		"{club} have traded {player}. I've calmed down now. No, I haven't."
+	],
+	"trade_got_star": [
+		"{player} is coming to {club}. I've already told everyone at work.",
+		"{player} is coming to {club}. I haven't been this happy since my wedding, and my wedding was very good.",
+		"{player} is coming to {club}. I take back everything I've ever yelled at {first} over the fence.",
+		"{player} is coming to {club}. Somebody pinch me."
+	],
+	"signed": [
+		"{player} has left {from} and signed with {club}."
+	],
+	"signed_new": [
+		"{player} has signed with {club}."
+	],
+	"signed_lost": [
+		"{player} has left {from} for {club}. I'm not angry. I'm just going to boo {first} for the next ten years.",
+		"{player} has left {from} for {club}. I've taken the poster down.",
+		"{player} has left {from} for {club}. I wish {first} all the best, except when {club} play {from}.",
+		"{player} has left {from} for {club}. I gave {first} the best years of my life."
+	],
+	"retired": [
+		"{player} of {club} has retired. {first} played {games} and kicked {goals}."
+	],
+	"retired_player": [
+		"I've retired. I played {games}, and I'd play every one of them again. Thank you, {club_adj}.",
+		"I've retired after {games}. My knees are very happy about it. Thank you, {club_adj}.",
+		"I've retired after {games}. I'm going to eat a whole pavlova and nobody can stop me. Thank you, {club_adj}.",
+		"I've played my last game. {games} went past a lot quicker than I thought they would. Thank you, {club_adj}.",
+		"I've retired after {games}. I can finally tell you that I hated pre-season. Every single one. Thank you, {club_adj}.",
+		"I've retired after {games}. To every kid at {club}: it goes fast, so enjoy it."
+	],
+	"retired_fan": [
+		"Thank you, {player}. My kids learnt to kick a footy by watching you play for {club}.",
+		"{player} has retired and I feel about a hundred years old. Thanks for everything you did for {club}.",
+		"{player} has retired. I'll be telling my grandkids I saw {first} play for {club}.",
+		"{player} has retired. I yelled a lot of things at {first} over the years, and I only meant the nice ones.",
+		"Thank you, {player}. {club} won't feel the same without you running out there."
+	],
+	"draft_one": [
+		"{club} have picked {player} first in the {year} National Draft."
+	],
+	"draft_mine": [
+		"{club} have taken {player} with pick {n} in the {year} National Draft."
+	],
+	"draft_kid": [
+		"{club} just read out my name at the draft. I'm still shaking. I can't wait to get there.",
+		"{club} just drafted me. I've got about 200 messages on my phone, and I'm going to answer every one.",
+		"I'm a {club_adj} player. I've been practising saying that in the mirror since I was ten.",
+		"{club} just drafted me. I was so nervous that I couldn't eat all day, and now I've had four pies.",
+		"{club} just drafted me. Apparently I still have to do the dishes tonight."
+	],
+	"draft_son": [
+		"Dad played for {club}, and now I'm going to play for {club} too."
+	],
+	"draft_fan": [
+		"{club} have drafted {player}. I watched three minutes of highlights, and I think {first} is the best player I've ever seen.",
+		"Welcome to {club}, {player}. Learn the song, because I want to hear it a lot.",
+		"{club} have drafted {player}. I'd never heard of {first} until tonight, and now I'd do anything for {first}.",
+		"{club} have drafted {player}. {first} was born after I bought my car, and I feel sick about it."
+	],
+	"great_number": [
+		"I'll wear number {n} for {club} this year. That was {great}'s number, and I know what it means to people here."
+	],
+	"great_number_fan": [
+		"{player} is wearing {great}'s old number {n} at {club}. No pressure, mate."
+	],
+	"rivals": [
+		"{club} and {other} can't stand each other. I'd pay good money to sit in the crowd next time they play.",
+		"{club} and {other} can't stand each other. I've told both lots of fans they're right, because I'm not stupid."
+	],
+	"rivals_a": [
+		"I've never liked {other}. Now everyone at {club} agrees with me."
+	],
+	"rivals_b": [
+		"{club_adj} fans think about {other} all day long. {other_adj} fans have jobs."
+	],
+	"quoted": {
+		"sack_story": [
+			{
+				"t": "I asked {you} about getting sacked, and I got an answer to every question. Most coaches hang up on me.",
+				"believer": "Good on you, {you}. {club_adj} fans like a coach who tells the truth."
+			},
+			{
+				"t": "I asked {you} what happens if {club} start the season badly. {you} had nothing to say.",
+				"grumbler": "{you} has nothing to say. {club_adj} fans have plenty to say."
+			},
+			{
+				"t": "{you} says nobody reads my stories. Hello to nobody, and thank you for reading.",
+				"grumbler": "I read your stories, Gary. I don't enjoy them, but I read them."
+			}
+		],
+		"come_on": [
+			{
+				"t": "{you} is coming on my radio show this week to talk about {club}. Ring up and ask {you} anything you like.",
+				"grumbler": "I've been on hold since Tuesday, Kev. I've got a list of questions for {you}."
+			},
+			{
+				"t": "I asked {you} to come on my radio show. {you} has a side to pick for {club}, and that's fair enough."
+			},
+			{
+				"t": "I asked {you} to come on my radio show, and the answer was no. The callers had a few things to say about that.",
+				"believer": "I'd rather {you} coached {club} than talked to you, Kev. No offence."
+			}
+		],
+		"tip_flag": [
+			{
+				"t": "\"This is the best side I've coached.\" That's what {you} told me about {club}, so I'm tipping {club} to win the flag.",
+				"grumbler": "Why would {you} say that out loud? Now {club} will finish last."
+			},
+			{
+				"t": "I asked {you} if {club} will win the flag, and I was told to ask again in September. I'm tipping {club} anyway."
+			},
+			{
+				"t": "{you} asked me not to tip {club} for the flag. I'm tipping {club} for the flag.",
+				"believer": "{you} is right, Trish. Leave {club} out of it."
+			}
+		],
+		"wants_out": [
+			{
+				"t": "{you} says {player} has been told that {club} want {first} to stay.",
+				"player": "I read what {you} said about me. It was good to hear."
+			},
+			{
+				"t": "I asked {you} why {player} wants to leave {club}, and I was told that's between the two of them."
+			},
+			{
+				"t": "I asked {you} about {player} wanting to leave {club}. {you} said: \"If {first} doesn't want to be here, he can go.\"",
+				"player": "I read what {you} said about me. That's all I needed to hear."
+			}
+		],
+		"won_flag": [
+			{
+				"t": "{you} told me the flag belongs to the {club_adj} fans as much as the players. I've had grown men crying on the phone all night.",
+				"believer": "I'm one of the grown men, Kev."
+			},
+			{
+				"t": "{you} says {club} will win the flag again next year. I've written that down.",
+				"grumbler": "Can we enjoy this one first, {you}?"
+			}
+		]
+	}
+}

@@ -343,7 +343,7 @@
      "{chairman} sets the line"
     ],
     "text": [
-     "The president wants it on the table before another game is played: this is the season you keep your job or lose it. The board's goal for the year is the line."
+     "{chairman} meets you before our next game and tells you that your job is in danger. To keep it, you have to reach the goal that the board set for this season."
     ],
     "choices": [
      {
@@ -1465,7 +1465,7 @@
   },
   "max_seasons": 40,
   "cooldown_seasons": 2,
-  "start_line": "{drought} seasons with you in charge and no flag. {chairman} is counting.",
+  "start_line": "{club} have gone {drought} seasons without a flag under you. {chairman} is counting.",
   "beats": [
    {
     "id": "arc_drought_bust",
@@ -1590,7 +1590,7 @@
         "d": 3
        }
       ],
-      "result": "One more week."
+      "result": "You tell the players how close they are to winning a flag. They walk out of the room fired up."
      },
      {
       "key": "calm",
@@ -1633,18 +1633,18 @@
     "board": 8
    },
    "another_miss": {
-    "line": "You said flag or bust, and there is no flag. {chairman}'s board has not forgotten it.",
+    "line": "You said flag or bust, and there is no flag. The board has not forgotten it.",
     "board": -8
    },
    "goes_on": {
-    "line": "Still no flag at {club}. The drought goes on."
+    "line": "Another season at {club} without a flag. The drought goes on."
    },
    "moved_on": {
     "line": "You leave {club} without the flag the drought was about."
    }
   },
   "runs_on": true,
-  "season_line": "{drought} seasons at {club} and still no flag. The drought goes on."
+  "season_line": "{club} have gone {drought} seasons without a flag under you. The drought goes on."
  },
  {
   "id": "star_wants_out",
@@ -1670,7 +1670,7 @@
      "{first}'s manager calls"
     ],
     "text": [
-     "{name}'s manager says {first} is open to a move, and wants every talk to go through the manager. {list_manager_name} says that's how it's done."
+     "{name}'s manager rings to say that {first} is thinking about leaving the club. The manager doesn't want you to talk to {first} directly, and our list manager, {list_manager_name}, agrees."
     ],
     "choices": [
      {
@@ -1910,7 +1910,7 @@
         "why": "You took a weekly radio spot"
        }
       ],
-      "result": "Mondays on air. The board likes the coverage, and the players see where your Mondays go.",
+      "result": "You go on {journalist}'s radio station every Monday. The board likes the publicity, but the players reckon you ought to be at the club on Mondays.",
       "arc": {
        "flag": "radio"
       }
@@ -2398,7 +2398,7 @@
    "flags_min": 2
   },
   "max_seasons": 1,
-  "start_line": "{seasons_coached} seasons and {coach_games} games in the job. Your legacy is being talked about.",
+  "start_line": "This is your {coach_season} season as a senior coach, and you have coached {coach_games} games. Your legacy is being talked about.",
   "beats": [
    {
     "id": "arc_legacy_milestone",
@@ -2622,7 +2622,7 @@
         "why": "You were still on the phone to your old club's players"
        }
       ],
-      "result": "You talk for an hour. {former} misses the old plan."
+      "result": "You and {former} talk for an hour about {old_club}. Your players at {club} hear about the call, and some of them wonder if you wish you were still coaching {old_club}."
      },
      {
       "key": "leave",
@@ -2651,7 +2651,7 @@
      "{old_club} this week"
     ],
     "text": [
-     "The first game against the club that sacked you. {old_chairman} will be in the box."
+     "This week you play the club that sacked you. {old_chairman} will be in the box."
     ],
     "choices": [
      {
@@ -3118,16 +3118,16 @@
   ],
   "endings": {
    "remembered": {
-    "line": "You beat {old_club}, and {club} will bring it up at every meeting from now on."
+    "line": "You beat {old_club} {old_met}, and {club} will bring it up at every meeting from now on."
    },
    "level": {
-    "line": "You and {old_club} finished level. Honours shared."
+    "line": "You and {old_club} finished level {old_met}. Honours shared."
    },
    "reconciled": {
-    "line": "{old_club} got the better of the day, but you and {old_chairman} are on speaking terms again."
+    "line": "{old_club} beat you {old_met}, but you and {old_chairman} are on speaking terms again."
    },
    "enjoyed": {
-    "line": "{old_club} got the better of their old coach, and enjoyed every minute of it."
+    "line": "{old_club} got the better of their old coach {old_met}, and enjoyed every minute of it."
    }
   }
  },
@@ -3315,6 +3315,9 @@
     "id": "arc_old_assistant_asked",
     "category": "rivals",
     "gap": 0,
+    "when": {
+     "old_here": true
+    },
     "title": [
      {
       "when": {
@@ -3524,8 +3527,14 @@
   ],
   "close": [
    {
-    "when": {},
+    "when": {
+     "arc_flag": "silent_0"
+    },
     "ending": "quiet"
+   },
+   {
+    "when": {},
+    "ending": "passed"
    }
   ],
   "endings": {
@@ -3537,6 +3546,9 @@
    },
    "quiet": {
     "line": "You never answered {journalist} about {old_name}."
+   },
+   "passed": {
+    "line": "You and {old_name} didn't talk about each other this season."
    }
   }
  },
@@ -4123,6 +4135,547 @@
    },
    "passed": {
     "line": "You and {old_name} didn't talk about each other this season."
+   }
+  }
+ },
+ {
+  "id": "old_player",
+  "name": "An old player who is angry with you gets a coaching job",
+  "catalogue": 15,
+  "kind": "club",
+  "trigger": {
+   "kind": "old_player"
+  },
+  "max_seasons": 1,
+  "cooldown_seasons": 1,
+  "beside": true,
+  "start_line": "Kev Pollard has asked you to come on the radio and talk about {old_name}.",
+  "beats": [
+   {
+    "id": "arc_old_player_hired",
+    "category": "rivals",
+    "gap": 0,
+    "phase": [
+     "regular"
+    ],
+    "title": [
+     "{old_name} is a coach now"
+    ],
+    "text": [
+     {
+      "when": {
+       "op_side": "cut"
+      },
+      "text": "{op_did} Now {old_last} is the {old_job} at {op_club}, and he still won't work for you. Kev Pollard asks you on the radio if you were wrong to cut {old_last}."
+     },
+     {
+      "when": {
+       "op_side": "traded"
+      },
+      "text": "{op_did} Now {old_last} is the {old_job} at {op_club}, and he still won't work for you. Kev Pollard asks you on the radio if you were wrong to trade {old_last}."
+     },
+     {
+      "when": {
+       "op_side": "sour"
+      },
+      "text": "{op_did} Now {old_last} is the {old_job} at {op_club}, and he still won't work for you. Kev Pollard asks you on the radio if you treated {old_last} badly."
+     },
+     "{op_did} Now {old_last} is the {old_job} at {op_club}. Kev Pollard asks you on the radio if you treated {old_last} badly."
+    ],
+    "choices": [
+     {
+      "key": "admit_cut",
+      "label": "Admit you were wrong to cut him",
+      "when": {
+       "op_side": "cut"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 10,
+        "said": "admitted",
+        "why": "You admitted you were wrong about him"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell Kev Pollard that you were wrong about {old_name}. {old_last} would work for you now. The board didn't like hearing you say it.",
+      "arc": {
+       "end": "admitted"
+      }
+     },
+     {
+      "key": "stand_cut",
+      "label": "Say you would do it again",
+      "when": {
+       "op_side": "cut"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You stood by how you treated {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You said you would treat him the same way again"
+       }
+      ],
+      "result": "You tell Kev Pollard that you would do the same thing again. {old_last} hears about it, and he isn't happy.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "admit_traded",
+      "label": "Admit you were wrong to trade him",
+      "when": {
+       "op_side": "traded"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 10,
+        "said": "admitted",
+        "why": "You admitted you were wrong about him"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell Kev Pollard that you were wrong about {old_name}. {old_last} would work for you now. The board didn't like hearing you say it.",
+      "arc": {
+       "end": "admitted"
+      }
+     },
+     {
+      "key": "stand_traded",
+      "label": "Say you would do it again",
+      "when": {
+       "op_side": "traded"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You stood by how you treated {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You said you would treat him the same way again"
+       }
+      ],
+      "result": "You tell Kev Pollard that you would do the same thing again. {old_last} hears about it, and he isn't happy.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "admit_sour",
+      "label": "Admit you treated him badly",
+      "when": {
+       "op_side": "sour"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 10,
+        "said": "admitted",
+        "why": "You admitted you were wrong about him"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell Kev Pollard that you were wrong about {old_name}. {old_last} would work for you now. The board didn't like hearing you say it.",
+      "arc": {
+       "end": "admitted"
+      }
+     },
+     {
+      "key": "stand_sour",
+      "label": "Say you did nothing wrong",
+      "when": {
+       "op_side": "sour"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You stood by how you treated {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You said you would treat him the same way again"
+       }
+      ],
+      "result": "You tell Kev Pollard that you did nothing wrong. {old_last} hears about it, and he isn't happy.",
+      "arc": {
+       "end": "stood"
+      }
+     }
+    ]
+   }
+  ],
+  "close": [
+   {
+    "when": {
+     "arc_flag": "silent_0"
+    },
+    "ending": "quiet"
+   },
+   {
+    "when": {},
+    "ending": "passed"
+   }
+  ],
+  "endings": {
+   "admitted": {
+    "line": "You admitted on the radio that you were wrong about {old_name}."
+   },
+   "stood": {
+    "line": "You said on the radio that you would treat {old_name} the same way again."
+   },
+   "quiet": {
+    "line": "You didn't answer Kev Pollard's question about {old_name}."
+   },
+   "passed": {
+    "line": "You and {old_name} didn't talk about each other this season."
+   }
+  }
+ },
+ {
+  "id": "old_player_week",
+  "name": "The week you play an old player's side",
+  "catalogue": 15,
+  "kind": "club",
+  "trigger": {
+   "kind": "old_player_week"
+  },
+  "max_seasons": 1,
+  "cooldown_seasons": 1,
+  "beside": true,
+  "start_line": "{club} play {op_club} this week. {old_name}, who used to play for you, is the {op_club} senior coach.",
+  "beats": [
+   {
+    "id": "arc_old_player_week",
+    "category": "rivals",
+    "gap": 0,
+    "phase": [
+     "regular"
+    ],
+    "title": [
+     "You play the side {old_name} coaches"
+    ],
+    "text": [
+     {
+      "when": {
+       "op_side": "cut",
+       "old_said": "stood"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} You have already said on the radio that you would do it again. Kev Pollard asks if you still feel that way."
+     },
+     {
+      "when": {
+       "op_side": "cut",
+       "old_said": "admitted"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} You have already admitted on the radio that you were wrong, but {old_last} is still angry. Kev Pollard asks you on the radio if you were wrong to cut {old_last}."
+     },
+     {
+      "when": {
+       "op_side": "traded",
+       "old_said": "stood"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} You have already said on the radio that you would do it again. Kev Pollard asks if you still feel that way."
+     },
+     {
+      "when": {
+       "op_side": "traded",
+       "old_said": "admitted"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} You have already admitted on the radio that you were wrong, but {old_last} is still angry. Kev Pollard asks you on the radio if you were wrong to trade {old_last}."
+     },
+     {
+      "when": {
+       "op_side": "sour",
+       "old_said": "stood"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} You have already said on the radio that you would do it again. Kev Pollard asks if you still feel that way."
+     },
+     {
+      "when": {
+       "op_side": "sour",
+       "old_said": "admitted"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} You have already admitted on the radio that you were wrong, but {old_last} is still angry. Kev Pollard asks you on the radio if you treated {old_last} badly."
+     },
+     {
+      "when": {
+       "op_side": "cut"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} Kev Pollard asks you on the radio if you were wrong to cut {old_last}."
+     },
+     {
+      "when": {
+       "op_side": "traded"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} Kev Pollard asks you on the radio if you were wrong to trade {old_last}."
+     },
+     {
+      "when": {
+       "op_side": "sour"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} Kev Pollard asks you on the radio if you treated {old_last} badly."
+     },
+     {
+      "when": {
+       "op_side": "warm",
+       "old_said": "praised"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} You have already said on the radio that {old_last} is a good coach. Kev Pollard asks if you still think so."
+     },
+     {
+      "when": {
+       "op_side": "warm",
+       "old_said": "beat"
+      },
+      "text": "You play {op_club} this week, and {old_name} is their senior coach. {op_did} The last time you played him, you said on the radio that you would win. Kev Pollard asks if you will win this time."
+     },
+     "You play {op_club} this week, and {old_name} is their senior coach. {op_did} Kev Pollard asks you on the radio how good a coach {old_last} is."
+    ],
+    "choices": [
+     {
+      "key": "admit_cut",
+      "label": "Admit you were wrong to cut him",
+      "when": {
+       "op_side": "cut"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 10,
+        "said": "admitted",
+        "why": "You admitted you were wrong about him"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell Kev Pollard that you were wrong about {old_name}. {old_last} would work for you now. The board didn't like hearing you say it.",
+      "arc": {
+       "end": "admitted"
+      }
+     },
+     {
+      "key": "stand_cut",
+      "label": "Say you would do it again",
+      "when": {
+       "op_side": "cut"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You stood by how you treated {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You said you would treat him the same way again"
+       }
+      ],
+      "result": "You tell Kev Pollard that you would do the same thing again. {old_last} hears about it, and he isn't happy.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "admit_traded",
+      "label": "Admit you were wrong to trade him",
+      "when": {
+       "op_side": "traded"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 10,
+        "said": "admitted",
+        "why": "You admitted you were wrong about him"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell Kev Pollard that you were wrong about {old_name}. {old_last} would work for you now. The board didn't like hearing you say it.",
+      "arc": {
+       "end": "admitted"
+      }
+     },
+     {
+      "key": "stand_traded",
+      "label": "Say you would do it again",
+      "when": {
+       "op_side": "traded"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You stood by how you treated {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You said you would treat him the same way again"
+       }
+      ],
+      "result": "You tell Kev Pollard that you would do the same thing again. {old_last} hears about it, and he isn't happy.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "admit_sour",
+      "label": "Admit you treated him badly",
+      "when": {
+       "op_side": "sour"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 10,
+        "said": "admitted",
+        "why": "You admitted you were wrong about him"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell Kev Pollard that you were wrong about {old_name}. {old_last} would work for you now. The board didn't like hearing you say it.",
+      "arc": {
+       "end": "admitted"
+      }
+     },
+     {
+      "key": "stand_sour",
+      "label": "Say you did nothing wrong",
+      "when": {
+       "op_side": "sour"
+      },
+      "effects": [
+       {
+        "op": "standing",
+        "a": 1,
+        "why": "You stood by how you treated {old_name}"
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "stood",
+        "why": "You said you would treat him the same way again"
+       }
+      ],
+      "result": "You tell Kev Pollard that you did nothing wrong. {old_last} hears about it, and he isn't happy.",
+      "arc": {
+       "end": "stood"
+      }
+     },
+     {
+      "key": "praise",
+      "label": "Say he is a good coach",
+      "when": {
+       "op_side": "warm"
+      },
+      "effects": [
+       {
+        "op": "old_coach",
+        "d": 6,
+        "said": "praised",
+        "why": "You praised him on the radio before a game"
+       },
+       {
+        "op": "board",
+        "d": -2
+       }
+      ],
+      "result": "You tell Kev Pollard that {old_name} is going to be a very good coach. The board didn't like you praising another club's coach.",
+      "arc": {
+       "end": "praised"
+      }
+     },
+     {
+      "key": "beat",
+      "label": "Say you will beat {op_club}",
+      "when": {
+       "op_side": "warm"
+      },
+      "effects": [
+       {
+        "op": "morale",
+        "who": "side",
+        "d": 3
+       },
+       {
+        "op": "old_coach",
+        "d": -6,
+        "said": "beat",
+        "why": "You said on the radio that your side would beat his"
+       }
+      ],
+      "result": "You tell Kev Pollard that {club} will beat {op_club}. Your players love it, but {old_last} doesn't.",
+      "arc": {
+       "end": "beat"
+      }
+     }
+    ]
+   }
+  ],
+  "close": [
+   {
+    "when": {
+     "arc_flag": "silent_0"
+    },
+    "ending": "quiet"
+   },
+   {
+    "when": {},
+    "ending": "passed"
+   }
+  ],
+  "endings": {
+   "admitted": {
+    "line": "You admitted on the radio that you were wrong about {old_name}."
+   },
+   "stood": {
+    "line": "You said on the radio that you would treat {old_name} the same way again."
+   },
+   "quiet": {
+    "line": "You didn't answer Kev Pollard's question about {old_name}."
+   },
+   "passed": {
+    "line": "You and {old_name} didn't talk about each other this season."
+   },
+   "praised": {
+    "line": "You praised {old_name} on the radio before the game."
+   },
+   "beat": {
+    "line": "You said on the radio that your side would beat {op_club}."
    }
   }
  }

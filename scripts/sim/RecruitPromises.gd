@@ -143,7 +143,17 @@ static func points(gs, p: Dictionary, club: String, k: String, role: String) -> 
 ## WORD_SHARE for HALF_SEASONS off-seasons after it broke one.
 static func share(gs, club: String) -> float:
 	var y := broke_year(gs, club)
-	return WORD_SHARE if y > 0 and int(gs.season_year) - y < HALF_SEASONS else 1.0
+	return Documentary.word_share(gs, club, WORD_SHARE if y > 0 and int(gs.season_year) - y < HALF_SEASONS else 1.0)
+
+
+## Why `who` takes your promise for less, or for more, than it says.
+static func believed_line(gs, who: String) -> String:
+	var tv := Documentary.word_share(gs, str(gs.my_club), 1.0)
+	if tv > 1.0:
+		return "%s saw on TV that you keep your promises, so this one means more to him." % who
+	if tv < 1.0:
+		return "%s saw on TV that you broke a promise to another player, so he only half believes this one." % who
+	return "You broke a promise to another player in %d, so %s only half believes this one." % [broke_year(gs, str(gs.my_club)), who]
 
 
 ## The season `club` last broke its word to a recruit, 0 for never.
@@ -393,6 +403,8 @@ static func settle(gs, club: String, p: Dictionary, how: String, gone := false) 
 	var when := _when(gs)
 	if how == "broken":
 		Promises.standing(gs, true, "" if mine else club)["recruit_broke"] = year
+	if not mine:
+		Documentary.word(gs, club, p, str(RECORD[k]), how)
 	if mine:
 		Promises.settle(gs, p, str(RECORD[k]), how)
 		if how == "broken":

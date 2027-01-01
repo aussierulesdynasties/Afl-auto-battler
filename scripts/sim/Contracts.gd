@@ -599,7 +599,8 @@ static func offer_score(p: Dictionary, o: Dictionary) -> float:
 	return salary_score(int(o["salary"])) + 0.4 * float(mini(int(o["years"]), wanted)) + float(o.get("amb", 0.0)) + float(o.get("mgr", 0.0)) + float(o.get("word", 0.0)) \
 			+ float(ROLE_WEIGHT.get(str(o.get("role", "depth")), 0.0)) \
 			+ 0.8 * (1.0 - clampf(float(o.get("finish_t", 0.5)), 0.0, 1.0)) \
-			+ float(o.get("tie", 0.0))  # his brother or best mate plays there (MateMoves.PULL)
+			+ float(o.get("tie", 0.0)) \
+			+ float(o.get("boss", 0.0))  # his brother or best mate plays there (MateMoves.PULL); an old teammate coaches it (OldPlayers.pull)
 
 
 ## Does he prefer offer `a` to `b`? Ties go to more money, then the longer
@@ -648,9 +649,10 @@ static func score_edge(p: Dictionary, win: Dictionary, lose: Dictionary) -> Stri
 		"fa_push": float(win.get("amb", 0.0)) - float(lose.get("amb", 0.0)),
 		"fa_promise": float(win.get("word", 0.0)) - float(lose.get("word", 0.0)),
 		"fa_manager": float(win.get("mgr", 0.0)) - float(lose.get("mgr", 0.0)),
+		"fa_boss": float(win.get("boss", 0.0)) - float(lose.get("boss", 0.0)),
 	}
 	var top := "fa_money"
-	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_manager", "fa_promise"]:
+	for k in ["fa_money", "fa_role", "fa_security", "fa_club", "fa_push", "fa_manager", "fa_promise", "fa_boss"]:
 		if float(gaps[k]) > float(gaps[top]):
 			top = k
 	# Playing with his brother or best mate (MateMoves) settles it only when it counts for more than all of these.
@@ -737,9 +739,10 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 		"push": float(o.get("amb", 0.0)) - float(other.get("amb", 0.0)),
 		"promise": float(o.get("word", 0.0)) - float(other.get("word", 0.0)),
 		"manager": float(o.get("mgr", 0.0)) - float(other.get("mgr", 0.0)),
+		"boss": float(o.get("boss", 0.0)) - float(other.get("boss", 0.0)),
 	}
 	var top := ""
-	for k in ["money", "role", "security", "club", "push", "manager", "promise"]:
+	for k in ["money", "role", "security", "club", "push", "manager", "promise", "boss"]:
 		if float(gaps[k]) > 0.0 and (top == "" or float(gaps[k]) > float(gaps[top])):
 			top = k
 	var tie := float(o.get("tie", 0.0)) - float(other.get("tie", 0.0))
@@ -758,6 +761,8 @@ static func offer_view(p: Dictionary, o: Dictionary, other: Dictionary, club_nam
 			return "Prefers %s offer. They are pushing to win now." % CopyRules.possessive(club_name)
 		"promise":
 			return "He likes what %s promised him." % club_name
+		"boss":
+			return "His old teammate, %s, coaches %s." % [str(o.get("boss_with", "")), club_name]
 		"manager":
 			return "%s manager gets on better with %s coach." % [CopyRules.possessive(who), CopyRules.possessive(club_name)]
 		"club":
@@ -1168,7 +1173,7 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 		var v := TradeValue.value(p, {"phase": phase, "bars": bars, "proj": TradeValue.selection_bars(side, true, scouts),
 				"games": int(games.get(str(p["id"]), -1)), "scouts": scouts})
 		in_values.append(float(v["total"]))
-		if TradeValue.fit(p, bars, scouts) < 0.5 and benchwarmer == "":
+		if TradeValue.room(p, bars, scouts) < 0.5 and benchwarmer == "":
 			benchwarmer = str((ctx.get("names", {}) as Dictionary).get(str(p["id"]), p.get("name", "")))
 		side.append(p)
 	var prospects: Dictionary = ctx.get("prospects", {})

@@ -399,12 +399,16 @@ static func answer_words(verdict: Dictionary, one_change: bool) -> String:
 
 
 ## What a club we are dealing with thinks of the coach, and what that means for a trade with it
-## (ClubTies): null when it has no view of him.
+## (ClubTies): null when it has no view of him. One that isn't trading with us this off-season says
+## that first, and why (Raids).
 static func club_view(club: String) -> Label:
-	var said := ClubTies.trade_line(GameState, club)
+	var shut := Raids.shut(GameState, club)
+	var said := ClubTies.trade_line(GameState, club, shut)
+	if shut:
+		said = ("%s %s" % [Raids.refusal(GameState, club, []), said]).strip_edges()
 	if said == "":
 		return null
-	var l := UiKit.lbl(said, UiKit.SECONDARY, UiKit.TEXT)
+	var l := UiKit.lbl(said, UiKit.SECONDARY, UiKit.TEXT, shut)
 	l.name = "TradeClubView"
 	return l
 

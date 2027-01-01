@@ -29,7 +29,7 @@
 		},
 		"open_second": {
 			"slots": ["club", "year", "before", "was"],
-			"coach": ["{club} had just finished {was}, and they gave you a second go in {year}."]
+			"coach": ["{club} had just finished {was}, and they gave you another go in {year}."]
 		},
 		"open_poached": {
 			"slots": ["club", "year", "before", "was"],
@@ -161,7 +161,7 @@
 		},
 		"open_second_bare": {
 			"slots": ["club", "year", "before"],
-			"coach": ["{club} gave you a second go in {year}."]
+			"coach": ["{club} gave you another go in {year}."]
 		},
 		"open_poached_bare": {
 			"slots": ["club", "year", "before"],

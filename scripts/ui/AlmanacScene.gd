@@ -40,6 +40,8 @@ var _view := "seasons"
 var _opened := {}
 ## The draft classes you opened or closed (year -> open); the newest with a story starts open.
 var _classes_opened := {}
+## The years of the Australian Football Hall of Fame (HallNight) whose men you opened or closed.
+var _hall_opened := {}
 
 
 ## Builds the screen over the club's backdrop, and rebuilds it (keeping scroll places) when the
@@ -86,25 +88,27 @@ func _build() -> void:
 	var seasons := Almanac.rows(GameState.almanac, GameState.honour_roll)
 	var legends := _all_legends(seasons)
 	# A phone's tab says what stands under it, unless both do.
-	var records := _records(wide or not legends.is_empty()) if not GameState.club_records.is_empty() else null
-	var gone := _legends(legends, wide or records != null) if not legends.is_empty() else null
+	var records := _records(wide or not legends.is_empty() or not HallOfFame.members(GameState).is_empty()) if not GameState.club_records.is_empty() else null
+	var gone := _legends(legends, wide or records != null or not HallOfFame.members(GameState).is_empty()) if not legends.is_empty() else null
 	var classes := _classes(wide) if not GameState.draft_classes.is_empty() else null
 	var families := FamilyPage.families(self, FamilyTree.all(GameState), wide)
 	var eras := EraCards.build(GameState.my_club, wide)
+	var hall := HallNight.all(_hall_opened)
 	if wide:
-		_wide_page(minf(room, PAGE_W), seasons, eras, records, gone, classes, families)
+		_wide_page(minf(room, PAGE_W), seasons, eras, hall, records, gone, classes, families)
 	else:
-		_phone_page(room, seasons, eras, records, gone, classes, families)
+		_phone_page(room, seasons, eras, hall, records, gone, classes, families)
 
 
-## A wide page: the years lead, and your record, the club's eras, its records, the legends, the draft
+## A wide page: the years lead, and your record, the club's eras, the Australian Football Hall of
+## Fame, its records, the legends, the draft
 ## classes and the families stand beside them. With nothing to stand there the years take the middle.
-func _wide_page(room: float, seasons: Array, eras: Control, records: Control, gone: Control, classes: Control,
+func _wide_page(room: float, seasons: Array, eras: Control, hall: Control, records: Control, gone: Control, classes: Control,
 		families: Control) -> void:
 	var page := UiKit.hbox(UiKit.Space.SPREAD)
 	page.name = "AlmanacPage"
 	var coach := _coach(seasons, true)
-	var beside := [coach, eras, records, gone, classes, families].filter(func(c): return c != null)
+	var beside := [coach, eras, hall, records, gone, classes, families].filter(func(c): return c != null)
 	var side_w := minf(SIDE_W, room * 0.36) if not beside.is_empty() else 0.0
 	var lead_w := room - side_w - UiKit.Space.SPREAD if not beside.is_empty() else minf(room, WIDE)
 	var lead := _history(seasons, lead_w) if not seasons.is_empty() else _waiting(lead_w, true)
@@ -120,7 +124,7 @@ func _wide_page(room: float, seasons: Array, eras: Control, records: Control, go
 
 
 ## A phone's page: one part at a time, picked by the tabs over it when there is more than one.
-func _phone_page(room: float, seasons: Array, eras: Control, records: Control, gone: Control, classes: Control,
+func _phone_page(room: float, seasons: Array, eras: Control, hall: Control, records: Control, gone: Control, classes: Control,
 		families: Control) -> void:
 	var page := UiKit.vbox(0)
 	page.name = "AlmanacPage"
@@ -143,13 +147,13 @@ func _phone_page(room: float, seasons: Array, eras: Control, records: Control, g
 	if families != null:
 		parts["families"] = families
 		tabs.append(["families", "Families"])
-	if records != null or gone != null:
+	if records != null or gone != null or hall != null:
 		var kept := UiKit.vbox(UiKit.Space.COLUMN)
-		for c in [records, gone]:
+		for c in [hall, records, gone]:
 			if c != null:
 				kept.add_child(c)
 		parts["records"] = kept
-		tabs.append(["records", "Legends" if records == null else ("Club records" if gone == null and eras == null else "Records")])
+		tabs.append(["records", "Legends" if records == null and hall == null else ("Club records" if gone == null and eras == null and hall == null else "Records")])
 	if not parts.has(_view):
 		_view = "seasons"
 	var sc := UiKit.scroll(page)
