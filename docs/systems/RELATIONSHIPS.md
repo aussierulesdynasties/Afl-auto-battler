@@ -35,6 +35,7 @@ Every club runs on the same rules.
 | scripts/state/Nemesis.gd | Your nemesis: the invented coach who missed out on your job, across your whole career. |
 | data/relations/bonds.json | Bond kinds, cap, strengths, mark sizes. |
 | scripts/state/OldAssistants.gd | Coaches who worked under you and moved on: how it ended, the news, the week you play them. |
+| scripts/state/OldPlayers.gd | Retired players who coach and remember the coaches they played for: who they will work for, whose staff they chase, the news and the cards. |
 | scripts/state/Heirs.gd | Your coach's age and son, retiring, and playing on as the son or an old assistant: a share of every player's opinion passes on with one reason. |
 | scripts/sim/PlayerManagers.gd | Six made-up player managers: who they look after, what they remember about each senior coach, what it does to price and trade requests. |
 | scripts/state/OffseasonCards.gd | The four cards of the trade period and draft night. |
@@ -149,6 +150,15 @@ where he is after the market and after your own moves, and tells the news. Two a
 `nemesis` (his first senior job, the night he rings) and `nemesis_week` (the week you play him). He can
 win the job you leave on the market's hiring score (`for_your_job`), he won't work for you (`shuns`),
 and the count is kept by `after_round`. His opinion of you is an `"x:<cid>"` entry like theirs. Never a real coach. It reaches no match or trade.
+
+**Old players who coach** (director, 2027-01-01: "Build it, help one"). `OldPlayers.remember` gives a
+retired player who becomes a coach `bosses`, what he thinks of each coach he left, from why he left
+(`Departures`, its `view`). `OldPlayers.mark` turns that into `likes`, `wont` and `hunted` on the coach
+records for the senior coaches as they stand, and `CoachMarket` reads only those: a small lift in
+`hire_score`, a no in `would_take`, points off his own club's hold. `OldPlayers.pull` is the same for an old
+teammate in free agency. His opinion of you is an `"x:<cid>"` entry; an heir keeps a share of it. Arcs
+`old_player` (a bitter one's first job) and `old_player_week`. One is helped to a senior job
+(`coach_arcs["old_star"]`). Every club by the same rules, bar the one who is helped. It reaches no match. Sizes are proposals.
 
 **Factions.** `GameState.factions = {club: [group], "_past": {club: {kind: week}}}`, a group
 `{"k", "members", "leader", "pressure", "since", "state", "ult", "refused"}`.

@@ -11881,9 +11881,14 @@ func _open_market(players: Array) -> void:
 			if str(p.get("released_by", "")) != code and _offer_of(p, code).is_empty() and fa_role(p, code) != "depth" \
 					and not _barred_for(code, p):
 				wanted.append(p)
+		# Its coach goes after the men he played with under a coach he can't forgive (OldPlayers).
+		var old_mates := {}
+		for p in wanted:
+			if not OldPlayers.pull(self, p, code).is_empty():
+				old_mates[str(p["id"])] = OldPlayers.CHASE
 		wanted.sort_custom(func(a, b):
-			var ga := _gain(a, code)
-			var gb := _gain(b, code)
+			var ga := _gain(a, code) + int(old_mates.get(str(a["id"]), 0))
+			var gb := _gain(b, code) + int(old_mates.get(str(b["id"]), 0))
 			if ga != gb:
 				return ga > gb
 			return ranked.find(a) < ranked.find(b))
@@ -12039,6 +12044,7 @@ func _add_offer(p: Dictionary, code: String, open: Dictionary, role: String, ft:
 	if filler:
 		o["filler"] = true
 	o.merge(MateMoves.pull(self, p, code))
+	o.merge(OldPlayers.pull(self, p, code))
 	(p["offers"] as Array).append(o)
 
 
@@ -12403,7 +12409,7 @@ func _decide_fa(p: Dictionary) -> String:
 			fa_last_why = str(Contracts.prefers_why(p, best, mine)[1])
 		if fa_last_why != "":
 			fa_lost.append({"id": str(p["id"]), "name": GameDB.player_display_name(p),
-					"club": str(best["club"]), "code": fa_last_why, "with": str(best.get("tie_with", ""))})
+					"club": str(best["club"]), "code": fa_last_why, "with": str(best.get("boss_with" if fa_last_why == "fa_boss" else "tie_with", ""))})
 	if not bool(best.get("filler", false)) and (str(best["club"]) != my_club or _autopilot):
 		_targets_signed[str(best["club"])] = int(_targets_signed.get(str(best["club"]), 0)) + 1
 	_sign_fa(p, str(best["club"]), int(best["salary"]), int(best["years"]), _offer_shape(best))
@@ -19549,7 +19555,7 @@ func coach_offer_weight(cid: String, job: String, over := 0.0) -> int:
 	var c: Dictionary = coaches.get(cid, {})
 	var ask := ClubMoney.coach_ask(c, job)
 	return int(round(100.0 * CoachMarket.stay_chance(c, CoachBoard.counter_offer(c), job, season_year,
-			_club_season(str(c.get("club", ""))), ClubMoney.over_ask_points(over))))
+			_club_season(str(c.get("club", ""))), ClubMoney.over_ask_points(over) + OldPlayers.pull_points(c, my_club))))
 
 
 ## `club`'s season as its coaches weigh it: goal met, finals, a flag.
@@ -19569,7 +19575,7 @@ func _approach(cid: String, job: String, room: bool, over := 0.0) -> Dictionary:
 	var offer := CoachBoard.counter_offer(c)
 	var line := ""
 	var joined := false
-	if CoachMarket.ai_counter(c, job, season_year, result, ClubMoney.over_ask_points(over)):
+	if CoachMarket.ai_counter(c, job, season_year, result, ClubMoney.over_ask_points(over) + OldPlayers.pull_points(c, my_club)):
 		CoachBoard.mark_turned_down(c, my_club, season_year)
 		line = CoachBoard.stayed_line(c, home, offer, result)
 	else:
@@ -19627,6 +19633,8 @@ func _coaching_offseason() -> void:
 	var before := Council.posts(self)
 	var seniors := OldAssistants.senior_coaches(self)
 	var watching := CoachBoard.watch_snapshot(coaches)
+	var jobs := OldPlayers.jobs(self)
+	OldPlayers.sync(self)
 	var out := CoachMarket.offseason(ctx)
 	for v in out["vacancies"]:
 		if not _vacancy_open(str(v["job"])):
@@ -19639,6 +19647,10 @@ func _coaching_offseason() -> void:
 	var tops := OldAssistants.top_jobs(self, seniors)
 	# Your nemesis: his news says it in his words.
 	var his := Nemesis.sync(self, season_year)
+	# The men whose coach left take it; a coach at a new club starts afresh.
+	Council.after_market(self, before, walked)
+	# Your old players who coach now: their news says how they left you.
+	his.append_array(OldPlayers.after_market(self, jobs))
 	for t in out["news"]:
 		if not his.has(str(t)) and not tops.any(func(j): return (j["plain"] as Array).has(str(t))):
 			add_news("coaching", str(t))
@@ -19649,8 +19661,6 @@ func _coaching_offseason() -> void:
 	for t in CoachBoard.watch_lines(watching, coaches, my_club, season_year):
 		add_news("coaching", str(t))
 	coach_approaches = []
-	# The men whose coach left take it; a coach at a new club starts afresh.
-	Council.after_market(self, before, walked)
 	Council.ensure(self)
 	Ambitions.ensure(self)
 
@@ -19706,6 +19716,7 @@ func _find_coach_approaches() -> void:
 		return
 	coach_approach_year = season_year
 	coach_approaches = []
+	OldPlayers.sync(self)
 	var copy: Dictionary = coaches.duplicate(true)
 	CoachMarket.offseason(_coach_market_ctx(copy, coach_archive.duplicate(true)))
 	for cid in coaches:
@@ -19718,9 +19729,9 @@ func _find_coach_approaches() -> void:
 					"job": str(n["job"]), "choice": "", "kept": false, "text": "",
 					"over": float(n.get("over_ask", 0.0))})
 	for a in coach_approaches:
-		add_news("coaching", "%s want our %s, %s, as their %s." % [GameDB.club_name(str(a["club"])),
+		add_news("coaching", ("%s want our %s, %s, as their %s. %s" % [GameDB.club_name(str(a["club"])),
 				CoachMarket._job_word(str(a["from_job"])), _coach_name(coaches[str(a["cid"])]),
-				CoachMarket._job_word(str(a["job"]))])
+				CoachMarket._job_word(str(a["job"])), OldPlayers.behind(self, coaches[str(a["cid"])], str(a["club"]))]).strip_edges())
 	mark_dirty()
 
 
@@ -19752,7 +19763,7 @@ func approach_weight(i: int, choice: String) -> int:
 ## The points a rival's money over his ask takes off his weighing (ClubMoney.over_ask_points).
 func _approach_points(a: Dictionary) -> int:
 	var ask := ClubMoney.coach_ask(coaches.get(str(a["cid"]), {}), str(a["job"]))
-	return ClubMoney.over_ask_points(float(a.get("over", 0.0)))
+	return ClubMoney.over_ask_points(float(a.get("over", 0.0))) + OldPlayers.pull_points(coaches.get(str(a["cid"]), {}), str(a["club"]))
 
 
 ## Why you can't offer him senior assistant, or "" when you can.
@@ -19861,8 +19872,9 @@ func _career_over(p: Dictionary, how := "retired") -> void:
 	if pid == "" or coaches.has(cid) or coach_archive.has(cid):
 		return
 	var played := CoachPathway.snapshot(p, season_year, honour_roll)
-	if CoachPathway.interested(pid, played, career_seed):
+	if CoachPathway.interested(pid, played, career_seed) or OldPlayers.drawn_in(self, p, season_year):
 		coaches[cid] = CoachPathway.make_coach(p, played, season_year, career_seed)
+		OldPlayers.remember(self, cid)
 
 
 ## A departed man's name card, with what a later generated son needs of him:
@@ -19962,9 +19974,11 @@ func staff_shortlist(job: String) -> Array:
 func appoint_staff(job: String, cid: String, over := 0.0) -> void:
 	if not coaches.has(cid) or coach_short(cid, job, over) > 0:
 		return
+	var ours := str(coaches[cid].get("status", "")) == "club" and str(coaches[cid].get("club", "")) == my_club
 	var left := CoachMarket.appoint_mine(coaches, cid, my_club, job, season_year, career_seed, over)
 	_let_down(job, cid)
 	_close_vacancy(job)
+	OldPlayers.hired(self, job, cid, ours)
 	if left != "":
 		staff_vacancies.append({"job": left, "reason": "%s stepped up to %s." % [
 				GameDB.player_display_name(coaches[cid]), CoachMarket._job_word(job)]})
@@ -19977,6 +19991,7 @@ func auto_fill_staff(job: String) -> void:
 	var left := CoachMarket.auto_fill(coaches, my_club, job, season_year, career_seed, _staff_most(job))
 	_let_down(job, str(Coaches.staff(coaches, my_club).get(job, "")))
 	_close_vacancy(job)
+	OldPlayers.hired(self, job, str(Coaches.staff(coaches, my_club).get(job, "")), left != "")
 	if left != "":
 		staff_vacancies.append({"job": left, "reason": "Filled from within: his old job is open."})
 	_dirty = true

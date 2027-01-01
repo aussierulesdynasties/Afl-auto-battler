@@ -87,7 +87,10 @@ static func _standing(c: Dictionary) -> Control:
 		if str(x["id"]) == str(c.get("cid", "")) and str(x["id"]) != "":
 			m = x
 	if m.is_empty():
-		return _nemesis(c) if Nemesis.is_him(GameState, c) else _once_ours(c)
+		if Nemesis.is_him(GameState, c):
+			return _nemesis(c)
+		var ours := _once_ours(c)
+		return ours if ours != null else _played_for_us(c)
 	var loyal := Council.loyalty(GameState, m)
 	var p := UiKit.panel(UiKit.PANEL_ALT, UiKit.Space.ROOM, 4)
 	p.name = "CoachLoyalty"
@@ -128,6 +131,22 @@ static func _once_ours(c: Dictionary) -> Control:
 			OldAssistants.until(sp)]))
 	var think := OldAssistants.opinion(GameState, c)
 	var said := _wrapped("His opinion of you: %d out of 100. %s" % [think, OldAssistants.feeling(think)])
+	said.name = "OldOpinion"
+	v.add_child(said)
+	_why(v, c)
+	return v
+
+
+## A coach who once played for you (OldPlayers): what you did, what he thinks of you now and every reason
+## for it. Null when he never did.
+static func _played_for_us(c: Dictionary) -> Control:
+	if not OldPlayers.knows_you(c):
+		return null
+	var v := _part("When he played for you")
+	v.name = "CoachPlayedForYou"
+	v.add_child(_wrapped(OldPlayers.did(GameState, c)))
+	var think := OldPlayers.opinion(GameState, c)
+	var said := _wrapped("His opinion of you is %d out of 100. %s" % [think, OldPlayers.feeling(GameState, c)])
 	said.name = "OldOpinion"
 	v.add_child(said)
 	_why(v, c)

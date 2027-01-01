@@ -1259,7 +1259,10 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 				out.append(["authority", _signed(int(e["a"]), "")])
 			return out
 		"old_coach":
-			return [["opinion", _signed(d, ""), str(facts.get("old_name", ""))]]
+			var moved := [["opinion", _signed(d, ""), str(facts.get("old_name", ""))]]
+			if str(e.get("said", "")) == "admitted":
+				moved.append(["together", "He would work for you", ""])
+			return moved
 		"mates_band":
 			return [["together", "A group forms", _pct(int(e.get("chance", 0))) + " chance"]]
 		"mates":
@@ -1625,7 +1628,8 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 			return parts
 		"old_coach":
 			return [["gain" if d > 0 else "cost", "%s opinion of you %s %d, for good." % [
-					CopyRules.possessive(str(facts.get("old_name", "the coach"))), "up" if d > 0 else "down", absi(d)]]]
+					CopyRules.possessive(str(facts.get("old_name", "the coach"))), "up" if d > 0 else "down", absi(d)]]] \
+					+ ([["gain", "%s would work for you again." % str(facts.get("old_last", "He"))]] if str(e.get("said", "")) == "admitted" else [])
 		"faction":
 			return Factions.effect_parts(str(e.get("do", "")), int(facts.get("faction_size", 0)),
 					str(facts.get("faction_state", "")) == "ultimatum", bool(facts.get("faction_turned", false)))
