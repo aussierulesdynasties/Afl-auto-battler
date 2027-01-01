@@ -99,6 +99,7 @@ static func _now_rivals(gs, a: String, b: String) -> void:
 	var said := PackedStringArray(Rivalries.made_by(gs.rivalry_history, a, b).map(
 			func(h): return Rivalries.sentence(h, GameDB.club_name)))
 	_news(gs, a, b, "%s and %s are now rivals" % [GameDB.club_name(a), GameDB.club_name(b)], " ".join(said))
+	PhoneSocial.rivals(gs, a, b)
 
 
 static func _news(gs, a: String, b: String, headline: String, standfirst: String) -> void:

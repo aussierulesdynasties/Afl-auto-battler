@@ -3874,6 +3874,7 @@ func finish_intake_draft() -> bool:
 		OwnProspect.check(self, season_year)
 	DraftClasses.draft_night(self, season_year)
 	LifetimeKid.draft_night(self, draft.pick_history)
+	PhoneSocial.draft_night(self, draft.pick_history)
 	# Your picks that passed for a full list go in the draft-night news.
 	var passed_line: String = draft.user_passed_line()
 	if passed_line != "":
@@ -4174,6 +4175,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	# the game, he does not develop.
 	for p in free_agents:
 		DraftAges.turn_year(p, next_year)
+	PhoneSocial.retired(self, intake_summary.get("retired", []), listed)
 	_retirees_to_coaching(intake_summary.get("retired", []), listed)
 	_add_retired_legends(listed)
 	for r in intake_summary.get("retired", []):
@@ -9559,6 +9561,7 @@ func _close_season_awards() -> void:
 	_board_season_end()
 	BoardPitch.after_season(self)
 	ClubMoney.settle_season(self)   # revenue moves with the finish before anyone hires on it
+	PhoneSocial.season_end(self)
 	_coaching_offseason()
 	# Coach arcs: a sacked or poached coach changes clubs (ClubMoves).
 	ClubMoves.season_close(self)
@@ -10710,6 +10713,7 @@ func open_offseason(keep_staff := false) -> void:
 	Season.beat()
 	Raids.tell(self)
 	PhoneTexts.offseason(self)
+	PhoneSocial.offseason(self)
 	var cap_line := LeagueNews.cap_line(season_year + 1)
 	if cap_line != "":
 		add_news("league", cap_line)
@@ -12485,7 +12489,9 @@ func _sign_fa(p: Dictionary, code: String, salary: int, years: int, shape := "ev
 			Contracts.lowest(p, years, PlayerManagers.off(self, code, p)), int((p.get("talks", {}) as Dictionary).get("failed", 0)))
 	var lost := code != my_club and not _offer_of(p, my_club).is_empty()
 	var deal := _offer_of(p, code).duplicate()
+	var from := str(p.get("released_by", ""))
 	_join(code, p)
+	PhoneSocial.signed(self, p, from, code)
 	_resign(p, years, salary, -1, shape)
 	RecruitPromises.signed(self, p, code, deal, code == my_club and not _autopilot)
 	p.erase("offers")
@@ -15537,6 +15543,7 @@ func _execute_trade(a: String, b: String, a_gives: Array, b_gives: Array) -> voi
 		_note_pick_got(x, b, a, a_gave)
 	if my_club != "" and my_club in [a, b]:
 		PhoneTexts.traded(self, b if a == my_club else a, a_gives if a == my_club else b_gives, trade_requests.keys())
+	PhoneSocial.traded(self, a, b, a_gives, b_gives)
 	for x in a_gives + b_gives:
 		trade_requests.erase(str(x["id"]))
 		if not Contracts.is_pick(x):
@@ -17885,6 +17892,7 @@ func _open_board_season() -> void:
 	ClubArcs.season_start(self)
 	Heirs.season_start(self)
 	PhoneTexts.season_start(self)
+	PhoneSocial.season_start(self)
 	_next_week_event()
 ## The board's confidence in you, 0 to 100.
 func board_confidence() -> int:
@@ -19732,6 +19740,7 @@ func _coaching_offseason() -> void:
 		add_news(OldAssistants.NEWS_KIND, "%s. %s" % [j["headline"], j["line"]], "",
 				{"headline": j["headline"], "standfirst": j["line"], "club": j["club"]})
 		PhoneTexts.top_job(self, str(j["cid"]), str(j["club"]))
+	PhoneSocial.coaches_moved(self, seniors)
 	# Your watchlist (CoachBoard): a line for each watched coach the market moved.
 	for t in CoachBoard.watch_lines(watching, coaches, my_club, season_year):
 		add_news("coaching", str(t))
