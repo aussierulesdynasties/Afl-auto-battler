@@ -75,7 +75,8 @@ extends RefCounted
 ## a tackle (the builder's reading: his words were about the tackle). Now and then a
 ## handball goes straight to the nearest opponent within 3 m, who has it (body.json
 ## handball_astray, DIR-2026-12-13-ASTRAY); the luck of it is drawn as it leaves his hands.
-## A kick ends play in this world (`over`): where he aims it is his mind's to say, and
+## A kick ends play in this world (`over`) unless it plays on past one (`past_kick`, _mark: who marks it, or the spoil):
+## where he aims it is his mind's to say, and
 ## it strays to one side or the other by his Kicking and the Pressure of the nearest opponent
 ## within 3 m (body.json kick_strays, DIR-2026-12-13-STRAY). Both are kept (`kicked`). It
 ## leaves his boot with his run and what the boot adds, and the air holds it back (body.json
@@ -251,11 +252,20 @@ var pack_gathers := 0
 var caught_by := -1
 var gone_at: Array = []
 ## Why play is over in this world, "" while it goes on: "ball-up" once a caught man
-## is held with it, "kick" once the man with it kicks it, "free" once a free kick is paid.
+## is held with it, "kick" once the man with it kicks it, "free" once a free kick is paid; with past_kick, no longer at a
+## kick but "mark" once one is marked, and "out" once the ball is over the line (throw-ins, kick-ins and scores are row 233's).
 var over := ""
 ## The kick once made: {by, from, to (the man it is for, -1 for nobody), at (the place he
 ## aims at), off (how far to the left of it it goes, in radians), goes (where that takes it)}.
 var kicked := {}
+## Whether play goes on past a kick. Without it a kick ends it here, as the centre ball-up is measured (row 232); with it
+## the kick comes down to whoever is under it (_mark), and play goes on until one is marked or the ball goes out.
+var past_kick := false
+## The kicks two sides have been under together, oldest first: {t, kick (who kicked it), men (those in the contest, the
+## man in front first), chance (his of holding it), held (who marked it, -1 for nobody), by (who spoiled it, -1)}.
+var contests: Array = []
+## The mark once taken: {by, from (who kicked it), to (the man it was for), at (where), contested}.
+var marked := {}
 ## The free kick once paid: {to, by (who gave it away), why ("holding the ball" or "running too
 ## far"), at (where it is taken)}.
 var freed := {}
@@ -363,6 +373,16 @@ var _usual_pressure := NAN
 ## How far a kick strays (body.json kick_strays): in degrees for a man of `_stray_rating`,
 ## how much narrower for each point above it, and how many times as far with a usual presser.
 var _stray := NAN
+## A mark (body.json mark_goes): how near the ball a man has to be to be in the contest, how much an opponent's One-on-one
+## counts beside the man's own Contested marking, how far a kick has to go to be marked, in m, and how hard it comes off
+## the hands when nobody holds it, as one spread in m/s.
+var _contest_m := NAN
+var _stop_counts := NAN
+var _mark_m := NAN
+var _spoil_pace := NAN
+## Each man's Contested marking and One-on-one ratings.
+var _in_the_air := PackedFloat64Array()
+var _one_on_one := PackedFloat64Array()
 var _stray_rating := NAN
 var _stray_per_point := NAN
 var _stray_pressed := NAN
@@ -609,6 +629,12 @@ func step() -> void:
 			happen("landing")
 	if ball.is_back():
 		_ends_bounce()
+	if past_kick and over == "" and ball.mode != BrainBall.Mode.HELD and (ball.landings != landed or ball.pos.z <= 0.0) \
+			and not ground.on_ground(Vector2(ball.pos.x, ball.pos.y)):
+		ball.set_dead(ball.pos)
+		over = "out"
+		happen("out")
+		return
 	if over == "" and ball.mode == BrainBall.Mode.HELD and ball.holder == _holder and _ran > _bounce_every:
 		_free_kick(_nearest_of_theirs(_holder, INF), _holder, "running too far")
 	_take()
@@ -731,6 +757,10 @@ func _take() -> void:
 		return
 	if ruck_contest != null and ruck_contest.result == "":
 		return
+	if kick_is_up() and Vector2(ball.pos.x, ball.pos.y).distance_to(kicked["from"]) >= _mark_m:
+		if steps - _out_from >= react_steps:
+			_mark()
+		return
 	if _off_hand >= 0 and (ball.landings > _off_landings or ball.vel == Vector3.ZERO \
 			or not ball.can_touch((men[_off_hand]["move"] as BrainMovement).pos, _reach_top[_off_hand])):
 		_off_hand = -1
@@ -773,7 +803,13 @@ func _take() -> void:
 	if not (_knocks[who] as Dictionary).is_empty() and (_knock_on(who, _knocks[who])
 			or not ball.can_take(mover.pos, mover.vel, _reach_top[who])):
 		return
-	var by := mover.pos
+	_has_it(who)
+	happen("gather", who)
+
+
+## The free ball is in man `who`'s hands.
+func _has_it(who: int) -> void:
+	var by := _pos(who)
 	_new_ball()
 	ball.hold(who, Vector3(by.x, by.y, ball.pos.z))
 	(men[who]["move"] as BrainMovement).got_it()
@@ -783,7 +819,99 @@ func _take() -> void:
 	_plan = ""
 	_plan_acts = []
 	_plan_bounce = false
-	happen("gather", who)
+
+
+## True while a kick is in the air and has met neither a hand nor the grass.
+func kick_is_up() -> bool:
+	return past_kick and ball.mode == BrainBall.Mode.FLIGHT and ball.air > 0.0 and not ball.has_bounced
+
+
+## The kick in the air has come down to where somebody can take it (body.json mark_goes). Everybody within contest_within_m
+## of it is in the contest (SPEN19), the man who can take it first in front. With nobody of theirs in it he marks it. With
+## one he goes to mark it, and his chance is his Contested marking against his and mark_stop_counts times what everyone of
+## theirs in it has to stop him (_stops): a man behind is there to spoil it ("the spoil is the default when the forward
+## has the front position", WAFB14), whichever side kicked it. When he does not hold it, it comes off the hands
+## (spoil_pace_mps) away from the man who got to it, one of theirs.
+func _mark() -> void:
+	var at := Vector2(ball.pos.x, ball.pos.y)
+	var near: Array = []
+	var can := false
+	for i in MEN:
+		if (ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK)) or not _goes_up(i):
+			continue
+		var off := _pos(i).distance_to(at)
+		var hands := ball.can_take(_pos(i), (men[i]["move"] as BrainMovement).vel, _reach_top[i])
+		can = can or hands
+		if hands or off <= _contest_m:
+			near.append([0 if hands else 1, off, i])
+	if not can:
+		return
+	near.sort()
+	var who: Array = near.map(func(n): return int(n[2]))
+	var first: int = who[0]
+	var kicker := int(kicked["by"])
+	var theirs: Array = who.filter(func(i): return (i < A_SIDE) != (first < A_SIDE))
+	var held := first
+	if not theirs.is_empty():
+		var chance := mark_chance(first, who)
+		var by := -1
+		if _dice.randf() >= chance:
+			held = -1
+			by = _spoiler(theirs, who)
+		contests.append({"t": now(), "kick": kicker, "men": who, "chance": chance, "held": held, "by": by})
+	if held >= 0:
+		marked = {"by": held, "from": kicker, "to": int(kicked["to"]), "at": _pos(held), "contested": not theirs.is_empty()}
+		_has_it(held)
+		over = "mark"
+		happen("mark", held)
+		return
+	var by := int(contests.back()["by"])
+	var off := Vector2(_dice.randfn(0.0, _spoil_pace), _dice.randfn(0.0, _spoil_pace))
+	if off.dot(at - _pos(by)) < 0.0:
+		off = -off
+	ball.launch(ball.pos, Vector3(off.x, off.y, 0.0))
+	_new_ball()
+	_out_from = steps
+	_meant_for = -1
+	_let_go_by = -1
+	happen("spoil", by)
+
+
+## Whether man `i` goes up for a kick he is under: not one waiting at the foot of the pack or running to be an option.
+func _goes_up(i: int) -> bool:
+	return not _jobs[i] in ["crumb", "support"]
+
+
+## The chance man `i` of the contest `who` holds the mark he goes for (body.json mark_goes).
+func mark_chance(i: int, who: Array) -> float:
+	var theirs: Array = who.filter(func(j): return (j < A_SIDE) != (i < A_SIDE))
+	var mine := _now(i, _in_the_air[i], "contested_marking", ["Brick Wall/one_on_one"] if theirs.size() == 1 else [])
+	var against := 0.0
+	for j: int in theirs:
+		against += _stops(j, who)
+	return mine / (mine + _stop_counts * against)
+
+
+## What man `j` has to stop a man of the other side marking it in the contest `who`: his One-on-one; of the side that kicked
+## it, his own Contested marking, for it is his mark he is fighting for. A Brick Wall's are higher with one man against him.
+func _stops(j: int, who: Array) -> float:
+	var acts: Array = ["Brick Wall/one_on_one"] if who.filter(func(i): return (i < A_SIDE) != (j < A_SIDE)).size() == 1 else []
+	if (j < A_SIDE) == (int(kicked["by"]) < A_SIDE):
+		return _now(j, _in_the_air[j], "contested_marking", acts)
+	return _now(j, _one_on_one[j], "one_on_one", acts)
+
+
+## Which of `them`, one side of the contest `who`, gets his hand to a ball nobody holds: each by what he has to stop one (_stops).
+func _spoiler(them: Array, who: Array) -> int:
+	var all := 0.0
+	for j: int in them:
+		all += _stops(j, who)
+	var roll := _dice.randf() * all
+	for j: int in them:
+		roll -= _stops(j, who)
+		if roll < 0.0:
+			return j
+	return int(them.back())
 
 
 ## Man `who` knocks the free ball on instead of taking it (see the class notes): `how` is what his mind wants, {to, at}. A
@@ -948,8 +1076,15 @@ func _play_it() -> void:
 		if out == Vector3.ZERO:
 			problems.append("world: man %d kicks it to no real place, %s, at %.3f s" % [_holder, str(_plan_at), now()])
 			return
-		over = "kick"
 		ball.launch_kick(ball.pos, out, _kick_air)
+		if past_kick:
+			_new_ball()
+			_out_from = steps
+			_meant_for = -1
+			_let_go_by = -1
+			_astray = false
+		else:
+			over = "kick"
 		happen("kick", _holder)
 	else:
 		var theirs := _nearest_of_theirs(_holder)
@@ -1207,6 +1342,10 @@ func _view_of(places: PackedVector2Array, speeds: PackedVector2Array, new_to_him
 	var seen := BrainView.new(now(), steps, _roster, places, speeds, ball.pos, ball.vel, ball.mode, ball.holder,
 			new_to_him)
 	seen.ball_bounced = ball.has_bounced
+	if kick_is_up():
+		seen.kick_by = int(kicked["by"])
+		seen.kick_to = int(kicked["to"])
+		seen.kick_air = ball.air
 	if _out_from >= 0:
 		seen.ball_out_t = float(_out_from) * step_s
 		seen.ball_meant_for = _meant_for
@@ -1298,6 +1437,13 @@ func _timing() -> void:
 	if _boot.any(is_nan) or is_nan(_kick_air):
 		problems.append("world: no sourced kick_adds_short_mps, kick_adds_short_m, kick_adds_long_mps, kick_adds_long_m, kick_drag or air_density_kgm3")
 		return
+	_contest_m = data.need("contest_within_m")
+	_stop_counts = data.need("mark_stop_counts")
+	_mark_m = data.need("kick_mark_least_m")
+	_spoil_pace = data.need("spoil_pace_mps")
+	if is_nan(_contest_m + _stop_counts + _mark_m + _spoil_pace):
+		problems.append("world: no sourced contest_within_m, mark_stop_counts, kick_mark_least_m or spoil_pace_mps")
+		return
 	_bounce_every = data.need("bounce_every_m")
 	_bounce_top = data.need("bounce_top_share")
 	_bounce_tilt = data.need("bounce_tilt_deg")
@@ -1338,6 +1484,8 @@ func _men_of(placed_men: Array) -> Array:
 	_handballing.clear()
 	_kicking.clear()
 	_contested.clear()
+	_in_the_air.clear()
+	_one_on_one.clear()
 	_pressure.clear()
 	_strength.clear()
 	_ids.clear()
@@ -1401,6 +1549,8 @@ func _men_of(placed_men: Array) -> Array:
 			_handballing.append(handballing)
 			_kicking.append(kicking)
 			_contested.append(contested)
+			_in_the_air.append(in_the_air)
+			_one_on_one.append(one_on_one)
 			_pressure.append(pressure)
 			_strength.append(strength)
 			_ids.append(str(p.get("id", "")))

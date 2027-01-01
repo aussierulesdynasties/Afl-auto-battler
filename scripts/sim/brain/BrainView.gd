@@ -35,6 +35,11 @@ var ball_astray := false
 var ball_let_go_by := -1
 ## The man who knocked it on and has it still within his reach, -1 for none: he cannot take it until it is out of it.
 var ball_off_hand := -1
+## A kick in the air that has met neither a hand nor the grass, in a world that plays on past one (BrainWorld.past_kick): who
+## kicked it (-1 for no such kick), the man it is for (-1 for nobody), and how hard the air holds it back.
+var kick_by := -1
+var kick_to := -1
+var kick_air := 0.0
 ## How far the man with the ball has run since he got it or it last touched the grass, in m, and,
 ## while he has it out of his hands in a running bounce, when it will be back in them (-1 while
 ## it is in them): everybody sees both.

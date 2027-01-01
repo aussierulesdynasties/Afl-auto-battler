@@ -1076,6 +1076,16 @@
 			"path": "tools/wheelo/seasons/2026.csv",
 			"what": "GroundBallGets: each real player's 2026 ground ball gets a game (Lachie Neale 8.259, Charlie Cameron 2.444). Of the 472 players with 10 or more games the top tenth starts at 5.96; the league average, weighted by games, is 3.76."
 		},
+		"REPO-1V1-26": {
+			"kind": "repo",
+			"path": "docs/research/wheelo/afl_player_stats_2026.json",
+			"what": "One-on-ones after a kick in the 2026 season (ContestOffensiveOneOnOnes and ContestOffensiveWinPercentage, ContestDefensiveOneOnOnes and ContestDefensiveLossPercentage, each times his Matches): the man the kick was for won 26.0 in 100 of 4,559, and the man on him lost 26.0 in 100. Champion Data counts a spoil or a stoppage as neither side's. Against the Contested marking and One-on-one ratings in data/attributes_2026.csv."
+		},
+		"REPO-LOOSE-FILMED": {
+			"kind": "repo",
+			"path": "docs/research/LOOSE_BALL_TRAVEL.md",
+			"what": "Loose balls measured off AFL broadcasts: 16 spoils and 16 pack spills, where each came loose, where it was next gathered and how long that took."
+		},
 		"NIST-GN": {
 			"kind": "behaviour",
 			"source": "NIST, CODATA 2022 value: standard acceleration of gravity g_n = 9.806 65 m s-2 (exact)",
@@ -1891,6 +1901,10 @@
 		"N3-READ": {
 			"section": "N3",
 			"what": "Read error: how far off a player's first guess of where a dropping ball lands is, and how that depends on his Reading the play rating. Counted in the 2026 grand final's last quarter and the 2021 grand final highlights: of 134 men seen clearly near a dropping ball, 102 stepped toward it, 27 held their spot, 3 went sideways and 2 went the wrong way: 5 of 134, about 4 in 100, started off line. The footage cannot split that between poor and good readers."
+		},
+		"N3-DROP": {
+			"section": "N3",
+			"what": "How often a man with no opponent near him drops a mark (Champion Data counts dropped marks; no published figure was found)."
 		},
 		"S-hhf-extra-man": {
 			"section": "spec",

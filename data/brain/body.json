@@ -1151,7 +1151,41 @@
 			"DIR-2026-12-14-THREERATINGS",
 			"DIR-2026-12-14-WORKRATE"
 		],
-		"note": "Not built yet: it waits for how much Reading the play and the marking ratings count (gap N3-READ)."
+		"note": "Built for who goes and who gets there (BrainPlayer._takes_kick) and for holding it with an opponent there (mark_goes), in a world that plays on past the kick (BrainWorld.past_kick). Everyone reads where it is coming down as well as anyone: how much Reading the play counts once it is in the air waits (gap N3-READ)."
+	},
+	"mark_goes": {
+		"text": "A kick is marked by a man who holds it out of the air after it has gone at least 15 m and nobody has touched it (Law 15.1). Everyone within 2 m of it as it gets there is in the contest. With nobody of theirs there he marks it. With one, the man in front goes to mark it: his chance is his Contested marking against his and mark_stop_counts times what each of theirs in the contest has to stop him: his One-on-one, or, when his side kicked it, his own Contested marking. A man behind him is there to spoil it. When he does not hold it, it comes off the hands to ground. Charlie Curnow (74) against Darcy Moore (90) holds 26 in 100.",
+		"src": [
+			"LAWS26",
+			"SPEN19",
+			"WAFB14",
+			"REPO-1V1-26",
+			"DIR-2026-12-14-THREERATINGS"
+		],
+		"note": "The builder's readings: the man who can take it first is the man in front; he alone goes to mark it, with one go. Nobody jumps yet: how high a man who is not a ruck leaps waits with his reach (G7-standing-reach). How often a man on his own drops one is not known (mark_dropped_alone), so his Marking counts for nothing yet."
+	},
+	"mark_stop_counts": {
+		"value": 2.34,
+		"unit": "times his One-on-one",
+		"text": "Stopping a mark is easier than taking one: an opponent's One-on-one counts this many times over against a man's Contested marking. Sized so that, over every pairing of the league's forwards and backs, the man the kick is for wins 26 in 100 one-on-ones, as in the 2026 season.",
+		"src": [
+			"REPO-1V1-26"
+		],
+		"note": "One number, and it has both ratings right all the way along: men of Contested marking under 15 won 8 in 100 and this has them at 8; 30 to 45, 25 and 24; 45 to 60, 30 and 31; over 75, 44 and 41. Backs of One-on-one under 20 lost 62 in 100 and this has them at 57; 50 to 60, 25 and 25; over 80, 15 and 17. Winning one can also be the free kick or the ball on the ground, which the figures do not tell apart."
+	},
+	"mark_dropped_alone": {
+		"value": null,
+		"gap": "N3-DROP",
+		"text": "How often a man with nobody near him drops a kick he has his hands to: his Marking should say. Until there is a figure he holds it."
+	},
+	"spoil_pace_mps": {
+		"value": 3.6,
+		"unit": "m/s (one spread, each way over the grass)",
+		"text": "How fast a kick nobody holds comes off the hands, away from the man who got to it. The builder's starting figure.",
+		"src": [
+			"REPO-LOOSE-FILMED"
+		],
+		"note": "Judged, as spill_pace_mps is, by the filmed ones: 16 spoils and 16 balls spilled from a pack were next in somebody's hands 3.6 m away after 1.5 s, in the middle of them. A check, not a measured speed."
 	},
 	"kick_stray_deg": {
 		"value": 5.2,

@@ -12,14 +12,15 @@ extends "res://tools/brain/draw_brain_log.gd"
 ## own top speed (his Speed rating as the world reckons it) shows red, and the top line names the
 ## fastest man now against his top.
 ##
-##   godot --path . --script tools/brain/film_brain_centre.gd -- HOME AWAY GROUND SEED OUTDIR [tag=...] [watch=...] [smooth=...]
+##   godot --path . --script tools/brain/film_brain_centre.gd -- HOME AWAY GROUND SEED OUTDIR [tag=...] [watch=...] [smooth=...] [past_kick]
 ##
 ## tag=Jarrod Berry>Nick Daicos@IR sets the one to tag the other from that position in the square,
 ## changing places with the man who has it (no coach sets a tag yet, row 233; only a man with
 ## the Tagger DNA can be set to); watch=... is a line across the top of the film, and each man it
 ## names has his surname in yellow near his disc, with a line to him, so he can be found. The
 ## clubs' men by their real names. smooth=3 draws three pictures to each tenth of a second, every man and the ball on the
-## straight line between the two moments the world logs, for a film at 30 a second.
+## straight line between the two moments the world logs, for a film at 30 a second. past_kick plays on past the first kick,
+## to a mark, a ball-up, a free kick or the ball going out (BrainWorld.past_kick).
 ##
 ## writes the world's own log, OUTDIR/<ground>_<HOME>_<AWAY>_<SEED>.poslog.jsonl, and the pictures,
 ## OUTDIR/frames/frame_0000.png and on; then, for the film,
@@ -52,7 +53,7 @@ const SAID := {"throwup": "the umpire throws it up", "hitout": "hits it out", "n
 		"landing": "the ball comes down", "gather": "gathers it", "tackle": "tackles the man with it",
 		"broken_tackle": "misses his tackle", "spill": "spills it", "handball": "handballs it", "kick": "kicks it",
 		"mark": "marks it", "ball_up": "is held with it: ball-up", "run_bounce": "bounces it on the run",
-		"free": "gets the free kick", "knock_on": "taps it on"}
+		"free": "gets the free kick", "knock_on": "taps it on", "spoil": "spoils it", "out": "the ball is out"}
 ## What a back has made up his mind to do, before the name of the man he leaves and after it.
 const LEAVES := {"reads": ["reads the kick and comes off", ""], "goes": ["leaves", " to go at the man with it"]}
 ## The things a man's DNA pulls him to or makes him better at, and the DNA they belong to; the jobs
@@ -84,6 +85,7 @@ var _watch := ""
 var _tag_line := ""
 ## How many pictures to each of the log's frames, from smooth=.
 var _smooth := 1
+var _past_kick := false
 ## The men the line across the top names, and which of PLACES each one's name last had in each view
 ## ("man radius" -> place), so that it does not jump from side to side.
 var _named: Array = []
@@ -93,7 +95,7 @@ var _thrown := NAN
 ## Each man's top speed in m/s and his name, as the world has them.
 var _tops: Array = []
 var _real_names: Array = []
-## How the ball-up ended: "kick", "ball-up" or "free", and what a free kick was for.
+## How it ended (BrainWorld.over), and what a free kick was for.
 var _end := ""
 var _free_for := ""
 ## Each man's job when it ended.
@@ -132,6 +134,8 @@ func _run() -> void:
 				_tag_line = str(more).trim_prefix("tag=")
 			elif str(more).begins_with("smooth=") and int(str(more).trim_prefix("smooth=")) >= 1:
 				_smooth = int(str(more).trim_prefix("smooth="))
+			elif str(more) == "past_kick":
+				_past_kick = true
 			else:
 				fault = "what is %s?" % str(more)
 		var path := out_dir.path_join("%s_%s_%s_%s.poslog.jsonl" % [str(args[2]).to_lower().replace(" ", "_"),
@@ -186,6 +190,7 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 			brain_log, true)
 	if not w.ok():
 		return "the world will not play: %s" % str(w.problems)
+	w.past_kick = _past_kick
 	var steps := 0
 	var told := 0
 	var runs := false
@@ -195,7 +200,7 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 		while told < w.happenings.size():
 			var h: Dictionary = w.happenings[told]
 			told += 1
-			runs = runs and not str(h["kind"]) in ["gather", "handball", "spill", "knock_on"]
+			runs = runs and not str(h["kind"]) in ["gather", "handball", "spill", "knock_on", "kick"]
 			_events.append(_told(w, minds, h))
 		# He has made up his mind to run on with it: said once each time he gets it.
 		var has: int = w.ball.holder if w.ball.mode == load("res://scripts/sim/brain/BrainBall.gd").Mode.HELD else -1
@@ -694,7 +699,7 @@ func _paint_events(ci: Control) -> void:
 			before = str(e["kind"])
 	if _end != "" and t >= float(_frames[_frames.size() - 1]["t"]) - 0.0005:
 		lines.append([["The end of the ball-up: %s." % ("a free kick for %s" % _free_for if _end == "free" \
-				else "the first %s" % _end), TEXT]])
+				else str({"mark": "a mark", "out": "the ball is out", "ball-up": "another ball-up"}.get(_end, "the first %s" % _end))), TEXT]])
 	lines = lines.slice(maxi(lines.size() - EVENT_LINES, 0))
 	ci.draw_string(_font, Vector2(0, 16), "What has happened, from the throw (in yellow, a man's DNA when he is doing its thing):",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_LABEL, TEXT_DIM)

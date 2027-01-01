@@ -81,7 +81,7 @@ extends RefCounted
 ## Who can take it (can_take): an umpire's throw nobody may touch but the two
 ## rucks (BrainRuckContest), a dead or held ball nobody. A ball in the air that
 ## has not bounced is taken by any man whose hands reach it, at any speed (as a
-## handball is taken; a kick's mark is a later step). A bouncing or rolling
+## handball is taken; a kick's mark is BrainWorld._mark's to say). A bouncing or rolling
 ## ball only as a ground ball is (can_gather): within arm's reach and meeting
 ## his hands at no more than gather_speed_limit. One too quick for that he can still get a hand to (can_touch), to knock it on
 ## (body.json knock_on).
@@ -975,6 +975,17 @@ static func _when_at(at: Vector3, v: Vector3, held_back: float, g: float, dt: fl
 		var there := _moved(at, v, held_back, g, t)
 		t -= (there[0].z - height) / there[1].z
 	return clampf(t, 0.0, dt)
+
+
+## A kick at `at` going `v`, `dt` s on in the air, or to where it meets the grass when that is sooner: [where, how fast,
+## how long that took].
+static func kick_on(at: Vector3, v: Vector3, held_back: float, g: float, dt: float) -> Array:
+	var next := _moved(at, v, held_back, g, dt)
+	if next[0].z > 0.0 or next[1].z >= 0.0:
+		return [next[0], next[1], dt]
+	var t := _when_at(at, v, held_back, g, dt, 0.0)
+	next = _moved(at, v, held_back, g, t)
+	return [Vector3(next[0].x, next[0].y, 0.0), next[1], t]
 
 
 ## A ball at `at` going `v`, `dt` s on, under gravity with the air holding it back by
