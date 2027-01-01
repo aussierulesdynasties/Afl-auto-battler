@@ -54,6 +54,8 @@ func _close(place: int) -> Dictionary:
 	GameState.replay_seed = SEED
 	GameState.start_season(MY, GameDB.club_list(MY))
 	GameState.coach_name = "Jo Mercer"
+	# No first-visit tip comes up over the screens the suite presses.
+	GameState.tutorials = false
 	var order: Array = GameState.season.ladder.keys()
 	order.sort()
 	order.erase(MY)
@@ -193,7 +195,6 @@ func _test_review() -> void:
 	_close(14)
 	GameState.season_awards["presentation_seen"] = true
 	var scene := await _scene("res://scenes/SeasonReviewScene.tscn")
-	await S.close_tips(_tree)
 	_is(await S.tap(_tree, "ReviewView_poster", scene), "", "The season review has the poster's page")
 	await _tree.process_frame
 	await _tree.process_frame
