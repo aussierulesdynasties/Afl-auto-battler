@@ -208,7 +208,7 @@ way, as a live mark. Cards: data/stories/sons.json. `FamilyTies.first_up` picks 
 career ahead of the past greats until he has had one son.
 
 **Books** (director, 2027-01-01). `PlayerBooks.leave` runs when any career ends: a man with 100 games or
-a flag under one coach goes on `player_books["shelf"]` with what the save kept about the two of them
+a flag under one coach (50 games if he fell out with him) goes on `player_books["shelf"]` with what the save kept about the two of them
 (the `Departures` view, and finals and event cards noted as they happen in `player_books["kept"]`,
 because those marks fade). `PlayerBooks.open` brings them out in the pre-season two to five years on, one
 about each coach every three seasons at most. His old mates still with that coach take a small mark

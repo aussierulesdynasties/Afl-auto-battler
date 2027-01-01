@@ -3,7 +3,8 @@ extends RefCounted
 ## Retired players write books about the coach they had (director 2027-01-01, "Build it with real
 ## players too", on the draft put to him that day; the numbers are the agent's).
 ##
-## Who: a man who played GAMES games, or won a flag, under one senior coach. His book comes out FIRST to
+## Who: a man who played GAMES games, or won a flag, under one senior coach. One who fell out with him writes
+## after SORE_GAMES: a man his coach keeps leaving out seldom gets to a hundred. His book comes out FIRST to
 ## LAST years after he finishes, in the pre-season. It is kind, bitter or funny by what he thought of that
 ## coach the day he left him, and it says only what this save kept:
 ##   Departures  what he thought of the coach ("view"), his biggest marks and their flags, how he left
@@ -27,7 +28,7 @@ extends RefCounted
 ##   kept   {player id: {"finals": [[year, final, coach, won]], "deeds": [[trust, reason, year, when]]}}
 ##   shelf  {player id: book} still to come (see leave)
 ##   last   {coach: [year of the last book about him, its tone]}
-##   used   titles and last lines already read in this career, oldest first
+##   used   titles, last lines and flags ("coach|year") already read in this career, oldest first
 ##   card   the bitter book about you waiting for its card
 ## A save without it starts empty: a man who retired before then writes nothing.
 
@@ -36,6 +37,7 @@ const NEWS_KIND := "player_book"
 const TID := "player_book"
 ## Games under one coach that make a book.
 const GAMES := 100
+const SORE_GAMES := 50
 ## Years after he finishes: the first his book can come out, and the last.
 const FIRST := 2
 const LAST := 5
@@ -52,6 +54,8 @@ const REGULAR := 10
 ## What being left out of a final weighs in a book, beside a mark's own trust.
 const FINAL_WEIGHT := 30
 const GONE_WEIGHT := 8
+## What a book in the man's own words is worth over one the papers can only describe.
+const OWN_WORDS := 20.0
 ## A pick this late is worth telling.
 const LATE := 30
 ## Goals in a career that are few enough to joke about, injuries of one kind and clubs that are many.
@@ -110,10 +114,12 @@ const WROTE := {
 	"You let him be best man at his brother's wedding": "My brother got married in {y}, and my coach gave me the weekend off to be best man.",
 	"You let him go home when he was homesick": "In {y} I was homesick, and my coach let me go home.",
 }
-## The reasons that don't name him (Sons.retell needs a "him"), as the news tells them of {who}.
+## The reasons Sons.retell has no clear words for, as the news tells them of {who}.
 const TOLD := {
 	"You brushed off a promise you'd broken": "you broke a promise to {who} and wouldn't talk about it",
 	"You made good on a promise you'd broken": "you broke a promise to {who}, then made up for it",
+	"You backed him over his coach": "you backed {who} in an argument with his line coach",
+	"You took his coach's side against him": "you backed the line coach in an argument with {who}",
 }
 ## The ones about his family: never told of a real player.
 const PRIVATE := ["child", "birth", "dad", "family", "brother", "homesick"]
@@ -264,49 +270,65 @@ static func leave(gs, p: Dictionary) -> void:
 	var best := {}
 	var under := years_under(gs, p)
 	for coach in under:
-		var u: Dictionary = under[coach]
-		var flags := flags_under(gs, id, coach)
-		if roundi(float(u["games"])) < GAMES and flags.is_empty():
-			continue
+		var b := _about_coach(gs, p, str(coach), under[coach], kept)
 		# The coach he had most to do with; you before a rival he knew as well.
-		if best.is_empty() or float(u["games"]) > float(best["games"]) or (coach == YOU and float(u["games"]) == float(best["games"])):
-			best = u.duplicate()
-			best["coach"] = coach
-			best["flags"] = flags
+		if not b.is_empty() and (best.is_empty() or int(b["games"]) > int(best["games"]) or (coach == YOU and int(b["games"]) == int(best["games"]))):
+			best = b
 	if best.is_empty():
 		return
-	var seen := _how_it_ended(gs, p, str(best["coach"]), str(best["club"]))
+	best["out"] = int(best["end"]) + _rng(gs, "out|" + id).randi_range(FIRST, LAST)
+	st["shelf"][id] = best
+
+
+## The book he has in him about `coach`, {} when there is none. `u`: his time under him (years_under).
+static func _about_coach(gs, p: Dictionary, coach: String, u: Dictionary, kept: Dictionary) -> Dictionary:
+	var id := str(p["id"])
+	var games := roundi(float(u["games"]))
+	var flags := flags_under(gs, id, coach)
+	var enough := games >= GAMES or not flags.is_empty()
+	if not enough and games < SORE_GAMES:
+		return {}
+	var club := str(u["club"])
+	var seen := _how_it_ended(gs, p, coach, club)
 	var c := Career.of(p)
-	var hurt := {}
-	for f in CareerFacts.of(gs.career_facts, id):
-		if str(f["k"]) == "injury" and BODY.has(str(f["out"])):
-			hurt[f["out"]] = int(hurt.get(f["out"], 0)) + 1
-	var worst := ""
-	for k in hurt:
-		if worst == "" or int(hurt[k]) > int(hurt[worst]):
-			worst = str(k)
+	var ties := Bonds.of(gs.bonds, id) if gs.bonds is Dictionary else {}
+	var b := {"id": id, "real": not bool(p.get("generated", false)), "end": int(gs.season_year), "coach": coach, "club": club,
+			"games": games, "flags": flags, "feel": seen["feel"], "marks": seen["marks"], "gone": seen["gone"],
+			"finals": (kept.get("finals", []) as Array).filter(func(r): return str(r[2]) == coach),
+			"total": int(c["games"]), "goals": int(c["goals"]), "whole": Career.complete(p), "clubs": _clubs(c),
+			"hurt": _hurt_most(gs, id), "no_flag": _no_flag(gs, p),
+			"mates": ties.keys().filter(func(k): return str(ties[k]["k"]) in ["mate", "protege"])}
+	if coach == YOU:
+		for d in kept.get("deeds", []):
+			if not (b["marks"] as Array).any(func(m): return str(m[1]) == str(d[1])):
+				(b["marks"] as Array).append(d)
+	if str(p.get("drafted_type", "")) == "national" and int(p.get("drafted_pick", 0)) >= LATE and str(p.get("drafted_club", "")) == club \
+			and coached_by(gs, club, int(p.get("drafted_year", 0))) == coach:
+		b["pick"] = [int(p["drafted_pick"]), int(p["drafted_year"])]
+	var t := tone(b)
+	return b if t != "" and (enough or t == "bitter") else {}
+
+
+## How many AFL clubs he played for.
+static func _clubs(c: Dictionary) -> int:
 	var clubs := {}
 	for s in c.get("stints", []):
 		if int(s[3]) > 0:
 			clubs[str(s[0])] = true
-	var ties := Bonds.of(gs.bonds, id) if gs.bonds is Dictionary else {}
-	var b := {"id": id, "real": not bool(p.get("generated", false)), "end": int(gs.season_year), "coach": best["coach"],
-			"club": best["club"], "games": roundi(float(best["games"])), "flags": best["flags"], "feel": seen["feel"],
-			"marks": seen["marks"], "gone": seen["gone"], "finals": (kept.get("finals", []) as Array).filter(func(r): return str(r[2]) == str(best["coach"])),
-			"total": int(c["games"]), "goals": int(c["goals"]), "whole": Career.complete(p), "clubs": clubs.size(),
-			"hurt": [worst, int(hurt.get(worst, 0))], "no_flag": _no_flag(gs, p),
-			"mates": ties.keys().filter(func(k): return str(ties[k]["k"]) in ["mate", "protege"])}
-	if str(best["coach"]) == YOU:
-		for d in kept.get("deeds", []):
-			if not (b["marks"] as Array).any(func(m): return str(m[1]) == str(d[1])):
-				(b["marks"] as Array).append(d)
-	if str(p.get("drafted_type", "")) == "national" and int(p.get("drafted_pick", 0)) >= LATE and str(p.get("drafted_club", "")) == str(best["club"]) \
-			and coached_by(gs, str(best["club"]), int(p.get("drafted_year", 0))) == str(best["coach"]):
-		b["pick"] = [int(p["drafted_pick"]), int(p["drafted_year"])]
-	if tone(b) == "":
-		return
-	b["out"] = int(b["end"]) + _rng(gs, "out|" + id).randi_range(FIRST, LAST)
-	st["shelf"][id] = b
+	return clubs.size()
+
+
+## The injury he had most often, and how many times: ["hamstring", 5].
+static func _hurt_most(gs, id: String) -> Array:
+	var hurt := {}
+	for f in CareerFacts.of(gs.career_facts, id):
+		if str(f["k"]) == "injury" and BODY.has(str(f["out"])):
+			hurt[str(f["out"])] = int(hurt.get(str(f["out"]), 0)) + 1
+	var worst := ["", 0]
+	for k in hurt:
+		if int(hurt[k]) > int(worst[1]):
+			worst = [k, int(hurt[k])]
+	return worst
 
 
 static func _rng(gs, key: String) -> RandomNumberGenerator:
@@ -343,10 +365,11 @@ static func _no_flag(gs, p: Dictionary) -> bool:
 ## "kind", "bitter" or "funny", "" when he has nothing to write: a bitter book needs something the coach did.
 static func tone(b: Dictionary) -> String:
 	if int(b["feel"]) >= KIND:
-		return "kind"
+		# A real man's book is told from the record alone, so it needs something on record.
+		if not bool(b["real"]) or not (b["flags"] as Array).is_empty() or not thanks(b).is_empty() or b.has("pick"):
+			return "kind"
 	if int(b["feel"]) <= BITTER and not grievances(b).is_empty():
 		return "bitter"
-	# A real man's is told from the record alone, so it needs a record with something in it.
 	if int(b["total"]) < GAMES or (bool(b["real"]) and joke_kind(b) in ["clubs", "games"]):
 		return ""
 	return "funny"
@@ -403,6 +426,11 @@ static func _wrote(why: String, y: int) -> String:
 	return str(WROTE[why]).replace("{y}", str(y))
 
 
+## His flags are in the book, unless another book about that coach has told them and he has more to say.
+static func _tells_flag(b: Dictionary) -> bool:
+	return not (b["flags"] as Array).is_empty() and (not bool(b.get("flag_told", false)) or thanks(b).is_empty())
+
+
 static func _flag_words(years: Array) -> String:
 	return "the %s %s" % [CareerTale._and_years(years), "flag" if years.size() == 1 else "flags"]
 
@@ -419,7 +447,7 @@ static func quote(b: Dictionary, t: String, last: String) -> Dictionary:
 		if not good.is_empty():
 			says.append(_wrote(str(good[0]["why"]), int(good[0]["y"])))
 			about = "good" if about == "" else about
-		if not (b["flags"] as Array).is_empty():
+		if _tells_flag(b):
 			says.append("My coach and I won %s together." % _flag_words(b["flags"]))
 			about = "flag" if about == "" else about
 		if says.is_empty() and not last.contains("{games}"):
@@ -486,12 +514,12 @@ static func covers(b: Dictionary, t: String, who: String, coach: String) -> Stri
 	var parts := []
 	var us := coach == YOU
 	if t == "kind":
-		if not (b["flags"] as Array).is_empty():
+		if _tells_flag(b):
 			parts.append("%s that %s won with %s" % [_flag_words(b["flags"]), who, coach])
 		for g in thanks(b).slice(0, 1):
 			parts.append("%d, when %s" % [int(g["y"]), told(str(g["why"]), who)])
-		if parts.is_empty():
-			parts.append("the %d games that %s played under %s" % [int(b["games"]), who, coach])
+		if b.has("pick") and parts.size() < 2:
+			parts.append("the %d draft, when %d players were picked before %s" % [int(b["pick"][1]), int(b["pick"][0]) - 1, who])
 	elif t == "bitter":
 		for g in grievances(b).slice(0, 2):
 			match str(g["k"]):
@@ -518,7 +546,7 @@ static func _covers_joke(b: Dictionary, who: String) -> String:
 			if g == 0:
 				return "The book covers all %d of %s games. %s never kicked a goal, so that chapter is short." % [n, CopyRules.possessive(who), who]
 			return "The book covers all %d of %s games and %s." % [n, CopyRules.possessive(who),
-					"the only goal %s ever kicked" % who if g == 1 else "all %s of %s goals" % [MatchNotes.count_word(g), CopyRules.possessive(who)]]
+					"the only goal %s ever kicked" % who if g == 1 else "%s of %s goals" % ["both" if g == 2 else "all " + MatchNotes.count_word(g), CopyRules.possessive(who)]]
 		"hurt":
 			return "The book covers %s %d games and the %s times %s hurt his %s." % [CopyRules.possessive(who), n,
 					MatchNotes.count_word(int(b["hurt"][1])), who, b["hurt"][0]]
@@ -556,6 +584,7 @@ static func open(gs) -> void:
 			continue
 		if year < int(b["out"]) or club == "":
 			continue
+		b["flag_told"] = not (b["flags"] as Array).is_empty() and (b["flags"] as Array).all(func(y): return (st["used"] as Array).has("%s|%d" % [coach, int(y)]))
 		var before: Array = st["last"].get(coach, [])
 		if not before.is_empty() and year - int(before[0]) < REST:
 			continue
@@ -566,6 +595,9 @@ static func open(gs) -> void:
 		var b: Dictionary = due[coach]
 		st["shelf"].erase(str(b["id"]))
 		st["last"][coach] = [year, tone(b)]
+		for y in b["flags"]:
+			if tone(b) == "kind" and not (st["used"] as Array).has("%s|%d" % [coach, int(y)]):
+				(st["used"] as Array).append("%s|%d" % [coach, int(y)])
 		_read_by_mates(gs, b)
 		if coach == YOU:
 			_say(gs, b)
@@ -596,8 +628,9 @@ static func _size(b: Dictionary) -> float:
 	if t == "bitter":
 		told = int(grievances(b)[0]["w"])
 	elif t == "kind":
-		told = 15 * (b["flags"] as Array).size() + (int(thanks(b)[0]["w"]) if not thanks(b).is_empty() else 0)
-	return absf(float(b["feel"]) - 50.0) * (0.0 if t == "funny" else 1.0) + told + float(b["total"]) / 20.0
+		told = (0 if bool(b.get("flag_told", false)) else 15 * (b["flags"] as Array).size()) + (int(thanks(b)[0]["w"]) if not thanks(b).is_empty() else 0)
+	return absf(float(b["feel"]) - 50.0) * (0.0 if t == "funny" else 1.0) + told + float(b["total"]) / 20.0 \
+			+ (0.0 if bool(b["real"]) else OWN_WORDS)
 
 
 ## Whether `a` comes out before `b`: not the same kind of book as last time, then the bigger one.
@@ -750,9 +783,9 @@ static func card(gs) -> Dictionary:
 
 
 ## A line of an answer that moves nothing, with the few words the card shows.
-static func _stays(kind: String, what: String, words_: String, text: String) -> Dictionary:
+static func _stays(kind: String, what: String, short: String, text: String) -> Dictionary:
 	var e := Heirs._told(kind, what, "", "", text)
-	e["words"] = words_
+	e["words"] = short
 	return e
 
 

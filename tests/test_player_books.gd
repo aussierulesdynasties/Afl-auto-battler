@@ -172,6 +172,11 @@ func _test_who() -> void:
 	GameState.relations[Opinion.player_key("pb_cold")] = {"t": -60}
 	PlayerBooks.leave(GameState, cold)
 	_check(PlayerBooks.tone(_shelf("pb_cold")) == "funny", "Nothing on record against you: never a bitter one")
+	# One who fell out with you seldom gets to a hundred games: fifty are enough for him.
+	var half := _man("pb_half", "Jed Half", CLUB, 2029, 2031, 50)
+	_felt(half, -40)
+	PlayerBooks.leave(GameState, half)
+	_check(PlayerBooks.tone(_shelf("pb_half")) == "bitter", "Fifty games and a grievance: a bitter one")
 	# One you traded, who finished somewhere else: his book is still about you.
 	var gone := _man("pb_gone", "Jai Pope", RIVAL, 2026, 2031, 150)
 	gone["career"]["stints"] = [[CLUB, 2026, 2030, 120, 40], [RIVAL, 2031, 2031, 20, 5]]
@@ -235,7 +240,10 @@ func _test_words_real() -> void:
 				"The book covers the 2030 Grand Final, when you left Cripps out of the side. It also covers 2031, when you traded Cripps to Geelong."],
 		[{"feel": 20, "marks": [[-16, "You took the armband off him", 2029, "Round 2"]]}, "The book covers 2029, when you took the captaincy off Cripps."],
 		[{"feel": 80, "flags": [2029, 2030]}, "The book covers the 2029 and 2030 flags that Cripps won with you."],
-		[{"feel": 80}, "The book covers the 140 games that Cripps played under you."],
+		[{"feel": 80, "pick": [58, 2027]}, "The book covers the 2027 draft, when 57 players were picked before Cripps."],
+		[{"feel": 80, "flags": [2029], "flag_told": true, "marks": [[10, "You backed him over his coach", 2030, "Round 4"]]}, "The book covers 2030, when you backed Cripps in an argument with his line coach."],
+		[{"feel": 80, "flags": [2029], "flag_told": true}, "The book covers the 2029 flag that Cripps won with you."],
+		[{"goals": 2}, "The book covers all 160 of Cripps' games and both of Cripps' goals."],
 		[{"goals": 3}, "The book covers all 160 of Cripps' games and all three of Cripps' goals."],
 		[{"goals": 0}, "The book covers all 160 of Cripps' games. Cripps never kicked a goal, so that chapter is short."],
 		[{"no_flag": true}, "The book covers Cripps' 160 games. It doesn't have a chapter on winning a flag."],
@@ -254,7 +262,7 @@ func _test_words_real() -> void:
 		_check(PlayerBooks.tone(b) == "", "Nothing to be bitter about in print: %s" % why)
 	for why in ["You told him to be there for the birth", "You let him be best man at his brother's wedding"]:
 		var b := _book({"real": true, "feel": 80, "marks": [[10, why, 2030, "Round 4"]]})
-		_check(PlayerBooks.words(GameState, b)["standfirst"] == cases[3][1], "Left out: %s" % why)
+		_check(PlayerBooks.tone(b) == "", "Left out: %s" % why)
 
 
 ## When: not early, never two about you within REST seasons, a different kind next time, never too late.
