@@ -257,8 +257,22 @@ static func staff(coaches: Dictionary, club: String) -> Dictionary:
 	return out
 
 
+## The real coaches whose own club says "she" of them: Chloe McMillan, Collingwood's coach page
+## (collingwoodfc.com.au, read 1 Jan 2027). Never guessed from a name.
+const SHE := ["C_chloe_mcmillan"]
+
+
+## The words a sentence uses for coach `c`: {"he", "him", "his"}.
+static func pronouns(c: Dictionary) -> Dictionary:
+	if SHE.has(str(c.get("cid", ""))):
+		return {"he": "she", "him": "her", "his": "her"}
+	return {"he": "he", "him": "him", "his": "his"}
+
+
 ## Where he is now, in words: "Forwards coach, Carlton", "Available", ...
 static func whereabouts(c: Dictionary) -> String:
+	if c.has("left") and not c.has("status"):   # put away once he was done (CoachMarket._prune)
+		return "Retired" if RivalTale.retired(c, int(c["left"]) - 1) else "No longer coaching"
 	match str(c.get("status", "")):
 		"club":
 			var job := str(c.get("job", ""))
