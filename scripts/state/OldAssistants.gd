@@ -265,6 +265,8 @@ static func top_jobs(gs, before: Dictionary) -> Array:
 static func trigger(gs, club: Dictionary, ctx: Dictionary, season_start: bool) -> Dictionary:
 	if season_start or str(ctx["phase"]) != "regular" or str(club.get("opp", "")) == "":
 		return {}
+	if CultureCrisis.on(gs):
+		return {}   # the crisis is the week's story: he can wait until you next play him
 	var now := senior_coaches(gs)
 	for code in now:
 		if code == str(gs.my_club) or GameDB.club_name(code) != str(club["opp"]):
@@ -276,6 +278,13 @@ static func trigger(gs, club: Dictionary, ctx: Dictionary, season_start: bool) -
 			return {}
 		return {"mem": facts(c, sp)}
 	return {}
+
+
+## Does he coach this week's opponent? Read afresh each week (ClubArcs._facts): a card held back a week
+## must not name the next club as his.
+static func here(gs, cid: String, club: Dictionary) -> bool:
+	var c: Dictionary = gs.coaches.get(cid, {})
+	return str(c.get("status", "")) == "club" and str(c.get("job", "")) == "SC" and GameDB.club_name(str(c.get("club", ""))) == str(club.get("opp", ""))
 
 
 ## What the card may say about him (CoachArcs.ARC_FACTS).

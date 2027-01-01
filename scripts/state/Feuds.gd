@@ -550,15 +550,20 @@ static func _threat(year_out: bool) -> String:
 	return "I won't sign another contract" if year_out else "I'll ask for a trade myself"
 
 
-## His complaint in his own words, straight after he has named the other man.
+## His complaint in his own words, straight after he has named the other man. You may have taken over
+## since the season ended: then it was the coach before you who picked the side and named the captain.
 static func complaint(gs, who: Dictionary, other: Dictionary) -> String:
+	var yours := not ClubMoves.just_arrived(gs)
 	match str(_tie(gs, str(who["id"]), str(other["id"])).get("why", "spot")):
 		"captain":
+			if not yours:
+				return "He was made captain instead of me." if int(_tie(gs, str(who["id"]), str(other["id"])).get("g", 0)) > 0 \
+						else "We've been at each other since he was made captain."
 			return "You made him captain instead of me." if int(_tie(gs, str(who["id"]), str(other["id"])).get("g", 0)) > 0 \
 					else "We've been at each other since you named the captain."
 		"fight":
 			return "We've had to be pulled apart at training, and nothing has changed since."
-	return "You keep picking him ahead of me."
+	return "You keep picking him ahead of me." if yours else "He kept getting picked ahead of me."
 
 
 static func _card(gs, who: Dictionary, other: Dictionary) -> Dictionary:
@@ -667,6 +672,11 @@ static func _goes(gs, who: Dictionary, other: Dictionary) -> String:
 ## Is his contract up, with nothing new signed?
 static func _unsigned(p: Dictionary) -> bool:
 	return int(p.get("contract_years", 1)) <= 1 and not bool(p.get("resigned", false))
+
+
+## Is his contract up, and has he told us he won't sign another?
+static func walked_out(p: Dictionary) -> bool:
+	return _unsigned(p) and bool((p.get("talks", {}) as Dictionary).get("walked", false))
 
 
 static func _walks(gs, who: Dictionary, other: Dictionary) -> void:

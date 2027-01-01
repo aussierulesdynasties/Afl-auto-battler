@@ -1539,7 +1539,7 @@ static func _name(c: Dictionary) -> String:
 static func _broken_line(c: Dictionary) -> String:
 	var pr: Dictionary = c.get("promise", {})
 	return "You promised %s the senior assistant's job by %d. It went elsewhere, and %s will weigh your word less from now on." % [
-			_name(c), int(pr.get("by", 0)), Coaches.pronouns(c)["he"]]
+			_name(c), int(pr.get("by", 0)), _name(c)]
 
 
 ## A job in lower-case words for the news ("senior coach", "forwards coach").

@@ -1007,7 +1007,7 @@ static func fill(s: String, facts: Dictionary) -> String:
 	if s.contains("{name_s}") and facts.has("name") and not facts.has("name_s"):
 		facts = facts.duplicate()
 		facts["name_s"] = CopyRules.possessive(str(facts["name"]))
-	return s.format(facts)
+	return s.format(facts).replace("Bulldogs's", "Bulldogs'")
 
 
 ## Names from a ranked list of players, in a card's result line: {best3} is

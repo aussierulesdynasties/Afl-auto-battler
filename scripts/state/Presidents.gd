@@ -528,7 +528,7 @@ static func trigger(gs, kind: String, ctx: Dictionary) -> Dictionary:
 	if kind == ARC_MEETS:
 		return {"mem": {}} if bool(r["new"]) and int(r["from"]) == year else {}
 	var rd := int((ctx["club"] as Dictionary).get("round", 0))
-	return {"mem": {}} if int(r["misses"]) >= TURNS and int(r["vote"]) != year and str(ctx["phase"]) == "regular" and rd >= 12 else {}
+	return {"mem": {"ran": challenger(gs, str(gs.my_club))}} if int(r["misses"]) >= TURNS and int(r["vote"]) != year and str(ctx["phase"]) == "regular" and rd >= 12 else {}
 
 
 ## What the cards may name.

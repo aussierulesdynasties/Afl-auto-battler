@@ -264,11 +264,16 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	f.merge(st["people"], true)
 	f.merge(Presidents.facts(gs), true)
 	f.merge(rec.get("mem", {}), false)
+	# The man this vote was about. Once he wins, the next one to run is somebody else.
+	if str(rec.get("mem", {}).get("ran", "")) != "":
+		f["challenger"] = str(rec["mem"]["ran"])
 	# The club that wants you says who you would work for, before you answer.
 	var suitor := str(rec.get("mem", {}).get("suitor_code", ""))
 	f["suitor_wants"] = Presidents.wants(gs, suitor) if suitor != "" else ""
 	f["seasons_coached"] = int(c["seasons"]) + 1
-	f["coach_games"] = int(c["games"])
+	f["coach_season"] = gs.ordinal(int(c["seasons"]) + 1)
+	# Finals count too, as they do in "Your 200th game as coach" (Milestones).
+	f["coach_games"] = maxi(int(c["games"]), int((gs.milestone_log.get("coach", {}) as Dictionary).get("games", 0)))
 	f["coach_flags"] = int(c["flags"])
 	f["drought"] = _dry(st)
 	f["arc_times"] = int((st["done"].get(str(rec.get("id", "")), {}) as Dictionary).get("times", 0))
@@ -299,6 +304,9 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 		f["%s_He" % pair[0]] = str(words["he"]).capitalize()
 	f["old_whom"] = Coaches.whom({"cid": str(rec.get("mem", {}).get("old_id", ""))}, str(rec.get("mem", {}).get("old_name", "")))
 	f.merge(Nemesis.live(gs, club), true)
+	f["old_here"] = OldAssistants.here(gs, str(rec.get("mem", {}).get("old_id", "")), club)
+	if not f.has("old_met"):
+		f["old_met"] = "last season"
 	for k in ["flag_year", "flag_years_on"]:
 		if not f.has(k):
 			f[k] = 0

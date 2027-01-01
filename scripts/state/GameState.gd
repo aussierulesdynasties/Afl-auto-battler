@@ -10585,8 +10585,7 @@ func open_offseason(keep_staff := false) -> void:
 	Promises.season_end(self)
 	PlayerManagers.season_end(self)
 	# Ambitions still open are judged where they stand (Ambitions.season_end).
-	for ev in Ambitions.season_end(self):
-		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
+	_ambition_news(Ambitions.season_end(self))
 	GoodYears.season_end(self)
 	TemperTurns.season_end(self)
 	_factions_season_end()
@@ -11265,17 +11264,26 @@ func _club_code_of(p: Dictionary) -> String:
 	return ""
 
 
-## An ambition met or gone sour at your club is news; a rival's is not.
-func _ambition_news(club: String, p: Dictionary, how: String) -> void:
-	if club != my_club or how == "lapsed":
-		return
-	var a: Dictionary = p.get(Ambitions.KEY, {})
-	var label := str(Ambitions.kind_cfg(str(a.get("k", ""))).get("label", "")).to_lower()
-	var who := GameDB.player_display_name(p)
-	if how == "met":
-		add_news("club", "%s got what he wanted this season: %s." % [who, label])
-	else:
-		add_news("club", "%s has given up on %s this season, and holds it against you." % [who, label])
+## Ambitions met or gone sour at your club are news; a rival's are not. Men who wanted the same thing
+## and heard the same day share one line. `evs`: [{"club", "p", "e"}] (Ambitions.after_round, season_end).
+func _ambition_news(evs: Array) -> void:
+	var who := {}
+	for ev in evs:
+		var how := str(ev["e"])
+		if str(ev["club"]) != my_club or how == "lapsed":
+			continue
+		var a: Dictionary = (ev["p"] as Dictionary).get(Ambitions.KEY, {})
+		var key := [how, str(Ambitions.kind_cfg(str(a.get("k", ""))).get("label", "")).to_lower()]
+		if not who.has(key):
+			who[key] = []
+		(who[key] as Array).append(GameDB.player_display_name(ev["p"]))
+	for key in who:
+		var names := DraftClasses._and(who[key])
+		var one: bool = (who[key] as Array).size() == 1
+		if str(key[0]) == "met":
+			add_news("club", "%s got what %s wanted this season: %s." % [names, "he" if one else "they", key[1]])
+		else:
+			add_news("club", "%s %s given up on %s this season, and %s it against you." % [names, "has" if one else "have", key[1], "holds" if one else "hold"])
 
 
 ## He leaves `code` for good: how, for whom and on whose call go on his career
@@ -12337,7 +12345,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 					"with": str((fa_lost[-1] as Dictionary).get("with", ""))})
 	else:
 		var lead := Contracts.best_offer(p, p["offers"])
-		out["reason"] = "Our offer leads." if lead == mine else "%s's offer leads." % GameDB.club_name(str(lead["club"]))
+		out["reason"] = "Our offer leads." if lead == mine else "%s offer leads." % CopyRules.possessive(GameDB.club_name(str(lead["club"])))
 	if str(out["answer"]) == "signed":
 		RecruitUndo.push(self, snap, "sign", p)
 	mark_dirty()
@@ -12509,8 +12517,13 @@ func _join(code: String, p: Dictionary) -> void:
 				"project", str(p.get("club", "")), project_job(p), "ended by a move"))
 	if str(p.get("club", "")) != code:
 		GreatNumbers.moved(self, p, code)
+	# Back with the club that let him test the market, he wears his own number again.
+	var back := [str(p.get("club", "")), str(p.get("released_by", ""))].has(code)
 	p["club"] = code
-	p["num"] = _next_jumper_number(list, code, p)
+	if not back or int(p.get("num", 0)) <= 0 \
+			or list.any(func(q): return not is_same(q, p) and int(q.get("num", 0)) == int(p["num"])) \
+			or GreatNumbers.held(self, code).has(int(p["num"])):
+		p["num"] = _next_jumper_number(list, code, p)
 	p.erase("train_plan")
 	for key in ["train_focus", "train_focus_year"]:
 		p.erase(key)
@@ -14338,6 +14351,8 @@ func _collect_trade_requests() -> void:
 		for p in season.lists[code]:
 			if str(code) == my_club and Feuds.held(self, str(p["id"])):
 				continue   # you owe him an answer first
+			if str(code) == my_club and Feuds.walked_out(p):
+				continue   # his contract is up and he won't sign another: free agency, not a trade
 			var ask := trade_ask(p, str(code), league)
 			if ask.is_empty():
 				continue
@@ -14492,6 +14507,7 @@ func _ask_to_stay(id: String) -> bool:
 	if not StoryEngine.risk_hit(career_seed, season_year, 0, "talk_round|" + id, request_stay_chance(id)):
 		return false
 	trade_requests.erase(id)
+	Raids.talked_round(self, id)
 	for o in trade_offers:
 		if str(o["status"]) == "open" and (o["take"] as Array).has(id):
 			o["status"] = "withdrawn"
@@ -18152,8 +18168,7 @@ func _opinion_after_round(results: Array) -> void:
 	# Every club's council reads the side it picked (Council.after_round).
 	Council.after_round(self, results)
 	# Every club's players' ambitions move (Ambitions.gd); yours make the news.
-	for ev in Ambitions.after_round(self, results):
-		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
+	_ambition_news(Ambitions.after_round(self, results))
 	# What free agents were promised (RecruitPromises.gd), every club by the same rules.
 	_recruit_news(RecruitPromises.after_round(self, results, _round_unavailable))
 
@@ -18233,6 +18248,8 @@ func faction_answer(club: String, f: Dictionary, how: String) -> Dictionary:
 			story_week())
 	if int(res["together"]) != 0:
 		_culture_move(club, "together", int(res["together"]), Factions.why_line(f, str(res["key"])))
+	# The papers said so already: one line a season about the same man.
+	var told := int(leader.get("faction_out", 0)) == int(season_year)
 	if how == "split" or how == "broken":
 		if not leader.is_empty():
 			leader["faction_out"] = int(season_year)
@@ -18240,7 +18257,7 @@ func faction_answer(club: String, f: Dictionary, how: String) -> Dictionary:
 	if club != my_club:
 		var line := Factions.news_line(GameDB.club_name(club), f, how,
 				GameDB.player_display_name(leader) if not leader.is_empty() else "Its leader")
-		if line != "":
+		if line != "" and not told:
 			add_news("club", line)
 	mark_dirty()
 	return res
@@ -18830,6 +18847,7 @@ func _board_season_end() -> void:
 		end["verdict"] = Presidents.sack_verdict(self)
 		board["president_sack"] = Presidents.sack_reason(self, my_club, false) + "."   # why, for the sacked page
 	# A culture crisis is judged on what you had to do, whatever the board's patience says.
+	var needed := ""
 	match CultureCrisis.verdict(self):
 		"kept":
 			end["sacked"] = false
@@ -18841,6 +18859,7 @@ func _board_season_end() -> void:
 			end["sacked"] = true
 			end["verdict"] = "The board has sacked you."
 			board["crisis_sack"] = true
+			needed = CultureCrisis.goal_words(CultureCrisis.record(self)["mem"]["goal"])
 	conf = int(end["confidence"])
 	var verdict := str(end["verdict"])
 	board["warned"] = bool(end["warned"])
@@ -18853,7 +18872,8 @@ func _board_season_end() -> void:
 	board["verdict"] = verdict
 	board["why"] = verdict
 	add_news("board", "%s board: %s (%s)" % [GameDB.club_name(my_club), verdict,
-			"goal met" if met else "goal missed: " + str(goal.get("text", ""))])
+			"goal missed: " + needed.left(1).to_upper() + needed.substr(1) if needed != ""
+			else "goal met" if met else "goal missed: " + str(goal.get("text", ""))])
 
 
 ## Deals the coming week: new clubs' build week, development promises, the league's year events, then (for a
@@ -19637,12 +19657,19 @@ func _coaching_offseason() -> void:
 	for a in coach_approaches:
 		if not bool(a.get("kept", false)):
 			promised[str(a["cid"])] = [str(a["club"]), str(a["job"]), float(a.get("over", 0.0))]
+	# So does the assistant you told to take a rival's senior job: they sign nobody else for it.
+	var gone := ClubMoves.backed_assistant(self)
+	if not gone.is_empty():
+		promised[str(gone[0])] = [str(gone[1]), "SC", 0.0]
+		(ctx["protected"] as Dictionary).erase(str(gone[0]))
 	ctx["promised"] = promised
 	# Your coaches you told to take it: they go with your backing (OldAssistants).
 	var backed := {}
 	for a in coach_approaches:
 		if str(a.get("choice", "")) == "go":
 			backed[str(a["cid"])] = true
+	if not gone.is_empty():
+		backed[str(gone[0])] = true
 	# The Council first: a member at the end of his tether walks out, at every
 	# club (Council.season_end); then the market moves everyone else.
 	var walked := {}
@@ -20885,7 +20912,7 @@ func _captaincy_week() -> void:
 			if str((s as Dictionary)["id"]) != lead_id:
 				kept.append(s)
 		rec["slots"] = kept
-		var made := Captaincy.fill(rec, roster)
+		var made := Captaincy.fill(rec, roster.filter(func(q): return str(q["id"]) != lead_id))  # never the man who just stood down
 		rec["since"] = season_year
 		var line := why
 		if made != "":

@@ -216,10 +216,10 @@ func _test_market() -> void:
 			c.merge(v, true)
 			out.append(CoachMarket.assistant_stance(c, _year())["text"])
 		return out)
-	_both("a promise you broke", func(cid):
-		var c := _cast(cid)
-		c["promise"] = {"club": CLUB, "job": "SA", "by": _year() + 2}
-		return [CoachMarket._broken_line(c)])
+	# A broken promise names the coach again and never says "he".
+	var let_down := _cast(HER)
+	let_down["promise"] = {"club": CLUB, "job": "SA", "by": _year() + 2}
+	_check(_men.search(CoachMarket._broken_line(let_down)) == null, "A promise you broke: nobody is called \"he\"")
 	_both("a contract you can't pay", func(cid):
 		var c := _cast(cid)
 		c["contract_to"] = _year()
