@@ -269,16 +269,17 @@
 		"controversy": false,
 		"category": "leadership",
 		"phase": ["season_end"],
-		"subject": {"kind": "player", "pick": "highest:overall"},
+		"subject": {"kind": "player", "pick": "highest:overall", "where": {"bf_place": 1}},
+		"actor_b": {"role": "teammate", "where": {"injured_weeks_min": 6}, "pick": "highest:overall", "required": false, "fallback": "a mate"},
 		"title": ["{name} wants a long speech"],
-		"text": ["{name} has won the club champion award and wants to dedicate it to a teammate who missed the season injured. That means a long speech the board planned to keep short."],
+		"text": ["{name} has won the club champion award. He wants to dedicate it to {player_b}, who's out injured. That means a long speech, and the board wants it short."],
 		"choices": [
 			{"key": "speak", "label": "Let him speak",
-			 "effects": [{"op": "culture", "strand": "together", "d": 2, "why": "The champion gave his night to an injured mate"}, {"op": "morale", "d": 4, "who": "subject"}, {"op": "board", "d": -2}],
-			 "result": "{first} speaks for ten minutes. There isn't a dry eye in the room."},
+			 "effects": [{"op": "culture", "strand": "together", "d": 2, "why": "The champion gave his night to an injured mate"}, {"op": "morale", "d": 4, "who": "subject"}, {"op": "board", "d": -2}, {"op": "trust", "d": 3, "who": "b", "temper": "bond", "why": "You let {name} give his night to him"}, {"op": "bond", "kind": "mate", "s": 1}],
+			 "result": "{first} speaks about {first_b} for ten minutes. There isn't a dry eye in the room."},
 			{"key": "script", "label": "Keep to the script",
-			 "effects": [{"op": "board", "d": 2}, {"op": "trust", "d": -3, "why": "He was cut short on his own night"}],
-			 "result": "A short thank-you. {first} wanted to say more."}
+			 "effects": [{"op": "board", "d": 2}, {"op": "trust", "d": -3, "why": "He was cut short on his own night", "temper": "discipline"}],
+			 "result": "A short thank-you. {first} wanted to say more about {first_b}."}
 		]
 	},
 	{
@@ -356,15 +357,16 @@
 		"category": "leadership",
 		"phase": ["season_end"],
 		"subject": {"kind": "club"},
+		"advisors": ["development"],
 		"title": ["A legend wants back in"],
-		"text": ["A premiership legend wants a job as an assistant coach. The supporters love it, and your current assistant has done nothing wrong."],
+		"text": ["A premiership legend wants a job as an assistant coach. The supporters love it. {development_name} would have to make room, and has done nothing wrong."],
 		"choices": [
 			{"key": "hire", "label": "Hire the legend",
-			 "effects": [{"op": "board", "d": 5, "was": "members"}, {"op": "culture", "strand": "ambition", "d": 1, "why": "A premiership man is back at the club"}, {"op": "odds", "chance": 50, "hit": [{"op": "forgo_xp", "d": 3, "who": "side"}], "hit_result": "He was a great player. He's a poor teacher."}],
-			 "result": "The legend is back. Your old assistant clears his desk."},
-			{"key": "keep", "label": "Keep your assistant",
-			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "You backed the staff who'd done the work"}, {"op": "board", "d": -4, "was": "members"}],
-			 "result": "Your assistant stays. The supporters and the press call it a snub."}
+			 "effects": [{"op": "board", "d": 5, "was": "members"}, {"op": "culture", "strand": "ambition", "d": 1, "why": "A premiership man is back at the club"}, {"op": "odds", "chance": 50, "hit": [{"op": "forgo_xp", "d": 3, "who": "side"}], "hit_result": "He was a great player. He's a poor teacher."}, {"op": "council", "seat": "development", "do": "agenda_crossed", "why": "You brought a club legend in as a rival to {development_name}"}],
+			 "result": "The legend is back. {development_name} makes room, and isn't happy."},
+			{"key": "keep", "label": "Stick with {development_name}",
+			 "effects": [{"op": "culture", "strand": "standards", "d": 1, "why": "You backed the staff who'd done the work"}, {"op": "board", "d": -4, "was": "members"}, {"op": "council", "seat": "development", "do": "agenda_served", "why": "You stuck with {development_name} over a club legend"}],
+			 "result": "{development_name} stays put. The supporters and the press call it a snub."}
 		]
 	},
 	{

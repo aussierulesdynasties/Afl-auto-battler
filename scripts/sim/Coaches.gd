@@ -1,6 +1,7 @@
 class_name Coaches
 extends RefCounted
-## The coaching world: six jobs at every club and one record per coach.
+## The coaching world: six jobs at every club and one record per coach, and
+## the two office jobs beside them (list manager, head of high performance).
 ## Pure rules and the Round 1 2026 seed; GameState keeps the records.
 ##
 ## Chronology: the seed is researched Round 1 2026 staff (the historical
@@ -36,6 +37,10 @@ extends RefCounted
 ##   note             what an away or out coach is doing, in words
 ##   origin           seed / generated
 ##   played           the playing career of a future ex-player coach
+##   office           LM or HP for a list manager or a head of high performance,
+##                    in a job or out of one; not there for a coach. He has the
+##                    one skill his job asks for (OFFICE_SKILL) and only ever
+##                    holds that job; a coach never does (row 191, rule 4.64a).
 ##
 ## What the skills do on the field lives in CoachEffects.gd (teaching ->
 ## match XP, tactics -> game-plan execution, man-management -> morale when
@@ -48,6 +53,12 @@ const SEED_YEAR := 2026
 
 ## The coaching jobs.
 const JOBS := ["SC", "SA", "MID", "FWD", "DEF", "DEV"]
+## The two jobs beyond them: list manager and head of high performance.
+const OFFICE_JOBS := ["LM", "HP"]
+## Every job a club fills, in the Council's seat order.
+const ALL_JOBS := ["SC", "SA", "MID", "FWD", "DEF", "DEV", "LM", "HP"]
+## The one skill each office job asks for.
+const OFFICE_SKILL := {"LM": "list", "HP": "fitness"}
 ## A senior coach's match-day tendency (director, 2026-10-11): readable,
 ## characteristic calls, never dice. The rule's numbers are
 ## MatchSim.COACH_STYLES; the names are internal, never shown about a real
@@ -59,6 +70,7 @@ const STYLE_SHARP := 78
 const JOB_LABEL := {
 	"SC": "Senior coach", "SA": "Senior assistant", "MID": "Midfield & ruck",
 	"FWD": "Forwards", "DEF": "Defence", "DEV": "Development",
+	"LM": "List manager", "HP": "Head of high performance",
 }
 ## Each specialty's name.
 const SPEC_LABEL := {
@@ -68,12 +80,14 @@ const SPEC_LABEL := {
 ## The coaching skills.
 const SKILLS := ["teach", "tactics", "manage"]
 ## Each skill's name.
-const SKILL_LABEL := {"teach": "Teaching", "tactics": "Tactics", "manage": "Man-management"}
+const SKILL_LABEL := {"teach": "Teaching", "tactics": "Tactics", "manage": "Man-management",
+		"list": "List management", "fitness": "Fitness"}
 ## What a coach in each job is known for, as a noun ("a strong teacher").
-const SKILL_NOUN := {"teach": "teacher", "tactics": "tactician", "manage": "man-manager"}
+const SKILL_NOUN := {"teach": "teacher", "tactics": "tactician", "manage": "man-manager",
+		"list": "on lists", "fitness": "on fitness"}
 ## The skill a job leans on most: the one a staff row mentions.
 const JOB_SKILL := {"SC": "tactics", "SA": "manage", "MID": "teach", "FWD": "teach",
-		"DEF": "teach", "DEV": "teach"}
+		"DEF": "teach", "DEV": "teach", "LM": "list", "HP": "fitness"}
 
 ## Grades, highest first. Provisional: tuned to the seeded spread (most
 ## coaches Good, a quarter Strong or better, a handful Elite).
@@ -87,6 +101,8 @@ const FIT_WEIGHTS := {
 	"FWD": {"teach": 0.60, "tactics": 0.25, "manage": 0.15},
 	"DEF": {"teach": 0.60, "tactics": 0.25, "manage": 0.15},
 	"DEV": {"teach": 0.70, "manage": 0.30},
+	"LM": {"list": 1.0},
+	"HP": {"fitness": 1.0},
 }
 ## The specialties each line job is built for, and what fit costs without.
 const LINE_SPECS := {"MID": ["MID", "RUCK"], "FWD": ["FWD"], "DEF": ["DEF"]}
@@ -112,6 +128,28 @@ static func grade(v) -> String:
 		if float(v) >= float(g[0]):
 			return str(g[1])
 	return "Fair"
+
+
+## "LM" or "HP" for a list manager or a head of high performance, "" for a coach.
+static func office(c: Dictionary) -> String:
+	return str(c.get("office", ""))
+
+
+## Whether `job` is one he could ever hold: his own office job, or for a coach
+## any of the six.
+static func holds(c: Dictionary, job: String) -> bool:
+	return office(c) == (job if OFFICE_JOBS.has(job) else "")
+
+
+## The skills he has a grade for: the three of a coach, or his office job's one.
+static func skill_keys(c: Dictionary) -> Array:
+	return SKILLS if office(c) == "" else [OFFICE_SKILL[office(c)]]
+
+
+## A job in a sentence: "forwards coach", "senior assistant", "list manager".
+static func job_name(job: String) -> String:
+	var label := str(JOB_LABEL.get(job, job)).to_lower()
+	return label if job in ["SC", "SA"] or OFFICE_JOBS.has(job) else label + " coach"
 
 
 ## The coach's skill key; 0 when unset.
@@ -224,10 +262,8 @@ static func whereabouts(c: Dictionary) -> String:
 	match str(c.get("status", "")):
 		"club":
 			var job := str(c.get("job", ""))
-			var label := str(JOB_LABEL.get(job, job))
-			if job != "SC" and job != "SA":
-				label += " coach"
-			return "%s, %s" % [label, GameDB.club_name(str(c.get("club", "")))]
+			var label := job_name(job)
+			return "%s, %s" % [label.left(1).to_upper() + label.substr(1), GameDB.club_name(str(c.get("club", "")))]
 		"free":
 			return "Available"
 		"out":

@@ -26,14 +26,15 @@ static func grade_w(block: Vector2, fs := UiKit.SECONDARY) -> float:
 
 
 ## A coach's grades, a line each: what it is, its steps, its word, in columns, so a coach
-## can be read down and against the next. `job` adds how he fits it. Without `drawn` the word
+## can be read down and against the next. `job` adds how he fits it (an office job's one grade
+## already says it). Without `drawn` the word
 ## says it by itself, where the steps have no room.
 static func grades(c: Dictionary, job: String, ink: Color, fs := UiKit.SECONDARY, between := UiKit.Space.THIN,
 		drawn := true) -> VBoxContainer:
 	var rows := []
-	for key in Coaches.SKILLS:
+	for key in Coaches.skill_keys(c):
 		rows.append([str(Coaches.SKILL_LABEL[key]), float(Coaches.skill(c, key))])
-	if job != "":
+	if job != "" and Coaches.office(c) == "":
 		rows.append(["Fit for this job", Coaches.role_fit(c, job)])
 	var wide := 0.0
 	for r in rows:
@@ -54,8 +55,10 @@ static func wage(c: Dictionary) -> String:
 	return "%s a season" % ClubMoney.text(int(c["wage"]), GameState.money_year())
 
 
-## What he knows best: "Forwards", "Whole game".
+## What he knows best: "Forwards", "Whole game"; "" for a list manager or a head of high performance.
 static func specialty(c: Dictionary) -> String:
+	if Coaches.office(c) != "":
+		return ""
 	return str(Coaches.SPEC_LABEL.get(str(c.get("spec", "")), "Whole game"))
 
 

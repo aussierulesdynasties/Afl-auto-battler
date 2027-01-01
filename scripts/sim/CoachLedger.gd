@@ -11,7 +11,9 @@ extends RefCounted
 ##   honour_roll   one entry a season: "my_club", "my_bf" ([{id, ...}], your
 ##                 club's best and fairest), "my_aa" ([id], your All-Australians)
 ##                 and, from this patch, "my_drafted" ({id: [year, pick, kind]},
-##                 which of them you drafted, written when the season closed)
+##                 which of them you drafted, written when the season closed;
+##                 your players with one of the league's own awards too, for
+##                 your story, CoachTale.gd)
 ##   board.history [{year, goal, met, position, verdict}], one a season
 ##   the player    "drafted_club", "drafted_year", "drafted_pick", "drafted_type"
 ##                 (GameState._mark_drafted), for seasons closed before the
@@ -81,7 +83,9 @@ static func draft_words(d: Array) -> String:
 static func snapshot(entry: Dictionary, find: Callable, honour_roll: Array, my_club: String, season_year: int,
 		first_season: int, start_mode: String) -> Dictionary:
 	var out := {}
-	for id in _honoured(entry):
+	for id in _honoured(entry) + _medallists(entry):
+		if out.has(id):
+			continue
 		var p: Dictionary = find.call(id)
 		if p.is_empty():
 			continue
@@ -174,4 +178,19 @@ static func _honoured(e: Dictionary) -> Array:
 	for id in e.get("my_aa", []):
 		if not ids.has(str(id)):
 			ids.append(str(id))
+	return ids
+
+
+## The league's own awards your story tells (CoachTale.AWARDS), as the honour roll keys them.
+const LEAGUE_AWARDS := ["brownlow", "norm_smith", "coleman", "rising_star"]
+
+
+## Your players with a league award in a season entry.
+static func _medallists(e: Dictionary) -> Array:
+	var ids := []
+	for key in LEAGUE_AWARDS:
+		var rows = e.get(key, [])
+		for r in (rows if rows is Array else []):
+			if r is Dictionary and str(r.get("club", "")) == str(e.get("my_club", "")):
+				ids.append(str(r.get("id", "")))
 	return ids

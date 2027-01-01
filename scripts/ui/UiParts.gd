@@ -14,6 +14,27 @@ const NOTHING_BOARD := 380.0
 const NOTHING_NARROW := 600.0
 
 
+## The mark at the end of a row that opens a page under it: an arrow head down while the page is closed, up while
+## it is open.
+class Fold extends Control:
+	## Whether the page under the row is open.
+	var open := false:
+		set(v):
+			open = v
+			queue_redraw()
+
+	func _init() -> void:
+		name = "Fold"
+		custom_minimum_size = Vector2(18, 18)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var tip := -4.0 if open else 4.0
+		draw_polyline(PackedVector2Array([c + Vector2(-7, -tip), c + Vector2(0, tip), c + Vector2(7, -tip)]), UiKit.TEXT, 2.5, true)
+
+
 ## A row that is one big button. A Button does not measure what is put in it, so
 ## this one stands as tall as its content needs, at least `least`. Its content goes
 ## in `row`; dress() gives it its box.
@@ -1144,6 +1165,26 @@ static func meaning(v: Container, word: String, kind: String, lines: Array, ink 
 		out.append(l)
 		v.add_child(l if i == 0 else point(l, tone))
 	return out
+
+
+## A great's goodbye (Farewell) from his row on the almanac's page: his name over what kind of
+## goodbye it is, then its short paragraphs.
+static func goodbye(legend: Dictionary) -> VBoxContainer:
+	var told: Dictionary = legend.get("farewell", {})
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "Goodbye"
+	var head := UiKit.vbox(UiKit.Space.TIGHT)
+	v.add_child(head)
+	head.add_child(UiKit.lbl(str(legend.get("name", "")), UiKit.SECONDARY, UiKit.HEAD, true))
+	head.add_child(UiKit.lbl(str(told.get("title", "")), UiKit.NAME, UiKit.TEXT, true))
+	for para in told.get("paras", []):
+		v.add_child(UiKit.lbl(str(para), UiKit.BODY))
+	# Who got his number (GreatNumbers), once you have given it.
+	if str(legend.get("number", "")) != "":
+		var number := UiKit.lbl(str(legend["number"]), UiKit.BODY)
+		number.name = "GoodbyeNumber"
+		v.add_child(number)
+	return v
 
 
 ## A page with nothing on it yet, `tall` high: the ground at dusk, what the page waits for on its painted

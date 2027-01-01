@@ -26,6 +26,7 @@ func _run() -> void:
 	_state = root.get_node("GameState")
 	_Combine = load("res://scripts/sim/Combine.gd")
 	_state.autosave_enabled = false
+	_state.event_sheets = false   # no off-season card opens over the draft here
 	_state.save_path = "user://test_combine_screen.save"
 	_state.settings_path = "user://test_combine_screen_settings.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_state.settings_path))

@@ -41,6 +41,23 @@
 				"back": "rival_picked"
 			}
 		},
+		"feud": {
+			"label": "Bitter rival",
+			"plural": "bitter rivals",
+			"per_club": 0,
+			"fallout": {
+				"drop": 3,
+				"trade": 5,
+				"delist": 4,
+				"back": -5
+			},
+			"marks": {
+				"drop": "rival_traded",
+				"trade": "rival_traded",
+				"delist": "rival_traded",
+				"back": "rival_picked"
+			}
+		},
 		"mentor": {
 			"label": "Mentor",
 			"plural": "mentors",

@@ -1,0 +1,492 @@
+[
+	{
+		"id": "turn_clubman",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} is upset that you broke your promise"
+		],
+		"text": [
+			"{turn_why} {first} used to stay at the club after training to help out. Now he goes straight home when training finishes, and the only thing he talks to you about is his next contract."
+		],
+		"choices": [
+			{
+				"key": "own",
+				"label": "Say sorry to {first}",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You said sorry for breaking your promise to him"
+					},
+					{
+						"op": "standing",
+						"a": -2,
+						"why": "You said sorry to {first} for breaking a promise"
+					}
+				],
+				"result": "You say sorry to {first} for breaking your promise. He thanks you, but he tells you that footy is just a job to him now."
+			},
+			{
+				"key": "leave",
+				"label": "Don't say sorry to {first}",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You didn't say sorry to {first} for breaking a promise"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "You never said sorry for breaking your promise to him"
+					}
+				],
+				"result": "You don't say sorry to {first}, and he doesn't talk to you about the broken promise."
+			}
+		]
+	},
+	{
+		"id": "turn_professional",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} no longer trusts what you tell him"
+		],
+		"text": [
+			"{turn_why} This isn't the first promise you have broken to {first}. He used to stay back after training to help the younger players. Now he goes home when training finishes, and he says he is only looking after himself."
+		],
+		"choices": [
+			{
+				"key": "own",
+				"label": "Admit to {first} that you let him down",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You admitted that you had let him down"
+					},
+					{
+						"op": "standing",
+						"a": -2,
+						"why": "You admitted to {first} that you had let him down"
+					}
+				],
+				"result": "You admit to {first} that you let him down. He says he wishes you had admitted it the first time you broke a promise to him."
+			},
+			{
+				"key": "footy",
+				"label": "Tell {first} that plans change in footy",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You told {first} that plans change in footy"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "You broke a promise to him, then told him that plans change"
+					}
+				],
+				"result": "You tell {first} that plans change in footy. He tells you that he will look after himself from now on."
+			}
+		]
+	},
+	{
+		"id": "turn_quiet_achiever",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} had a go at you in front of the team"
+		],
+		"text": [
+			"{turn_why} {first} had hardly ever complained before. This week he stood up in a team meeting and told you how angry he was about missing that final."
+		],
+		"choices": [
+			{
+				"key": "hear",
+				"label": "Let {first} finish what he is saying",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You let him tell you why he was angry"
+					},
+					{
+						"op": "standing",
+						"a": -2,
+						"why": "You let {first} have a go at you in front of the team"
+					}
+				],
+				"result": "You let {first} finish. He feels better for saying it, but the whole team has just watched a player have a go at the coach."
+			},
+			{
+				"key": "pull",
+				"label": "Tell {first} to sit down",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 2,
+						"why": "You told {first} to sit down in front of the team"
+					},
+					{
+						"op": "trust",
+						"d": -6,
+						"why": "You told him to sit down in front of the team",
+						"temper": "discipline"
+					}
+				],
+				"result": "You tell {first} to sit down. He sits down, but he is still angry with you."
+			}
+		]
+	},
+	{
+		"id": "turn_leader",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} is angry about losing the captaincy"
+		],
+		"text": [
+			"{turn_why} {first} used to calm his teammates down when they got angry at training. Now {first} is the one getting angry."
+		],
+		"choices": [
+			{
+				"key": "sit",
+				"label": "Talk to {first} about the captaincy",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You talked to him about why he lost the captaincy"
+					},
+					{
+						"op": "standing",
+						"a": -2,
+						"why": "You explained to {first} why he lost the captaincy"
+					}
+				],
+				"result": "You explain to {first} why you took the captaincy off him. He doesn't agree with you, but he thanks you for telling him."
+			},
+			{
+				"key": "head",
+				"label": "Tell {first} to control his temper",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 2,
+						"why": "You told {first} to control his temper"
+					},
+					{
+						"op": "trust",
+						"d": -6,
+						"why": "You told him to control his temper",
+						"temper": "discipline"
+					}
+				],
+				"result": "You tell {first} to control his temper. He walks away without answering you."
+			}
+		]
+	},
+	{
+		"id": "turn_competitor",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} has become unreliable at training"
+		],
+		"text": [
+			"{turn_why} On some days {first} is the best player at training. On other days he hardly tries."
+		],
+		"choices": [
+			{
+				"key": "back",
+				"label": "Tell {first} that you believe in him",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 6,
+						"why": "You told him that you believe in him",
+						"temper": "backed"
+					},
+					{
+						"op": "morale",
+						"d": -2,
+						"who": "others"
+					}
+				],
+				"result": "You tell {first} that you believe in him, and he trains hard for the rest of the day. Some of {first}'s teammates are annoyed that you only talked to him."
+			},
+			{
+				"key": "earn",
+				"label": "Tell {first} to train harder",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 2,
+						"why": "You told {first} to train harder"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "You told him to train harder",
+						"temper": "praised"
+					}
+				],
+				"result": "You tell {first} to train harder. He shrugs and walks away."
+			}
+		]
+	},
+	{
+		"id": "turn_mercenary",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} has grown to love the club"
+		],
+		"text": [
+			"{turn_why} {first} used to talk to you only about his next contract. This week he asked to present the jumper to a teammate who is about to play his first game."
+		],
+		"choices": [
+			{
+				"key": "let",
+				"label": "Let {first} present the jumper",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 4,
+						"why": "You let him present a jumper to a teammate",
+						"temper": "praised"
+					},
+					{
+						"op": "standing",
+						"a": -1,
+						"why": "You let {first} present a jumper, which is usually the coach's job"
+					}
+				],
+				"result": "{first} presents the jumper and tells the team how much the club means to him."
+			},
+			{
+				"key": "keep",
+				"label": "Present the jumper yourself",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You presented a teammate's first jumper yourself"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "You wouldn't let him present a jumper to a teammate",
+						"temper": "praised"
+					}
+				],
+				"result": "You present the jumper yourself. {first} is disappointed that you said no to him."
+			}
+		]
+	},
+	{
+		"id": "turn_fiery",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} stopped a fight at training"
+		],
+		"text": [
+			"{turn_why} {first} still gets angry sometimes. But this week two of his teammates started fighting at training, and {first} pulled them apart before you got there."
+		],
+		"choices": [
+			{
+				"key": "his",
+				"label": "Let {first} talk to the two players",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "together",
+						"d": 1,
+						"why": "{first} stopped a fight at training and talked to both players"
+					},
+					{
+						"op": "standing",
+						"a": -1,
+						"why": "You let {first} deal with a fight at training"
+					}
+				],
+				"result": "{first} talks to the two players, and they shake hands."
+			},
+			{
+				"key": "mine",
+				"label": "Talk to the two players yourself",
+				"effects": [
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You dealt with a fight at training yourself"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"why": "He stopped a fight at training, then you took over from him"
+					}
+				],
+				"result": "You thank {first} for stopping the fight. Then you talk to the two players yourself."
+			}
+		]
+	},
+	{
+		"id": "turn_mercurial",
+		"category": "leadership",
+		"scripted": true,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"weight": 1,
+		"phase": [
+			"regular",
+			"finals",
+			"preseason"
+		],
+		"subject": {
+			"kind": "player",
+			"where": {},
+			"pick": "random"
+		},
+		"title": [
+			"{name} now trains hard every day"
+		],
+		"text": [
+			"{turn_why} {first} used to play very well one week and badly the next. Now he is the first player to arrive at training every day."
+		],
+		"choices": [
+			{
+				"key": "show",
+				"label": "Praise {first} in front of the team",
+				"effects": [
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": 1,
+						"why": "You told the team to train as hard as {first} does"
+					},
+					{
+						"op": "morale",
+						"d": -2,
+						"who": "others"
+					}
+				],
+				"result": "You tell the team to train as hard as {first} does. Some of {first}'s teammates don't like being compared with him."
+			},
+			{
+				"key": "tell",
+				"label": "Praise {first} in private",
+				"effects": [
+					{
+						"op": "trust",
+						"d": 4,
+						"why": "You told him in private that he is training well",
+						"temper": "praised"
+					},
+					{
+						"op": "culture",
+						"strand": "standards",
+						"d": -1,
+						"why": "You didn't tell the team how hard {first} is training"
+					}
+				],
+				"result": "You tell {first} in private that he is training well. The rest of the team doesn't hear about it."
+			}
+		]
+	}
+]

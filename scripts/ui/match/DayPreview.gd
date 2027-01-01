@@ -76,8 +76,7 @@ func _h2h_row(row: Dictionary, inks: Array) -> HBoxContainer:
 func _h2h_end(row: Dictionary, side: String, ink: Color) -> VBoxContainer:
 	var v := super(row, side, ink)
 	if str(row["key"]) == "overall" and _leads():
-		(v.get_node("H2H_" + side) as Label).add_theme_font_size_override("font_size",
-				UiKit.px(UiKit.HERO if _roomy() else UiKit.RATING))
+		UiKit.set_font_size(v.get_node("H2H_" + side), UiKit.HERO if _roomy() else UiKit.RATING)
 	return v
 
 

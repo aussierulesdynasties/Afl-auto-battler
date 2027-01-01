@@ -73,6 +73,46 @@
 			"slots": ["games", "year", "club"],
 			"coach": ["He played {games} for {club} and left after {year}."]
 		},
+		"traded_us": {
+			"slots": ["to", "year", "spell", "got", "him"],
+			"coach": ["We traded {him} to {to} in {year}{spell}, for {got}."]
+		},
+		"traded_club": {
+			"slots": ["club", "to", "year", "spell", "got", "him"],
+			"coach": ["{club} traded {him} to {to} in {year}{spell}, for {got}."]
+		},
+		"asked_us": {
+			"slots": ["want", "to", "year", "spell", "got", "him"],
+			"coach": ["{want}, so we traded {him} to {to} in {year}{spell}, for {got}."]
+		},
+		"asked_club": {
+			"slots": ["want", "club", "to", "year", "spell", "got", "him"],
+			"coach": ["{want}, so {club} traded {him} to {to} in {year}{spell}, for {got}."]
+		},
+		"delisted_us": {
+			"slots": ["year", "spell", "next"],
+			"coach": ["We delisted him in {year}{spell}{next}."]
+		},
+		"delisted_club": {
+			"slots": ["club", "year", "spell", "next"],
+			"coach": ["{club} delisted him in {year}{spell}{next}."]
+		},
+		"free_us": {
+			"slots": ["year", "spell", "next"],
+			"coach": ["He left us as a free agent in {year}{spell}{next}."]
+		},
+		"free_club": {
+			"slots": ["club", "year", "spell", "next"],
+			"coach": ["He left {club} as a free agent in {year}{spell}{next}."]
+		},
+		"refused_us": {
+			"slots": ["year", "spell", "next"],
+			"coach": ["He turned down a new deal with us in {year}{spell}{next}."]
+		},
+		"merged_club": {
+			"slots": ["club", "year"],
+			"coach": ["He was at {club} until it merged in {year}."]
+		},
 		"high": {
 			"slots": ["stat", "when"],
 			"coach": ["His best day was {stat} {when}."]

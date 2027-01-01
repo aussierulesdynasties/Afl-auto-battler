@@ -2746,13 +2746,11 @@ static func dna_tier_ink(d: Dictionary, surface := AUTO_COLOUR) -> Color:
 
 ## His DNA (PlayerDNA) as the profile shows it: a "Football DNA" heading, then one row
 ## each, the name on the left and its tier on the right in its tier's ink (dna_tier_ink)
-## with an edge in the same ink; a dormant one all in MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
+## with an edge in the same ink; a dormant one is its name alone in MUTED. A tap on a row says how that DNA plays, in the
 ## director's words (TraitLink, PlayerDNA.WORDS). Empty (no children) for a man with none.
-## `wake` adds, under each dormant row, what wakes it (PlayerDNA.wake_line): the profile's.
 ## A tier stands beside its DNA, one under the other, however wide the block is. `across`: how many
-## stand side by side, what wakes the dormant ones in lines of their own under them all (_dna_wakes);
-## `row_h`: how tall each is.
-static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false, across := 1, row_h := 40.0) -> VBoxContainer:
+## stand side by side; `row_h`: how tall each is.
+static func dna_block(p: Dictionary, fs := BODY, across := 1, row_h := 40.0) -> VBoxContainer:
 	var v := vbox(GAP)
 	v.name = "DNA"
 	var list := PlayerDNA.of(p)
@@ -2764,12 +2762,9 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 	for d in list:
 		longest = maxf(longest, BOLD.get_string_size(PlayerDNA.name_of(d), HORIZONTAL_ALIGNMENT_LEFT, -1, px(fs)).x)
 	var grid: GridContainer = null
-	var asleep := list.filter(func(d): return not PlayerDNA.wake_parts(p, d).is_empty()) if wake and across > 1 else []
 	if across > 1:
-		if not asleep.is_empty():
-			v.add_child(_wake_rule(p, asleep, note_fs))
 		grid = GridContainer.new()
-		grid.columns = across if asleep.is_empty() else 1
+		grid.columns = across
 		grid.add_theme_constant_override("h_separation", GAP)
 		grid.add_theme_constant_override("v_separation", Space.TIGHT)
 		v.add_child(grid)
@@ -2780,73 +2775,41 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 		row.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
 		row.custom_minimum_size.y = px(row_h)
 		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT, not off)
-		if asleep.is_empty():
-			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			n.custom_maximum_size.x = ceilf(longest) + LOOSE_EDGE + Space.COLUMN
-		else:
-			n.custom_minimum_size.x = ceilf(longest) + LOOSE_EDGE + Space.TIGHT
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.custom_maximum_size.x = ceilf(longest) + LOOSE_EDGE + Space.COLUMN
 		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(n)
-		var tier := line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d), not off)
-		tier.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(tier)
-		if d in asleep:
-			var stats := str(PlayerDNA.wake_parts(p, d)[0])
-			var wakes := _dna_wake(d, stats.left(1).to_upper() + stats.substr(1), note_fs)
-			wakes.add_theme_color_override("font_color", TEXT)
-			wakes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			wakes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(wakes)
+		if not off:
+			var tier := line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d), true)
+			tier.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(tier)
 		_edge_row(row, dna_tier_ink(d))
 		TraitLink.tappable(row, PlayerDNA.key(d))
 		if grid != null:
 			grid.add_child(row)
 			continue
 		v.add_child(row)
-		var w := PlayerDNA.wake_line(p, d) if wake else ""
-		if w != "":
-			v.add_child(_dna_wake(d, w, note_fs))
 	# One alone keeps the size it has beside another.
-	if grid != null and grid.columns > 1 and list.size() == 1:
+	if grid != null and list.size() == 1:
 		var beside := Control.new()
 		beside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(beside)
 	return v
 
 
-## What wakes a dormant DNA, in `words`.
-static func _dna_wake(d: Dictionary, words: String, fs: int) -> Label:
-	var l := lbl(words, fs, MUTED)
-	l.name = "DNAWake_" + PlayerDNA.name_of(d).replace(" ", "")
-	return l
-
-
-## The rule the dormant ones of a list share, over the stats each names for itself: the most of it
-## that stands on one line.
-static func _wake_rule(p: Dictionary, asleep: Array, fs: int) -> Label:
-	var ranked := str(PlayerDNA.wake_parts(p, asleep[0])[1])
-	if asleep.any(func(d): return str(PlayerDNA.wake_parts(p, d)[1]) != ranked):
-		ranked = "his line"
-	var says := fit_line(PackedStringArray([
-			"A dormant one wakes when its stats rank in the top third of %s over his last 3 seasons, with 22 games played." % ranked,
-			"A dormant one wakes when its stats rank in the top third of %s over 3 seasons and 22 games." % ranked,
-			"Wakes in the top third of %s for these stats, over 3 seasons and 22 games." % ranked]), fs, MUTED)
-	says.name = "DNAWakes"
-	return says
-
-
-## Paints an HBoxContainer as a card with an edge in `ink`: the two labels at its ends
-## stand clear of its sides.
+## Paints an HBoxContainer as a card with an edge in `ink`: the labels at its ends (one
+## label may be both) stand clear of its sides.
 static func _edge_row(row: HBoxContainer, ink: Color) -> void:
 	row.draw.connect(func() -> void:
 		row.draw_rect(Rect2(Vector2.ZERO, row.size), tinted("row", ink)))
-	for i in [0, row.get_child_count() - 1]:
+	var last := row.get_child_count() - 1
+	for i in range(0, last + 1, maxi(1, last)):
 		var box := StyleBoxEmpty.new()
 		box.content_margin_top = Space.THIN
 		box.content_margin_bottom = Space.THIN
 		if i == 0:
 			box.content_margin_left = LOOSE_EDGE
-		else:
+		if i == last:
 			box.content_margin_right = Space.ROOM
 		(row.get_child(i) as Label).add_theme_stylebox_override("normal", box)
 
@@ -2855,7 +2818,7 @@ static func _edge_row(row: HBoxContainer, ink: Color) -> void:
 const LOOSE_EDGE := 14
 
 
-## A player's DNA as quiet words ("Contested Bull, Legend  Engine, dormant"), then
+## A player's DNA as quiet words ("Contested Bull, Legend  Engine"), then
 ## his traits that are not DNA (PlayerDNA.other_traits), Hothead
 ## in BAD with its mark, wrapping onto a second line when he carries many.
 ## Empty when he has none. Hover or tap says what each one does

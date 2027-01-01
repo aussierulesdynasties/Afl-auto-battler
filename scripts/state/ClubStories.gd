@@ -35,6 +35,13 @@ static func phase(gs) -> String:
 	return "finals" if gs.season != null and gs.season.is_regular_done() else "regular"
 
 
+## When a card was answered, as a reason kept from it says: "Pre-season", "Round 5", "Finals".
+static func _when(gs, facts: Dictionary) -> String:
+	if gs.preseason_active():
+		return "Pre-season"
+	return "Finals" if int(facts.get("finals_week", 0)) > 0 else gs.season.round_name(int(facts.get("round", 1)) - 1)
+
+
 ## This week's cards. In the finals, only while you are still in it: playing,
 ## or on the week off a qualifying final or a top-six finish earns.
 static func pick(gs) -> Array:
@@ -53,6 +60,12 @@ static func pick(gs) -> Array:
 			if not c.is_empty():
 				cards.push_front(c)
 		gs.trial_result = {}
+	# One of your players has changed (TemperTurns): you hear of it that week.
+	var turn := TemperTurns.take_card(gs)
+	if not turn.is_empty():
+		var changed := card_for(gs, str(turn[1]), turn[0], turn[2])
+		if not changed.is_empty():
+			cards.push_front(changed)
 	# A new club has asked about one of your players: that comes first.
 	var asked := ExpansionBuild.card(gs)
 	if not asked.is_empty():
@@ -219,7 +232,22 @@ static func context(gs, ph_override := "") -> Dictionary:
 	var ph := phase(gs) if ph_override == "" else ph_override
 	return {"seed": int(gs.season.seed), "year": int(gs.season_year), "week": week, "phase": ph,
 			"big": ph == "finals" or (ph == "regular" and (week == 1 or week == gs.season.regular_rounds())),
-			"club": club_facts(gs, week, ph), "players": player_facts(gs)}
+			"club": club_facts(gs, week, ph), "players": _placed(gs, player_facts(gs)) if ph == "season_end" else player_facts(gs)}
+
+
+## The players with where each finished in your best and fairest (bf_place: 1, 2
+## or 3, else 0), once your season is over. The count is the one club champion
+## night reads, so a card never names another winner.
+static func _placed(gs, players: Array) -> Array:
+	var bf: Dictionary = Awards.season_awards(gs.season_tally, gs._season_players(), int(gs.season_year),
+			gs.rising_star_noms)["best_and_fairest"]
+	var rows: Array = bf.get(gs.my_club, [])
+	for p in players:
+		p["bf_place"] = 0
+		for i in rows.size():
+			if str(rows[i]["id"]) == str(p["id"]):
+				p["bf_place"] = i + 1
+	return players
 
 
 ## The finals week as the cards count it, the wildcard series' weeks: 1 the
@@ -265,6 +293,7 @@ static func club_facts(gs, week: int, ph: String) -> Dictionary:
 	facts.merge(_leader_facts(gs), true)
 	facts.merge(_finals_facts(gs, ph), true)
 	facts.merge(papers_facts(gs), true)
+	facts["opp_man"] = _opp_man(gs)
 	# The cultural day comes only to a club with an Indigenous player (director,
 	# 2026-11-17: "if a club has no indigenous players then the card shouldnt appear").
 	facts["indigenous"] = indigenous_players(gs.my_list).size()
@@ -583,7 +612,7 @@ static func _grand_final_story(gs) -> Dictionary:
 		year -= 1
 	var words := {2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth"}
 	return {"gf_run": run, "gf_run_word": str(words.get(run, "%dth" % run)), "gf_again": again,
-			"rival": not Rivalries.established(gs.my_club, opp).is_empty()}
+			"rival": ClubRivals.rivals(gs, str(gs.my_club), opp)}
 
 
 ## Your captain, your best-rated vice-captain, and the young player a captain
@@ -652,6 +681,25 @@ static func _opponent_name(gs) -> String:
 			if str(m["away"]) == gs.my_club:
 				return GameDB.club_name(str(m["home"]))
 	return NO_OPP
+
+
+## The man of this week's opponent a card names: their best fit player who is not
+## shown under a real name (a card puts words in his mouth), or "One of theirs"
+## in words when every one of them is. "" with no opponent.
+static func _opp_man(gs) -> String:
+	var name := _opponent_name(gs)
+	if name == NO_OPP or gs.season == null:
+		return ""
+	var best := {}
+	for code in gs.season.lists:
+		if GameDB.club_name(str(code)) != name:
+			continue
+		for q in gs.season.lists[code]:
+			if str(q.get("real_name", "")).strip_edges() != "" or int(q.get("injury_weeks", 0)) > 0:
+				continue
+			if best.is_empty() or int(Rating.ovr(q, 0)) > int(Rating.ovr(best, 0)):
+				best = q
+	return GameDB.player_display_name(best) if not best.is_empty() else "One of %s players" % CopyRules.possessive(name)
 
 
 ## Your wins in a row this season, from the season's results.
@@ -739,7 +787,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 	var need_line := "What a %s has to show: %s." % [str(i.get("job", "player")), str(i.get("need", ""))]
 	var sore := p.duplicate()
 	sore["sore"] = true
-	var early := ClubLife.early_price(p)
+	var early := ClubLife.early_price(p, gs.resign_off(str(gs.my_club), p))
 	var more := ClubLife.early_years(p) - 1
 	var t := Trust.value(gs.relations, Trust.player_key(id))
 	var ovr := int(Rating.ovr(p, 0))
@@ -757,6 +805,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"games": gs.games_played(p), "fit": fit, "selected": selected, "overall": ovr, "potential": pot,
 			"pot_gap": pot - ovr, "contract_years": int(p.get("contract_years", 2)), "morale": ClubLife.morale(p),
 			"trust": t, "trust_band": Trust.band(t), "opinion": Trust.opinion(t),
+			"armband_promised": Promises.owes(gs, id, "armband"),
 			# How hard a broken promise lands with him (Promises.broken_trust).
 			"broken_scale": Temperament.scale(p, "promise_broken"),
 			# Under 50 he may refuse to re-sign (director 2026-11-08); "" at 50 or over.
@@ -783,7 +832,7 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"injury_pct": _about_pct(roundi(Injuries.chance(p) * 100.0)),
 			# How he rates in the spot a role trial would play him (his usual rating when he has none).
 			"trial_ovr": gs.rating_as(p, trial_role(p)) if trial_role(p) != "" and p.has("attr") else ovr,
-			"ask": Contracts.money(Contracts.asking_salary(p)), "early_price": Contracts.money(early),
+			"ask": Contracts.money(Contracts.asking_salary(p, gs.resign_off(str(gs.my_club), p))), "early_price": Contracts.money(early),
 			"more_seasons": "%s more season%s" % [MatchNotes.count_word(more), "" if more == 1 else "s"],
 			"extension_ok": ClubLife.extension_wanted(p, {}) and early - int(p.get("salary", 0)) <= cap_room,
 			"intl_extension_ok": ClubLife.extension_wanted(p, {}, ClubLife.INTL_EXTENSION_MIN_OVR),
@@ -806,14 +855,21 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 			"injury_word": Injuries.wording(str(p.get("injury_kind", ""))) if int(p.get("injury_weeks", 0)) > 0 else "",
 			# Injured in the pre-season: the Round 1 games the physio's plan costs him (preseason_miss).
 			"pre_miss_rounds": int(miss["rounds"])}
+	# The star you passed on to draft him (PassedOn.gd), for the card where he asks about it.
+	out.merge(PassedOn.facts(p, int(gs.season_year), str(gs.my_club)))
 	# The group he stands with (Factions.gd), for its demand and ultimatum cards.
 	var grp := Factions.of_player(gs, gs.my_club, id)
 	out["faction"] = str(grp.get("k", ""))
 	out["faction_state"] = str(grp.get("state", ""))
 	out["faction_leader"] = not grp.is_empty() and str(grp["leader"]) == id
 	out["faction_size"] = (grp.get("members", []) as Array).size()
+	out["faction_turned"] = bool(out["faction_leader"]) and Raids.turned(grp)
 	out["faction_group"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("label", "")).to_lower()
 	out["faction_demand"] = str(Factions.kind_cfg(str(grp.get("k", ""))).get("demand", ""))
+	# What you did to him in an earlier season (Grudges.gd), for the cards that bring it up.
+	out.merge(Grudges.facts(gs.relations, id, int(gs.season_year)))
+	# How you treated his dad (Sons.gd).
+	out.merge(Sons.facts(gs, p))
 	# International prospects' cards: where he comes from and how far into his career he is.
 	var country: Dictionary = InternationalProspects.country(str(p.get("intl", "")))
 	var career := Career.of(p)
@@ -852,6 +908,9 @@ static func player_fact(gs, p: Dictionary, selected: bool, i: Dictionary, fit_ra
 		else:
 			out["trial_tail"] = back
 	out["actors"] = actors(gs, id)
+	# The mate, the bench and the veteran (PlayerCalls).
+	out.merge(PlayerCalls.facts(gs, p), true)
+	out.merge(RecruitPromises.facts(gs, p), true)
 	# How he takes things (Temperament): the keys, for a card's conditions, and
 	# each lever's size, so a card's own move on him is sized as he feels it.
 	var temper := Temperament.of(p)
@@ -902,7 +961,7 @@ static func actors(gs, id: String) -> Dictionary:
 	if not gs.has_method("bond_actor"):
 		return out
 	for role in StoryDeck.actor_roles():
-		if role == "other" or role == "teammate":
+		if role in ["other", "teammate", "understudy"]:
 			continue   # the event's own other player, or one the card picks itself
 		var bid := str(gs.call("bond_actor", id, role))
 		if bid != "" and bid != id:
@@ -1294,6 +1353,11 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			return "%s is cleared to play. Name him in the side." % name
 		"on_record":
 			gs.papers_on_record(int(facts.get("claim_rank", 0)))
+			# Said in public, so it is a promise like any other: settled when the season is.
+			if int(facts.get("claim_rank", 0)) > 0:
+				Promises.card_made(gs, {}, {"kind": "finish", "rank": int(facts["claim_rank"])})
+		"own_up":
+			Promises.own_up(gs, "finish")
 		"role_trial":
 			return gs.start_role_trial(p, int(e.get("weeks", 3)))
 		"sore":
@@ -1308,10 +1372,39 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			for q in _targets(gs, e, p):
 				q[str(e["op"])] = true
 		"council":
-			# The restless coach the card seats: pulled into line or won back.
-			Council.card_loyalty(gs, gs.my_club, str(e.get("do", "")))
+			# The restless coach the card seats (pulled into line or won back), or the
+			# seat the effect names (the choice went his way or against it).
+			Council.card_loyalty(gs, gs.my_club, str(e.get("do", "")), StoryEngine.fill(str(e.get("why", "")), facts),
+					str(e.get("seat", "")))
+		"mates_band":
+			# A chance, rolled from the save's seed, that a dropped man's mates stand together.
+			if StoryEngine.risk_hit(int(gs.season.seed), int(facts.get("year", 0)), int(facts.get("round", 0)),
+					"%s|band|%s" % [facts.get("_tid", ""), name], int(e.get("chance", 0))):
+				var n := PlayerCalls.band_together(gs, str(p["id"]), str(facts.get("b_id", "")))
+				if n > 0:
+					applied["_lead_result"] = true
+					return "%s of them have banded together over it." % MatchNotes.count_word(n).capitalize()
+		"mates":
+			gs.apply_bond_fallout(str(p["id"]), str(e.get("do", "back")))
+		"his_coach":
+			PlayerCalls.coach_mark(gs, p, str(e.get("do", "")))
+		"twos_talk":
+			PlayerCalls.told(gs, p, str(e.get("do", "straight")))
+		"asks_out":
+			if bool(e.get("next", false)):
+				var other := CultureCrisis.follow(gs, str(p["id"]))
+				return "%s wants to go too." % other if other != "" else ""
+			CultureCrisis.ask_out(gs, p)
+		"president":
+			return Presidents.act(gs, str(e.get("do", "")))
+		"crisis_goal":
+			if bool(e.get("ask", false)):
+				return CultureCrisis.told(gs)
 		"standing":
 			Promises.move(gs, int(e.get("r", 0)), int(e.get("a", 0)), StoryEngine.fill(str(e.get("why", "")), facts))
+		"old_coach":
+			OldAssistants.said(gs, str(facts.get("old_id", "")), d, str(e.get("said", "")),
+					StoryEngine.fill(str(e.get("why", "")), facts), _when(gs, facts))
 		"faction":
 			# The coach answers the group the card's player leads (Factions).
 			var grp := Factions.of_player(gs, gs.my_club, str(p["id"]))
@@ -1357,6 +1450,8 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			return told + " " + gs.promised_in_words(p, "" if was_in else dropped)
 		"extend_early":
 			return _extend(gs, p, name)
+		"recruit":
+			return _recruit(gs, p, str(e.get("do", "")))
 		"new_club_keep":
 			return ExpansionBuild.keep(gs, p)
 		"new_club_go":
@@ -1369,7 +1464,10 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 			var bid := str(facts.get("kid_id" if str(e.get("with", "b")) == "kid" else "b_id", ""))
 			if bid != "" and not p.is_empty() and gs.has_method("bond_actor"):
 				gs.bonds = Bonds.ensure(gs.bonds)
-				Bonds.form(gs.bonds, str(p["id"]), bid, str(e.get("kind", "mate")), int(e.get("s", 1)), int(gs.season_year))
+				if str(e.get("kind", "mate")) == "rival":
+					Feuds.card_rivals(gs, str(p["id"]), bid, int(e.get("s", 1)), str(facts.get("_tid", "")))
+				else:
+					Bonds.form(gs.bonds, str(p["id"]), bid, str(e.get("kind", "mate")), int(e.get("s", 1)), int(gs.season_year))
 		"bond_seed":
 			# A club card where new mates are made (the away camp): `n` pairs of
 			# fit teammates close in age who have no tie yet become mates.
@@ -1444,11 +1542,38 @@ static func _apply(gs, e: Dictionary, p: Dictionary, facts: Dictionary, applied:
 	return ""
 
 
+## What you do about the promise `p` signed on (RecruitPromises): he plays until he
+## has his games, he takes the captaincy or shares it, or you break your word.
+static func _recruit(gs, p: Dictionary, how: String) -> String:
+	if p.is_empty() or RecruitPromises.owed(p, str(gs.my_club)).is_empty():
+		return "This has already been decided."
+	match how:
+		"play":
+			var was_in: bool = gs.in_current_side(p)
+			RecruitPromises.of(p)["hold"] = true
+			var made_way: String = gs.name_promised(p)
+			return "" if was_in or gs.my_selection().is_empty() else gs.promised_in_words(p, made_way)
+		"break":
+			RecruitPromises.settle(gs, str(gs.my_club), p, "broken")
+		"captain", "share":
+			var slots := [{"id": str(p["id"]), "role": "captain"}]
+			for s in Captaincy.slots(gs.captaincy_record(gs.my_club)):
+				var sid := str((s as Dictionary)["id"])
+				if sid == str(p["id"]) or slots.size() >= Captaincy.MAX_LEADERS:
+					continue
+				var led := str((s as Dictionary)["role"]) == "captain"
+				slots.append({"id": sid, "role": "captain" if led and how == "share" else "vice"})
+			var pv: Dictionary = gs.set_captaincy(slots)
+			if not bool(pv.get("ok", false)):
+				return str(pv.get("why_not", "The captaincy can't change this week."))
+	return ""
+
+
 ## Extends `p` early from a card: his early price and years, if he is out of
 ## contract after this season, the cap has room and he does not refuse. Adds
 ## StoryEngine.EXTEND_MORALE to his morale. Returns the sentence that says what happened.
 static func _extend(gs, p: Dictionary, name: String) -> String:
-	var cost := ClubLife.early_price(p)
+	var cost := ClubLife.early_price(p, gs.resign_off(str(gs.my_club), p))
 	var years := ClubLife.early_years(p)
 	if int(p.get("contract_years", 1)) > 1:
 		return "%s is already signed beyond this season." % name

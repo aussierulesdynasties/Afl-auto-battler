@@ -578,7 +578,7 @@ func stoppage_now() -> Dictionary:
 				if _throwin_formed(p):
 					tin = soonest
 					sure = true
-			return {"kind": "throwin", "at": p.get("line", p["at"]), "in": tin, "soonest": soonest, "sure": sure}
+			return {"kind": "throwin", "at": p.get("in_from", p["at"]), "in": tin, "soonest": soonest, "sure": sure}
 	# A goal kicked, or a quarter's break: a centre bounce comes next, and the umpires head
 	# back for it as the players celebrate or rest.
 	if kind == "quarter" or (kind == "goal" and _phases.slice(0, _pi + 1).any(
@@ -1383,14 +1383,14 @@ func mark_yaw(who: int) -> float:
 var _snap_man := {}
 
 
-## While a snap is lined up, run and in the air ("line" in the phase: where it leaves his boot, where the ball goes,
+## While a snap is lined up, run and in the air ("snap_line" in the phase: where it leaves his boot, where the ball goes,
 ## who he is and who stands the mark, who has a spot of his own), nobody else stands within SNAP_CLEAR of the
 ## ball's line nor runs through there: it leaves low, and went through the man 2 m in front of him. Each stops at the edge on the side he is on, or on the other where the
 ## boundary leaves him no room.
 func _clear_of_snap() -> void:
-	if _pi >= _phases.size() or not (_phases[_pi] as Dictionary).has("line"):
+	if _pi >= _phases.size() or not (_phases[_pi] as Dictionary).has("snap_line"):
 		return
-	var line: Array = (_phases[_pi] as Dictionary)["line"]
+	var line: Array = (_phases[_pi] as Dictionary)["snap_line"]
 	var from: Vector2 = line[0]
 	var to: Vector2 = line[1]
 	var side := (to - from).normalized().orthogonal()
@@ -1649,7 +1649,7 @@ func _throwin_phases(k: int) -> Array:
 	if winner >= 0 and not members.has(winner):
 		members.append(winner)
 	var extra := _pack_n(0) + _pack_n(1) - 6
-	out += [{"t": "pack", "at": infield, "line": at, "members": members, "min": STOPPAGE_WAIT, "max": STOPPAGE_WAIT + 0.5 + PACK_EXTRA_WAIT * extra,
+	out += [{"t": "pack", "at": infield, "in_from": at, "members": members, "min": STOPPAGE_WAIT, "max": STOPPAGE_WAIT + 0.5 + PACK_EXTRA_WAIT * extra,
 				"need": 4 + extra,
 				"mode": "stoppage", "winner": winner, "pause": true},
 			{"t": "emit", "log": true}]
@@ -3718,7 +3718,7 @@ func _enter(p: Dictionary) -> void:
 						# there before the run-up starts.
 						var stander := _mark_man(man, kick["at"])
 						_snap_man = {"who": stander, "mark": kick["at"], "spot": _snap_mark(off, middle, man)}
-						p["line"] = [off, middle, man, stander]
+						p["snap_line"] = [off, middle, man, stander]
 						if stander >= 0:
 							p["on_mark"] = stander
 							MatchMotion.set_goal(tokens[stander], _snap_man["spot"], 0.8, true)
@@ -3735,8 +3735,8 @@ func _enter(p: Dictionary) -> void:
 							# Off his boot, out in front of him, not from between his hips.
 							_phases[_pi + 1]["boot"] = goal + _snap_place(SNAP_BOOT, man, p["yaw"])
 							_phases[_pi + 1]["h0"] = SNAP_BOOT_H
-							p["line"] = [_phases[_pi + 1]["boot"], _phases[_pi + 1]["to"], man, int(_snap_man["who"])]
-							_phases[_pi + 1]["line"] = p["line"]
+							p["snap_line"] = [_phases[_pi + 1]["boot"], _phases[_pi + 1]["to"], man, int(_snap_man["who"])]
+							_phases[_pi + 1]["snap_line"] = p["snap_line"]
 						if int(_snap_man["who"]) >= 0:
 							# The man on the mark stands still, where he is, until the ball has gone (Laws of the game).
 							p["on_mark"] = int(_snap_man["who"])

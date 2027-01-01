@@ -55,13 +55,14 @@ DNA's exact moment, stays `value: null` with a gap in the brain, like every othe
   players. "scout report" is one DNA picked from the player's scouting report for the 24 he left unset, which he
   approved ("ok looks good", 17 Dec). The draft class has no club, so `GameDB._dna_key` files them by name and birth
   date; the re-stamp on load covers the prospects still waiting to be drafted. Test: `_test_draftee_dna`.
-- `data/listed_dna_2026.csv`: the 107 men on a 2027 list who played no 2026 game, one locked Bronze each. Columns first,
+- `data/listed_dna_2026.csv`: the 115 men on a 2027 list who played no 2026 game, one locked Bronze each. Columns first,
   last, dob, club, dna, tier, locked, source. They are the list additions and the men who joined a list after the
   draft, e.g. Tom Green (injured all 2026), Kai Parker (new to the game) and Ollie Purcell (a water polo goalkeeper).
-  - Source "own games" (35): ranked in each DNA of his line with his stats, weights and floors over his 2024-26
+  - Source "own games" (33): ranked in each DNA of his line with his stats, weights and floors over his 2024-26
     games, and given his best place.
-  - Source "scout report" (72): picked from his scouting report.
-  He approved the list: "yep put it in" (17 Dec). Keyed by name and birth date ("look|" and `_look_key`), as a fallback
+  - Source "scout report" (82): picked from his scouting report.
+  He approved the list: "yep put it in" (17 Dec), and eight late Category B rookies on 28 Dec (question box, "Put all
+  eight in"): Roarty, Williams, Craig-Peters, Boyle, Byrne, Leach, Edwards and Carr. Keyed by name and birth date ("look|" and `_look_key`), as a fallback
   when his club key has none. Ten of them have 22+ games in 2024-26 (e.g. Tom Green, Nic Martin). Under his stat
   rules they would earn real tiers, but they stay locked Bronze as he agreed. Test: `_test_listed_dna`.
   `test_intake` checks that every real man on a 2027 list holds a DNA.
@@ -105,13 +106,13 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
 
 ## Dormant, and learning new DNA (18 Dec 2026)
 
-- A locked DNA is **dormant**: "all players have a dna, some dormant, others active". The screens say "Dormant"
-  where an active one shows its tier, and grey it out. Asked what unlocks one, he answered: "i do not understand, i
+- A locked DNA is **dormant**: "all players have a dna, some dormant, others active". The screens grey
+  its name out and put no word or rule beside it (31 Dec: "Remove the word 'dormant'", "I explicitly just asked for a
+  greyed out dna"). Asked what unlocks one, he answered: "i do not understand, i
   cant help but think youre over complicating it". The rule is the one that set them: a DNA and its tier are earned
   on the stats ("How a DNA and its tier were earned", below; "they can learn new dnas ... if they skill in different
   stats"), so a dormant DNA wakes, or a tier rises, when his stats earn it. Nothing falls: "He keeps his DNA and boost
-  for life" ("What a tier is worth"). Built when the brain plays seasons. His profile already says, under each
-  dormant DNA, what wakes it (`PlayerDNA.wake_line`, 21 Dec; none for a Tagger, picked by hand).
+  for life" ("What a tier is worth"). Built when the brain plays seasons.
 - **Learning new DNA**: "they can learn new dnas (max of 4) if they skill in different stats or learn a new position
   later in their career". Unicorn, Fine Wine, Wet-weather, Hothead and Basketball background are not DNA: "these
   dont count toward the max dna count". Today 8 players hold 4, none more. The bar (21 Dec, box): "Higher bar: Silver level". He
@@ -156,7 +157,7 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
   14%, Bronze to the third.
 - **Locked Bronze** ("even the worst player will have at least 1 bronze dna"): a player who earns nothing gets a
   locked Bronze in his best DNA ("Best job"). So does a player with under 22 games in 2024-26 ("From their own
-  games"). It is attached to his profile but greyed out, with what he needs to unlock it.
+  games"). It is attached to his profile but greyed out (31 Dec: with nothing beside it).
 - He then went through every player by hand: 59 tiers changed, 52 DNA added (all 7 Taggers among them), 2 removed.
 
 ## How each DNA makes him play (his DNA sheet, 17 Dec 2026)

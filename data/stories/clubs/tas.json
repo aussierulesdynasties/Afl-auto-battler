@@ -215,15 +215,15 @@
 		"club": "TAS",
 		"controversy": false,
 		"category": "selection",
-		"subject": {"kind": "player", "pick": "lowest:games", "where": {"age_max": 21}},
+		"subject": {"kind": "player", "pick": "lowest:games", "where": {"age_max": 21, "fit": true, "selected": true}},
 		"title": ["The local league's best"],
 		"text": ["The best player in the state league is a 24-year-old plumber who kicks a bag every week. The locals want him given a go; the recruiters aren't sure his pace will hold up. It would cost {name} his spot."],
 		"choices": [
 			{"key": "give", "label": "Give the plumber a senior game",
-			 "effects": [{"op": "board", "d": 5, "was": "members"}, {"op": "morale", "d": 3, "who": "all"}, {"op": "morale", "d": -6, "who": "subject"}],
-			 "result": "The island loves it. {first} watches from the stand."},
+			 "effects": [{"op": "board", "d": 5, "was": "members"}, {"op": "morale", "d": 3, "who": "all"}, {"op": "morale", "d": -6, "who": "subject"}, {"op": "trust", "d": -4, "temper": "dropped", "why": "You gave his spot to a bloke from the local league"}, {"op": "promise", "kind": "senior_game", "weeks": 4}],
+			 "result": "The island loves it. {first} watches from the stand. You tell him he'll be back in within a month."},
 			{"key": "reserves", "label": "Train with us, play in the reserves",
-			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "odds", "chance": 20, "hit": [{"op": "board", "d": -3, "was": "members"}], "miss": [], "hit_result": "The local press called it a token gesture."}],
+			 "effects": [{"op": "board", "d": 2, "was": "members"}, {"op": "odds", "chance": 20, "hit": [{"op": "board", "d": -3, "was": "members"}], "miss": [], "hit_result": "The local press called it a token gesture."}, {"op": "trust", "d": 4, "temper": "backed", "why": "You kept him in ahead of the local league's best"}],
 			 "result": "The plumber trains with the seniors. {first} keeps his spot."}
 		]
 	},

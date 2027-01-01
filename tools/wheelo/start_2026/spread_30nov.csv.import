@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cj3u5q760addm"
+
+[deps]
+
+files=["res://tools/wheelo/start_2026/spread_30nov.value.translation", "res://tools/wheelo/start_2026/spread_30nov.players.translation"]
+
+source_file="res://tools/wheelo/start_2026/spread_30nov.csv"
+dest_files=["res://tools/wheelo/start_2026/spread_30nov.value.translation", "res://tools/wheelo/start_2026/spread_30nov.players.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -212,9 +212,10 @@ const OUTLOOK_GAMES := 15.0
 ## the one about to be played. Breakouts are left out: nobody can plan on one.
 ## Example: a 22-year-old 71 with POT 82 gains about 15 x 0.088 = 1.3 a season
 ## from XP plus his age curves' share, and stops at 82.
-static func outlook(p: Dictionary, years: int) -> Array:
+## `read_pot`: the POT a club reads him at, when it isn't his to know (0: his own).
+static func outlook(p: Dictionary, years: int, read_pot := 0.0) -> Array:
 	var r := float(Rating.ovr(p, 64))
-	var pot := maxf(r, float(p.get("potential", r)))
+	var pot := maxf(r, read_pot if read_pot > 0.0 else float(p.get("potential", r)))
 	var age := float(p.get("age", 26.0))
 	var rehab := bool(p.get("rehab", false))
 	var fine := Traits.fine_wine(p)
@@ -236,7 +237,7 @@ static func outlook(p: Dictionary, years: int) -> Array:
 			if rehab:
 				g = maxf(g, (pot - r) * rehab_pull(age))
 		rehab = false
-		var next := clampf(r + g + d, 46.0, float(MAX_POT))
+		var next := clampf(r + g + d, 46.0, maxf(float(MAX_POT), pot))
 		if g + d > 0.0:
 			next = minf(next, maxf(r, pot))
 		r = next

@@ -16,11 +16,16 @@
 			},
 			"pick": "highest:games"
 		},
+		"actor_b": {
+			"role": "close_mate",
+			"required": false,
+			"fallback": "his mates"
+		},
 		"title": [
 			"{name} has been left out and wants a word"
 		],
 		"text": [
-			"{talk_text}"
+			"{talk_text} Word's already got to {player_b}."
 		],
 		"choices": [
 			{
@@ -87,13 +92,27 @@
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You told him the side was your call when he was dropped"
+						"why": "You told him the side was your call when he was dropped",
+						"temper": "dropped"
 					},
 					{
 						"op": "culture",
 						"strand": "standards",
 						"d": 1,
 						"why": "You kept selection the coach's call"
+					},
+					{
+						"op": "standing",
+						"r": -1,
+						"a": 1,
+						"why": "You told {name} selection was your call, and left it there"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"who": "b",
+						"temper": "bond",
+						"why": "You gave {name} no reason when he was dropped"
 					},
 					{
 						"op": "talk_note",
@@ -190,13 +209,20 @@
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You told him the side was your call when he came back from injury"
+						"why": "You told him the side was your call when he came back from injury",
+						"temper": "dropped"
 					},
 					{
 						"op": "culture",
 						"strand": "standards",
 						"d": 1,
 						"why": "You kept selection the coach's call"
+					},
+					{
+						"op": "standing",
+						"r": -1,
+						"a": 1,
+						"why": "You told {name} selection was your call, and left it there"
 					},
 					{
 						"op": "talk_note",
@@ -295,13 +321,20 @@
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You told him the side was your call while he waited for a game"
+						"why": "You told him the side was your call while he waited for a game",
+						"temper": "dropped"
 					},
 					{
 						"op": "culture",
 						"strand": "standards",
 						"d": 1,
 						"why": "You kept selection the coach's call"
+					},
+					{
+						"op": "standing",
+						"r": -1,
+						"a": 1,
+						"why": "You told {name} selection was your call, and left it there"
 					},
 					{
 						"op": "talk_note",
@@ -322,16 +355,21 @@
 			"kind": "player",
 			"where": {
 				"fit": true,
-				"morale_max": 34,
-				"talk_case": ""
+				"selected": false,
+				"talk_case": "",
+				"trust_max": -20,
+				"temperament_any": [
+					"fiery",
+					"mercurial"
+				]
 			},
-			"pick": "lowest:morale"
+			"pick": "lowest:trust"
 		},
 		"title": [
-			"{name} is unhappy"
+			"{name} is dirty about being left out"
 		],
 		"text": [
-			"He feels he's being overlooked. Leave it and his form suffers. So will his next contract talks."
+			"He reckons he's being overlooked, and he blames you. Leave it and his form suffers. So will his next contract talks."
 		],
 		"choices": [
 			{
@@ -350,7 +388,8 @@
 					{
 						"op": "trust",
 						"d": 4,
-						"why": "You sat down with him when he was unhappy"
+						"why": "You sat down with him when he was unhappy",
+						"temper": "backed"
 					},
 					{
 						"op": "talk_note",
@@ -375,7 +414,13 @@
 					{
 						"op": "trust",
 						"d": -4,
-						"why": "You told him to earn his spot"
+						"why": "You told him to earn his spot",
+						"temper": "dropped"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You made {name} earn his spot"
 					}
 				],
 				"result": "{name} is told to earn his spot. The group respects it."
@@ -416,7 +461,8 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You trusted his finals experience"
+						"why": "You trusted his finals experience",
+						"temper": "backed"
 					}
 				]
 			},
@@ -432,16 +478,29 @@
 						"op": "trust",
 						"d": -4,
 						"why": "You left him out of the final",
-						"scar": true
+						"scar": true,
+						"temper": "dropped"
 					},
 					{
 						"op": "culture",
 						"strand": "together",
 						"d": 1,
 						"why": "You stuck with the side that earned the final"
+					},
+					{
+						"op": "standing",
+						"a": 1,
+						"why": "You left a {games}-gamer out of a final"
+					},
+					{
+						"op": "trust",
+						"d": -2,
+						"who": "leaders",
+						"temper": "authority",
+						"why": "You left {name} out of the final"
 					}
 				],
-				"result": "{name} watches from the stands."
+				"result": "{name} watches from the stands. The senior players are filthy about it."
 			}
 		],
 		"phase": [
@@ -472,11 +531,23 @@
 			"round_max": 22
 		},
 		"per_season": 1,
+		"actor_b": {
+			"role": "teammate",
+			"where": {
+				"fit": true,
+				"selected": true,
+				"age_min": 26,
+				"games_min": 100
+			},
+			"pick": "highest:leadership",
+			"required": false,
+			"fallback": "one of the older blokes"
+		},
 		"title": [
 			"No finals this year"
 		],
 		"text": [
-			"Pride and next year are all that's left. {name} has been banging on the door in the twos."
+			"Pride and next year are all that's left. {name} has been banging on the door in the twos. {player_b} says he'll look after him."
 		],
 		"choices": [
 			{
@@ -489,10 +560,16 @@
 					{
 						"op": "trust",
 						"d": 6,
-						"why": "You gave him the run home when the finals were gone"
+						"why": "You gave him the run home when the finals were gone",
+						"temper": "backed"
+					},
+					{
+						"op": "bond",
+						"kind": "mentor",
+						"s": 1
 					}
 				],
-				"result": "{name} gets the run home."
+				"result": "{name} gets the run home. {first_b} takes him under his wing."
 			},
 			{
 				"key": "best",
@@ -1151,5 +1228,227 @@
 				}
 			}
 		}
+	},
+  {
+    "id": "selection_mate_wants_him_back",
+    "category": "selection",
+    "tier": "reactive",
+    "trigger": {
+      "event": "mate_dropped",
+      "within": 1
+    },
+    "subject": {
+      "kind": "player",
+      "where": {
+        "fit": true,
+        "selected": false
+      }
+    },
+    "actor_b": {
+      "role": "other",
+      "where": {
+        "played_last": true
+      }
+    },
+    "cooldown": 8,
+    "subject_cooldown": 4,
+    "per_season": 2,
+    "title": [
+      "{player_b} wants {name} back in the side"
+    ],
+    "text": [
+      "{first_b} has come to see you about {first}, his best mate, who you dropped on the weekend. He's asking you to have another think."
+    ],
+    "choices": [
+      {
+        "key": "no",
+        "label": "No, the call stands",
+        "effects": [
+          {
+            "op": "standing",
+            "a": 2,
+            "why": "You held your selection call"
+          },
+          {
+            "op": "trust",
+            "d": -8,
+            "temper": "dropped",
+            "why": "You told his mate the call stood"
+          },
+          {
+            "op": "trust",
+            "d": -8,
+            "who": "b",
+            "temper": "bond",
+            "why": "You wouldn't put his mate back in"
+          },
+          {
+            "op": "mates_band",
+            "chance": 25
+          }
+        ],
+        "result": "{first_b} walks out without another word."
+      },
+      {
+        "key": "yes",
+        "label": "Alright, {first} plays",
+        "effects": [
+          {
+            "op": "trust",
+            "d": 8,
+            "temper": "backed",
+            "why": "You put him back in when his mate asked"
+          },
+          {
+            "op": "trust",
+            "d": 8,
+            "who": "b",
+            "temper": "bond",
+            "why": "You listened to him about his mate"
+          },
+          {
+            "op": "morale",
+            "d": 2,
+            "who": "side"
+          },
+          {
+            "op": "expects_game"
+          },
+          {
+            "op": "standing",
+            "a": -3,
+            "why": "A player talked you into a selection"
+          }
+        ],
+        "result": "{first} is back in. The group's happy, and they know you can be talked round."
+      }
+    ]
+  },
+  {
+    "id": "selection_veteran_twos",
+    "category": "selection",
+    "when": {
+      "round_min": 14
+    },
+    "subject": {
+      "kind": "player",
+      "where": {
+        "age_min": 30,
+        "games_min": 100,
+        "selected": true,
+        "last_season": false,
+        "contract_years_min": 2,
+        "twos_told": false
+      },
+      "pick": "highest:age"
+    },
+    "actor_b": {
+      "role": "understudy",
+      "where": {
+        "fit": true,
+        "selected": false
+      }
+    },
+    "cooldown": 10,
+    "subject_cooldown": 4,
+    "per_season": 2,
+    "weight": 4,
+    "title": [
+      "{player_b} is ready to take {name} out of the side"
+    ],
+    "text": [
+      "{first_b} is banging the door down for {first}'s spot. You sit {first} down and tell him he'll play a lot more in the {twos} next year."
+    ],
+    "stakes": "After the season he'll stay, ask for a trade or retire. It comes down to other clubs' interest, his body and what he thinks of you.",
+    "choices": [
+      {
+        "key": "valued",
+        "label": "Tell him he's still valued",
+        "effects": [
+          {
+            "op": "trust",
+            "d": 6,
+            "temper": "praised",
+            "why": "You told him he was still valued"
+          },
+          {
+            "op": "twos_talk",
+            "do": "valued"
+          }
+        ],
+        "result": "{first} nods. He wants to believe you."
+      },
+      {
+        "key": "straight",
+        "label": "Give it to him straight",
+        "effects": [
+          {
+            "op": "standing",
+            "r": 3,
+            "why": "You were straight with a senior player about his spot"
+          },
+          {
+            "op": "morale",
+            "d": -10,
+            "temper": "dropped"
+          },
+          {
+            "op": "twos_talk",
+            "do": "straight"
+          }
+        ],
+        "result": "It hurts, and {first} says so. He also shakes your hand on the way out."
+      }
+    ]
+  },
+	{
+		"id": "selection_promised_games",
+		"category": "selection",
+		"tier": "urgent",
+		"always": true,
+		"weight": 3,
+		"cooldown": 0,
+		"subject_cooldown": 0,
+		"subject": {
+			"kind": "player",
+			"where": {
+				"recruit_owed": "games",
+				"recruit_tight": true,
+				"recruit_held": false,
+				"fit": true,
+				"selected": false
+			},
+			"pick": "highest:overall"
+		},
+		"title": [
+			"{name} wants the games you promised him"
+		],
+		"text": [
+			"You promised {name} 10 senior games this season when he signed with us. He has played {recruit_played} so far. {recruit_rounds} in the season, and he is not in our side this week. He asks you if he will get his 10 games."
+		],
+		"choices": [
+			{
+				"key": "play",
+				"label": "Pick {name} until he has played 10 games",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "play"
+					}
+				],
+				"result": "You tell {name} he will play every week he is fit until he has played his 10 games."
+			},
+			{
+				"key": "break",
+				"label": "Tell {name} he will not get 10 games",
+				"effects": [
+					{
+						"op": "recruit",
+						"do": "break"
+					}
+				],
+				"result": "{name} tells you that you have broken your promise to him."
+			}
+		]
 	}
 ]

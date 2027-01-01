@@ -154,11 +154,19 @@
 			},
 			"pick": "random"
 		},
+		"actor_b": {
+			"role": "brother",
+			"where": {
+				"fit": false
+			},
+			"required": false,
+			"fallback": "his brother"
+		},
 		"title": [
 			"{first}'s brother is getting married on game day"
 		],
 		"text": [
-			"He's the best man. The wedding's been booked for a year."
+			"{first} is best man for {player_b}. The wedding's been booked for a year."
 		],
 		"choices": [
 			{
@@ -173,6 +181,13 @@
 						"d": 8,
 						"why": "You let him be best man at his brother's wedding",
 						"temper": "backed"
+					},
+					{
+						"op": "trust",
+						"d": 4,
+						"who": "b",
+						"temper": "bond",
+						"why": "You let {name} be best man at his wedding"
 					}
 				],
 				"result": "{first} makes the speech."
@@ -196,6 +211,13 @@
 						"strand": "ambition",
 						"d": 1,
 						"why": "The game came before his brother's wedding"
+					},
+					{
+						"op": "trust",
+						"d": -4,
+						"who": "b",
+						"temper": "bond",
+						"why": "You kept {name} from his wedding"
 					}
 				],
 				"result": "{first} plays. He watches the speeches on his phone."

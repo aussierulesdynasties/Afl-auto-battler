@@ -65,10 +65,10 @@ func _offseason(club := "GEE") -> void:
 ## The agreed line: 92% of the soft cap for the smallest club, 112% for the largest.
 func _test_limits() -> void:
 	var league: Array = ClubMoney.REVENUE_2025.values()
-	_check(ClubMoney.limit(int(league.min()), league) == int(round(8775000 * 0.92)), "The smallest club may spend 92% of the soft cap")
-	_check(ClubMoney.limit(int(league.max()), league) == int(round(8775000 * 1.12)), "The largest may spend 112%")
+	_check(ClubMoney.limit(int(league.min()), league) == int(round(ClubMoney.SOFT_CAP * 0.92)), "The smallest club may spend 92% of the soft cap")
+	_check(ClubMoney.limit(int(league.max()), league) == int(round(ClubMoney.SOFT_CAP * 1.12)), "The largest may spend 112%")
 	var mid := int((int(league.min()) + int(league.max())) / 2.0)
-	_check(absi(ClubMoney.limit(mid, league) - int(8775000 * 1.02)) < 10, "Halfway between earns halfway between")
+	_check(absi(ClubMoney.limit(mid, league) - int(ClubMoney.SOFT_CAP * 1.02)) < 10, "Halfway between earns halfway between")
 	_check(ClubMoney.limit(5, [5, 5]) == ClubMoney.SOFT_CAP, "Clubs all the same size all spend the soft cap")
 
 

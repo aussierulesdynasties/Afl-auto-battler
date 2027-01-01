@@ -53,6 +53,12 @@ static func may_ask(p: Dictionary, w: int) -> bool:
 	return StoryEngine.played_between(int(p["back_asked"]), w) >= ASK_GAP
 
 
+## Is he first in line until he has the games he was signed on (RecruitPromises)?
+static func recruit_first(p: Dictionary) -> bool:
+	var r: Variant = p.get("recruit_promise", {})
+	return r is Dictionary and bool((r as Dictionary).get("hold", false))
+
+
 ## His backing records, oldest first; empty when he has none.
 static func ledger(p: Dictionary) -> Array:
 	var l = p.get("backed", [])

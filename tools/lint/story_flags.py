@@ -2,7 +2,8 @@
 (flag / no_flag), or the game's code (story_flag_set(holder, "name")). A flag nothing reads is a
 choice whose promised consequence never comes. Moved from test_story _test_no_dead_story_flags
 on 2026-11-12, rule for rule. The deck is StoryDeck.all(): data/stories/<category>.json for each
-StoryDeck.CATEGORIES, plus data/stories/international.json.
+StoryDeck.CATEGORIES, plus data/stories/international.json, data/stories/grudges.json and
+data/stories/passed_on.json.
 """
 import json
 import re
@@ -11,6 +12,8 @@ from common import Finding, gd_const_strings, gd_files, read
 
 STORY_DECK = "scripts/sim/StoryDeck.gd"
 INTERNATIONAL = "data/stories/international.json"
+GRUDGES = "data/stories/grudges.json"
+PASSED_ON = "data/stories/passed_on.json"
 CODE_READ = re.compile(r'story_flag_set\([^,()]+,\s*"([a-z_]+)"')
 
 
@@ -27,7 +30,7 @@ def code_flag_reads(root, d="scripts"):
 
 def deck_files(root):
     cats = gd_const_strings(read(root, STORY_DECK), "CATEGORIES")
-    return ["data/stories/%s.json" % c for c in cats] + [INTERNATIONAL]
+    return ["data/stories/%s.json" % c for c in cats] + [INTERNATIONAL, GRUDGES, PASSED_ON]
 
 
 def flag_reads(v, out):

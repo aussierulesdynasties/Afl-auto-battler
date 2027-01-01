@@ -1,6 +1,7 @@
 first,last,dob,club,dna,tier,locked,source
 Sid,Draper,2006-07-05,ADE,Two Way Runner,Bronze,yes,own games
 Mitchell,Marsh,2007-02-15,ADE,Sharpshooter,Bronze,yes,scout report
+Kobe,Williams,2007-10-30,ADE,Sharpshooter,Bronze,yes,scout report
 Tom,Doedee,1997-03-01,BRL,Interceptor,Bronze,yes,scout report
 Koby,Evans,2007-09-08,BRL,Goalsneak,Bronze,yes,scout report
 Tai,Hayes,2004-11-18,BRL,Engine,Bronze,yes,scout report
@@ -9,10 +10,13 @@ Kai,Parker,2008-10-17,BRL,Lockdown,Bronze,yes,scout report
 Jack,Payne,1999-10-15,BRL,Brick Wall,Bronze,yes,own games
 Henry,Smith,2002-09-24,BRL,Ruckcraft,Bronze,yes,own games
 Reece,Torrent,2005-08-03,BRL,Playmaker,Bronze,yes,scout report
+Josh,Edwards,2003-02-22,BRL,Tap Ruck,Bronze,yes,scout report
+Noah,Byrne,,BRL,Playmaker,Bronze,yes,scout report
 Rob,Monahan,2004-06-29,CAR,Mosquito,Bronze,yes,scout report
 Jesse,Motlop,2003-11-23,CAR,Mosquito,Bronze,yes,own games
 Harry,O'Farrell,2006-05-03,CAR,Interceptor,Bronze,yes,own games
 Marcus,Prasad,2008-03-23,CAR,Goalsneak,Bronze,yes,scout report
+Jai,Leach,2007-11-24,CAR,Mobile Ruck,Bronze,yes,scout report
 Harry,Demattia,2005-09-11,COL,Dasher,Bronze,yes,scout report
 Tew,Jiath,2005-03-02,COL,Dasher,Bronze,yes,scout report
 Zac,McCarthy,2007-10-27,COL,Ruckcraft,Bronze,yes,scout report
@@ -20,6 +24,7 @@ Reef,McInnes,2002-12-12,COL,Dasher,Bronze,yes,own games
 Tyan,Prindable,2007-01-25,COL,Contested Bull,Bronze,yes,scout report
 Jai,Saxena,2007-07-27,COL,Goalsneak,Bronze,yes,scout report
 Sonny,Smiler,2008-10-20,COL,Mosquito,Bronze,yes,scout report
+Finnbarr,Roarty,2006-01-04,COL,Lockdown,Bronze,yes,scout report
 Cillian,Bourke,2006-06-07,ESS,Dasher,Bronze,yes,scout report
 Boston,Dowling,2005-04-08,ESS,Tap Ruck,Bronze,yes,scout report
 Lewis,Hayes,2004-12-17,ESS,Backline General,Bronze,yes,own games
@@ -81,6 +86,8 @@ Josh,Sinn,2003-01-07,PAD,Dasher,Bronze,yes,own games
 Cameron,Maynard,2008-08-14,RIC,Mosquito,Bronze,yes,scout report
 Tom,Sims,2006-05-12,RIC,Ruckcraft,Bronze,yes,own games
 Josh,Smillie,2006-05-17,RIC,Contested Bull,Bronze,yes,scout report
+Evan,Boyle,,RIC,Dasher,Bronze,yes,scout report
+Patrick,Carr,2005-08-10,RIC,Tap Ruck,Bronze,yes,scout report
 Eamonn,Armstrong,2006-07-26,STK,Interceptor,Bronze,yes,scout report
 James,Barrat,2006-11-23,STK,Interceptor,Bronze,yes,scout report
 Lance,Collard,2005-03-26,STK,Goalsneak,Bronze,yes,own games
@@ -97,6 +104,7 @@ Patrick,Snell,2005-07-18,SYD,Interceptor,Bronze,yes,scout report
 Will,Darcy,2007-03-14,WBD,Interceptor,Bronze,yes,scout report
 Riley,Garcia,2001-01-30,WBD,Engine,Bronze,yes,own games
 Caleb,May,2005-05-13,WBD,Tap Ruck,Bronze,yes,scout report
+Cooper,Craig-Peters,2001-11-10,WBD,Contested Bull,Bronze,yes,scout report
 Sam,Allen,2007-01-13,WCE,Engine,Bronze,yes,scout report
 Tyrell,Dewar,2004-03-27,WCE,Dasher,Bronze,yes,own games
 Lucca,Grego,2006-09-15,WCE,Lockdown,Bronze,yes,own games

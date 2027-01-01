@@ -55,6 +55,8 @@ const YEAR_SPAN := OFFSEASON_WEEKS + PRESEASON_WEEKS + SEASON_WEEKS
 const CALENDAR := 2
 ## A trust move on a group (the bonding deck): whose opinion moves.
 const GROUP_TRUST := {"leaders": "Each leader's", "indigenous": "Each of our Indigenous players'", "b": "{first_b_s}"}
+## Whose opinion that is, in the few words under the figure on the card.
+const GROUP_WHOSE := {"leaders": "each leader", "indigenous": "each Indigenous player", "b": "{first_b}"}
 ## The week stored for something that has never happened.
 const NEVER := -99999
 ## The kinds of card in the draw: an arc beat, an arc start and a one-off (tier()).
@@ -73,7 +75,7 @@ const REACTIVE_WITHIN_MAX := 4
 ## Who a card's second player can be, from the subject's ties (GameState.bond_actor),
 ## or "other": the other player of the event that triggered the card.
 const ACTOR_ROLES := ["close_mate", "positional_rival", "mentor", "protege", "brother", "incumbent",
-		"ally", "family", "other", "teammate"]
+		"ally", "family", "other", "teammate", "understudy"]
 ## A card's advisors: the council seat, and what the seat is called. A seat the
 ## club has nobody in (an older save, or a seat not yet filled) skips the card,
 ## unless the card says the seat is not required (then {x_name} is "the <role>").
@@ -258,7 +260,8 @@ static func _always_key(id: String, pid: String) -> String:
 ## Does the card speak of this week's opponent ({opp} anywhere in it)? Asked
 ## only in a week with no opponent.
 static func names_opp(t: Dictionary) -> bool:
-	return JSON.stringify(t).contains("{opp}")
+	var s := JSON.stringify(t)
+	return s.contains("{opp}") or s.contains("{opp_man}")
 
 
 ## One card for the week, by tier: urgent first, then reactive, then the
@@ -551,6 +554,13 @@ static func eligible_subject(t: Dictionary, ctx: Dictionary, story: Dictionary, 
 			add.merge(b, true)
 		extra[pid] = add
 		fits.append(p)
+	# A card that leans to one kind of player (its subject's "prefer") goes to him
+	# when anyone fits, and to the rest only when nobody does.
+	var lean: Dictionary = subject.get("prefer", {})
+	if not lean.is_empty():
+		var first_choice := fits.filter(func(q): return meets(q, lean, story["flags"].get(str(q["id"]), {})))
+		if not first_choice.is_empty():
+			fits = first_choice
 	var got := choose(fits, str(subject.get("pick", "random")), rng)
 	if got.is_empty():
 		return got
@@ -587,6 +597,8 @@ static func actor_b_facts(t: Dictionary, p: Dictionary, players: Array, event_ot
 		# Always the man holding his spot this week, never an older tie: a rival
 		# from last year may be out of the side or in another position now.
 		bid = spot_holder(p, players, ab.get("where", {}), story)
+	if role == "understudy":
+		bid = understudy(p, players, ab.get("where", {}), story, int(ab.get("gap", UNDERSTUDY_GAP)))
 	if bid == "" or bid == str(p["id"]):
 		return _b_fallback(ab)
 	for q in players:
@@ -619,6 +631,37 @@ static func spot_holder(p: Dictionary, players: Array, where: Dictionary, story:
 		if int(q.get("overall", 0)) > best_ovr and meets(q, where, flags.get(qid, {})):
 			best = qid
 			best_ovr = int(q.get("overall", 0))
+	return best
+
+
+## An understudy is this young at most.
+const UNDERSTUDY_AGE := 23.0
+## And rates within this many points of the man ahead of him, when the card does not say.
+const UNDERSTUDY_GAP := 5
+
+
+## The kid ready to take his spot: the one he has taught (his protege) if that kid
+## is out of the side and close enough, else the best-rated kid who plays his
+## position and is out of the side. "" when nobody is close (or his position is unknown).
+static func understudy(p: Dictionary, players: Array, where: Dictionary, story: Dictionary, gap: int) -> String:
+	var pos := str(p.get("pos", ""))
+	if pos == "":
+		return ""
+	var flags: Dictionary = story.get("flags", {})
+	var taught := str((p.get("actors", {}) as Dictionary).get("protege", ""))
+	var best := ""
+	var best_ovr := -1
+	for q in players:
+		var qid := str(q.get("id", ""))
+		var ovr := int(q.get("overall", 0))
+		if qid == str(p["id"]) or bool(q.get("selected", false)) or int(p.get("overall", 0)) - ovr > gap \
+				or not meets(q, where, flags.get(qid, {})):
+			continue
+		if qid == taught:
+			return qid
+		if str(q.get("pos", "")) == pos and float(q.get("age", 99.0)) <= UNDERSTUDY_AGE and ovr > best_ovr:
+			best = qid
+			best_ovr = ovr
 	return best
 
 
@@ -1118,6 +1161,17 @@ static func stakes_chips(effects: Array, facts: Dictionary) -> Array:
 			if not dup:
 				into.append(c)
 	var out := notes + gains + costs
+	# Two players' opinions on one choice: each says whose it is.
+	if str(facts.get("b_id", "none")) != "" and effects.any(func(e): return str(e.get("op", "")) == "trust" and str(e.get("who", "")) == "b"):
+		# First names do, unless they share one ("Jack" and "Jack").
+		var same := str(facts.get("first", "")) == str(facts.get("first_b", ""))
+		for c in out:
+			if str(c["what"]) != "opinion":
+				continue
+			if str(c["when"]) == "":
+				c["when"] = str(facts.get("name" if same else "first", ""))
+			elif same and str(c["when"]) == str(facts.get("first_b", "")):
+				c["when"] = str(facts.get("player_b", ""))
 	for c in out:
 		c["text"] = _named_one(str(c["text"]), facts)
 		c.erase("who")
@@ -1164,9 +1218,15 @@ static func _chips_of(e: Dictionary, facts: Dictionary, when: String) -> Array:
 		var sp: Array = specs[i] if i < specs.size() else _chip_guess(text)
 		var c := {"kind": str(p[0]), "what": str(sp[0]), "fig": str(sp[1]), "text": text,
 				"when": _and_when(when, str(sp[2]) if sp.size() > 2 else "")}
+		# A line that names its own picture and few words (OffseasonCards).
+		if e.has("words"):
+			c.merge({"what": str(e["what"]), "fig": "", "words": str(e["words"]), "when": str(e.get("when", ""))}, true)
 		if i < parts.size() and p.size() > 3 and when == "":
 			c["who"] = str(p[2])
 			c["d"] = int(p[3])
+		if sp.size() > 3:
+			c["say"] = fill(str(sp[3]), facts)
+			c["more"] = sp.size() > 4
 		out.append(c)
 	return out
 
@@ -1190,7 +1250,7 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 	match op:
 		"council":
 			var v := int(round(float(Opinion.def(str(e.get("do", ""))).get("v", 0))))
-			return [["loyalty", _signed(v, "")]]
+			return [["loyalty", _signed(v, ""), str(facts.get("%s_name" % str(e.get("seat", "restless")), ""))]]
 		"standing":
 			var out := []
 			if int(e.get("r", 0)) != 0:
@@ -1198,6 +1258,38 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			if int(e.get("a", 0)) != 0:
 				out.append(["authority", _signed(int(e["a"]), "")])
 			return out
+		"old_coach":
+			return [["opinion", _signed(d, ""), str(facts.get("old_name", ""))]]
+		"mates_band":
+			return [["together", "A group forms", _pct(int(e.get("chance", 0))) + " chance"]]
+		"mates":
+			return [["opinion", _signed(int(round(float(Opinion.def("mate_backed").get("v", 0)))), ""), "each of his mates"]]
+		"his_coach":
+			return [["loyalty", _signed(int(round(float(Opinion.def(str(e.get("do", ""))).get("v", 0)))), "")]]
+		"twos_talk":
+			return [["opinion", _signed(-PlayerCalls.LIE_COST, ""), "if it was a lie"]]
+		"asks_out":
+			return [["leaves", "", "another player" if bool(e.get("next", false)) else ""]]
+		"recruit":
+			# [what, figure, when, words of its own, "more" for one only the tap tells].
+			match str(e.get("do", "")):
+				"play":
+					var n := int(facts.get("recruit_short", 1))
+					return [["respect", _signed(int(Promises.KEPT["recruit_games"][0]), ""), "once he has played 10 games"],
+							["promise", "", "if he is fit", "He plays %s" % ("our next game" if n == 1 else "our next %s games" % MatchNotes.count_word(n))]]
+				"captain", "share":
+					var falls := _signed(Trust.opinion_move(0, RecruitPromises.HANDED_TRUST if str(e["do"]) == "captain" else RecruitPromises.SHARED_TRUST), "")
+					return [["promise", "", "", "You keep your promise"], ["opinion", falls, fill("{captain_name}", facts), falls + " opinion of you"]]
+			var games := str(facts.get("recruit_owed", "games")) == "games"
+			return [["role", "", "", "You can leave him out"] if games else ["captain", "", "", "{captain_name} stays captain"],
+					["opinion", _signed(-int(facts.get("recruit_drop", 8)), ""), fill("{name}", facts), _signed(-int(facts.get("recruit_drop", 8)), "") + " opinion of you"],
+					["respect", _signed(int(Promises.BROKEN["recruit_games"][0]), "")],
+					["leaves", "", "%s chance" % _pct(roundi(RecruitPromises.ASK_OUT * 100.0)), "{name} asks for a trade" if not games else "He asks for a trade"],
+					["promise", "", "", "", "more"]]
+		"president":
+			return Presidents.effect_chips(facts, str(e.get("do", "")))
+		"crisis_goal":
+			return [["board", "You know the target" if bool(e.get("ask", false)) else "No target given"]]
 		"morale":
 			return [["morale", _signed(d, "%")]]
 		"board":
@@ -1206,7 +1298,7 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			return [["culture", _signed(d, "%")]]
 		"trust":
 			if GROUP_TRUST.has(who):
-				return [["opinion", _signed(Trust.opinion_move(0, d), "")]]
+				return [["opinion", _signed(Trust.opinion_move(0, d), ""), fill(str(GROUP_WHOSE[who]), facts)]]
 			var o := Trust.opinion_move(int(facts.get("trust", 0)), d)
 			return [["opinion", _signed(o, "") if o != 0 else ("+" if d > 0 else "−") + "<1"]]
 		"xp":
@@ -1248,8 +1340,16 @@ static func _chip_specs(e: Dictionary, facts: Dictionary) -> Array:
 			return [["promise", _games(GameState.DEV_PROMISE_GAMES)]]
 		"no_promise":
 			return [["promise", _games(0)]]
+		"on_record":
+			return [["record", ""], ["authority", _signed(int(Promises.KEPT["finish"][1]), ""), "if we make it"],
+					["respect", _signed(int(Promises.BROKEN["finish"][0]), ""), "if we miss"],
+					["authority", _signed(int(Promises.BROKEN["finish"][1]), ""), "if we miss"]]
+		"own_up":
+			return [["promise", _games(0)]]
 		"open_price":
 			return [["money", _signed(-EARLY_PREMIUM_PCT, "%")]]
+		"bond":
+			return [["bond", "", str(facts.get("kid_name" if str(e.get("with", "b")) == "kid" else "player_b", ""))]]
 		"bond_seed":
 			return [["bond", _signed(int(e.get("n", 1)), "")]]
 	return []
@@ -1452,7 +1552,7 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		return []
 	if str(e.get("line", "")) != "":
 		# A card may word an effect itself; it is still a gain or a cost by its sign.
-		var k := "gain" if d > 0 or (op == "xp" and d >= 0) or op == "fresh" else "cost"
+		var k := str(e.get("side", "gain" if d > 0 or (op == "xp" and d >= 0) or op == "fresh" else "cost"))
 		return [[k, str(e["line"])]]
 	match op:
 		"odds":
@@ -1469,17 +1569,61 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 			var v := int(round(float(Opinion.def(mk).get("v", 0))))
 			if v == 0:
 				return []
-			var coach_name := str(facts.get("restless_name", "the coach"))
+			var coach_name := str(facts.get("%s_name" % str(e.get("seat", "restless")), "the coach"))
 			return [["gain" if v > 0 else "cost", "%s loyalty to you %s %d." % [CopyRules.possessive(coach_name), "up" if v > 0 else "down", absi(v)]]]
+		"mates_band":
+			return [["cost", "%s chance their mates band together against you: at least %d players, each thinking less of you." % [
+					_pct(int(e.get("chance", 0))), Factions.num("min_members")]]]
+		"mates":
+			return [["gain", "Each of his close mates: opinion of you up about %d out of 100." % int(round(float(Opinion.def("mate_backed").get("v", 0))))]]
+		"his_coach":
+			var hv := int(round(float(Opinion.def(str(e.get("do", ""))).get("v", 0))))
+			return [["gain" if hv > 0 else "cost", "%s loyalty to you %s %d." % [
+					CopyRules.possessive(str(facts.get("his_coach", "his line coach"))), "up" if hv > 0 else "down", absi(hv)]]]
+		"twos_talk":
+			# Told straight there is nothing to find out.
+			if str(e.get("do", "")) != "valued":
+				return []
+			return [["cost", "Fewer than %d games by Round %d next year and he knows it was a lie: his opinion of you falls %d, for good." % [
+					PlayerCalls.VALUED_GAMES, PlayerCalls.VALUED_ROUND, PlayerCalls.LIE_COST]]]
+		"asks_out":
+			if bool(e.get("next", false)):
+				return [["cost", "Another player who doesn't like you asks for a trade when this season ends."]]
+			return [["cost", "He asks for a trade when this season ends."]]
+		"recruit":
+			match str(e.get("do", "")):
+				"play":
+					var n := int(facts.get("recruit_short", 1))
+					return [["gain", "{name} plays every week he is fit until he has played %d games, and then you have kept your promise. Your Respect score goes up %d points." % [RecruitPromises.GAMES, int(Promises.KEPT["recruit_games"][0])]],
+							["cost", "{name} must play in %s, if he is fit%s." % ["our next game" if n == 1 else "our next %s games" % MatchNotes.count_word(n), _backing_out_words(facts)]]]
+				"captain":
+					return [["gain", "{name} becomes captain, and you have kept your promise to him."],
+							["cost", "{captain_name} loses the captaincy, and %s opinion of you falls %d points." % [CopyRules.possessive(str(facts.get("captain_name", ""))), -Trust.opinion_move(0, RecruitPromises.HANDED_TRUST)]]]
+				"share":
+					return [["gain", "{name} becomes captain alongside {captain_name}, and you have kept your promise to {name}."],
+							["cost", "{captain_name} has to share the captaincy, and %s opinion of you falls %d points." % [CopyRules.possessive(str(facts.get("captain_name", ""))), -Trust.opinion_move(0, RecruitPromises.SHARED_TRUST)]]]
+			return [["gain", "You can leave {name} out of the side." if str(facts.get("recruit_owed", "games")) == "games" else "{captain_name} stays captain."],
+					["cost", "You break your promise to {name}, and {name_s} opinion of you falls %d points for good." % int(facts.get("recruit_drop", 8))],
+					["cost", "Your Respect score falls %d points." % -int(Promises.BROKEN["recruit_games"][0])],
+					["cost", "There is a %s chance {name} asks for a trade after the season." % _pct(roundi(RecruitPromises.ASK_OUT * 100.0))],
+					["cost", "Free agents trust your promises half as much for %s off-seasons." % MatchNotes.count_word(RecruitPromises.HALF_SEASONS)]]
+		"president":
+			return Presidents.effect_parts(facts, str(e.get("do", "")))
+		"crisis_goal":
+			return [["gain", "You find out what it takes to keep your job."]] if bool(e.get("ask", false)) \
+					else [["cost", "You still don't know what it takes to keep your job."]]
 		"standing":
 			var parts: Array = []
 			for pair in [[int(e.get("r", 0)), "Your Respect"], [int(e.get("a", 0)), "Your Authority"]]:
 				if int(pair[0]) != 0:
 					parts.append(["gain" if int(pair[0]) > 0 else "cost", "%s %s %d." % [pair[1], "up" if int(pair[0]) > 0 else "down", absi(int(pair[0]))]])
 			return parts
+		"old_coach":
+			return [["gain" if d > 0 else "cost", "%s opinion of you %s %d, for good." % [
+					CopyRules.possessive(str(facts.get("old_name", "the coach"))), "up" if d > 0 else "down", absi(d)]]]
 		"faction":
 			return Factions.effect_parts(str(e.get("do", "")), int(facts.get("faction_size", 0)),
-					str(facts.get("faction_state", "")) == "ultimatum")
+					str(facts.get("faction_state", "")) == "ultimatum", bool(facts.get("faction_turned", false)))
 		"delegate":
 			# Left to the captain: where the group stands now, then what each
 			# outcome does, each under its own gain or cost.
@@ -1509,6 +1653,8 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"trust":
 			if d == 0:
 				return []
+			if who == "b" and facts.has("b_id") and str(facts["b_id"]) == "":
+				return []   # nobody fits the second part, so it reaches nobody
 			if GROUP_TRUST.has(who):
 				# Each player's own opinion moves from where it stands: the size is
 				# a neutral player's, and says so.
@@ -1601,7 +1747,10 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"captaincy_swap":
 			return [["gain", "{vice_name} takes the armband. {name} stays in the leadership group."],
 					["cost", "Taking it off {name} mid-season: his morale falls %s and his opinion of you falls %d. It uses your one change this season." % [
-						_pct(absi(Captaincy.STRIPPED_MORALE)), -Trust.opinion_move(int(facts.get("trust", 0)), Captaincy.STRIPPED_TRUST)]]]
+						_pct(absi(Captaincy.STRIPPED_MORALE)), -Trust.opinion_move(int(facts.get("trust", 0)), Captaincy.STRIPPED_TRUST)]]] \
+					+ ([] if not bool(facts.get("armband_promised", false)) else [["cost",
+						"You promised him the armband. Breaking your word costs %d Respect, and his opinion of you falls %d more." % [
+						-int(Promises.BROKEN["armband"][0]), -Trust.opinion_move(int(facts.get("trust", 0)), int(Promises.CARD_BROKEN_TRUST["armband"]))]]])
 		"rush_back":
 			if int(facts.get("pre_week", 0)) > 0:
 				return _rush_preseason(facts)
@@ -1624,7 +1773,14 @@ static func _effect_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"no_promise":
 			return [["gain", "No promise to keep."]]
 		"on_record":
-			return [["cost", _record_words(facts)]]
+			var kept: Array = Promises.KEPT["finish"]
+			var missed: Array = Promises.BROKEN["finish"]
+			return [["cost", _record_words(facts)],
+					["gain", "Your Authority up %d if we finish there or better." % int(kept[1])],
+					["cost", "Your Respect down %d if we miss it." % -int(missed[0])],
+					["cost", "Your Authority down %d if we miss it." % -int(missed[1])]]
+		"own_up":
+			return [["gain", "No promise to keep."]]
 		# The pre-season cards' club levers: a culture strand (-100 to 100, so one
 		# step is 1%), weeks of running toward the fitness base, weeks of drilling.
 		"culture":
@@ -1765,6 +1921,8 @@ static func _promise_parts(e: Dictionary, facts: Dictionary) -> Array:
 		"deal":
 			return [["cost", "He is promised a new deal%s. If he isn't signed by then, the promise breaks: his opinion of you falls %d." % [
 					by if by != "" else " by season's end", drop]]]
+		"armband":
+			return [["cost", "He is promised the armband for as long as he wants it. Take it off him or move him on and the promise breaks: his opinion of you falls %d." % drop]]
 		"stays":
 			return [["cost", "He is promised a future here. Trade or delist him this season and the promise breaks: his opinion of you falls %d." % drop]]
 		"finals":

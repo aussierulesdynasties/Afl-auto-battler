@@ -8,6 +8,8 @@ extends RefCounted
 
 ## The news kind every arc line is filed under.
 const NEWS_KIND := "coach_arc"
+## The arcs about the coach you play this week: next week is too late, so another arc's beat waits for them.
+const THIS_WEEK := [OldAssistants.ARC, Nemesis.WEEK_ARC]
 
 
 ## True when the career has a club (arcs need one).
@@ -37,6 +39,7 @@ static func season_start(gs) -> void:
 	_count_last_season(gs, st)
 	_people(gs, st)
 	st["counts"] = {"year": year, "refusals": 0, "statements": 0}
+	Nemesis.season_start(gs)
 	var defs := CoachArcs.all()
 	for id in (st["active"] as Dictionary).keys():
 		var def := CoachArcs.by_id(defs, str(id))
@@ -89,8 +92,7 @@ static func _count_last_season(gs, st: Dictionary) -> void:
 ## journalist (the papers' writer when the club has one).
 static func _people(gs, st: Dictionary) -> void:
 	var people: Dictionary = st["people"]
-	if not people.has("chairman"):
-		people["chairman"] = _gen_name(int(gs.career_seed), "chairman|" + str(gs.my_club))
+	people["chairman"] = Presidents.name_of(gs, str(gs.my_club))
 	if not people.has("journalist"):
 		var writer := str(ClubStories.papers_facts(gs).get("writer", ""))
 		people["journalist"] = writer if writer != "" else _gen_name(int(gs.career_seed), "journalist")
@@ -124,6 +126,7 @@ static func week(gs) -> void:
 	_people(gs, st)
 	if int(st["counts"].get("year", 0)) != int(gs.season_year):
 		st["counts"] = {"year": int(gs.season_year), "refusals": 0, "statements": 0}
+	keep_games(gs, st)
 	var defs := CoachArcs.all()
 	var ctx := ClubStories.context(gs)
 	# A player arc whose player has gone ends now, by its own rule for it.
@@ -150,13 +153,37 @@ static func week(gs) -> void:
 	gs.week_events.append(card)
 
 
+## Arc `id` started now if it may and its trigger holds, with its first beat as a card. {} when not.
+static func start_card(gs, id: String) -> Dictionary:
+	if not on(gs) or gs.season == null:
+		return {}
+	var st := _st(gs)
+	var def := CoachArcs.by_id(CoachArcs.all(), id)
+	if def.is_empty() or not CoachArcs.can_start(def, st, int(gs.season_year)):
+		return {}
+	_people(gs, st)
+	var ctx := ClubStories.context(gs)
+	_try_starts(gs, st, [def], ctx, false)
+	if not (st["active"] as Dictionary).has(id):
+		return {}
+	var rec: Dictionary = st["active"][id]
+	var b := CoachArcs.due_beat(def, rec, gs.story_week(), int(gs.season_year), str(ctx["phase"]), _facts(gs, st, rec, ctx["club"]))
+	return {} if b.is_empty() or b.has("_skipped") else _build(gs, st, def, rec, b, ctx, gs.story_week())
+
+
 ## The first due arc beat as a card, active arcs taken from the longest since
 ## their last beat. A skipped beat is logged. {} when none is due.
 static func _due_card(gs, st: Dictionary, defs: Array, ctx: Dictionary) -> Dictionary:
 	var w: int = gs.story_week()
 	var year := int(gs.season_year)
 	var order: Array = (st["active"] as Dictionary).keys()
-	order.sort_custom(func(a, b): return int(st["active"][a]["last_w"]) < int(st["active"][b]["last_w"]))
+	# A culture crisis is the week's story while it runs; the rest wait their turn.
+	order.sort_custom(func(a, b):
+		if (str(a) == CultureCrisis.ID) != (str(b) == CultureCrisis.ID):
+			return str(a) == CultureCrisis.ID
+		if THIS_WEEK.has(str(a)) != THIS_WEEK.has(str(b)):
+			return THIS_WEEK.has(str(a))
+		return int(st["active"][a]["last_w"]) < int(st["active"][b]["last_w"]))
 	for id in order:
 		var def := CoachArcs.by_id(defs, str(id))
 		var rec: Dictionary = st["active"][id]
@@ -196,6 +223,25 @@ static func _build(gs, st: Dictionary, def: Dictionary, rec: Dictionary, b: Dict
 		if subj.is_empty():
 			return {}
 		t["subject"] = {"kind": "player"}
+	# The beat's second player and the staff it speaks through, bound as the
+	# weekly deck binds them. Nobody for a part it can't do without: no beat yet.
+	var bind := {}
+	if not (t.get("actor_b", {}) as Dictionary).is_empty() and not subj.has("kind"):
+		var two := StoryEngine.actor_b_facts(t, subj, ctx["players"], "", StoryEngine.ensure(gs.story), w)
+		if two.is_empty():
+			return {}
+		subj = subj.duplicate()
+		if two.has("_b_id"):
+			subj["_b_id"] = two["_b_id"]
+		bind.merge(two["_bind"], true)
+	if not (t.get("advisors", []) as Array).is_empty():
+		var staff := StoryEngine.advisor_facts(t, ctx["club"])
+		if staff.is_empty():
+			return {}
+		bind.merge(staff, true)
+	if not bind.is_empty():
+		subj = subj.duplicate()
+		subj["_bind"] = bind
 	var card := StoryEngine.build([], t, subj, club, rng, w)
 	card["coach_arc"] = str(def["id"])
 	card["arc_name"] = str(def.get("name", ""))
@@ -215,7 +261,11 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	var c: Dictionary = st["coach"]
 	var f: Dictionary = club.duplicate()
 	f.merge(st["people"], true)
+	f.merge(Presidents.facts(gs), true)
 	f.merge(rec.get("mem", {}), false)
+	# The club that wants you says who you would work for, before you answer.
+	var suitor := str(rec.get("mem", {}).get("suitor_code", ""))
+	f["suitor_wants"] = Presidents.wants(gs, suitor) if suitor != "" else ""
 	f["seasons_coached"] = int(c["seasons"]) + 1
 	f["coach_games"] = int(c["games"])
 	f["coach_flags"] = int(c["flags"])
@@ -234,9 +284,13 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	f["hero_is_arc_player"] = who != "" and str(hf["last_hero_id"]) == who
 	f["close_losses"] = int(hf["close_losses"])
 	f["turned_against"] = int(hf["turned_against"])
-	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to"]:
+	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to",
+			"crisis_spark", "crisis_goal",
+			"old_name", "old_job", "old_from", "old_how", "old_side", "old_until", "old_said",
+			"nem_scene", "nem_club", "nem_over", "nem_stand", "nem_count", "nem_level", "nem_from"]:
 		if not f.has(k):
 			f[k] = ""
+	f.merge(Nemesis.live(gs, club), true)
 	for k in ["flag_year", "flag_years_on"]:
 		if not f.has(k):
 			f[k] = 0
@@ -279,7 +333,14 @@ static func _rollover_pick(gs, st: Dictionary) -> bool:
 ## at the season's start every one that holds starts.
 static func _try_starts(gs, st: Dictionary, defs: Array, ctx: Dictionary, season_start: bool) -> void:
 	var year := int(gs.season_year)
-	for def in defs:
+	# This week's own arcs first: one new arc a week, and next week is too late for them.
+	var order := defs.filter(func(d): return THIS_WEEK.has(str(d["id"]))) + defs.filter(func(d): return not THIS_WEEK.has(str(d["id"])))
+	for def in order:
+		if str(def["id"]) == CultureCrisis.ID and not (st["active"] as Dictionary).has(CultureCrisis.ID) \
+				and not trigger(gs, st, def, ctx, season_start).is_empty() and CoachArcs.cooled(def, st, year):
+			CultureCrisis.clear_way(gs, st)
+		if CultureCrisis.REPLACES.has(str(def["id"])) and CultureCrisis.on(gs):
+			continue
 		if not CoachArcs.can_start(def, st, year):
 			continue
 		var hit := trigger(gs, st, def, ctx, season_start)
@@ -314,6 +375,8 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 	var players: Array = ctx["players"]
 	var c: Dictionary = st["coach"]
 	match str(tr.get("kind", "")):
+		"culture_crisis":
+			return CultureCrisis.trigger(gs, tr, ctx, season_start)
 		"hot_seat":
 			if season_start and bool(gs.board.get("warned", false)):
 				return {"mem": {}}
@@ -361,10 +424,10 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 					if int(counts[id]) >= int(tr["hero_count_min"]):
 						return {"mem": {}}
 		"rivalry":
+			# A rivalry that began in the last season or this one, while you were coach here.
+			var here := int((c["clubs"][-1] as Dictionary)["from"]) if not (c["clubs"] as Array).is_empty() else int(gs.season_year)
 			for code in gs.season.ladder:
-				if str(code) == str(gs.my_club) or not Rivalries.established(gs.my_club, str(code)).is_empty():
-					continue
-				if Rivalries.state(gs.rivalry_history, gs.my_club, str(code)) == "rivals":
+				if Rivalries.since(gs.rivalry_history, str(gs.my_club), str(code)) >= maxi(here, int(gs.season_year) - 1):
 					return {"mem": {"rival_club": GameDB.club_name(str(code)), "rival_code": str(code)}}
 		"family_club":
 			for p in gs.my_list:
@@ -378,12 +441,24 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 			var mv: Dictionary = c.get("moved", {})
 			if season_start and str(mv.get("why", "")) == "sacked" and int(mv.get("year", 0)) == int(gs.season_year) - 1:
 				return {"mem": _old_club_mem(gs, st, str(mv.get("from", "")))}
+			# Back in the AFL by way of a state league: the same story, about
+			# the AFL club that sacked him (StateJob._become_afl_coach).
+			if season_start and str(mv.get("sacked_from", "")) != "" and int(mv.get("year", 0)) == int(gs.season_year) - 1:
+				return {"mem": _old_club_mem(gs, st, str(mv["sacked_from"]))}
 		"poached":
 			return ClubMoves.poach_trigger(gs, st, tr, season_start)
 		"reunion":
 			return ClubMoves.reunion_trigger(gs, st, club, ctx, season_start)
+		Presidents.ARC_MEETS, Presidents.ARC_VOTE:
+			return Presidents.trigger(gs, str(tr["kind"]), ctx)
 		"assistant":
 			return ClubMoves.assistant_trigger(gs, st, tr, ctx, season_start)
+		"old_assistant":
+			return OldAssistants.trigger(gs, club, ctx, season_start)
+		"nemesis":
+			return Nemesis.trigger(gs, season_start)
+		"nemesis_week":
+			return Nemesis.week_trigger(gs, club, ctx, season_start)
 		"legacy":
 			if season_start and (int(c["seasons"]) + 1 >= int(tr.get("seasons_min", 10)) or int(c["games"]) >= int(tr.get("games_min", 250)) \
 					or int(c["flags"]) >= int(tr.get("flags_min", 2))):
@@ -398,7 +473,7 @@ static func _old_club_mem(gs, st: Dictionary, code: String) -> Dictionary:
 	for h in st["coach"]["clubs"]:
 		if str(h.get("code", "")) == code:
 			chairman = str(h.get("chairman", ""))
-	return {"old_club": GameDB.club_name(code), "old_code": code, "old_chairman": chairman if chairman != "" else "their chairman",
+	return {"old_club": GameDB.club_name(code), "old_code": code, "old_chairman": chairman if chairman != "" else "their president",
 			"former": ClubMoves.former_player(gs, st, code)}
 
 
@@ -406,6 +481,15 @@ static func _old_club_mem(gs, st: Dictionary, code: String) -> Dictionary:
 static func _player_hit(p: Dictionary) -> Dictionary:
 	return {"who": str(p["id"]), "mem": {"name": GameDB.player_display_name(p), "first": str(p.get("first", "")),
 			"games": int(p.get("games", 0))}}
+
+
+## Each player arc's games, kept up to date while he is on the list: the arc
+## outlives his playing record, and its last line counts his games.
+static func keep_games(gs, st: Dictionary) -> void:
+	for rec in (st["active"] as Dictionary).values():
+		var p: Dictionary = gs.list_player(str(rec.get("who", "")))
+		if not p.is_empty() and (rec.get("mem", {}) as Dictionary).has("games"):
+			rec["mem"]["games"] = int(gs.games_played(p))
 
 
 ## The shown name of the person with id `id`, listed or departed, or "his father" when neither is known.
@@ -449,6 +533,8 @@ static func close_facts(gs, rec: Dictionary) -> Dictionary:
 	if who != "":
 		var p: Dictionary = gs.list_player(who)
 		f["here"] = not p.is_empty()
+		# On another club's list: he left, he did not finish.
+		f["playing"] = p.is_empty() and not gs._find_player(who).is_empty()
 		f["morale"] = ClubLife.morale(p) if not p.is_empty() else 0
 	return f
 
@@ -476,6 +562,8 @@ static func answered(gs, card: Dictionary, choice: int) -> void:
 	var label := str(opts[choice].get("label", "")) if key != "" else "(no answer)"
 	var year := int(gs.season_year)
 	var ending := CoachArcs.answer(def, rec, str(card.get("tid", "")), key, gs.story_week(), year)
+	if [Presidents.ARC_MEETS, Presidents.ARC_VOTE].has(id):
+		Presidents.answered(gs, id, key)
 	CoachArcs.log_line(st, year, _label(gs), id, "%s: %s. %s" % [str(card.get("title", "")), label, str(card.get("outcome", ""))])
 	if ending != "":
 		_end(gs, st, def, rec, ending, _label(gs))
@@ -513,6 +601,10 @@ static func _end(gs, st: Dictionary, def: Dictionary, rec: Dictionary, ending: S
 			gs.board["confidence"] = clampi(gs.board_confidence() + int(e["board"]), 0, 100)
 	CoachArcs.log_line(st, int(gs.season_year), label, str(def["id"]), "ENDS (%s): %s" % [ending, line])
 	gs.add_news(NEWS_KIND, line)
+	Nemesis.ended(gs, str(def["id"]), ending, rec.get("mem", {}))
+	# The challenger you backed won the club: he is the president now.
+	if str(def["id"]) == "board_feud" and ending == "won_over":
+		Presidents.take_over(gs, str(gs.my_club), true)
 	# The old club's last reunion, for its cooldown (and its premiership year).
 	var old := str(rec.get("mem", {}).get("old_code", ""))
 	if str(def["id"]) == "reunion" and old != "":
