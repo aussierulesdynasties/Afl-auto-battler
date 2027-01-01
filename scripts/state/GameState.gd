@@ -14512,10 +14512,10 @@ func _ask_to_stay(id: String) -> bool:
 	if not StoryEngine.risk_hit(career_seed, season_year, 0, "talk_round|" + id, request_stay_chance(id)):
 		return false
 	trade_requests.erase(id)
-	_find_player(id).erase("wants_pay")
 	for o in trade_offers:
 		if str(o["status"]) == "open" and (o["take"] as Array).has(id):
 			o["status"] = "withdrawn"
+	_find_player(id).erase("wants_pay")
 	var club := str(ask["club"])
 	if club == my_club or (ask["to"] as Array).has(my_club):
 		add_news("trade", "%s stays at %s after talks with the coach." % [GameDB.player_display_name(_find_player(id)),
