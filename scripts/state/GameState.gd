@@ -10583,6 +10583,7 @@ func open_offseason(keep_staff := false) -> void:
 	for ev in Ambitions.season_end(self):
 		_ambition_news(str(ev["club"]), ev["p"], str(ev["e"]))
 	GoodYears.season_end(self)
+	HallOfFame.remember(self)
 	TemperTurns.season_end(self)
 	_factions_season_end()
 	ClubMoney.settle_season(self)

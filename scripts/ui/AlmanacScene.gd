@@ -143,7 +143,7 @@ func _phone_page(room: float, seasons: Array, eras: Control, hall: Control, reco
 			if c != null:
 				kept.add_child(c)
 		parts["records"] = kept
-		tabs.append(["records", "Hall of Fame" if records == null and gone == null else ("Legends" if records == null else ("Club records" if gone == null and eras == null and hall == null else "Records"))])
+		tabs.append(["records", "Legends" if records == null and hall == null else ("Club records" if gone == null and eras == null and hall == null else "Records")])
 	if not parts.has(_view):
 		_view = "seasons"
 	var sc := UiKit.scroll(page)

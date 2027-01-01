@@ -91,7 +91,7 @@ func _run() -> void:
 	await _wait(3)
 	var t = load("res://tests/test_hall_of_fame.gd").new()
 	t._carlton()
-	t._leave(t._man("lp", "Luke Pascall", "RIC", 2027, 2040, 231, 700, {"aa": 5, "bf": {"RIC": 1}}), 2040)
+	t._leave(t._man("lp", "Luke Pascall", "RIC", 2027, 2040, 231, 700, {"aa": 6, "bf": {"RIC": 2}}), 2040)
 	gs.tutorials = false
 	var hall: GDScript = load("res://scripts/state/HallOfFame.gd")
 	for m in [["a", "Ned Farrant", "GEE", 2042], ["b", "Tim Gorman", "FRE", 2042], ["c", "Shane Whitlock", "WBD", 2043]]:

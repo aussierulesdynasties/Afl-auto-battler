@@ -22,6 +22,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_coaches")
 	_t("_test_your_night")
 	_t("_test_speeches")
+	_t("_test_remembers")
 	_t("_test_never_forgave")
 	_t("_test_not_yours")
 	_t("_test_old_coach")
@@ -114,7 +115,7 @@ func _test_good_enough() -> void:
 	_leave(_man("a", "Joe Plain", "GEE", 2027, 2032, 250, 40, {"aa": 1}), 2032)
 	_check(HallOfFame.book(GameState)["waiting"].is_empty(), "a good player isn't enough")
 	_leave(_great("b", "Ned Farrant"), 2032)
-	_leave(_man("c", "Luke Pascall", "RIC", 2027, 2032, 270, 900, {"aa": 3, "bf": {"RIC": 2}}), 2032)
+	_leave(_man("c", "Luke Pascall", "RIC", 2027, 2032, 270, 900, {"aa": 5, "bf": {"RIC": 2}}), 2032)
 	_check(_ids(HallOfFame.book(GameState)["waiting"]) == ["b", "c"], "a great and a goalkicker are: %s" % [_ids(HallOfFame.book(GameState)["waiting"])])
 	_roll(2029)["brownlow"] = [{"id": "d", "club": "GEE"}]
 	_roll(2030)["premier_side"] = ["d"]
@@ -145,7 +146,7 @@ func _test_wait_and_places() -> void:
 	_hold(2035)
 	_check(HallOfFame.members(GameState).is_empty() and _told("").is_empty(), "three full seasons have to pass")
 	_leave(_man("b", "Luke Pascall", "RIC", 2027, 2032, 300, 900, {"aa": 6, "bf": {"RIC": 4}}), 2032)
-	_leave(_man("c", "Tim Gorman", "RIC", 2027, 2032, 300, 0, {"aa": 5, "bf": {"RIC": 4}}), 2032)
+	_leave(_man("c", "Tim Gorman", "RIC", 2027, 2032, 300, 0, {"aa": 6, "bf": {"RIC": 3}}), 2032)
 	_leave(_great("z", "Too Soon", "GEE", 2027, 2034), 2034)
 	var n := _hold(2036)
 	_check(n["in"] == ["b", "a"] and n["missed"] == "c", "the best two go in and the next one misses out: %s" % n)
@@ -204,19 +205,19 @@ func _carlton() -> void:
 	e["premier_side"] = ["bh", "cv"]
 	e["norm_smith"] = [{"id": "bh", "club": MINE}]
 	HallOfFame.book(GameState)["captains"]["2031"] = "bh"
-	var b := _man("bh", "Billy Hargrave", MINE, 2027, 2040, 284, 120, {"aa": 5, "bf": {MINE: 3}})
-	b.merge({"drafted_club": MINE, "drafted_year": 2027, "drafted_pick": 34})
-	_leave(b, 2040)
-	_roll(2029)["brownlow"] = [{"id": "cv", "club": MINE}]
-	var c := _man("cv", "Corey Vance", MINE, 2027, 2040, 271, 0, {"aa": 5, "bf": {MINE: 1}})
-	c["career"]["stints"] = [[MINE, 2027, 2031, 102, 0], ["GEE", 2032, 2040, 169, 0]]
-	_leave(c, 2040)
 	GameState.relations = {}
 	Opinion.change(GameState.relations, "p:bh", -8, "You left him out of a final", 2029, "Semi Final")
 	for i in 3:
 		Opinion.change(GameState.relations, "p:bh", 20, "You won a flag together", 2031, "Grand Final")
 	for i in 3:
 		Opinion.change(GameState.relations, "p:cv", -20, "You traded him", 2031, "Off-season")
+	var b := _man("bh", "Billy Hargrave", MINE, 2027, 2040, 284, 120, {"aa": 6, "bf": {MINE: 3}})
+	b.merge({"drafted_club": MINE, "drafted_year": 2027, "drafted_pick": 34})
+	_leave(b, 2040)
+	_roll(2029)["brownlow"] = [{"id": "cv", "club": MINE}]
+	var c := _man("cv", "Corey Vance", MINE, 2027, 2040, 271, 0, {"aa": 6, "bf": {MINE: 1}})
+	c["career"]["stints"] = [[MINE, 2027, 2031, 102, 0], ["GEE", 2032, 2040, 169, 0]]
+	_leave(c, 2040)
 	Departures.add(GameState.career_facts, "cv", 2031, "", MINE, "traded", "GEE", {"coach": Departures.YOU})
 	GameState.season_year = 2044
 	for p in GameState.my_list:
@@ -235,7 +236,7 @@ func _test_your_night() -> void:
 	_check(n["asks"] == "bh", "the one who rates you asks")
 	_check(n["options"].map(func(o): return o["kind"]) == ["best", "hard", "start"], "three things to talk about: %s" % [n["options"]])
 	_check(str(n["options"][0]["words"]) == "Talk about the 2031 Grand Final" and str(n["options"][0]["about"]) == "Hargrave won the Norm Smith Medal that day.", str(n["options"][0]))
-	_check(str(n["options"][1]["about"]) == "You left Hargrave out of a final in 2029.", str(n["options"][1]))
+	_check(str(n["options"][1]["about"]) == "In 2029 you left Hargrave out of a final.", str(n["options"][1]))
 	_check(str(n["options"][2]["about"]) == "Carlton drafted Hargrave with pick 34 in 2027.", str(n["options"][2]))
 	HallOfFame.season_end(GameState)
 	_check(not HallOfFame.waiting(GameState), "it is over once the season is")
@@ -264,10 +265,39 @@ func _test_never_forgave() -> void:
 	_hold(2044)
 	var said := HallOfFame.thanks(GameState, HallOfFame.member(GameState, "cv"))
 	_check(said.begins_with("You traded Vance to Geelong in 2031. Vance has never forgiven you. \""), said)
-	Opinion.change(GameState.relations, "p:bh", 1, "x", 2031, "")
 	_check(HallOfFame.thanks(GameState, HallOfFame.member(GameState, "bh")).begins_with("Hargrave thanked you in his speech."), "one who rates you")
-	GameState.relations.erase("p:bh")
+	HallOfFame.member(GameState, "bh")["thought"] = 50
 	_check(not HallOfFame.thanks(GameState, HallOfFame.member(GameState, "bh")).contains("you"), "one with no view either way")
+
+
+## The good years he had with you are wiped when he leaves the club or retires (Opinion.drop_other_clubs). He
+## still remembers them on his night.
+func _test_remembers() -> void:
+	for how in ["retired", "traded"]:
+		_carlton()
+		GameState.relations = {}
+		HallOfFame.book(GameState)["waiting"] = HallOfFame.book(GameState)["waiting"].filter(func(r): return str(r["id"]) != "bh")
+		var p := _man("bh", "Billy Hargrave", MINE, 2027, 2040, 284, 120, {"aa": 6, "bf": {MINE: 3}})
+		GameState.season_year = 2040
+		for i in 14:
+			Opinion.grow(GameState.relations, "p:bh", "good_years", 2027 + i, "Off-season", MINE, 1.0, "you", func(_k, _n): return "")
+		var before := Opinion.opinion(Opinion.value(GameState.relations, "p:bh"))
+		_check(before >= HallOfFame.RATES_YOU, "good years win him over: %d" % before)
+		GameState.season.lists[MINE].append(p)
+		if how == "traded":
+			HallOfFame.remember(GameState)
+			p["club"] = "GEE"
+		GameState.season.lists[MINE].erase(p)
+		if how == "retired":
+			HallOfFame.leave(GameState, p)
+		Opinion.drop_other_clubs(GameState.relations, {})
+		if how == "traded":
+			HallOfFame.leave(GameState, p)
+		_check(Opinion.opinion(Opinion.value(GameState.relations, "p:bh")) == 50, "the marks are gone")
+		_check(int(HallOfFame.member(GameState, "bh").get("thought", -1)) == before, "%s: he remembers" % how)
+		_check(not (HallOfFame.book(GameState)["thoughts"] as Dictionary).has("bh"), "%s: kept once" % how)
+		GameState.season_year = 2044
+		_check(str(_hold(2044)["asks"]) == "bh", "%s: he asks you to speak" % how)
 
 
 func _test_not_yours() -> void:
@@ -324,21 +354,32 @@ func _test_save_and_old_save() -> void:
 	_start(2035)
 	_roll(2029)["brownlow"] = [{"id": "old", "club": "GEE"}]
 	_roll(2030)["brownlow"] = [{"id": "old", "club": "GEE"}]
+	_roll(2032)["brownlow"] = [{"id": "old", "club": "GEE"}]
 	_roll(2031)["coleman"] = [{"id": "old", "club": "GEE"}]
 	GameState.departed_names["old"] = {"generic_name": "Ned Farrant", "first": "Ned", "last": "Farrant", "year": 2032, "club": "GEE", "played": [["GEE", 290, 350]]}
 	GameState.departed_names["ok"] = {"generic_name": "Joe Plain", "year": 2032, "club": "GEE", "played": [["GEE", 150, 20]]}
 	HallOfFame.backfill(GameState)
 	_check(_ids(HallOfFame.book(GameState)["waiting"]) == ["old"], "an older save's greats wait too: %s" % [_ids(HallOfFame.book(GameState)["waiting"])])
 	_check(_hold(2036)["in"] == ["old"], "and go in")
+	# One from before the games were kept: a real man's games are the ones he had when the career began.
+	GameState.hall = {}
+	GameState.departed_names = {}
+	for p in GameDB.players:
+		if str(p.get("real_name", "")) == "Scott Pendlebury":
+			GameState.departed_names[str(p["id"])] = {"real_name": "Scott Pendlebury", "first": "Scott", "last": "Pendlebury", "year": 2028, "club": "COL"}
+	GameState.honour_roll = GameState.honour_roll.slice(0, 2)
+	HallOfFame.backfill(GameState)
+	var old: Array = HallOfFame.book(GameState)["waiting"]
+	_check(old.size() == 1 and HallOfFame.about(old[0]).begins_with("Scott Pendlebury played more than 425 games for Collingwood"), "an older save: %s" % [old])
 
 
 func _test_words() -> void:
 	_carlton()
-	_leave(_man("lp", "Luke Pascall", "RIC", 2027, 2040, 231, 700, {"aa": 5, "bf": {"RIC": 1}}), 2040)
+	_leave(_man("lp", "Luke Pascall", "RIC", 2027, 2040, 231, 700, {"aa": 6, "bf": {"RIC": 2}}), 2040)
 	var n := _hold(2044)
 	_check(n["missed"] == "lp", "Pascall misses out")
 	var lines := [HallOfFame.about(HallOfFame.member(GameState, "bh")), HallOfFame.about(HallOfFame.member(GameState, "cv")), HallOfFame.missed_line(HallOfFame.member(GameState, "lp"))]
-	_check(lines[0] == "Billy Hargrave played 284 games for Carlton. Hargrave captained Carlton to the 2031 flag, won a Norm Smith Medal and made the All-Australian team five times.", lines[0])
+	_check(lines[0] == "Billy Hargrave played 284 games for Carlton. Hargrave made the All-Australian team six times, captained Carlton to the 2031 flag and won a Norm Smith Medal.", lines[0])
 	_check(lines[2] == "Luke Pascall kicked 700 goals for Richmond, but he missed out.", lines[2])
 	for o in n["options"]:
 		lines += [o["words"], o["about"], o["said"]]

@@ -9,8 +9,9 @@ extends RefCounted
 ##   who is good enough   players on their medals, flags, games and goals (score), coaches on their flags and
 ##                        Grand Finals (coach_score), all from what the save kept: the career's own honour
 ##                        roll, and for a real man what he won before it (PastHonours, data/coach_flags.csv).
-##                        On the real AFL's medals, games and goals from 1996 to 2025 a mark of MARK gives
-##                        under two players a year and somebody left waiting in two years of three
+##                        MARK was set on made-up careers to 2040 and on the real AFL from 1996 to 2025:
+##                        two go in most years in the game, about one a year on the real medals, and a man left
+##                        out waits a few years at most
 ##   your night           when one of them is a man you coached, or the coach you took over from (Heirs), the
 ##                        Hub opens the night itself (HallNight.gd). The one who rates you highest asks you to
 ##                        give a speech about him, and you choose what to talk about; a man who never forgave
@@ -20,13 +21,15 @@ extends RefCounted
 ## Never just "Hall of Fame" on screen: that is a tier of a player's DNA.
 ##
 ## The book (GameState.hall), all of it saved:
-##   {"waiting": [row], "in": [row], "captains": {"2031": id of the premiers' captain}, "held": the last
+##   {"waiting": [row], "in": [row], "captains": {"2031": id of the premiers' captain},
+##    "thoughts": {id: what a player who is or was yours thought of you when he last played for you}, "held": the last
 ##    season a night was held in, "night": {"year", "in": [ids], "missed": id or "", "state" ("none", "due",
 ##    "opened" or "done"), "asks": id or "", "options": [option], "said": the option taken, -1}}
 ##   row  {"id", "name", "coach": is one, "year" (his last season), "club" (the club he did most at), "spells"
 ##         [[club, from, to, games, goals]], "games", "goals", "flags": [[year, club]], "as_captain": [years],
 ##         "brownlow", "norm_smith", "coleman", "golden_fist": [years], "aa", "bf" (counts), "lost" (Grand
-##         Finals lost as a coach), "draft" {"club", "year", "pick"}, "score", "missed": [years], "inducted"}
+##         Finals lost as a coach), "draft" {"club", "year", "pick"}, "score", "missed": [years], "inducted",
+##         "thought" (what he thought of you out of 100 when he last played for you, if he did)}
 
 const CALLED := "Australian Football Hall of Fame"
 const NEWS_KIND := "hall_of_fame"
@@ -36,7 +39,7 @@ const WAIT := 3
 const PLAYERS := 2
 const COACHES := 1
 ## What a player must be worth (score), and what each thing he did is worth.
-const MARK := 12.0
+const MARK := 14.0
 const WORTH := {"brownlow": 4.0, "norm_smith": 2.0, "coleman": 2.0, "golden_fist": 1.0, "aa": 1.5, "bf": 1.0, "flags": 0.75}
 const GAMES := [200, 50.0]
 const GOALS := [300, 125.0]
@@ -69,7 +72,7 @@ static func book(gs) -> Dictionary:
 	for k in ["waiting", "in"]:
 		if not (b.get(k) is Array):
 			b[k] = []
-	for k in ["captains", "night"]:
+	for k in ["captains", "thoughts", "night"]:
 		if not (b.get(k) is Dictionary):
 			b[k] = {}
 	return b
@@ -96,9 +99,24 @@ static func leave(gs, p: Dictionary) -> void:
 	var id := str(p.get("id", ""))
 	if id == "" or not member(gs, id).is_empty():
 		return
+	var thoughts: Dictionary = book(gs)["thoughts"]
 	var row := row_of(gs, p)
+	var thought := _opinion(gs, id) if str(gs.my_club) != "" and str(p.get("club", "")) == str(gs.my_club) else int(thoughts.get(id, -1))
+	if thought >= 0:
+		row["thought"] = thought
+	thoughts.erase(id)
 	if float(row["score"]) >= MARK:
 		book(gs)["waiting"].append(row)
+
+
+## What each of your players thinks of you as the season closes, once it has counted (GoodYears). The good years
+## are wiped when he leaves the club, when you do and when he retires (Opinion.drop_other_clubs), so without this
+## nobody would remember by his night, three years on, that he loved playing for you.
+static func remember(gs) -> void:
+	if gs.season == null or str(gs.my_club) == "" or gs.is_sacked():
+		return
+	for p in gs.season.lists.get(str(gs.my_club), []):
+		book(gs)["thoughts"][str(p["id"])] = _opinion(gs, str(p["id"]))
 
 
 ## The season has closed, once it is on the honour roll: who captained the premiers, and a night nobody
@@ -115,31 +133,58 @@ static func season_end(gs) -> void:
 		b["night"]["state"] = "done"
 
 
-## A save from before it: the men who had already finished, from what it kept of them. Their All-Australian
-## jumpers were not kept, and a rival's best and fairests only where the club's seasons have them (ClubEras).
+## A save from before it: the men who had already finished, from what it kept of them. Nothing is guessed: where
+## the save kept no games for a real man, his games are the ones he had played when the career began, told as
+## "more than". A rival's best and fairests are there only where the club's seasons have them (ClubEras).
 static func backfill(gs) -> void:
 	gs.hall = {}
 	var b := book(gs)
 	for id in gs.departed_names:
-		var card: Dictionary = gs.departed_names[id]
-		if not (card.get("played") is Array) or int(card.get("year", 0)) <= 0:
+		var p := _gone(gs, str(id), gs.departed_names[id])
+		if p.is_empty():
 			continue
-		var last := int(card["year"])
-		var p := card.duplicate()
-		p["id"] = str(id)
-		p["career"] = {"games": 0, "goals": 0, "stints": []}
-		for c in card["played"]:
-			p["career"]["games"] += int(c[1])
-			p["career"]["goals"] += int(c[2])
-			p["career"]["stints"].append([str(c[0]), last - maxi(0, ceili(int(c[1]) / 20.0) - 1), last, int(c[1]), int(c[2])])
-		p["honours"] = {"bf": {}, "aa": 0}
-		for y in (gs.club_eras.get("years", {}) as Dictionary):
-			for code in gs.club_eras["years"][y]:
-				if str((gs.club_eras["years"][y][code].get("bf", {}) as Dictionary).get("id", "")) == str(id):
-					p["honours"]["bf"][code] = int(p["honours"]["bf"].get(code, 0)) + 1
-		var row := row_of(gs, p, last)
+		var row := row_of(gs, p, int(p["year"]))
+		if bool(p.get("part", false)):
+			row["part"] = true
 		if float(row["score"]) >= MARK:
 			b["waiting"].append(row)
+
+
+## A man who had gone, as far as the save knows him, in a player's own shape. {} when it knows no career of his.
+static func _gone(gs, id: String, card: Dictionary) -> Dictionary:
+	var end := int(card.get("year", 0))
+	if end <= 0:
+		return {}
+	var p := card.duplicate()
+	p["id"] = id
+	var career := Career.fresh()
+	if card.get("played") is Array:
+		for c in card["played"]:
+			career["games"] += int(c[1])
+			career["goals"] += int(c[2])
+			career["stints"].append([str(c[0]), end - maxi(0, ceili(int(c[1]) / 20.0) - 1), end, int(c[1]), int(c[2])])
+	else:
+		var then: Variant = GameDB.player_by_id(id)
+		if then is Dictionary and not (then as Dictionary).is_empty():
+			career = Career.of(then).duplicate(true)
+			if not career["stints"].is_empty() and str(career["stints"][-1][0]) == str(card.get("club", "")):
+				career["stints"][-1][2] = end
+			p["part"] = true
+	p["honours"] = {"bf": {}, "aa": 0}
+	var bye := Departures.all(gs.career_facts, id)
+	var nums: Array = bye[-1]["then"] if not bye.is_empty() else []
+	if nums.size() == Departures.THEN.size():
+		career["games"] = int(nums[1])
+		career["goals"] = int(nums[2])
+		p["honours"] = {"bf": {str(card.get("club", "")): int(nums[4])}, "aa": int(nums[3])}
+		p.erase("part")
+	else:
+		for y in (gs.club_eras.get("years", {}) as Dictionary):
+			for code in gs.club_eras["years"][y]:
+				if str((gs.club_eras["years"][y][code].get("bf", {}) as Dictionary).get("id", "")) == id:
+					p["honours"]["bf"][code] = int(p["honours"]["bf"].get(code, 0)) + 1
+	p["career"] = career
+	return p if int(career["games"]) > 0 else {}
 
 
 # ---------------------------------------------------------------------------
@@ -345,9 +390,14 @@ static func is_yours(gs, row: Dictionary) -> bool:
 	return was_you(gs, row) or (not bool(row["coach"]) and not years_with_you(gs, row).is_empty())
 
 
-## What he thinks of you, out of 100. The coach you took over from comes first of all.
+## What he thinks of you, out of 100: what he thought when he last played for you, where the save kept it. The
+## coach you took over from comes first of all.
 static func _close(gs, row: Dictionary) -> int:
-	return 101 if was_you(gs, row) else Opinion.opinion(Opinion.value(gs.relations, Opinion.player_key(str(row["id"]))))
+	return 101 if was_you(gs, row) else int(row.get("thought", _opinion(gs, str(row["id"]))))
+
+
+static func _opinion(gs, id: String) -> int:
+	return Opinion.opinion(Opinion.value(gs.relations, Opinion.player_key(id)))
 
 
 # ---------------------------------------------------------------------------
@@ -396,9 +446,8 @@ static func _hard(gs, row: Dictionary) -> Dictionary:
 	var m := worst(gs, row)
 	if m.is_empty():
 		return {}
-	var what := "%s in %d" % [lower_you(str(m["why"])), int(m["y"])]
-	return {"kind": "hard", "words": "Talk about the hard times too", "about": "%s in %d." % [m["why"], int(m["y"])],
-			"said": "You admitted in front of everyone that %s." % what}
+	return {"kind": "hard", "words": "Talk about the hard times too", "about": "In %d %s." % [int(m["y"]), lower_you(str(m["why"]))],
+			"said": "You admitted in front of everyone what you did to %s in %d." % [last(row), int(m["y"])]}
 
 
 ## The worst mark he holds against you: {"why" (in full, with his name), "y"}, {} for none.
@@ -532,27 +581,26 @@ static func _count(n: int, one: String, more: String) -> String:
 
 ## The biggest things he did, the biggest first, each as the end of a sentence about him.
 static func feats(row: Dictionary) -> Array:
-	var out := []
-	if not (row["brownlow"] as Array).is_empty():
-		out.append("won %s" % _count(row["brownlow"].size(), "Brownlow Medal", "Brownlow Medals"))
+	var got := []   # [how big, words]
 	var cap: Array = row["as_captain"]
+	var add := func(n: int, each: float, words: String) -> void:
+		if n > 0:
+			got.append([n * each, words])
+	add.call(row["brownlow"].size(), 13.0, "won %s" % _count(row["brownlow"].size(), "Brownlow Medal", "Brownlow Medals"))
 	if not cap.is_empty():
 		var at := ""
 		for f in row["flags"]:
 			if int(f[0]) == int(cap[0]):
 				at = ClubEras.said(str(f[1]))
-		out.append("captained %s to %s" % [at, "the %d flag" % int(cap[0]) if cap.size() == 1 else "%s flags" % DraftClasses.count_word(cap.size())])
+		add.call(cap.size(), 8.0, "captained %s to %s" % [at, "the %d flag" % int(cap[0]) if cap.size() == 1 else "%s flags" % DraftClasses.count_word(cap.size())])
 	if (row["flags"] as Array).size() > cap.size():
-		out.append("won %s" % _count(row["flags"].size(), "flag", "flags"))
-	if not (row["norm_smith"] as Array).is_empty():
-		out.append("won %s" % _count(row["norm_smith"].size(), "Norm Smith Medal", "Norm Smith Medals"))
-	if not (row["coleman"] as Array).is_empty():
-		out.append("won %s" % _count(row["coleman"].size(), "Coleman Medal", "Coleman Medals"))
-	if int(row["aa"]) > 0:
-		out.append("made the All-Australian team %s" % _times(int(row["aa"])))
-	if int(row["bf"]) > 0:
-		out.append("won %s" % _count(int(row["bf"]), "best and fairest", "best and fairests"))
-	return out
+		add.call(row["flags"].size(), 2.5, "won %s" % _count(row["flags"].size(), "flag", "flags"))
+	add.call(row["norm_smith"].size(), 3.5, "won %s" % _count(row["norm_smith"].size(), "Norm Smith Medal", "Norm Smith Medals"))
+	add.call(row["coleman"].size(), 4.0, "won %s" % _count(row["coleman"].size(), "Coleman Medal", "Coleman Medals"))
+	add.call(int(row["aa"]), 1.5, "made the All-Australian team %s" % _times(int(row["aa"])))
+	add.call(int(row["bf"]), 0.5, "won %s" % _count(int(row["bf"]), "best and fairest", "best and fairests"))
+	got.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else str(a[1]) < str(b[1]))
+	return got.map(func(g): return g[1])
 
 
 ## The clubs he was at, in the order he got there: "Carlton", "Carlton and Geelong".
@@ -586,15 +634,16 @@ static func coached(row: Dictionary) -> String:
 static func about(row: Dictionary) -> String:
 	if bool(row["coach"]):
 		return coached(row)
-	var s := "%s played %d games for %s" % [row["name"], int(row["games"]), clubs(row)]
+	var n := "more than %d" if bool(row.get("part", false)) else "%d"
+	var s := ("%s played " + n + " games for %s") % [row["name"], int(row["games"]), clubs(row)]
 	if int(row["goals"]) >= 200:
-		s += " and kicked %d goals" % int(row["goals"])
+		s += (" and kicked " + n + " goals") % int(row["goals"])
 	var did := _told_once(feats(row).slice(0, 3))
 	if did.is_empty():
 		return s + "."
 	var said := DraftClasses._and(did)
-	if did.size() == 2 and str(did[0]).contains(" and "):
-		said = "%s, and %s" % did
+	if did.size() > 1 and did.any(func(d): return str(d).contains(" and ")):
+		said = "%s, and %s" % [", ".join(PackedStringArray(did.slice(0, -1))), did[-1]]
 	return "%s. %s %s." % [s, last(row), said]
 
 
@@ -694,7 +743,7 @@ static func _why(gs, row: Dictionary) -> String:
 			if str(d["how"]) == "delisted":
 				return "You delisted %s in %d." % [last(row), int(d["y"])]
 	var m := worst(gs, row)
-	return "" if m.is_empty() else "%s in %d." % [m["why"], int(m["y"])]
+	return "" if m.is_empty() else "In %d %s." % [int(m["y"]), lower_you(str(m["why"]))]
 
 
 ## How many senior coaches he had, as far as the club seasons say; two when they can't.
