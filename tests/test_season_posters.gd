@@ -208,6 +208,12 @@ func _test_said_once() -> void:
 	var about: Control = scene._about(_page({"finals_tag": "PF1", "ladder": 3}), 360.0)
 	_is((about.find_child("PosterPlace", true, false) as Label).text, "Geelong finished 3rd on the ladder.",
 			"A finals side's place on the ladder")
+	var hero: Control = scene._about(_page({"season_hero": [{"name": "Jo Kick", "count": 1}]}), 360.0)
+	_is((hero.find_child("SeasonHero", true, false).find_children("*", "Label", true, false)[0] as Label).text,
+			"Our best player in 1 game", "What the season hero's count is of")
+	hero.free()
+	_is(SeasonTale.sentence({"angle": "run_to_flag", "facts": {"run": 16}}, 2031, MY),
+			"We won our last 16 games, including the Grand Final.", "A flag at the end of a run")
 	_check(about.find_child("Premiers", true, false) != null, "The premiers, when they were another club")
 	about.free()
 	scene.queue_free()

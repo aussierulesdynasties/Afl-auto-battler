@@ -544,7 +544,7 @@ func _untold(e: Dictionary, parts: Dictionary) -> PackedStringArray:
 
 
 ## Who the season's page keeps, in `room` px: your goal on the season it was met, the men who won
-## something, their counts in a column close after their names. Null when it
+## something, the goalkicker's count close after his name. Null when it
 ## keeps none of them.
 func _facts(e: Dictionary, club: String, room: float) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
@@ -559,22 +559,19 @@ func _facts(e: Dictionary, club: String, room: float) -> Control:
 	var sh: Array = e.get("season_hero", [])
 	if not sh.is_empty():
 		var n := int(sh[0].get("count", 0))
-		v.add_child(_man("SeasonHero", "", "Season hero", sh[0], club, str(n), "time" if n == 1 else "times"))
+		# The season hero (MatchStory.side_hero): the count is the games he was his side's best in.
+		v.add_child(_man("SeasonHero", "", "Our best player in %d game%s" % [n, "" if n == 1 else "s"], sh[0], club))
 	var gk: Dictionary = e.get("goalkicker", {})
 	if not gk.is_empty():
 		var goals := int(gk.get("goals", 0))
 		v.add_child(_man("Goalkicker", "leading_goalkicker_medal", "Leading goalkicker", gk, club, str(goals), "goal" if goals == 1 else "goals"))
-	var counted := [v.get_node_or_null("SeasonHero"), v.get_node_or_null("Goalkicker")].filter(func(n): return n != null)
-	var widest := 0.0
-	var most := room
-	for man: Control in counted:
-		widest = maxf(widest, maxf(float(man.get_meta("name_w")), float(man.get_meta("what_w"))))
-		most = minf(most, room - PICTURE - float(man.get_meta("count_w")) - 3.0 * UiKit.Space.ROOM)
-	for man: Control in counted:
+	var man := v.get_node_or_null("Goalkicker") as Control
+	if man != null:
+		# His count stands close after his name.
 		var words := man.get_node("Words") as Control
 		words.size_flags_horizontal = Control.SIZE_FILL
-		words.custom_minimum_size.x = minf(most, minf(widest, float(man.get_meta("name_w")) + StatsSide.NEAR - UiKit.Space.WIDE)
-				+ UiKit.Space.ROOM)
+		words.custom_minimum_size.x = minf(room - PICTURE - float(man.get_meta("count_w")) - 3.0 * UiKit.Space.ROOM,
+				maxf(float(man.get_meta("name_w")), float(man.get_meta("what_w"))) + UiKit.Space.ROOM)
 	var bl: Array = e.get("brownlow", [])
 	if not bl.is_empty():
 		v.add_child(_man("Brownlow", "league_bnf_medal", "Brownlow Medal", bl[0], str(bl[0].get("club", ""))))
