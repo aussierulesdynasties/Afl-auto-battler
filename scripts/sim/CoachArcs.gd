@@ -37,6 +37,7 @@ extends RefCounted
 ##   done    {arc id: {ending, year, times}}
 ##   counts  this season's counters: year, refusals, statements
 ##   nemesis your nemesis, {} until there is one (Nemesis.gd)
+##   old_star the old player of yours helped to a senior job, {} until there is one (OldPlayers.gd)
 ##   log     [[year, week label, arc id, line]], oldest first
 
 ## The arcs file.
@@ -64,6 +65,8 @@ const ARC_FACTS := ["chairman", "journalist", "rival_club", "father", "seasons_c
 		# Your nemesis (Nemesis.facts, Nemesis.live).
 		"nem_scene", "nem_club", "nem_over", "nem_year", "nem_stand", "nem_count", "nem_level", "nem_final_loss",
 		"nem_from", "nem_sacked", "nem_here", "nem_who", "nem_heir",
+		# A coach who once played for you (OldPlayers.facts).
+		"old_last", "op_club", "op_side", "op_did",
 		# From the match stories (plan step 1b; MatchStory.arc_facts), this season:
 		"hero_streak", "hero_count", "last_hero_mine", "hero_is_arc_player", "close_losses", "turned_against"]
 ## Facts a closing rule reads at a season's start (ClubArcs.close_facts).
@@ -100,7 +103,7 @@ static func new_state() -> Dictionary:
 	return {"coach": {"seasons": 0, "games": 0, "flags": 0, "last_flag": 0, "start": 0, "seen": 0, "coached": {},
 			"club": "", "clubs": [], "sackings": 0, "moved": {}, "reprieves": 1, "retired": 0, "climbed": 0},
 			"people": {}, "active": {}, "done": {}, "counts": {"year": 0, "refusals": 0, "statements": 0}, "log": [], "move": {},
-			"offers": [], "state_offers": [], "sack": {}, "letter": {}, "nemesis": {}, "line": {}, "past": []}
+			"offers": [], "state_offers": [], "sack": {}, "letter": {}, "nemesis": {}, "line": {}, "past": [], "old_star": {}}
 
 
 ## An older or partial state: every key present.

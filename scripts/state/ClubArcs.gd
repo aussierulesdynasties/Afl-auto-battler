@@ -9,7 +9,7 @@ extends RefCounted
 ## The news kind every arc line is filed under.
 const NEWS_KIND := "coach_arc"
 ## The arcs about the coach you play this week: next week is too late, so another arc's beat waits for them.
-const THIS_WEEK := [OldAssistants.ARC, Nemesis.WEEK_ARC]
+const THIS_WEEK := [OldAssistants.ARC, Nemesis.WEEK_ARC, OldPlayers.WEEK_ARC]
 
 
 ## True when the career has a club (arcs need one).
@@ -40,6 +40,7 @@ static func season_start(gs) -> void:
 	_people(gs, st)
 	st["counts"] = {"year": year, "refusals": 0, "statements": 0}
 	Nemesis.season_start(gs)
+	OldPlayers.season_start(gs)
 	var defs := CoachArcs.all()
 	for id in (st["active"] as Dictionary).keys():
 		var def := CoachArcs.by_id(defs, str(id))
@@ -292,7 +293,8 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 	for k in ["rival_club", "father", "old_club", "old_chairman", "former", "suitor", "suitor_president", "assistant", "assistant_to",
 			"crisis_spark", "crisis_goal",
 			"old_name", "old_job", "old_from", "old_how", "old_side", "old_until", "old_said",
-			"nem_scene", "nem_club", "nem_over", "nem_stand", "nem_count", "nem_level", "nem_from"]:
+			"nem_scene", "nem_club", "nem_over", "nem_stand", "nem_count", "nem_level", "nem_from",
+			"old_last", "op_club", "op_side", "op_did"]:
 		if not f.has(k):
 			f[k] = ""
 	f.merge(Nemesis.live(gs, club), true)
@@ -467,6 +469,10 @@ static func trigger(gs, st: Dictionary, def: Dictionary, ctx: Dictionary, season
 			return Nemesis.trigger(gs, season_start)
 		"nemesis_week":
 			return Nemesis.week_trigger(gs, club, ctx, season_start)
+		"old_player":
+			return OldPlayers.trigger(gs, ctx, season_start)
+		"old_player_week":
+			return OldPlayers.week_trigger(gs, club, ctx, season_start)
 		"legacy":
 			if season_start and (int(c["seasons"]) + 1 >= int(tr.get("seasons_min", 10)) or int(c["games"]) >= int(tr.get("games_min", 250)) \
 					or int(c["flags"]) >= int(tr.get("flags_min", 2))):
@@ -610,6 +616,7 @@ static func _end(gs, st: Dictionary, def: Dictionary, rec: Dictionary, ending: S
 	CoachArcs.log_line(st, int(gs.season_year), label, str(def["id"]), "ENDS (%s): %s" % [ending, line])
 	gs.add_news(NEWS_KIND, line)
 	Nemesis.ended(gs, str(def["id"]), ending, rec.get("mem", {}))
+	OldPlayers.ended(gs, str(def["id"]), ending, rec.get("mem", {}))
 	# The challenger you backed won the club: he is the president now.
 	if str(def["id"]) == "board_feud" and ending == "won_over":
 		Presidents.take_over(gs, str(gs.my_club), true)
