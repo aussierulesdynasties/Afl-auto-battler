@@ -37,6 +37,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_cards")
 	_t("_test_moves")
 	_t("_test_books")
+	_t("_test_hall")
 	_t("_test_carry_on")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
@@ -425,3 +426,24 @@ func _test_carry_on() -> void:
 
 func _mine(job: String) -> Dictionary:
 	return GameState.club_staff(CLUB).get(job, {})
+
+
+## The Hall of Fame night: the coach you took over from asks you to speak, and a player who never forgave you
+## says so in his speech.
+func _test_hall() -> void:
+	_both("Hall of Fame", func(cid):
+		_cast(cid)
+		var l := Heirs.line(GameState)
+		l["n"] = 1
+		l["cid"] = cid
+		l["heir"] = {"rel": "assistant", "of": "Chloe McMillan", "cid": cid, "year": _year() - 1}
+		ClubArcs._st(GameState)["past"] = [{"name": "Chloe McMillan", "cid": cid, "from": 2030, "to": 2040, "record": [], "story": []}]
+		var boss := {"id": "was_you_0", "name": "Chloe McMillan", "coach": true, "club": CLUB, "flags": [[2031, CLUB]], "lost": 0, "spells": [[CLUB, 2030, 2040]]}
+		var out := [HallOfFame.ask_line(GameState, boss)]
+		for o in HallOfFame.options(GameState, boss):
+			out.append_array([o["words"], o["about"], o["said"]])
+		# His speech is read for the line about you: the rest of it is his.
+		var sore := {"id": "sore", "name": "Corey Vance", "coach": false, "club": CLUB, "inducted": 2040, "thought": 0, "spells": [[CLUB, 2030, 2036]]}
+		var said := HallOfFame.thanks(GameState, sore)
+		out.append(said.get_slice("\"", 1))
+		return out)
