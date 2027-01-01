@@ -118,6 +118,16 @@ const WROTE := {
 const TOLD := {
 	"You brushed off a promise you'd broken": "you broke a promise to {who} and wouldn't talk about it",
 	"You made good on a promise you'd broken": "you broke a promise to {who}, then made up for it",
+	"You kept him in when the papers wanted him out": "you kept picking {who} after the papers said he had to go",
+	"You ruled him out of a final against his word": "you ruled {who} out of a final, even though he said he was fit",
+	"You told him he isn't ready for a senior game": "you told {who} he wasn't ready for a senior game",
+	"You held him when he asked to go": "{who} asked to leave and you wouldn't trade him",
+	"You went to him when he wanted out": "{who} wanted to leave and you talked to him about it",
+	"You backed him for speaking up in the review": "you backed {who} for speaking up in a team review",
+	"You gave him the last word before a final": "you let {who} give the last speech before a final",
+	"You put him on a plane when his dad was in hospital": "you put {who} on a plane to see his dad in hospital",
+	"You told him to be there for the birth": "you told {who} to miss a game and be there for the birth of his child",
+	"You let him go home when he was homesick": "you let {who} go home because he was homesick",
 	"You backed him over his coach": "you backed {who} in an argument with his line coach",
 	"You took his coach's side against him": "you backed the line coach in an argument with {who}",
 }

@@ -119,6 +119,7 @@ func _test_reasons() -> void:
 		_check(str(PlayerBooks.WROTE[why]).contains("{y}") or why == "You held his debut back so his family could be there", "It says when: %s" % why)
 		_clean(PlayerBooks._wrote(why, 2031), why)
 		_check(PlayerBooks.told(why, "Mabey").contains("Mabey"), "A real man's version names him: %s" % PlayerBooks.told(why, "Mabey"))
+		_check(not PlayerBooks.told(why, "Mabey").contains(" when "), "It follows a \"when\", so it has none of its own: %s" % PlayerBooks.told(why, "Mabey"))
 	for k in PlayerBooks.TITLES:
 		for title in PlayerBooks.TITLES[k]:
 			_clean(str(title).replace("{pick}", "58"), "A title")
