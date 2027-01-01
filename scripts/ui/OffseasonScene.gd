@@ -2684,6 +2684,8 @@ func _request_card(id: String) -> PanelContainer:
 			said.append("Wanting to go home halves his chance.")
 		"games":
 			said.append("Wanting a game halves his chance.")
+		"pay":
+			said.append("Wanting more money halves his chance.")
 		"brother":
 			said.append("%s is harder to talk round because he wants to play with his brother." % GameDB.player_display_name(p))
 		"mate":

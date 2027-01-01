@@ -85,7 +85,7 @@ static func is_active(p: Dictionary) -> bool:
 ## (Being rested is the coach's call, so it does not count as being unfit.)
 static func fit(p: Dictionary) -> bool:
 	return int(p.get("injury_weeks", 0)) <= 0 and int(p.get("suspension_weeks", 0)) <= 0 \
-			and not p.has("season_ban")
+			and not p.has("season_ban") and not p.has("away_pay")
 
 
 ## Can he be backed from selection: few senior games on a career on record in

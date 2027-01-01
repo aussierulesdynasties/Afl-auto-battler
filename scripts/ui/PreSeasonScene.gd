@@ -344,9 +344,15 @@ func _hero(stop: String) -> String:
 		"story":
 			if GameState.preseason_week() == 0:
 				return "Before pre-season starts"
-			# Your promised captain comes up in any week (RecruitPromises); the rest are the bonding week's.
-			var owed: bool = not GameState.week_events.is_empty() and str((GameState.week_events[0] as Dictionary).get("tid", "")) == "contracts_promised_captain"
-			return ("Choose a captain, week %d" if owed else "Team bonding, week %d") % GameState.preseason_week()
+			# Your promised captain comes up in any week (RecruitPromises), and so does a star who stayed
+			# home over his pay (Standoffs); the rest are the bonding week's.
+			var first := "" if GameState.week_events.is_empty() else str((GameState.week_events[0] as Dictionary).get("tid", ""))
+			var called := "Team bonding, week %d"
+			if first == "contracts_promised_captain":
+				called = "Choose a captain, week %d"
+			elif first.begins_with(Standoffs.TID):
+				called = "Training, week %d"
+			return called % GameState.preseason_week()
 	return "Week %d of %d" % [mini(PreSeason.weeks(), GameState.preseason_week() + 1), PreSeason.weeks()]
 
 

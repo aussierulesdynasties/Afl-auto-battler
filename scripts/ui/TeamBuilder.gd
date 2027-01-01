@@ -1706,6 +1706,8 @@ func _why_out(p: Dictionary) -> String:
 		return "Suspended"
 	if p.has("season_ban"):
 		return "Banned for %d" % int(p["season_ban"])
+	if Standoffs.away(p):
+		return "Staying home"
 	return "Unavailable"
 
 

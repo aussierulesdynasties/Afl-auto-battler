@@ -102,6 +102,16 @@ A man who goes carries `p["feud_out"]`, read by `_collect_trade_requests` and `_
 one of yours who asks after trades open goes through `GameState::ask_out_now`. `Feuds.close` (from
 `_close_free_agency`) settles a promise or an unanswered card.
 
+**Stand-offs over pay.** `scripts/state/Standoffs.gd`: `Standoffs.open` (from `open_preseason`) picks at
+most one badly underpaid star in the league who doesn't turn up to training (`gs.standoffs["live"]`,
+`p["away_pay"]`, read by `Ratings.available` and `Backing.fit`). Yours is a card at the pre-season's
+"story" stop, answered through `resolve_card` (`Standoffs.answered`); a rival's coach answers in
+`Standoffs.week`, which also runs the papers and the walk back in. `Standoffs.after_round` counts the
+rounds a stubborn one misses and those he is short of fitness for (`p["short_prep"]`, `ListStings.legs`).
+One made to wait or promised a trade carries `p["pay_out"]`, read by `trade_ask`; while he asks,
+`p["wants_pay"]` is what his new club has to pay him (`Contracts.raise_due`, `Standoffs.joined`).
+`Standoffs.close` (from `_close_free_agency`) settles the promise.
+
 **Promises.** Promise state stays where it was (`p["backed"]`, `p["expects_game"]`,
 `p["dev_talk"]`, `gs.board["promise"]`); `Promises.made` and `Promises.settle` are the one door.
 `GameState.coach_word` = `{"made", "kept", "broken", "lapsed", "log", "open"}`; `"open"` holds
@@ -213,7 +223,7 @@ outlives him; a card from an older save has neither and is never guessed at. A r
 father, brother or cousin the game knows is given no made-up brother (`PlayerRelations.has_real_family`).
 
 **Save and load.** `GameState::_save_state` writes `relations`, `coach_word`, `coach_standing`,
-`club_standing`, `bonds`, `council`, `factions`, `feuds`, `story`. `GameState::_restore_career` reads
+`club_standing`, `bonds`, `council`, `factions`, `feuds`, `standoffs`, `story`. `GameState::_restore_career` reads
 each with an empty default, runs `Bonds.ensure`, migrates an old story calendar
 (`StoryEngine.is_old_calendar`, `migrate_calendar`), then `StoryEngine.ensure`, `Council.ensure`
 and `Ambitions.ensure`. Temperament and ambition save with the player dictionary.
@@ -242,6 +252,7 @@ and `Ambitions.ensure`. Temperament and ambition save with the player dictionary
 | run_temperament_tests | test_temperament.gd: data, one or two with no clash, same each start, levers, save. |
 | run_bonds_tests | Seeding, both sides, cap, fallout, season turn, save, match dice untouched. |
 | run_feuds_tests | test_feuds.gd: how a feud starts, grows and ends, the card and each answer, rivals, trades closing on a promise, save. |
+| run_standoffs_tests | test_standoffs.gd: who stays home and why, the card and each answer, rivals, the walk back in, the season's end, the promise, save. |
 | run_promises_tests | test_promises.gd: one door, coach_word, Respect and Authority at every club. |
 | run_council_tests | Seats, loyalty, pitches, side reading, walk-outs, sway, save, a real tap, dice untouched. |
 | run_factions_tests | test_factions.gd: pressure, demands, ultimatums, answers, cards, morale, trade ask, save. |

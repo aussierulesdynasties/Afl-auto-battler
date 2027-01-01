@@ -56,7 +56,7 @@ const WEIGHT := {
 ## A move that brought him to you matters more than one between two other clubs.
 const CAME_TO_US := 6.0
 ## What he wanted when he asked for a trade (TradeRequests' reasons).
-const WANT_WORDS := {"home": "He wanted to go home", "games": "He wanted a game", "feud": "He couldn't stand a teammate",
+const WANT_WORDS := {"home": "He wanted to go home", "games": "He wanted a game", "feud": "He couldn't stand a teammate", "pay": "He wanted more money",
 		"brother": "He wanted to play with his brother", "mate": "He wanted to play with his best mate"}
 ## The other awards told, as [honour roll key, name].
 const AWARDS := [["coleman", "Coleman Medal"], ["norm_smith", "Norm Smith Medal"], ["rising_star", "Rising Star"]]
