@@ -123,7 +123,7 @@ Every switch went on for good in #1072 and #1074 (director 2026-11-06: "i dont w
 - Captaincy meaning (composure, late-game stability): wanted, later (T5.Q12). Personality types became temperaments (rules 5.171-5.172, #2156).
 - Presentation wishlist: coach appearance, premiership guernsey history, player card
   evolution, record-breaker marks, legends wall, archive gallery, dynamic
-  crowd, season poster, user guernseys and logos. (In already, at least in part: draft class names and how each class turned out (#2866); a club great's farewell, told by how he left (#2871); club records, legends and past seasons in the almanac; an honour board; the 3D crowd rises for a goal. Coach of the Year: built 2026-11-13. Clash and heritage guernseys: built on the 3D player. Stadium identity: row 202.)
+  crowd, user guernseys and logos. (In already, at least in part: a poster for every season you coach, in the Club Almanac (`SeasonPoster.gd`, 2027-01-01); draft class names and how each class turned out (#2866); a club great's farewell, told by how he left (#2871); club records, legends and past seasons in the almanac; an honour board; the 3D crowd rises for a goal. Coach of the Year: built 2026-11-13. Clash and heritage guernseys: built on the 3D player. Stadium identity: row 202.)
 - Deferred by ruling: league rule changes (P-57, not yet). Weather at a break is built (row 160, #1558).
 
 ## Working rules
