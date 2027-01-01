@@ -84,7 +84,7 @@ static func tell(ctx: Dictionary) -> Array:
 		beats.append_array(_results(ch, ctx))
 		beats.append_array(_ending(ch, ctx))
 		told = told or not (ch["seasons"] as Array).is_empty() or not (ch["aside"] as Array).is_empty()
-		var lines := _say(_fit(beats), str(ch["name"]))
+		var lines := _say(_fit(beats), str(ch["name"]), Coaches.pronouns(ctx["coach"]))
 		if not lines.is_empty():
 			out.append({"club": ch["club"], "from": ch["from"], "to": ch["to"], "lines": lines, "text": " ".join(PackedStringArray(lines))})
 	return out if told else []
@@ -133,7 +133,7 @@ static func _chapters(ctx: Dictionary) -> Array:
 		if not out.is_empty():
 			out[-1]["last"] = false
 			out[-1]["next"] = st
-		out.append({"club": st["club"], "from": st["from"], "to": st["to"], "name": name, "seasons": _seasons(ctx, st), "before": before,
+		out.append({"club": st["club"], "from": st["from"], "to": st["to"], "name": name, "his": Coaches.pronouns(ctx["coach"])["his"], "seasons": _seasons(ctx, st), "before": before,
 				"aside": aside, "after": [], "first": out.is_empty(), "last": true, "next": {},
 				"here": int(st["from"]) < known})
 		before = []
@@ -606,7 +606,7 @@ static func _fit(beats: Array) -> Array:
 
 ## The sentences. He is "He" only straight after a sentence about him that names no other man, and the
 ## club is "They" only straight after a sentence that starts with it: otherwise both are named.
-static func _say(beats: Array, name: String) -> Array:
+static func _say(beats: Array, name: String, words_for: Dictionary) -> Array:
 	var angles: Dictionary = bank().get("angles", {})
 	var out := []
 	var him := false
@@ -621,7 +621,10 @@ static func _say(beats: Array, name: String) -> Array:
 		for s in def["slots"]:
 			slots[s] = str(b["facts"].get(s, ""))
 		if slots.has("who"):
-			slots["who"] = "he" if him else name
+			slots["who"] = str(words_for["he"]) if him else name
+		for k in ["him", "his"]:
+			if slots.has(k):
+				slots[k] = str(words_for[k])
 		if slots.has("they"):
 			slots["they"] = "they" if them else str(b["facts"]["club"])
 		var said := words.format(slots)
@@ -652,14 +655,14 @@ static func _all(ch: Dictionary) -> String:
 		if ss.size() == 2:
 			return "both %d and %d" % [int(ss[0]["y"]), int(ss[1]["y"])]
 		return "every season from %d to %d" % [int(ss[0]["y"]), int(ss[-1]["y"])]
-	return ("both of his seasons" if ss.size() == 2 else "all %s of his seasons" % _word(ss.size())) + (" so far" if int(ch["to"]) == 0 else "")
+	return ("both of %s seasons" % ch["his"] if ss.size() == 2 else "all %s of %s seasons" % [_word(ss.size()), ch["his"]]) + (" so far" if int(ch["to"]) == 0 else "")
 
 
 static func _of(ch: Dictionary) -> String:
 	var ss: Array = ch["seasons"]
 	if ch["here"]:
 		return "the %s seasons from %d to %d" % [_word(ss.size()), int(ss[0]["y"]), int(ss[-1]["y"])]
-	return "his %s seasons%s" % [_word(ss.size()), " so far" if int(ch["to"]) == 0 else ""]
+	return "%s %s seasons%s" % [ch["his"], _word(ss.size()), " so far" if int(ch["to"]) == 0 else ""]
 
 
 ## Where a club finished that season: "last", or its place.

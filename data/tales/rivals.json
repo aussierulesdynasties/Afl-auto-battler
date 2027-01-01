@@ -1,5 +1,5 @@
 {
-	"_about": "A rival coach's career, a chapter for each club he has been senior coach of (scripts/sim/RivalTale.gd). Same shape as the other story banks: each angle declares the slots its phrase may use, and CareerTale.validate rejects any other. {who} is his surname, or He straight after a sentence about him; {they} is his club, or They straight after a sentence that starts with it. Every sentence is a thing the save recorded, said fairly: most of these coaches are real people.",
+	"_about": "A rival coach's career, a chapter for each club (scripts/sim/RivalTale.gd). Same shape as the other story banks: each angle declares the slots its phrase may use, and CareerTale.validate rejects any other. {who} is the coach's surname, or He (She) straight after a sentence about the coach, and {him} and {his} follow Coaches.pronouns; {they} is his club, or They straight after a sentence that starts with it. Every sentence is a thing the save recorded, said fairly: most of these coaches are real people.",
 	"angles": {
 		"here": {
 			"slots": ["name", "club", "year"],
@@ -22,36 +22,36 @@
 			"coach": ["{name} played {games} for {old} before going into coaching."]
 		},
 		"assistant_clubs": {
-			"slots": ["name", "seasons", "clubs", "club", "year"],
-			"coach": ["{name} was an assistant coach for {seasons}, at {clubs}, before {club} made him their senior coach for {year}."]
+			"slots": ["name", "seasons", "clubs", "club", "him", "year"],
+			"coach": ["{name} was an assistant coach for {seasons}, at {clubs}, before {club} made {him} their senior coach for {year}."]
 		},
 		"assistant_one": {
-			"slots": ["name", "old", "seasons", "club", "year"],
-			"coach": ["{name} was an assistant coach at {old} for {seasons} before {club} made him their senior coach for {year}."]
+			"slots": ["name", "old", "seasons", "club", "him", "year"],
+			"coach": ["{name} was an assistant coach at {old} for {seasons} before {club} made {him} their senior coach for {year}."]
 		},
 		"assistant_same": {
-			"slots": ["name", "club", "seasons", "year"],
-			"coach": ["{name} was an assistant coach at {club} for {seasons} before they made him senior coach for {year}."]
+			"slots": ["name", "club", "seasons", "him", "year"],
+			"coach": ["{name} was an assistant coach at {club} for {seasons} before they made {him} senior coach for {year}."]
 		},
 		"assistant_same_job": {
-			"slots": ["name", "owner", "job", "seasons", "year"],
-			"coach": ["{name} was {owner} {job} for {seasons} before they made him senior coach for {year}."]
+			"slots": ["name", "owner", "job", "seasons", "him", "year"],
+			"coach": ["{name} was {owner} {job} for {seasons} before they made {him} senior coach for {year}."]
 		},
 		"assistant_clubs_again": {
-			"slots": ["name", "seasons", "clubs", "club", "year"],
-			"coach": ["{name} spent {seasons} as an assistant coach, at {clubs}, before {club} gave him another go as senior coach in {year}."]
+			"slots": ["name", "seasons", "clubs", "club", "him", "year"],
+			"coach": ["{name} spent {seasons} as an assistant coach, at {clubs}, before {club} gave {him} another go as senior coach in {year}."]
 		},
 		"assistant_one_again": {
-			"slots": ["name", "seasons", "old", "club", "year"],
-			"coach": ["{name} spent {seasons} as an assistant coach at {old} before {club} gave him another go as senior coach in {year}."]
+			"slots": ["name", "seasons", "old", "club", "him", "year"],
+			"coach": ["{name} spent {seasons} as an assistant coach at {old} before {club} gave {him} another go as senior coach in {year}."]
 		},
 		"assistant_same_again": {
-			"slots": ["name", "seasons", "club", "year"],
-			"coach": ["{name} spent {seasons} as an assistant coach at {club} before they gave him another go as senior coach in {year}."]
+			"slots": ["name", "seasons", "club", "him", "year"],
+			"coach": ["{name} spent {seasons} as an assistant coach at {club} before they gave {him} another go as senior coach in {year}."]
 		},
 		"assistant_same_job_again": {
-			"slots": ["name", "seasons", "owner", "job", "year"],
-			"coach": ["{name} spent {seasons} as {owner} {job} before they gave him another go as senior coach in {year}."]
+			"slots": ["name", "seasons", "owner", "job", "him", "year"],
+			"coach": ["{name} spent {seasons} as {owner} {job} before they gave {him} another go as senior coach in {year}."]
 		},
 		"made": {
 			"slots": ["club", "name", "year"],
@@ -86,24 +86,24 @@
 			"coach": ["{club} had just sacked you, so they gave {name} your old job for {year}."]
 		},
 		"first_flag": {
-			"slots": ["who"],
-			"coach": ["{who} won the flag in his first season there."]
+			"slots": ["who", "his"],
+			"coach": ["{who} won the flag in {his} first season there."]
 		},
 		"first_flag_all": {
-			"slots": ["who", "club", "all"],
-			"coach": ["{who} won the flag in his first season there, and took {club} to the Grand Final in {all}."]
+			"slots": ["who", "his", "club", "all"],
+			"coach": ["{who} won the flag in {his} first season there, and took {club} to the Grand Final in {all}."]
 		},
 		"every_gf": {
 			"slots": ["who", "club", "all"],
 			"coach": ["{who} took {club} to the Grand Final in {all}."]
 		},
 		"first_lost": {
-			"slots": ["who", "club", "opp"],
-			"coach": ["{who} took {club} to the Grand Final in his first season, but {opp} beat them."]
+			"slots": ["who", "club", "his", "opp"],
+			"coach": ["{who} took {club} to the Grand Final in {his} first season, but {opp} beat them."]
 		},
 		"first_lost_was": {
-			"slots": ["club", "was", "name", "opp"],
-			"coach": ["{club} had just finished {was}, and {name} took them to the Grand Final in his first season, but {opp} beat them."]
+			"slots": ["club", "was", "name", "his", "opp"],
+			"coach": ["{club} had just finished {was}, and {name} took them to the Grand Final in {his} first season, but {opp} beat them."]
 		},
 		"flag": {
 			"slots": ["who", "year", "club", "opp"],
@@ -114,8 +114,8 @@
 			"coach": ["{who} won the flag in {year}."]
 		},
 		"flag_sacked_him": {
-			"slots": ["who", "year", "club", "opp"],
-			"coach": ["{who} won the flag in {year}, when {club} beat {opp}, the club that had sacked him, in the Grand Final."]
+			"slots": ["who", "year", "club", "opp", "him"],
+			"coach": ["{who} won the flag in {year}, when {club} beat {opp}, the club that had sacked {him}, in the Grand Final."]
 		},
 		"flag_you": {
 			"slots": ["year", "owner", "bare", "yours"],
@@ -150,12 +150,12 @@
 			"coach": ["In {year} {yours} beat {owner} {bare} in the Grand Final."]
 		},
 		"lost_yous_only": {
-			"slots": ["who", "k", "years", "yours", "times"],
-			"coach": ["{who} lost only {k} Grand Finals, in {years}, and {yours} beat him {times}."]
+			"slots": ["who", "k", "years", "yours", "him", "times"],
+			"coach": ["{who} lost only {k} Grand Finals, in {years}, and {yours} beat {him} {times}."]
 		},
 		"lost_yous": {
-			"slots": ["who", "k", "years", "yours", "times"],
-			"coach": ["{who} lost {k} Grand Finals, in {years}, and {yours} beat him {times}."]
+			"slots": ["who", "k", "years", "yours", "him", "times"],
+			"coach": ["{who} lost {k} Grand Finals, in {years}, and {yours} beat {him} {times}."]
 		},
 		"lost_yous_clubs": {
 			"slots": ["who", "k", "years"],
@@ -262,8 +262,8 @@
 			"coach": ["You had just left {club}, so they gave {name} your old job."]
 		},
 		"first_lost_was_last": {
-			"slots": ["club", "name", "opp"],
-			"coach": ["{club} had just finished last, and {name} took them to the Grand Final in his first season, but {opp} beat them."]
+			"slots": ["club", "name", "his", "opp"],
+			"coach": ["{club} had just finished last, and {name} took them to the Grand Final in {his} first season, but {opp} beat them."]
 		},
 		"flags_now": {
 			"slots": ["who", "k", "club", "years"],
@@ -274,16 +274,16 @@
 			"coach": ["{who} has won {k} flags with {club}."]
 		},
 		"first_pos": {
-			"slots": ["they", "pos"],
-			"coach": ["{they} finished {pos} in his first season."]
+			"slots": ["they", "pos", "his"],
+			"coach": ["{they} finished {pos} in {his} first season."]
 		},
 		"end_sacked_flags": {
-			"slots": ["ago", "club", "pos", "name"],
-			"coach": ["{ago} after his last flag, {club} finished {pos} and sacked {name}."]
+			"slots": ["ago", "his", "club", "pos", "name"],
+			"coach": ["{ago} after {his} last flag, {club} finished {pos} and sacked {name}."]
 		},
 		"end_sacked_flags_you": {
-			"slots": ["ago", "club", "pos", "name"],
-			"coach": ["{ago} after his last flag, {club} finished {pos}, sacked {name} and hired you."]
+			"slots": ["ago", "his", "club", "pos", "name"],
+			"coach": ["{ago} after {his} last flag, {club} finished {pos}, sacked {name} and hired you."]
 		},
 		"aside_later": {
 			"slots": ["club", "name", "year"],
@@ -302,8 +302,8 @@
 			"coach": ["{who} is now your {job}."]
 		},
 		"waiting": {
-			"slots": ["who"],
-			"coach": ["{who} is still waiting for his first flag."]
+			"slots": ["who", "his"],
+			"coach": ["{who} is still waiting for {his} first flag."]
 		},
 		"end_retired": {
 			"slots": ["who", "year"],
@@ -402,8 +402,8 @@
 			"coach": ["{who} is now your {job} at {to}."]
 		},
 		"now_back": {
-			"slots": ["who", "owner", "job", "back"],
-			"coach": ["{who} is now {owner} {job}, back at the club that sacked him in {back}."]
+			"slots": ["who", "owner", "job", "back", "him"],
+			"coach": ["{who} is now {owner} {job}, back at the club that sacked {him} in {back}."]
 		},
 		"until": {
 			"slots": ["name", "clubs", "last"],

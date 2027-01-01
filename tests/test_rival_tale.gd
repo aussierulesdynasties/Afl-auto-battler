@@ -40,6 +40,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_endings")
 	_t("_test_only_what_is_known")
 	_t("_test_nothing_to_tell")
+	_t("_test_she")
 	_t("_test_you_are_an_heir")
 	_t("_test_archive_keeps_how_he_went")
 	_t("_test_reads_right")
@@ -191,6 +192,25 @@ func _test_only_what_is_known() -> void:
 	# A roll from before the ladder was kept.
 	var bare := [{"year": 2031, "premier": "STK", "runner_up": "COL"}, {"year": 2032, "premier": "ESS"}]
 	_says(_ctx(_coach("Al Gone", [["ESS", "SC", 2031, 0]]), bare), ["He won the flag in 2032."], "an old season")
+
+
+## Collingwood call Chloe McMillan "she", so her story does, in every sentence that could say otherwise.
+func _test_she() -> void:
+	var seeded := Coaches.seed("FRE")
+	_check(Coaches.SHE.all(func(cid): return seeded.has(cid)), "each is in the coach file")
+	_check(str(seeded["C_chloe_mcmillan"]["real_name"]) == "Chloe McMillan", "by the right id")
+	var he := RegEx.create_from_string("(?i)\\b(he|him|his)\\b")
+	for base in [_great(), _sad(), _odd()]:
+		for more in [{}, {"sacked_by": {"WBD": 2040, "GEE": 2030}}]:
+			var ctx: Dictionary = base.duplicate()
+			ctx["coach"] = (base["coach"] as Dictionary).merged({"cid": "C_chloe_mcmillan", "real_name": "Chloe McMillan"}, true).merged(more, true)
+			var said := _text(ctx)
+			_check(he.search(said) == null, "never he: %s" % said)
+			_check(said.contains("She ") and said.contains(" her "), "she and her: %s" % said)
+	# A phrase with the word written in would say it of everyone.
+	for a in RivalTale.bank()["angles"]:
+		_check(he.search(str(RivalTale.bank()["angles"][a]["coach"][0]).replace("{him}", "").replace("{his}", "")) == null, "%s leaves the word to the coach" % a)
+	_check(Coaches.pronouns({"cid": "C_ben_rutten"})["he"] == "he", "everyone else as before")
 
 
 func _test_nothing_to_tell() -> void:
