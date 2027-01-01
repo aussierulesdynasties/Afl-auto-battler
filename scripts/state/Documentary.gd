@@ -602,7 +602,7 @@ static func air(gs) -> void:
 			said = 1
 	# A coach who has left the club since takes none of it with him.
 	if moved != 0 and (mine or not bool(d["you"])):
-		Promises.move(gs, moved, 0, "What the TV show had you doing about your players' fights" if mine else "The TV show", "" if mine else club)
+		Promises.move(gs, moved, 0, "Players saw on TV how you dealt with the trouble between teammates" if mine else "Players saw on TV how the coach dealt with the trouble between teammates", "" if mine else club)
 	d["aired"] = {"y": int(gs.season_year), "club": club, "you": bool(d["you"]), "scenes": scenes, "cut": bool(d.get("asked_cut", false)),
 			"respect": moved if mine else 0, "known": ring, "with": with, "word": said, "seen": false}
 	if not ring.is_empty() and Raids.group(gs, club).is_empty():
@@ -688,7 +688,7 @@ static func came_of_it(gs) -> Array:
 	var out := []
 	var r := int(a["respect"])
 	if r != 0:
-		out.append("Your Respect went %s %d points." % ["up" if r > 0 else "down", absi(r)])
+		out.append("Your players saw on TV how you dealt with the trouble between teammates, and they respect you %s for it." % ("more" if r > 0 else "less"))
 	for s in a["scenes"]:
 		if bool(s.get("known", false)):
 			out.append("Other clubs know that %s." % _unhappy(s).replace("their coach", "you"))
@@ -698,8 +698,8 @@ static func came_of_it(gs) -> Array:
 	if int(a["word"]) != 0:
 		var k := "promise" if int(a["word"]) < 0 else "kept"
 		var who := str((a["scenes"] as Array).filter(func(s): return str(s["k"]) == k)[0]["names"][0])
-		out.append("Free agents know that you broke your promise to %s. They trust our promises half as much this off-season." % who if k == "promise" \
-				else "Free agents know that you kept your promise to %s. Our promises mean more to them this off-season." % who)
+		out.append("Free agents know that you broke your promise to %s, and they're less likely to believe what you promise them this off-season." % who if k == "promise" \
+				else "Free agents know that you kept your promise to %s, and they're more likely to believe what you promise them this off-season." % who)
 	if bool(a["cut"]):
 		out.append("The papers reported that you asked for a scene to be cut.")
 	return out
