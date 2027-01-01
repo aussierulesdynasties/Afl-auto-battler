@@ -2,7 +2,8 @@ extends Control
 ## The club almanac (plan step 1c; Almanac.gd): the coach's career, one page per season, as a
 ## line of years, newest first. A year says at a glance where you finished, what you won and
 ## lost, how the finals went, the premiers and your best and fairest; a tap opens its page in
-## place: the story of the season, its awards, records and farewells. With the years stand your
+## place: the story of the season, its awards, records and farewells. Over the years hang the
+## seasons' posters (SeasonPosterWall). With the years stand your
 ## own record under the flags you won, every club's records and your club's legends: beside them
 ## on a wide screen, behind tabs on a phone. Until a first season is written the page is a
 ## cabinet waiting to be filled. Read-only: everything here was written at a season's end from
@@ -60,11 +61,19 @@ func _ready() -> void:
 	_build()
 
 
-## Builds the page again with every scroll where it was.
+## Builds the page again with every scroll where it was, and an open poster at its new size.
 func _again() -> void:
 	var places := UiKit.scroll_places(_root)
 	_build()
 	UiKit.restore_places(_root, places)
+	var at := SeasonPosterWall.at(self)
+	if at >= 0:
+		SeasonPosterWall.open(self, Almanac.rows(GameState.almanac, GameState.honour_roll), at)
+
+
+## Back closes an open poster first.
+func handle_back() -> bool:
+	return SeasonPosterWall.close(self)
 
 
 ## Fills the page: the seasons and your record, the club's eras, its records, the legends.
@@ -97,7 +106,11 @@ func _wide_page(room: float, seasons: Array, eras: Control, records: Control, go
 	var beside := [coach, eras, records, gone, classes, families].filter(func(c): return c != null)
 	var side_w := minf(SIDE_W, room * 0.36) if not beside.is_empty() else 0.0
 	var lead_w := room - side_w - UiKit.Space.SPREAD if not beside.is_empty() else minf(room, WIDE)
-	var lead := _years(seasons, lead_w) if not seasons.is_empty() else _waiting(lead_w, true)
+	var lead := UiKit.vbox(UiKit.Space.COLUMN)
+	var posters := SeasonPosterWall.row(self, seasons, true)
+	if posters != null:
+		lead.add_child(posters)
+	lead.add_child(_years(seasons, lead_w) if not seasons.is_empty() else _waiting(lead_w, true))
 	lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_child(lead)
 	if not beside.is_empty():
@@ -120,6 +133,9 @@ func _phone_page(room: float, seasons: Array, eras: Control, records: Control, g
 		first.add_child(_waiting(room, false))
 	if coach != null:
 		first.add_child(coach)
+	var posters := SeasonPosterWall.row(self, seasons, false)
+	if posters != null:
+		first.add_child(posters)
 	if not seasons.is_empty():
 		first.add_child(_years(seasons, room))
 	var parts := {"seasons": first}

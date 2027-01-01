@@ -100,6 +100,7 @@ static func season_entry(gs) -> Dictionary:
 	var parts := story_parts(entry, digest)
 	entry[PARTS_KEY] = parts
 	entry[STORY_KEY] = compose(parts)
+	entry[SeasonPosters.KEY] = SeasonPosters.kept(gs, entry)
 	return entry
 
 
