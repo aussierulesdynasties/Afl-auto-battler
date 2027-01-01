@@ -20,8 +20,10 @@ extends RefCounted
 ##           now), clubs [{code, name, from, to, why, chairman}] (every club
 ##           coached, oldest first), sackings, moved {year, why, from, to},
 ##           reprieves (second chances left: a sacking with one left offers
-##           jobs elsewhere; with none the coaching career is over), retired
-##           (the year he retired, 0 while coaching)
+##           jobs elsewhere; with none, a state league job once, then the
+##           coaching career is over), retired (the year he retired, 0 while
+##           coaching), climbed (the year he took that state league job, 0 for
+##           never: LastClimb)
 ##   move    a club change decided at a season's close, made at the rollover
 ##   offers  the clubs with a job open for him after a sacking, until he takes
 ##           one or retires: [{code, name, finish, list, goal, why_open}]
@@ -96,7 +98,7 @@ static func by_id(defs: Array, id: String) -> Dictionary:
 ## A new arcs store: the coach's record at zero, no arcs active or done, and an empty log.
 static func new_state() -> Dictionary:
 	return {"coach": {"seasons": 0, "games": 0, "flags": 0, "last_flag": 0, "start": 0, "seen": 0, "coached": {},
-			"club": "", "clubs": [], "sackings": 0, "moved": {}, "reprieves": 1, "retired": 0},
+			"club": "", "clubs": [], "sackings": 0, "moved": {}, "reprieves": 1, "retired": 0, "climbed": 0},
 			"people": {}, "active": {}, "done": {}, "counts": {"year": 0, "refusals": 0, "statements": 0}, "log": [], "move": {},
 			"offers": [], "state_offers": [], "sack": {}, "letter": {}, "nemesis": {}, "line": {}, "past": []}
 

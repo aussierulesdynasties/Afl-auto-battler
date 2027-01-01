@@ -96,15 +96,15 @@ static func season_close(gs) -> void:
 
 ## Sacked at the season's close. His time at the club is over either way, so
 ## every arc there ends now. With a reprieve left, a few clubs have a job open
-## for him (the Hub's sacked card lists them); with none, or no club to go
-## to, his coaching career is over. The board stays "sacked" until he takes
+## for him (the Hub's sacked card lists them); with none, only the state leagues
+## do, once (LastClimb); with no club to go to, his coaching career is over. The board stays "sacked" until he takes
 ## a job, so the Hub shows the sacked card.
 static func _sacked(gs, st: Dictionary) -> void:
 	var year := int(gs.season_year)
 	var heir_id := str((st["active"].get("assistant", {}) as Dictionary).get("mem", {}).get("assistant_id", ""))
 	var again := int(st["coach"]["reprieves"]) > 0
 	var jobs := _jobs_after_sack(gs, st) if again else []
-	var state_jobs := StateJob.jobs_after_afl_sack(gs) if again else []
+	var state_jobs := StateJob.jobs_after_afl_sack(gs) if again else LastClimb.jobs(gs)
 	_assistant_leaves(gs, st)
 	_close_for_move(gs, st)
 	st["sack"] = {"from": str(gs.my_club), "year": year, "heir": heir_id}
@@ -120,7 +120,8 @@ static func _sacked(gs, st: Dictionary) -> void:
 	for o in jobs + state_jobs:
 		names.append(str(o["name"]))
 	CoachArcs.log_line(st, year, "Season end", "move", "Sacked by %s. Jobs open at %s." % [club, ", ".join(names)])
-	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s. %s have a senior job open." % [club, _and_list(names)])
+	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s. %s have a senior job open." % [club, _and_list(names)] if again
+			else LastClimb.sacked_news(club, names))
 
 
 ## `names` joined as "A, B and C".
@@ -207,7 +208,8 @@ static func take_job(gs, code: String) -> bool:
 ## The reprieve is spent, as at an AFL club. The club that sacked him names its
 ## new senior coach and plays out this off-season under its own staff
 ## (GameState.offseason_by_staff), and from here the career is a state coach's
-## (StateJob.after_sack): a strong season there brings an AFL board's letter.
+## (StateJob.after_sack): a strong season there brings an AFL board's letter, or,
+## with no second chance left, only a premiership does (LastClimb).
 static func take_state_job(gs, code: String) -> bool:
 	var st := ClubArcs._st(gs)
 	var pick := {}
@@ -220,6 +222,10 @@ static func take_state_job(gs, code: String) -> bool:
 	var year := int(sk.get("year", gs.season_year))
 	var from := str(sk.get("from", gs.my_club))
 	var league := str(pick["league"])
+	var climb := LastClimb.choosing(gs)
+	if climb:
+		st["coach"]["climbed"] = year
+		Heirs.unpick(gs)
 	st["offers"] = []
 	st["state_offers"] = []
 	st["coach"]["reprieves"] = maxi(0, int(st["coach"]["reprieves"]) - 1)
@@ -248,6 +254,8 @@ static func take_state_job(gs, code: String) -> bool:
 	Nemesis.you_moved(gs, from, "", {}, year)
 	HonourBoard.change_club(gs, from, "")
 	StateJob.after_sack(gs, code, from, year)
+	if climb:
+		gs.state_job["climb"] = true
 	gs.add_news(ClubArcs.NEWS_KIND, "Sacked by %s, you are the new senior coach of %s, in the %s. %s" % [
 			GameDB.club_name(from), GameDB.club_name(code), league, successor_line(gs, from, code, year)])
 	return true
@@ -361,6 +369,8 @@ static func record_lines(gs) -> PackedStringArray:
 static func reprieve_line(gs) -> String:
 	if reprieves(gs) > 0:
 		return "Sacked here, you would get one more chance at another club."
+	if LastClimb.possible(gs):
+		return LastClimb.warning()
 	return "This is your last chance: sacked again and your coaching career is over. A premiership earns you another."
 
 
