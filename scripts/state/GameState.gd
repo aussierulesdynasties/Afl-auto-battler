@@ -10661,8 +10661,7 @@ func open_offseason(keep_staff := false) -> void:
 	trade_table = []
 	ClubTies.new_offseason(self)
 	_collect_trade_requests()
-	Raids.on_you(self)
-	Raids.rivals(self)
+	Raids.trades_open(self)
 	OffseasonCards.trades_open(self)
 	LegacyRollover.canon_requests(self)
 	Season.beat()

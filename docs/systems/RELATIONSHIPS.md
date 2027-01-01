@@ -166,9 +166,10 @@ club's marks on you and on each rival senior coach. `GameState::_execute_trade` 
 **Raids** (director, 2026-12-31). When a group of the kinds in `Factions.TURNED` gives up on its
 coach or is broken up, `GameState::faction_answer` keeps it (`Raids.note`, `GameState.raids`).
 In the off-season you can go after one of a rival's group (`Raids.go`: quiet or through his club),
-and one rival rings one of yours (`Raids.on_you`, from `GameState::open_offseason`). Rivals ring
-each other's the same way (`Raids.rivals`; `Raids.not_talking`, read by `_trade_ban_breaks`, keeps
-the two clubs from any other deal). All end as an
+and one rival rings one of yours (`Raids.trades_open`, from `GameState::open_offseason`). Rivals ring
+each other's the same way (`Raids.rivals`), once trades close if there was someone for you to ring
+(`Raids.close`), at once if not. `Raids.not_talking`, read by `_trade_ban_breaks`, keeps the two
+clubs from any other deal, and the men you could ring from being traded before then. All end as an
 ordinary trade request; `Raids.refusal` and `Raids.outbid` are read by `GameState::evaluate_trade`,
 `Raids.close` when trades close.
 

@@ -19,7 +19,9 @@ extends RefCounted
 ##            you rang behind goes first; otherwise the one that wants him most.
 ##   a rival  at another rival, once an off-season, by the same rules: the two won't
 ##            trade with each other again that off-season, and the club rung behind
-##            goes first when its turn comes.
+##            goes first when its turn comes. While you have someone to ring they wait
+##            until trades close, and none of those men is traded before then (director,
+##            2027-01-01: "Let me ring first").
 ## His club gets its one try to keep him either way (TradeRequests.stay_chance: his
 ## opinion of his coach). From there he is a player who has asked out, at the price
 ## that has always been (TradePrice, TradeRequests.KEEP): a raid makes nobody cheaper.
@@ -30,6 +32,7 @@ extends RefCounted
 ##    "theirs": {"y", "by", "club", "id", "back"},             the rival's raid on you
 ##    "past": [{"y", "by", "club", "id", "name", "got"}]}      who you rang on the quiet,
 ##            and with "rival": true, who a rival ("by") rang
+##    "held": {"y", "ids"}}                                    the men rivals leave to you until trades close
 ## "by" is otherwise the club you coached. A save without it has none.
 
 ## The ways to go about it.
@@ -136,15 +139,6 @@ static func pitch(gs, club: String) -> String:
 			first = " %s has asked for a trade, so every club is already after him." % who
 		elif not (gs.season.lists[club] as Array).has(leader):
 			first = " %s has already left the club." % who
-	for e in between(gs):
-		if str(e["club"]) == club:
-			var by := GameDB.club_name(str(e["by"]))
-			if bool(e["got"]):
-				first += " %s have already traded for %s." % [by, str(e["name"])]
-			elif gs.trade_requests.has(str(e["id"])):
-				first += " %s have already rung %s." % [by, str(e["name"])]
-			else:
-				first += " %s rang %s, but %s talked him into staying." % [by, str(e["name"]), GameDB.club_name(club)]
 	var names := PackedStringArray(gettable(gs, club).map(func(p): return GameDB.player_display_name(p)))
 	var ask := "Do you want to go after %s?" % names[0] if names.size() == 1 else "Which of these players do you want to go after?"
 	return "%s.%s No other club has rung %s yet. %s" % [Factions.turned_words(GameDB.club_name(club), str(g["k"])), first, _or_list(names), ask]
@@ -317,8 +311,27 @@ static func _offers_off(gs, club: String, id: String) -> void:
 
 
 ## Trades close: the man you went after through his club goes to the best of the
-## others, if you never made a deal for him.
+## others, if you never made a deal for him. Then the rivals who waited for you ring.
 static func close(gs) -> void:
+	var waited := not _held(gs).is_empty()
+	gs.raids.erase("held")
+	_settle_yours(gs)
+	if not waited:
+		return
+	rivals(gs)
+	gs._freeze_league(true)
+	for e in between(gs):
+		var id := str(e["id"])
+		if gs._ask_to_stay(id):
+			continue
+		var best: Dictionary = gs._best_request_bid(id, {}, true)
+		if not best.is_empty():
+			gs._log_ai_trade(str(best["buyer"]), str(e["club"]), best["target"], best["pkg"], "unsettled")
+	gs._freeze_league(false)
+	tell(gs)
+
+
+static func _settle_yours(gs) -> void:
 	var r := yours(gs)
 	var b := rival_bid(gs)
 	if b.is_empty():
@@ -467,6 +480,26 @@ static func between(gs) -> Array:
 	return _past(gs).filter(func(e): return bool(e.get("rival", false)) and int(e["y"]) == int(gs.season_year))
 
 
+## Trades open. A rival may ring one of yours; the rivals ring each other's now only when
+## there is nobody for you to go after first.
+static func trades_open(gs) -> void:
+	on_you(gs)
+	var clubs := open(gs) if gs.season.lists.has(str(gs.my_club)) else []
+	if clubs.is_empty():
+		rivals(gs)
+		return
+	var ids := []
+	for c in clubs:
+		ids.append_array(men(gs, str(c)).map(func(p): return str(p["id"])))
+	gs.raids["held"] = {"y": int(gs.season_year), "ids": ids}
+
+
+## The men the rivals leave alone until trades close, or {}.
+static func _held(gs) -> Dictionary:
+	var h: Dictionary = gs.raids.get("held", {})
+	return h if int(h.get("y", 0)) == int(gs.season_year) else {}
+
+
 ## Every rival whose group gave up on its coach has one man rung by another rival, by the
 ## rules a rival raids you by (director, 2026-12-31: "Yes obviously"). He asks to go there
 ## alone; the rivals' trades (GameState._requested_trades) settle it like any request.
@@ -498,8 +531,14 @@ static func _rival_call(gs, club: String, from: String) -> Dictionary:
 
 ## Does a raid stand in the way of rivals `a` and `b` trading `moving`, everyone and every
 ## pick in the deal? Once one rang the other's player they deal for him alone, while he is
-## still asking to go. A man talked into staying stays, whoever wants him.
+## still asking to go. A man talked into staying stays, whoever wants him, and a man
+## you could still ring waits for you.
 static func not_talking(gs, a: String, b: String, got: Array, moving: Array) -> bool:
+	if [a, b].has(str(gs.my_club)):  # yours answers to refusal() instead
+		return false
+	var held: Array = _held(gs).get("ids", [])
+	if moving.any(func(x): return held.has(str(x["id"])) and not gs.trade_requests.has(str(x["id"]))):
+		return true
 	for e in between(gs):
 		var id := str(e["id"])
 		if not bool(e["got"]) and not gs.trade_requests.has(id) and moving.any(func(x): return str(x["id"]) == id):
@@ -533,6 +572,8 @@ static func between_line(gs, e: Dictionary) -> String:
 	var said := "%s rang %s without telling %s, " % [by, who, from]
 	if bool(e["got"]):
 		said += "and %s traded %s to %s." % [from, who, by]
+	elif gs.trade_requests.has(str(e["id"])) and gs.fa_closed_year == gs.season_year:
+		said += "but %s and %s couldn't agree on a trade." % [by, from]
 	elif gs.trade_requests.has(str(e["id"])):
 		said += "and %s has asked to be traded to %s." % [who, by]
 	else:

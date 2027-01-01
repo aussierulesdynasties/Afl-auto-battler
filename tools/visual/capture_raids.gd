@@ -3,8 +3,8 @@ extends SceneTree
 ## off-season Trade tab. The group is staged: no season is played without a match engine.
 ## Needs a real renderer:
 ##   godot --path . --rendering-method gl_compatibility --script tools/visual/capture_raids.gd -- --out <folder> [--pc]
-## With --rivals it writes rung (the list manager on players other clubs have rung) and
-## news (the league's news of it) instead.
+## With --rivals it writes first (players at four clubs, all still there for us to ring) and
+## news (the league's news once trades have closed and the rivals have rung) instead.
 ## Writes trade (the tile), sheet (the list manager's words), pick (a man picked), front (his ask, with the
 ## offer to beat), quiet (the page after a quiet call) and theirs (a rival's raid on us).
 
@@ -100,12 +100,13 @@ func _run() -> void:
 	var raids: GDScript = load("res://scripts/state/Raids.gd")
 	if _rivals:
 		_career("FRE", "SYD", MEN, {"y": 2026, "by": "SYD", "club": "MEL", "id": "x", "name": "Bayley Fritsch", "got": true, "rival": true})
-		for e in raids.between(gs):
-			print(raids.between_line(gs, e))
 		var page := _page()
 		await _wait(30)
 		page.call("_show_waiting", "raids")
-		await _shot("rung")
+		await _shot("first")
+		gs._close_free_agency()
+		for e in raids.between(gs):
+			print(raids.between_line(gs, e))
 		for c in root.get_children():
 			if c is Control:
 				c.queue_free()

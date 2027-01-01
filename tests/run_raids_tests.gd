@@ -300,6 +300,17 @@ func _test_rivals_raid_each_other() -> void:
 	_season()
 	var groups := {THEM: _stage(THEM), "CAR": _stage("CAR"), "ESS": _stage("ESS", 100)}
 	_open()
+	_check(_raids.between(_gs).is_empty(), "No rival rings anyone while you can")
+	for club in groups:
+		var left: Array = groups[club].filter(func(p): return _raids._held(_gs)["ids"].has(str(p["id"])))
+		_check(_raids.open(_gs).has(club) and left.size() >= 3 and left.all(func(p): return _gs.season.lists[club].has(p)),
+				"The men you could ring are all still at %s (%d)" % [club, left.size()])
+		_check(_gs._trade_ban_breaks("GCS", club, [], [left[0]]), "No rival trades for him before you've had your chance")
+		_check(not _gs._trade_ban_breaks(ME, club, [], [left[0]]), "but you can")
+	_check(_gs.save_career() and _gs.load_career() and not _raids._held(_gs).is_empty(), "A save keeps them waiting")
+	var dealt: int = _gs.offseason_log.size()
+	_gs._close_free_agency()
+	_check(_raids._held(_gs).is_empty(), "Trades close, and they have waited long enough")
 	var raids: Array = _raids.between(_gs)
 	_check(raids.size() >= 2, "Rivals ring each other's players (%d raids)" % raids.size())
 	var rang := {}
@@ -321,17 +332,19 @@ func _test_rivals_raid_each_other() -> void:
 		if bool(e["got"]):
 			_check(_gs.season.lists[by].any(func(p): return str(p["id"]) == id) and line.contains(" traded "), "He went to the club that rang him (%s)" % line)
 		elif asking:
+			_check(line.contains("couldn't agree on a trade"), "Trades have closed, and he is still there (%s)" % line)
 			_check(_gs.trade_requests[id]["to"] == [by] and not _gs._trade_ban_breaks(by, club, [], [man]), "He asks to go there alone, and still can")
 		else:
 			_check(line.contains("into staying") and _gs._trade_ban_breaks("GCS" if by != "GCS" else "ADE", club, [], [man]), "Talked round, he stays (%s)" % line)
-		for t in _gs.offseason_log.filter(func(x): return str(x.get("kind", "")) == "ai_trade" and [x["club"], x["with"]].has(by) and [x["club"], x["with"]].has(club)):
+		for t in _gs.offseason_log.slice(dealt).filter(func(x): return str(x.get("kind", "")) == "ai_trade" and [x["club"], x["with"]].has(by) and [x["club"], x["with"]].has(club)):
 			_check(t["in"] == [id], "No other trade between them (%s)" % str(t["text"]))
 	_check(not raids.any(func(e): return str(e["club"]) == "ESS" and (bool(e["got"]) or _gs.trade_requests.has(str(e["id"])))), "A man who loves his coach is talked round")
-	for e in raids:
-		if _raids.open(_gs).has(str(e["club"])):
-			var said: String = _raids.pitch(_gs, str(e["club"]))
-			_check(said.count(str(e["name"])) == 1 and not _ids(_raids.gettable(_gs, str(e["club"]))).has(str(e["id"])),
-					"Your list manager says who has been rung (%s)" % said)
+	# With nobody for you to ring, they don't wait.
+	_season()
+	_stage(THEM)
+	_gs.raids["yours"] = {"y": _gs.season_year, "by": ME, "club": "CAR", "id": "x", "how": "quiet"}
+	_open()
+	_check(_raids.between(_gs).size() == 1 and _raids._held(_gs).is_empty(), "With nobody for you to ring, they ring as trades open")
 
 
 func _test_rivals_remember() -> void:
