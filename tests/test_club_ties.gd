@@ -46,6 +46,8 @@ func run(tree: SceneTree) -> void:
 	_t("_test_words")
 	_t("_test_save")
 	_t("_test_walk_out")
+	_t("_test_his_season_was_not_yours")
+	_t("_test_same_hope_one_line")
 	GameState.delete_saved_career()
 	GameState.replay_seed = 0
 	print(Ran.line("Club ties", self))
@@ -382,3 +384,51 @@ func _test_walk_out() -> void:
 	st["move"] = {"to": "COL", "why": "sacked", "from": THEM, "year": _year()}
 	ClubMoves.apply_move(GameState)
 	_check(ClubTies.band(GameState, THEM, ClubTies.YOU) == "", "A club that sacked you has nothing to be mad about")
+
+
+## You join a club when its season is over: what its players missed out on, and who was picked each week, was
+## with the coach before you.
+func _test_his_season_was_not_yours() -> void:
+	_open()
+	var st := ClubArcs._st(GameState)
+	for club in [ME, THEM]:
+		for p in _men(club).slice(0, 2):
+			p[Ambitions.KEY] = {"k": "leadership_role", "y": _year(), "state": "active", "have": 0, "need": 1}
+			p["injury_weeks"] = 0
+			GameState.season_tally[str(p["id"])] = {"club": club, "games": 20}
+	_check(not ClubMoves.just_arrived(GameState), "Nobody has moved yet")
+	st["move"] = {"to": THEM, "why": "poached", "from": ME, "year": _year()}
+	ClubMoves.apply_move(GameState)
+	_check(ClubMoves.just_arrived(GameState), "You have just joined Geelong")
+	var said := {}
+	for ev in Ambitions.season_end(GameState):
+		said["%s %s" % [ev["club"], ev["e"]]] = int(said.get("%s %s" % [ev["club"], ev["e"]], 0)) + 1
+	_check(int(said.get(THEM + " lapsed", 0)) >= 2 and not said.has(THEM + " soured"), "Nobody at your new club holds last season against you (%s)" % [said])
+	_check(int(said.get(ME + " soured", 0)) >= 2, "The men you left still missed out")
+	GoodYears.season_end(GameState)
+	var p: Dictionary = _men(THEM)[0]
+	_check(not Opinion.mods(GameState.relations, Opinion.player_key(str(p["id"]))).any(func(m): return str(m["k"]) == GoodYears.SEASONS), "and you never picked them")
+	GameState.season_year += 1
+	_check(not ClubMoves.just_arrived(GameState), "Next season is yours")
+	GameState.season_year -= 1
+
+
+## Ten players can give up on the same thing in the same week: that is one line, not ten.
+func _test_same_hope_one_line() -> void:
+	_open()
+	var men := _men(ME)
+	var evs := []
+	for i in 4:
+		men[i][Ambitions.KEY] = {"k": "senior_spot" if i < 3 else "leadership_role", "y": _year(), "state": "soured"}
+		evs.append({"club": ME, "p": men[i], "e": "soured"})
+	men[4][Ambitions.KEY] = {"k": "senior_spot", "y": _year(), "state": "met"}
+	evs.append({"club": ME, "p": men[4], "e": "met"})
+	GameState.news = []
+	GameState._ambition_news(evs)
+	var n := men.map(func(p): return GameDB.player_display_name(p))
+	var said: Array = GameState.news.map(func(x): return str(x["text"]))
+	said.reverse()   # the newest comes first
+	_check(said == [
+			"%s, %s and %s have given up on a senior spot this season, and hold it against you." % [n[0], n[1], n[2]],
+			"%s has given up on a leadership role this season, and holds it against you." % n[3],
+			"%s got what he wanted this season: a senior spot." % n[4]], "Three men, one line (%s)" % [said])

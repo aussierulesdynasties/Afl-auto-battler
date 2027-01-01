@@ -206,6 +206,17 @@ static func grieves(rel: Dictionary, id: String, tag: String) -> bool:
 	return false
 
 
+## Does he want a game he isn't getting? He has been left out, or he hoped for games this
+## season and didn't get them. A man whose other hopes went sour (the club isn't winning, he
+## isn't a leader) has a grievance, but he is no fringe player.
+static func left_out(gs, p: Dictionary) -> bool:
+	if grieves(gs.relations, str(p["id"]), "selection"):
+		return true
+	var year := int(gs.season_year)
+	var hoped := str(Ambitions.of(p, year).get("k", ""))
+	return Ambitions.soured(p, year) and str(Ambitions.kind_cfg(hoped).get("goal", "")) == "games"
+
+
 ## Is he one of a kind's men? (Apart from his opinion: see readiness.)
 static func fits(gs, p: Dictionary, k: String, games: int) -> bool:
 	var e := kind_cfg(k)
@@ -213,6 +224,8 @@ static func fits(gs, p: Dictionary, k: String, games: int) -> bool:
 		return false
 	if not grieves(gs.relations, str(p["id"]), str(e.get("grievance", "any"))):
 		return false
+	if k == "fringe":
+		return left_out(gs, p)
 	if k == "senior":
 		return float(p.get("age", 0.0)) >= float(e.get("senior_age", 27)) or games >= int(e.get("senior_games", 120))
 	return true

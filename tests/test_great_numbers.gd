@@ -49,6 +49,7 @@ func run(tree: SceneTree) -> void:
 	_t("_test_he_goes")
 	_t("_test_a_great_himself")
 	_t("_test_hands_off")
+	_t("_test_back_in_his_own")
 	_t("_test_older_save")
 	_t("_test_forge_number")
 	await _t("_test_the_page")
@@ -296,6 +297,25 @@ func _test_hands_off() -> void:
 	_back()
 	GameState._hands_off_cards()
 	_check(int(_p(_protege)["num"]) == 10 and _row().is_empty(), "A pre-season without you gives it to his choice")
+
+
+## Let go to test the market and signed again by the same club, he wears the number he had.
+func _test_back_in_his_own() -> void:
+	_back()
+	var me: String = GameState.my_club
+	var list: Array = GameState.my_list
+	var held := GreatNumbers.held(GameState, me)
+	var p: Dictionary = list.filter(func(q): return int(q.get("num", 0)) > 0 and int(q["num"]) < 40 and not held.has(int(q["num"])) \
+			and list.filter(func(o): return int(o.get("num", 0)) == int(q["num"])).size() == 1)[0]
+	var num := int(p["num"])
+	GameState._release(me, p, false)
+	_check(str(p.get("released_by", "")) == me, "(setup) his club let him go")
+	GameState._join(me, p)
+	_check(int(p["num"]) == num, "He comes back in the %d (%d)" % [num, int(p["num"])])
+	GameState._release(me, p, false)
+	(list[0] if str(list[0]["id"]) != str(p["id"]) else list[1])["num"] = num
+	GameState._join(me, p)
+	_check(int(p["num"]) != num, "but not if a teammate has taken it")
 
 
 func _test_older_save() -> void:

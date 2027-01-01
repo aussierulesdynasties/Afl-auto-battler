@@ -41,6 +41,8 @@ static func season_end(gs) -> void:
 		winners[str(id)] = true
 	for code in gs.season.lists:
 		var club := str(code)
+		if club == str(gs.my_club) and ClubMoves.just_arrived(gs):
+			continue   # the season was the coach before you's
 		var coach := YOU if club == str(gs.my_club) else str(seats.get(club, ""))
 		for p in gs.season.lists[code]:
 			var id := str(p["id"])

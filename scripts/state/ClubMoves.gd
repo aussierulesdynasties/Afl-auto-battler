@@ -636,6 +636,20 @@ static func successor_line(gs, from: String, to: String, year: int) -> String:
 	return "%s have appointed %s to replace you." % [old, who]
 
 
+## Your senior assistant told to take a rival's senior job (arc "assistant"), before he goes:
+## [his id, the club], or [] when nobody is going.
+static func backed_assistant(gs) -> Array:
+	if not ClubArcs.on(gs):
+		return []
+	var rec: Dictionary = (ClubArcs._st(gs)["active"] as Dictionary).get("assistant", {})
+	if not (rec.get("flags", {}) as Dictionary).has("backed"):
+		return []
+	var mem: Dictionary = rec.get("mem", {})
+	var id := str(mem.get("assistant_id", ""))
+	var to := str(mem.get("assistant_code", ""))
+	return [id, to] if to != "" and str((gs.coaches.get(id, {}) as Dictionary).get("club", "")) == str(gs.my_club) else []
+
+
 ## The assistant (arc "assistant") who was backed to go: he takes the rival's
 ## senior job now (their coach is let go) and his own job is open.
 static func _assistant_leaves(gs, st: Dictionary) -> void:
@@ -684,6 +698,15 @@ static func _leave_club(st: Dictionary, from: String, year: int, why: String) ->
 			h["why_left"] = why
 			h["chairman"] = str(st["people"].get("chairman", ""))
 	st["people"].erase("chairman")
+
+
+## Did you take over your club only now, after its season? Then what its players got or missed this
+## season was with the coach before you.
+static func just_arrived(gs) -> bool:
+	if not ClubArcs.on(gs) or str(gs.my_club) == "":
+		return false
+	var moved: Dictionary = (ClubArcs._st(gs)["coach"] as Dictionary).get("moved", {})
+	return str(moved.get("to", "")) == str(gs.my_club) and int(moved.get("year", 0)) == int(gs.season_year)
 
 
 ## Carries out a decided move (an unanswered letter is settled as a no first).

@@ -32,6 +32,8 @@ func run(tree: SceneTree) -> void:
 	_t("_test_you_leave")
 	_t("_test_older_save")
 	_t("_test_card")
+	_t("_test_card_waits_for_him")
+	_t("_test_one_club_one_coach")
 	_t("_test_card_every_ending")
 	_t("_test_front_page")
 	await _t("_test_profile")
@@ -284,6 +286,46 @@ func _test_card() -> void:
 	_answer(again, 1)
 	_check(OldAssistants.opinion(GameState, c) == 40 and int(GameState.board["confidence"]) == 58, "Give him his due: his opinion back up 6, board confidence down 2")
 	_check(_play("GWS").is_empty(), "Never a third time")
+
+
+## A week another story takes: his card never turns up the week after, naming the wrong club as his.
+func _test_card_waits_for_him() -> void:
+	_fresh()
+	_over()
+	var c := _mine("FWD")
+	GameState.release_staff(str(c["cid"]))
+	_senior(c, "GWS")
+	var st := ClubArcs._st(GameState)
+	st["active"][CultureCrisis.ID] = CoachArcs.start(st, CoachArcs.by_id(CoachArcs.all(), CultureCrisis.ID), _year() + 1, 1, "", {})
+	_check(_play("GWS").is_empty() and (st["active"] as Dictionary).get(OldAssistants.ARC, {}).is_empty(), "In a culture crisis the papers have another story")
+	st["active"].erase(CultureCrisis.ID)
+	GameState.season_year -= 1
+	_check(not _play("GWS").is_empty(), "The next time you play him, they ask")
+	var gws: Dictionary = {"opp": GameDB.club_name("GWS")}
+	_check(OldAssistants.here(GameState, str(c["cid"]), gws) and not OldAssistants.here(GameState, str(c["cid"]), {"opp": GameDB.club_name("GEE")}), "and only when he is the one in the other box")
+
+
+## You told him to take a rival's senior job: that club signs nobody else for it.
+func _test_one_club_one_coach() -> void:
+	_fresh()
+	_over()
+	var c := _mine("SA")
+	ClubMoves._senior_coach(GameState, "GWS")["born"] = _year() - 75   # retires, so the job opens
+	var st := ClubArcs._st(GameState)
+	var def := CoachArcs.by_id(CoachArcs.all(), "assistant")
+	var rec := CoachArcs.start(st, def, _year(), 1, "", {"assistant": GameDB.player_display_name(c), "assistant_id": str(c["cid"]),
+			"assistant_to": GameDB.club_name("GWS"), "assistant_code": "GWS"})
+	CoachArcs.answer(def, rec, "arc_assist_lunch", "delegate", 1, _year())
+	CoachArcs.answer(def, rec, "arc_assist_offer", "back", 5, _year())
+	GameState.coach_approaches = []
+	GameState.news = []
+	GameState._coaching_offseason()
+	_check(str(c.get("club", "")) == "GWS" and str(c["job"]) == "SC", "He gets the job you told him to take (%s %s)" % [c.get("club"), c.get("job")])
+	var others := GameState.news.filter(func(n): return str(n["text"]).begins_with("%s have appointed" % GameDB.club_name("GWS")))
+	_check(others.is_empty(), "and the news names nobody else in it (%s)" % [others])
+	_check(str(OldAssistants.spell(GameState, c)["how"]) == "backed", "He left with your backing")
+	_check(GameState._vacancy_open("SA"), "His old job is yours to fill")
+	st["active"].erase("assistant")
 
 
 ## Every way it can end: the card fills in fully, both answers cost and gain, no banned words.

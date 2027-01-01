@@ -34,6 +34,7 @@ func run(tree: SceneTree) -> Array:
 	_t("_test_who_speaks")
 	_end()
 	_t("_test_card")
+	_t("_test_new_coach_card")
 	_t("_test_refuse")
 	_t("_test_talk")
 	_t("_test_promise_kept")
@@ -284,6 +285,18 @@ func _test_card() -> void:
 			"two men with one surname keep their full names: %s, %s" % [_f.surname(one, two), _nm(one)])
 
 
+## You took the club over when its season ended: he doesn't say you picked the other man.
+func _test_new_coach_card() -> void:
+	for why in ["spot", "captain"]:
+		var got := _head(why)
+		_check(str(got[2]["text"]).contains(" You ") or str(got[2]["text"]).contains("since you "), "your own club, your own calls: %s" % got[2]["text"])
+		var c: Dictionary = ClubArcs._st(_gs)["coach"]
+		c["moved"] = {"year": _gs.season_year, "why": "poached", "from": "MEL", "to": str(_gs.my_club)}
+		var said: String = _f._card(_gs, got[0], got[1])["text"]
+		c["moved"] = {}
+		_check(not said.contains(" You ") and not said.contains("since you "), "a club you have just joined: %s" % said)
+
+
 func _test_refuse() -> void:
 	var got := _head("spot", 3, true)
 	var before := [_op(got[0]), _op(got[1])]
@@ -373,6 +386,10 @@ func _test_out_of_contract() -> void:
 	_f.answer(_gs, _choice(got[2], "refuse"))
 	_check(bool((got[0]["talks"] as Dictionary)["walked"]) and not _gs.trade_requests.has(_id(got[0])), "told no, he won't re-sign")
 	_check(not bool(_gs.offer_contract(_id(got[0]), 5000000, 3)["ok"]), "whatever you offer")
+	_check(_f.walked_out(got[0]), "he is on his way out as a free agent")
+	got[0]["faction_out"] = _gs.season_year
+	_gs._collect_trade_requests()
+	_check(not _gs.trade_requests.has(_id(got[0])), "so he doesn't ask for a trade as well")
 
 
 func _test_next_year() -> void:

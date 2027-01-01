@@ -80,6 +80,10 @@ const BROKEN := {"run": [-6, 0], "game": [-4, 0], "dev_games": [-6, 0], "win": [
 const DROP := [0, 1]
 ## The most drops that count towards Authority in one round.
 const DROP_ROUND_MAX := 2
+## The most that dropping players alone lifts Authority above the coach's base. Every side changes a man
+## or two most weeks: uncapped, every coach in the league was as hard as the game allows by the end of his
+## first season, no rival coach ever gave his players an inch, and every club fell apart.
+const DROP_LIFT := 10
 ## Between seasons each score settles this share of the way back to its base.
 const SETTLE := 0.25
 
@@ -227,12 +231,18 @@ static func reason_text(r: Dictionary) -> String:
 
 
 ## Between seasons: every club's scores settle SETTLE of the way back to
-## their base.
+## their base. A rival with a new senior coach starts again on his.
 static func season_end(gs) -> void:
 	var clubs := [""]
 	if gs.club_standing is Dictionary:
 		clubs.append_array((gs.club_standing as Dictionary).keys())
 	for club in clubs:
+		if str(club) != "" and str(club) != str(gs.my_club):
+			var now := str(Coaches.staff(gs.coaches, str(club)).get("SC", ""))
+			var was := str(_store(gs, str(club)).get("cid", now))
+			if now != was:
+				gs.club_standing[club] = {}
+			_store(gs, str(club))["cid"] = now
 		var s := standing(gs, true, str(club))
 		var base: Array = s["base"]
 		for i in 2:
@@ -650,11 +660,16 @@ static func preview_drop(gs, player_id: String) -> Dictionary:
 		(out["broken"] as Array).append(str(pr["text"]))
 		t = clampi(t + broken_trust(p, k), Trust.LOWEST, Trust.HIGHEST)
 	if (s.get("side", []) as Array).has(player_id):
-		a = clampi(a + int(DROP[1]), LOWEST, HIGHEST)
+		a = clampi(a + mini(int(DROP[1]), _drop_room(s)), LOWEST, HIGHEST)
 	out["respect"] = r - int(s["respect"])
 	out["authority"] = a - int(s["authority"])
 	out["opinion"] = Trust.opinion(t) - Trust.opinion(t0)
 	return out
+
+
+## How much more Authority dropping players can build him (DROP_LIFT).
+static func _drop_room(s: Dictionary) -> int:
+	return maxi(0, int((s["base"] as Array)[1]) + DROP_LIFT - int(s["authority"]))
 
 
 ## After a match, for any club (yours when `club` is ""): a fit player who
@@ -690,7 +705,7 @@ static func after_match(gs, played: Dictionary, unavailable := {}, club := "") -
 	# Yours, by name: a dropped man's mate may come to see you (PlayerCalls.week).
 	if mine:
 		s["dropped"] = dropped
-	drops = mini(drops, DROP_ROUND_MAX)
+	drops = mini(mini(drops, DROP_ROUND_MAX), _drop_room(s))
 	if drops > 0:
 		move(gs, int(DROP[0]) * drops, int(DROP[1]) * drops,
 				"Dropped %s from the side" % ("a player" if drops == 1 else "%s players" % MatchNotes.count_word(drops)), club)

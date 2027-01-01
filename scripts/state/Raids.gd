@@ -74,6 +74,17 @@ static func group(gs, club: String) -> Dictionary:
 	return g if int(g.get("y", 0)) == int(gs.season_year) else {}
 
 
+## A player who asked to go has been talked into staying (GameState._ask_to_stay): nobody
+## rings him again this off-season.
+static func talked_round(gs, id: String) -> void:
+	gs.raids["talked"] = {"y": int(gs.season_year), "ids": _talked(gs) + [id]}
+
+
+static func _talked(gs) -> Array:
+	var t: Dictionary = gs.raids.get("talked", {})
+	return t.get("ids", []) if int(t.get("y", 0)) == int(gs.season_year) else []
+
+
 ## Those of the group who can be got at: still there, under contract past this
 ## season, off their first deal (row 225), and not already asking to go or waiting
 ## on your answer about a teammate (Feuds). Never the leader, whom every club knows
@@ -85,6 +96,8 @@ static func men(gs, club: String) -> Array:
 	var moved: Dictionary = gs._traded_this_year()
 	for e in between(gs):  # a man a rival rang and his club talked round has made up his mind
 		moved[str(e["id"])] = true
+	for id in _talked(gs):  # and so has anyone else who asked to go and was talked round
+		moved[str(id)] = true
 	var out: Array = (gs.season.lists[club] as Array).filter(func(p):
 		var id := str(p["id"])
 		return (g["ids"] as Array).has(id) and id != str(g["leader"]) and int(p.get("contract_years", 1)) > 1 \
@@ -449,7 +462,7 @@ static func _rung(gs, sold: Array) -> Array:
 	for w in wants:
 		if out.size() == sold.size():
 			break
-		if rang.has(w["club"]) or done.has(w["from"]) or gs._bid(str(w["club"]), w["p"], float(w["worth"]), 1.0, {}).is_empty():
+		if rang.has(w["club"]) or done.has(w["from"]) or gs._bid(str(w["club"]), w["p"], float(w["worth"]), 1.0, {}, str(w["from"])).is_empty():
 			continue
 		rang[w["club"]] = true
 		done[w["from"]] = true
