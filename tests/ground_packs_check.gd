@@ -86,7 +86,7 @@ func _pitch(slug: String) -> void:
 			break
 	var line: String = pv.ground_fetch_text()
 	print("Ground packs check: %s" % line)
-	if not line.ends_with("Tap here to try again."):
+	if not line.ends_with("%s here to try again." % load("res://scripts/core/ScreenLayout.gd").tap_word()):
 		failures.append("with no server, the line over the oval said: %s" % line)
 	gp.manifest()["url"] = good
 	var why: String = await tap.tap_at(pv, pv._fetch_rect.get_center())

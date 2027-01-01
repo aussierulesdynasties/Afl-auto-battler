@@ -3424,7 +3424,7 @@ func _show_list() -> void:
 	var title := UiKit.sheet_title("Our whole list")
 	(box["outer"] as Control).add_child(title)
 	(box["outer"] as Control).move_child(title, 0)
-	v.add_child(UiKit.lbl("Highest paid first. Tap a name for his profile.", UiKit.SECONDARY, UiKit.TEXT))
+	v.add_child(UiKit.lbl("Highest paid first. %s a name for his profile." % ScreenLayout.tap_word(), UiKit.SECONDARY, UiKit.TEXT))
 	v.add_child(UiKit.spacer(UiKit.GAP))
 	var widths := _list_widths(true, UiKit.BODY)
 	if UiKit.text_scale > 1.2:

@@ -357,7 +357,7 @@ func _hero_sub(stop: String) -> String:
 			return GreatNumberPage.sub(GreatNumbers.waiting(GameState))
 		"meetings":
 			# No practice match with no match engine (row 233), so no start for a position change.
-			return "Tap a name to meet him, or tick several to give them one stat focus." + (
+			return "%s a name to meet him, or tick several to give them one stat focus." % ScreenLayout.tap_word() + (
 					" A position change starts at the practice match." if MatchSim.ENGINE_ON else "")
 		"plan":
 			return "It runs through summer and the season. Each plan books its own weeks of running. The other weeks are ours to fill."

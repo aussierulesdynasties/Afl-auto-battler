@@ -6,7 +6,7 @@ extends RefCounted
 ## Opens once per device (the first postseason's: once per career), only while
 ## this career's tips are on (GameState.intro_due); seen the moment it opens.
 
-## Each intro by key: its title and its lines.
+## Each intro by key: its title and its lines ("%s": tap or click, lines_for).
 const TEXT := {
 	"draft": ["The draft", [
 		"Here we pick the kids who will carry our club in five years.",
@@ -20,7 +20,7 @@ const TEXT := {
 	"combine": ["The Combine", [
 		"Four tests on the day. Every club sees the same results.",
 		"They tell us about the athlete: speed, running, spring, kicking. They don't tell us he can play.",
-		"His junior numbers are on his sheet, with our scouts' guess at OVR and POT. Tap a name to weigh him up.",
+		"His junior numbers are on his sheet, with our scouts' guess at OVR and POT. %s a name to weigh him up.",
 	]],
 	"selection": ["Picking the side", [
 		"Our match-day 23 for this week. Auto-pick names it until you move someone.",
@@ -32,12 +32,12 @@ const TEXT := {
 	]],
 	"list": ["Our list", [
 		"Every player on our list: who he is, whether he is fit, and how good he is.",
-		"Tap a player to see his profile, his contract and how he is developing.",
+		"%s a player to see his profile, his contract and how he is developing.",
 	]],
 	"staff": ["Our staff", [
 		"You are the senior coach. These are the seven people who work for you.",
 		"Each pushes for something. Take their advice and their loyalty grows.",
-		"Tap a coach to see what he is good at.",
+		"%s a coach to see what he is good at.",
 	]],
 	"offseason": ["The off-season", [
 		"Between the Grand Final and the draft, we rebuild the list. Contracts, free agents and trades all happen here.",
@@ -56,7 +56,7 @@ const TEXT := {
 	"draft_trade": ["Trading picks", [
 		"Tonight only picks change hands, from this draft and the next two.",
 		"When a club bids for our pick, its offer shows at the top. Accept it, or build a deal below.",
-		"The draft waits while we deal. Tap Back to the draft when done.",
+		"The draft waits while we deal. %s Back to the draft when done.",
 	]],
 	"preseason": ["The pre-season", [
 		"The weeks before Round 1. Get our squad fit and try our ideas out.",
@@ -123,11 +123,13 @@ static func show_if_due(host: Control, key: String) -> Control:
 	return show(host, key)
 
 
-## A page's lines; before free agency (to 2011) the off-season pages as they were.
+## A page's lines, saying tap on a touch screen and click with a mouse; before free agency (to 2011)
+## the off-season pages as they were.
 static func lines_for(key: String) -> Array:
+	var lines: Array = TEXT[key][1]
 	if not EraRules.on("free_agency") and BEFORE_FREE_AGENCY.has(key):
-		return BEFORE_FREE_AGENCY[key]
-	return TEXT[key][1]
+		lines = BEFORE_FREE_AGENCY[key]
+	return lines.map(func(l: String) -> String: return l.replace("%s", ScreenLayout.tap_word()))
 
 
 ## Opens the intro for key over host and returns its overlay.

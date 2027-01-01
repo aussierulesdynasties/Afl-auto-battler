@@ -388,7 +388,7 @@ func _say() -> void:
 				("Goals: %s." % ", ".join(who)) if not who.is_empty() else "No goals."]
 		_says.add_theme_color_override("font_color", UiKit.TEXT)
 	else:
-		_says.text = "Tap a quarter, or a goal under the worm." if not _scores.is_empty() else ""
+		_says.text = "%s a quarter, or a goal under the worm." % ScreenLayout.tap_word() if not _scores.is_empty() else ""
 		_says.add_theme_color_override("font_color", UiKit.MUTED)
 
 

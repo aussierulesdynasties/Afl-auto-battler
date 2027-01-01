@@ -295,7 +295,7 @@ func _show_intro() -> void:
 	v.add_child(head)
 	for line in [
 		"Our season in one place. The ladder, every player's numbers, the award races and every match.",
-		"Pick a stat to rank the players or the clubs by it. Tap a player, a club or a match to open it.",
+		"Pick a stat to rank the players or the clubs by it. %s a player, a club or a match to open it." % ScreenLayout.tap_word(),
 	]:
 		var l := UiKit.lbl(line, UiKit.BODY)
 		v.add_child(UiParts.point(l))
