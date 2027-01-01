@@ -418,8 +418,8 @@
 			"coach": ["{who} said no to unhappy players in {one} and {two}, and {left}, left the club. In {year} {name} started saying yes."]
 		},
 		"turn_sacked": {
-			"slots": ["old", "owner", "name", "when", "him", "club", "year"],
-			"coach": ["{old} had sacked {name} in {when} after {owner} players turned on {him}. At {club}, in {year}, {name} said yes to unhappy players."]
+			"slots": ["old", "owner", "name", "when", "him", "at", "club", "year"],
+			"coach": ["{old} had sacked {name} in {when} after {owner} players turned on {him}. {at} {club}, in {year}, {name} said yes to unhappy players."]
 		},
 		"turn_tough": {
 			"slots": ["who", "one", "two", "club", "year", "name"],

@@ -175,6 +175,8 @@ func _test_sacked() -> void:
 	var want := "Sydney sacked %s in %d after Sydney's players turned on %s. This season, at Adelaide, %s said yes to a group of senior players who wanted a say in how the side is picked." % [
 			name, year, Coaches.pronouns(c)["him"], CoachTurns.surname(name)]
 	_check(_news(had).has(want), "The news says why: %s, not %s" % [want, _news(had)])
+	var back := CoachTurns.line(c, {"k": "sacked", "from": THEM, "club": THEM, "when": year, "who": "fringe"})
+	_check(back.contains("This season, back at Sydney, "), "The club that sacked him can have him back: %s" % back)
 	# It is where he starts, not a rule: a standing that turns on him still says no.
 	_stand(NEXT, true)
 	_check(_ask(NEXT, 3) == "refuse", "He can still say no later")

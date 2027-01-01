@@ -182,8 +182,8 @@ static func line(c: Dictionary, due: Dictionary) -> String:
 					name, CopyRules.possessive(club), int(due["years"][0]), int(due["years"][1]), of_them(due["left"]), last, group]
 		"sacked":
 			var old := ClubEras.said(str(due["from"]))
-			said = "%s sacked %s in %d after %s players turned on %s. This season, at %s, %s said yes to %s." % [
-					old, name, int(due["when"]), CopyRules.possessive(old), Coaches.pronouns(c)["him"], club, last, group]
+			said = "%s sacked %s in %d after %s players turned on %s. This season, %s %s, %s said yes to %s." % [
+					old, name, int(due["when"]), CopyRules.possessive(old), Coaches.pronouns(c)["him"], "back at" if str(due["from"]) == str(due["club"]) else "at", club, last, group]
 		"tough":
 			said = "%s said yes to every group of %s players that asked for something in %d and %d, and %s missed the finals both years. This season %s said no to %s." % [
 					name, club.trim_prefix("the "), int(due["years"][0]), int(due["years"][1]), club, last, group]

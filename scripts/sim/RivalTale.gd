@@ -592,6 +592,7 @@ static func _turns(ch: Dictionary, ctx: Dictionary) -> Array:
 			f["old"] = str(said.call(e["from"]))
 			f["owner"] = CopyRules.possessive(f["old"])
 			f["when"] = int(e["when"])
+			f["at"] = "Back at" if str(e["from"]) == str(ch["club"]) else "At"
 		return _beat("turn_" + str(e["k"]), f, "turn"))
 
 
