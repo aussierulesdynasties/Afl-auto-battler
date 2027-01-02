@@ -489,7 +489,9 @@ static func _start(gs, row: Dictionary) -> Dictionary:
 			and int(e["year"]) >= Heirs.since(gs)) and years_with_you(gs, row).any(func(y): return str(y[1]) == str(d["club"])):
 		return {"kind": "start", "words": "Talk about him as a kid", "about": "%s drafted %s with pick %d in %d." % [ClubEras.said(str(d["club"]), true), who, int(d["pick"]), int(d["year"])],
 				"said": "You talked about what %s was like as a kid, and the young players in the room loved it." % who}
-	return {"kind": "start", "words": "Talk about how hard he worked", "about": "",
+	# Only the coach you took over from can be a coach here.
+	var words := "Talk about how hard he worked"
+	return {"kind": "start", "words": Coaches.said(words, Heirs.past(gs)[0]) if was_you(gs, row) else words, "about": "",
 			"said": "You talked about how hard %s worked, and the young players in the room listened." % who}
 
 
@@ -730,10 +732,11 @@ static func thanks(gs, row: Dictionary) -> String:
 		return "%s thanked his teammates, his coaches and the %s fans in his speech." % [who, GameDB.club_name(str(row["club"]))]
 	var why := _why(gs, row)
 	var only := _coaches_had(gs, row) < 2
+	var but_you := Coaches.said("I want to thank every coach I ever had except one, and he knows who he is", Heirs.your_record(gs))
 	var said: String = "I had one coach for my whole career, so I won't be thanking any coaches tonight" if only \
-			else ["I want to thank every coach I ever had except one, and he knows who he is", "People keep asking me if I'm over it. I'm not"][pick % 2]
+			else [but_you, "People keep asking me if I'm over it. I'm not"][pick % 2]
 	if why == "" and not only:
-		said = "I want to thank every coach I ever had except one, and he knows who he is"
+		said = but_you
 	return "%s%s has never forgiven you. \"%s,\" %s said in his speech." % [why + " " if why != "" else "", who, said, who]
 
 
@@ -765,5 +768,6 @@ static func _coaches_had(gs, row: Dictionary) -> int:
 static func ask_line(gs, row: Dictionary) -> String:
 	if was_you(gs, row):
 		var son := str(Heirs.line(gs)["heir"]["rel"]) == "son"
-		return "%s has asked you to give the speech about him. What will you talk about?" % ("Your dad" if son else "%s, your old boss," % row["name"])
+		return Coaches.said("%s has asked you to give the speech about him. What will you talk about?", Heirs.past(gs)[0]) \
+				% ("Your dad" if son else "%s, your old boss," % row["name"])
 	return "%s has asked you to give a speech about him. What will you talk about?" % row["name"]
