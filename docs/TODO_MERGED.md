@@ -491,3 +491,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 200: Merged #2914: Draft scouts can get a kid's single skills wrong.
 - 232: Merged #2915: Brain: a spilled tap is grabbed as it bounces up, or tapped on.
 - 171: Merged #2919: Computers say "click", phones say "tap" (row 171).
+- 232: Merged #2930: Take the loose ball work at a centre ball-up back out (reverts #2915).
