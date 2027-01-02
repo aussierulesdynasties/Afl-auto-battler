@@ -12,20 +12,26 @@ const SIZE := Vector2i(1080, 1620)
 ## The painted words' face, and the words' along the foot.
 const PAINT := preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 const PLAIN := preload("res://assets/fonts/Barlow-SemiBold.ttf")
-## A moment of a clip, as [clip, second]. Arms up; side by side for the song; on his feet, head down; done in:
-## bent over, hands on knees, sat down or on all fours.
-const UP := [["overhead_mark_01", 0.38], ["overhead_mark_01", 0.54], ["ruck_jump_01", 0.71],
-		["overhead_mark_01", 0.29], ["spoil_rance_01", 0.46], ["overhead_mark_01", 0.46]]
-const SONG := [["idle", 0.0], ["idle", 5.0]]
-const STAND := [["idle", 0.0], ["tackle_B_lfoot_tacklee", 3.3], ["idle", 5.0], ["tackle_L_lfoot_tacklee", 3.5],
-		["tackle_B_lfoot_tackler", 3.8], ["tackle_R_lfoot_tackler", 4.2]]
-const SPENT := [["ground_ball_01", 0.3], ["tackle_L_rfoot_tackler", 4.0], ["tackle_L_lfoot_tacklee", 2.5],
-		["tackle_R_rfoot_tacklee", 3.0], ["tackle_L_rfoot_tackler", 4.0]]
+## A moment of a clip, as [clip, second, where ARMS puts his arms ("" leaves them)]. The premiers arm in arm for
+## the song; on his feet, head down; done in: hands on knees, down on one knee or sat on the ground.
+const SONG := [["idle", 0.0, "round"], ["idle", 5.0, "round"]]
+const STAND := [["idle", 0.0, ""], ["tackle_B_lfoot_tacklee", 3.3, "down"], ["idle", 5.0, ""], ["tackle_L_lfoot_tacklee", 3.5, "down"],
+		["tackle_B_lfoot_tackler", 3.8, "down"], ["tackle_R_lfoot_tackler", 4.2, "down"]]
+const SPENT := [["tackle_L_rfoot_tackler", 4.0, "knees"], ["tackle_L_lfoot_tacklee", 2.9, "knees"], ["tackle_L_lfoot_tacklee", 2.5, "rest"],
+		["ground_ball_01", 0.3, "knees"]]
+## Which way an upper arm and a forearm go, out from his side, up and ahead of him: round the men beside him, at
+## his sides, hands on his knees, or a forearm rested on the knee he has up.
+const ARMS := {
+	"round": [Vector3(0.93, -0.14, -0.2), Vector3(0.9, -0.1, 0.34)],
+	"down": [Vector3(0.22, -0.97, 0.02), Vector3(0.02, -0.97, 0.2)],
+	"knees": [Vector3(0.28, -0.92, 0.1), Vector3(-0.12, -0.95, 0.15)],
+	"rest": [Vector3(0.16, -0.72, 0.62), Vector3(-0.25, -0.3, 0.88)],
+}
 ## How each way a season can end is drawn: how many men, in how many bunches, how far apart the men of a
 ## bunch stand (m), how much of the club's colour is left in the ground (0 to 1), and the sun: how high
 ## (degrees), where from (degrees clockwise from the top), how strong and what colour, and the sky's light.
 const ENDS := {
-	"flag": {"men": 23, "bunches": 1, "gap": 0.95, "colour": 1.0, "sun": [30.0, 34.0, 1.35, "fff1de"], "sky": ["dfe2f0", 0.46]},
+	"flag": {"men": 23, "bunches": 1, "gap": 0.95, "colour": 1.0, "sun": [46.0, 34.0, 1.15, "fff1de"], "sky": ["dfe2f0", 0.46]},
 	"runner_up": {"men": 18, "bunches": 3, "gap": 1.3, "colour": 0.8, "sun": [12.0, 320.0, 2.5, "ffcfa0"], "sky": ["8f95d0", 0.42]},
 	"late": {"men": 17, "bunches": 5, "gap": 1.55, "colour": 0.62, "sun": [15.0, 318.0, 2.2, "ffd9b0"], "sky": ["98a4cc", 0.44]},
 	"early": {"men": 15, "bunches": 7, "gap": 1.8, "colour": 0.48, "sun": [17.0, 318.0, 1.9, "fff0dc"], "sky": ["a2b2cc", 0.48]},
@@ -48,16 +54,16 @@ const PLATE_TOP := 1010.0
 const WORD_ON_PLATE := 904.0
 const WORDS_TALL := 8.4
 const WORDS_FOOT := 5.25
-## The middle of the premiers' huddle and its two rings' sizes, and how far up and down the ground the bunches
+## The middle of the premiers' ring and how wide it is (m), and how far up and down the ground the bunches
 ## stand otherwise (m, up the poster is minus).
-const HUDDLE := Vector2(0.2, -0.3)
-const RINGS := [[15, 3.0], [8, 1.5]]
+const HUDDLE := Vector2(0.0, -0.35)
+const RING := 3.6
 const FIELD := Rect2(-7.0, -10.9, 14.0, 17.4)
 ## How much bigger than life the men stand against the words, and the premiers; how far round the huddle no
 ## paper lies (m).
 const TALLER := 1.4
-const PREMIERS_TALLER := 2.2
-const CLEAR := 4.2
+const PREMIERS_TALLER := 2.0
+const CLEAR := 4.5
 ## The jumper under the premiers: the metres half a chest covers across the poster and down it, and where its
 ## shoulder is.
 const CHEST := Vector2(8.7, 6.2)
@@ -159,14 +165,19 @@ static func worn_in(club: String, colour: Color) -> bool:
 
 
 ## A guernsey's material with its darkest colours lifted until they show what they are from this far up.
-static func _bright(kit: ShaderMaterial) -> ShaderMaterial:
+static func _bright(kit: ShaderMaterial, club: String) -> ShaderMaterial:
+	var own: Color = GameDB.club_colours(club)[0]
 	for key in ["kit_base", "kit_pattern", "kit_pattern2", "kit_pattern3", "kit_colours"]:
 		var worn: Variant = kit.get_shader_parameter(key)
 		if worn == null:
 			continue
 		var lifted := []
 		for c: Color in worn:
-			if c.ok_hsl_s > 0.2 and c.ok_hsl_l < 0.3:
+			if c.a > 0.0 and c.ok_hsl_l < 0.36 and c.ok_hsl_s < 0.5 and own.ok_hsl_s > 0.5 and own.ok_hsl_l < 0.3 \
+					and (c.ok_hsl_s < 0.2 or absf(c.ok_hsl_h - own.ok_hsl_h) < 0.1):
+				# A photo's near black is the club's own navy or purple.
+				c = Color.from_ok_hsl(own.ok_hsl_h, own.ok_hsl_s, 0.31, c.a)
+			elif c.ok_hsl_s > 0.2 and c.ok_hsl_l < 0.3:
 				c = Color.from_ok_hsl(c.ok_hsl_h, minf(1.0, c.ok_hsl_s * 1.3), 0.33, c.a)
 			lifted.append(c)
 		kit.set_shader_parameter(key, lifted)
@@ -228,7 +239,7 @@ static func men(e: Dictionary, count: int) -> Array:
 	return out
 
 
-## Where each man stands and which way he faces: [[place, facing, one of UP, SONG, STAND, SPENT], ...].
+## Where each man stands and which way he faces: [[place, facing, one of SONG, STAND, SPENT], ...].
 ## The same page always stands them the same.
 static func stood(e: Dictionary) -> Array:
 	var how: Dictionary = ENDS[ending(e)]
@@ -237,12 +248,10 @@ static func stood(e: Dictionary) -> Array:
 	rng.seed = hash("stood|%s|%d" % [str(e.get("club", "")), int(e.get("year", 0))])
 	var out := []
 	if int(how["bunches"]) == 1:
-		# Arm in arm in a ring to sing the song, and a ring inside it with their arms up.
-		for ring: Array in RINGS:
-			for i in int(ring[0]):
-				var way := Vector2.from_angle(TAU * (i + rng.randf_range(-0.12, 0.12)) / float(ring[0]))
-				out.append([HUDDLE + way * (float(ring[1]) + rng.randf_range(-0.08, 0.08)), atan2(-way.x, -way.y) + rng.randf_range(-0.15, 0.15),
-						UP if ring == RINGS[1] else SONG])
+		# Arm in arm in a ring to sing the song.
+		for i in n:
+			var way := Vector2.from_angle(TAU * i / n)
+			out.append([HUDDLE + way * (RING + rng.randf_range(-0.05, 0.05)), atan2(-way.x, -way.y) + rng.randf_range(-0.06, 0.06), SONG])
 		return out
 	# The bunches stand well apart from each other; the fewer there are, the more men in each.
 	var mids := []
@@ -508,7 +517,7 @@ func _throw(oval: Oval3D, rng: RandomNumberGenerator, mesh: Mesh, ink: Color, n:
 func _men(oval: Oval3D, scene: PackedScene, club: String) -> void:
 	var places := stood(entry)
 	var who := men(entry, places.size())
-	var kit := _bright(oval._kit(GameDB.club_guernsey(club)))
+	var kit := _bright(oval._kit(GameDB.club_guernsey(club)), club)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("pose|%s|%d" % [club, int(entry.get("year", 0))])
 	for i in places.size():
@@ -522,21 +531,42 @@ func _men(oval: Oval3D, scene: PackedScene, club: String) -> void:
 			(mi as GeometryInstance3D).layers |= MEN_LAYER
 			if mi.has_meta("kit"):
 				(mi as GeometryInstance3D).set_instance_shader_parameter("skin",
-						_skin(int((who[i] as Dictionary).get("skin", 1))))
+						_skin(int((who[i] as Dictionary).get("skin", 1)), 0.7 if ending(entry) == "flag" else 1.0))
 		var kinds: Array = places[i][2]
 		var pose: Array = kinds[rng.randi() % kinds.size()]
 		var ap: AnimationPlayer = p["anim"]
 		if ap.has_animation(str(pose[0])):
 			ap.play(str(pose[0]))
 			ap.seek(minf(float(pose[1]), ap.current_animation_length - 0.01), true)
+			ap.pause()
+			_arms(p["skel"], str(pose[2]))
 		(p["node"] as Node3D).scale = Vector3.ONE * (PREMIERS_TALLER if ending(entry) == "flag" else TALLER)
 		_plant(p, places[i][0], float(places[i][1]))
 
 
-## A skin tone (an Appearance.SKIN index) as the poster's sun needs it.
-static func _skin(tone: int) -> Color:
+## Puts both his arms where ARMS says, from the way his shoulders face.
+static func _arms(skel: Skeleton3D, how: String) -> void:
+	if how == "":
+		return
+	var at := func(bone: String) -> Vector3: return skel.get_bone_global_pose(skel.find_bone(bone)).origin
+	var left: Vector3 = at.call("upperarm_l") - at.call("upperarm_r")
+	left = Vector3(left.x, 0.0, left.z).normalized()
+	var ahead := left.cross(Vector3.UP)
+	for side in ["_l", "_r"]:
+		var out := left if side == "_l" else -left
+		for part in [["upperarm", "lowerarm", ARMS[how][0]], ["lowerarm", "hand", ARMS[how][1]]]:
+			var bone := skel.find_bone(part[0] + side)
+			var now := (at.call(part[1] + side) - at.call(part[0] + side) as Vector3).normalized()
+			var to: Vector3 = (out * part[2].x + Vector3.UP * part[2].y + ahead * part[2].z).normalized()
+			var pose := skel.get_bone_global_pose(bone)
+			pose.basis = Basis(Quaternion(now, to)) * pose.basis
+			skel.set_bone_global_pose(bone, pose)
+
+
+## A skin tone (an Appearance.SKIN index) as the poster's sun needs it: a share of its light, less under a high one.
+static func _skin(tone: int, share: float) -> Color:
 	var c: Color = Appearance.SKIN[clampi(tone, 0, Appearance.SKIN.size() - 1)]
-	return PlayerPreview.lit_skin(tone, clampf(SKIN_MOST / maxf(0.001, c.srgb_to_linear().get_luminance()), 0.1, 0.5))
+	return PlayerPreview.lit_skin(tone, clampf(share * SKIN_MOST / maxf(0.001, c.srgb_to_linear().get_luminance()), 0.1, 0.5))
 
 
 ## Stands him at a place, facing `turn`: his hips over it, and the lowest of him on the turf.
