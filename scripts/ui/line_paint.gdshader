@@ -1,6 +1,6 @@
 shader_type spatial;
 // A season's result painted on the turf (SeasonPoster): lime sprayed on grass, so the blades show through it
-// and its edges are ragged, and it has gone where the ground has.
+// and its edges are ragged.
 render_mode cull_disabled, specular_disabled;
 #include "res://scripts/ui/poster_grass.gdshaderinc"
 
@@ -16,6 +16,6 @@ void fragment() {
 	vec2 p = at.xz;
 	float held = blades(p);
 	ALBEDO = lime.rgb * mix(1.0, held, 0.35);
-	ALPHA = mix(0.6, 0.98, smoothstep(0.4, 0.85, held)) * (1.0 - 0.6 * bare(p));
+	ALPHA = mix(0.6, 0.98, smoothstep(0.4, 0.85, held));
 	ROUGHNESS = 1.0;
 }

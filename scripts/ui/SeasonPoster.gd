@@ -12,23 +12,25 @@ const SIZE := Vector2i(1080, 1620)
 ## The painted words' face, and the words' along the foot.
 const PAINT := preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 const PLAIN := preload("res://assets/fonts/Barlow-SemiBold.ttf")
-## A moment of a clip, as [clip, second]. Arms up; on the run; standing; spent.
+## A moment of a clip, as [clip, second]. Arms up; side by side for the song; on his feet, head down; done in:
+## bent over, hands on knees, sat down or on all fours.
 const UP := [["overhead_mark_01", 0.38], ["overhead_mark_01", 0.54], ["ruck_jump_01", 0.71],
 		["overhead_mark_01", 0.29], ["spoil_rance_01", 0.46], ["overhead_mark_01", 0.46]]
-const RUN := [["jog", 0.17], ["run_with_ball_01", 1.83], ["jog", 0.46]]
-const STAND := [["idle", 0.0], ["umpire_bounce_01", 0.79], ["idle", 0.0], ["umpire_bounce_01", 1.83]]
-const SPENT := [["tackle_B_lfoot_tacklee", 2.46], ["umpire_bounce_01", 1.83], ["ground_ball_04", 0.63],
-		["ground_ball_01", 0.79], ["dive_finals_01", 0.29]]
+const SONG := [["idle", 0.0], ["idle", 5.0]]
+const STAND := [["idle", 0.0], ["tackle_B_lfoot_tacklee", 3.3], ["idle", 5.0], ["tackle_L_lfoot_tacklee", 3.5],
+		["tackle_B_lfoot_tackler", 3.8], ["tackle_R_lfoot_tackler", 4.2]]
+const SPENT := [["ground_ball_01", 0.3], ["tackle_L_rfoot_tackler", 4.0], ["tackle_L_lfoot_tacklee", 2.5],
+		["tackle_R_rfoot_tacklee", 3.0], ["tackle_L_rfoot_tackler", 4.0]]
 ## How each way a season can end is drawn: how many men, in how many bunches, how far apart the men of a
 ## bunch stand (m), how much of the club's colour is left in the ground (0 to 1), and the sun: how high
 ## (degrees), where from (degrees clockwise from the top), how strong and what colour, and the sky's light.
 const ENDS := {
-	"flag": {"men": 23, "bunches": 1, "gap": 0.84, "colour": 1.0, "worn": 0.0, "sun": [15.0, 34.0, 2.05, "ffecd6"], "sky": ["d8c4e0", 0.56]},
-	"runner_up": {"men": 18, "bunches": 3, "gap": 1.3, "colour": 0.8, "worn": 0.12, "sun": [12.0, 320.0, 2.5, "ffcfa0"], "sky": ["8f95d0", 0.42]},
-	"late": {"men": 17, "bunches": 5, "gap": 1.55, "colour": 0.62, "worn": 0.25, "sun": [15.0, 318.0, 2.2, "ffd9b0"], "sky": ["98a4cc", 0.44]},
-	"early": {"men": 15, "bunches": 7, "gap": 1.8, "colour": 0.48, "worn": 0.42, "sun": [17.0, 318.0, 1.9, "fff0dc"], "sky": ["a2b2cc", 0.48]},
-	"missed": {"men": 13, "bunches": 9, "gap": 2.1, "colour": 0.3, "worn": 0.62, "sun": [19.0, 318.0, 1.9, "f2f0ee"], "sky": ["a9b6c8", 0.62]},
-	"last": {"men": 11, "bunches": 11, "gap": 1.9, "colour": 0.14, "worn": 0.9, "sun": [18.0, 318.0, 1.7, "dfe6f4"], "sky": ["9fb0c4", 0.64]},
+	"flag": {"men": 23, "bunches": 1, "gap": 0.95, "colour": 1.0, "sun": [30.0, 34.0, 1.35, "fff1de"], "sky": ["dfe2f0", 0.46]},
+	"runner_up": {"men": 18, "bunches": 3, "gap": 1.3, "colour": 0.8, "sun": [12.0, 320.0, 2.5, "ffcfa0"], "sky": ["8f95d0", 0.42]},
+	"late": {"men": 17, "bunches": 5, "gap": 1.55, "colour": 0.62, "sun": [15.0, 318.0, 2.2, "ffd9b0"], "sky": ["98a4cc", 0.44]},
+	"early": {"men": 15, "bunches": 7, "gap": 1.8, "colour": 0.48, "sun": [17.0, 318.0, 1.9, "fff0dc"], "sky": ["a2b2cc", 0.48]},
+	"missed": {"men": 13, "bunches": 9, "gap": 2.1, "colour": 0.3, "sun": [19.0, 318.0, 1.9, "f2f0ee"], "sky": ["a9b6c8", 0.62]},
+	"last": {"men": 11, "bunches": 11, "gap": 1.9, "colour": 0.14, "sun": [18.0, 318.0, 1.7, "dfe6f4"], "sky": ["9fb0c4", 0.64]},
 }
 ## How bright the whole picture is taken.
 const EXPOSURE := 0.78
@@ -41,19 +43,25 @@ const BLACK_WHITE := Color("4b555c")
 
 ## The widest the painted words run (m), and the tallest they stand; where their foot is on the ground.
 const WORDS_W := 17.2
-## Where the premiers' name plate starts (px down the poster).
-const PLATE_TOP := 1244.0
-## The same inside the premiers' gold edge.
-const WORDS_IN_EDGE := 15.6
+## Where the premiers' name plate starts (px down the poster), and how wide their word runs on it.
+const PLATE_TOP := 1010.0
+const WORD_ON_PLATE := 904.0
 const WORDS_TALL := 8.4
 const WORDS_FOOT := 5.25
-## The middle of the one huddle, and how far up and down the ground the bunches stand otherwise (m, up the
-## poster is minus).
-const HUDDLE := Vector2(1.9, -4.6)
+## The middle of the premiers' huddle and its two rings' sizes, and how far up and down the ground the bunches
+## stand otherwise (m, up the poster is minus).
+const HUDDLE := Vector2(0.2, -0.3)
+const RINGS := [[15, 3.0], [8, 1.5]]
 const FIELD := Rect2(-7.0, -10.9, 14.0, 17.4)
-## How much bigger than life the men stand against the words, and how far round the huddle no paper lies (m).
+## How much bigger than life the men stand against the words, and the premiers; how far round the huddle no
+## paper lies (m).
 const TALLER := 1.4
-const CLEAR := 4.0
+const PREMIERS_TALLER := 2.2
+const CLEAR := 4.2
+## The jumper under the premiers: the metres half a chest covers across the poster and down it, and where its
+## shoulder is.
+const CHEST := Vector2(8.7, 6.2)
+const SHOULDER := -14.1
 ## How far off the grandstand stands toward the sun, and how near the middle its shadow comes (m).
 const STAND_AT := 30.0
 const STAND_EDGE := 10.5
@@ -165,31 +173,31 @@ static func _bright(kit: ShaderMaterial) -> ShaderMaterial:
 	return kit
 
 
-## A club's guernsey design (GameDB.club_guernsey) as premiers_ground.gdshader numbers them; any other is plain.
-const LAID := {"stripes": 1, "hoops": 2, "sash": 3, "yoke": 4, "chevrons": 5, "panels": 6, "chevron": 7, "map": 7,
-		"sides": 8, "lowhoops": 9, "giants": 10, "tiers": 10, "wings": 11, "twohoops": 12}
-
-
 ## A club colour as the premiers' ground wears it: the real one, no blacker than a shadow still shows on and
 ## no whiter than chalk.
 static func full_colour(c: Color) -> Color:
 	if c.ok_hsl_s < 0.15 or c.ok_hsl_l < 0.12:
-		return Color.from_ok_hsl(c.ok_hsl_h, minf(c.ok_hsl_s, 0.3), clampf(c.ok_hsl_l, 0.25, 0.93))
+		return Color.from_ok_hsl(c.ok_hsl_h, minf(c.ok_hsl_s, 0.3), clampf(c.ok_hsl_l, 0.25, 0.83))
+	# A yellow goes to lemon under it: it starts nearer to gold.
+	if c.ok_hsl_h > 0.2 and c.ok_hsl_h < 0.3:
+		c.ok_hsl_h -= 0.02
+		c.ok_hsl_l = minf(c.ok_hsl_l, 0.76)
+	# An orange-red comes out of the poster's light orange: it starts nearer to a true red.
+	if c.ok_hsl_h > 0.05 and c.ok_hsl_h < 0.1:
+		c.ok_hsl_h = 0.062
+		c.ok_hsl_l = minf(c.ok_hsl_l, 0.5)
 	# A navy stays navy; any other dark colour needs more light to show what it is.
 	var navy := c.ok_hsl_h > 0.6 and c.ok_hsl_h < 0.77
 	return Color.from_ok_hsl(c.ok_hsl_h, minf(0.89, c.ok_hsl_s), clampf(c.ok_hsl_l, 0.2 if navy else 0.28, 0.86))
 
 
-## Every colour the club's guernsey has: its base, its pattern and, where it has one, its third.
+## Every colour of the club's jumper (SeasonPosterJumper), as the premiers' ground wears it.
 static func full_colours(club: String) -> Array:
-	var g := GameDB.club_guernsey(club)
-	var out := [full_colour(g["base"]), full_colour(g["pattern"])]
-	out.append(full_colour(g["pattern2"]) if GameDB.THREE_COLOUR_CLUBS.has(club) or bool(g["own_pattern2"]) else out[1])
-	# A red the men wear too is deeper on the ground than on them, so that they show on it.
-	for i in range(out.size()):
-		var c: Color = out[i]
-		if c.ok_hsl_h < 0.1 and worn_in(club, c):
-			out[i] = Color.from_ok_hsl(minf(c.ok_hsl_h, 0.06), c.ok_hsl_s, c.ok_hsl_l * 0.76)
+	var out := (SeasonPosterJumper.front(club)["inks"] as Array).map(full_colour)
+	# A colour the men wear too is deeper on the ground under them than on them, so that they show on it.
+	var c: Color = out[0]
+	if c.ok_hsl_s > 0.4 and worn_in(club, c):
+		out[0] = Color.from_ok_hsl(minf(c.ok_hsl_h, 0.06) if c.ok_hsl_h < 0.1 else c.ok_hsl_h, c.ok_hsl_s, c.ok_hsl_l * 0.72)
 	return out
 
 
@@ -199,7 +207,7 @@ static func plate(club: String) -> Color:
 	for c: Color in full_colours(club):
 		if c.ok_hsl_l < best.ok_hsl_l:
 			best = c
-	return Color.from_ok_hsl(best.ok_hsl_h, best.ok_hsl_s, minf(best.ok_hsl_l, 0.27))
+	return Color.from_ok_hsl(best.ok_hsl_h, best.ok_hsl_s, minf(best.ok_hsl_l, 0.27 if best.ok_hsl_s > 0.3 else 0.17))
 
 
 ## The men on the page (kept when the season closed), else men of the club's own kind for an older page.
@@ -209,13 +217,18 @@ static func men(e: Dictionary, count: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("poster|%s|%d" % [str(e.get("club", "")), int(e.get("year", 0))])
 	var styles := ["short_crop", "buzz", "mullet", "curly_short", "crew", "swept_back"]
+	var worn := out.map(func(m): return int((m as Dictionary).get("num", 0)))
 	while out.size() < count:
-		out.append({"num": rng.randi_range(1, 44), "skin": [0, 0, 1, 1, 1, 2, 3][rng.randi() % 7],
+		var num := rng.randi_range(1, 44)
+		while worn.has(num):
+			num = rng.randi_range(1, 44)
+		worn.append(num)
+		out.append({"num": num, "skin": [0, 0, 1, 1, 1, 2, 3][rng.randi() % 7],
 				"hair": rng.randi_range(0, 4), "hair_style": styles[rng.randi() % styles.size()]})
 	return out
 
 
-## Where each man stands and which way he faces: [[place, facing, one of UP, RUN, STAND, SPENT], ...].
+## Where each man stands and which way he faces: [[place, facing, one of UP, SONG, STAND, SPENT], ...].
 ## The same page always stands them the same.
 static func stood(e: Dictionary) -> Array:
 	var how: Dictionary = ENDS[ending(e)]
@@ -224,11 +237,12 @@ static func stood(e: Dictionary) -> Array:
 	rng.seed = hash("stood|%s|%d" % [str(e.get("club", "")), int(e.get("year", 0))])
 	var out := []
 	if int(how["bunches"]) == 1:
-		for at in _bunch(rng, HUDDLE, n - 3, float(how["gap"]), 2.9):
-			var to: Vector2 = HUDDLE - at
-			out.append([at, atan2(to.x, to.y) + rng.randf_range(-0.5, 0.5), UP])
-		for at in [Vector2(6.6, -8.2), Vector2(6.9, -1.3), Vector2(-3.4, -9.6)]:
-			out.append([at, atan2(HUDDLE.x - at.x, HUDDLE.y - at.y), RUN])
+		# Arm in arm in a ring to sing the song, and a ring inside it with their arms up.
+		for ring: Array in RINGS:
+			for i in int(ring[0]):
+				var way := Vector2.from_angle(TAU * (i + rng.randf_range(-0.12, 0.12)) / float(ring[0]))
+				out.append([HUDDLE + way * (float(ring[1]) + rng.randf_range(-0.08, 0.08)), atan2(-way.x, -way.y) + rng.randf_range(-0.15, 0.15),
+						UP if ring == RINGS[1] else SONG])
 		return out
 	# The bunches stand well apart from each other; the fewer there are, the more men in each.
 	var mids := []
@@ -244,7 +258,7 @@ static func stood(e: Dictionary) -> Array:
 	for i in mids.size():
 		var k := n / mids.size() + (1 if i < n % mids.size() else 0)
 		for at in _bunch(rng, mids[i], k, float(how["gap"]), float(how["gap"]) * (0.0 if k == 1 else 0.55 + 0.33 * sqrt(k))):
-			var spent := k == 1 or rng.randf() < 0.25
+			var spent := rng.randf() < (0.6 if k == 1 else 0.25)
 			var to: Vector2 = mids[i] - at
 			out.append([at, rng.randf() * TAU if k == 1 else atan2(to.x, to.y) + rng.randf_range(-0.7, 0.7), SPENT if spent else STAND])
 	return out
@@ -344,14 +358,10 @@ func _stage() -> void:
 	var turf := ShaderMaterial.new()
 	if ending(entry) == "flag":
 		# The premiers stand on every colour they wear (director, 2027-01-02: "resplendent, with full team colours").
-		var g := GameDB.club_guernsey(club)
 		var worn := full_colours(club)
-		turf.shader = preload("res://scripts/ui/premiers_ground.gdshader")
-		turf.set_shader_parameter("design", int(LAID.get(str(g["design"]), 0)))
-		turf.set_shader_parameter("base", worn[0])
-		turf.set_shader_parameter("pattern", worn[1])
-		turf.set_shader_parameter("pattern2", worn[2])
-		turf.set_shader_parameter("huddle", HUDDLE)
+		turf = _cloth(worn[0])
+		for piece: Array in SeasonPosterJumper.front(club)["on"]:
+			oval.add_child(_laid(piece[1], _cloth(worn[int(piece[0])]), 0.002 * (oval.get_child_count() + 1)))
 		_paper(oval, worn)
 	else:
 		turf.shader = preload("res://scripts/ui/season_poster_turf.gdshader")
@@ -361,7 +371,8 @@ func _stage() -> void:
 	ground.material_override = turf
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	oval.add_child(ground)
-	oval.add_child(_paint(painted(entry)))
+	if ending(entry) != "flag":
+		oval.add_child(_paint(painted(entry)))
 	var scene: PackedScene = load(Oval3D.player_glb) as PackedScene if ResourceLoader.exists(Oval3D.player_glb) else null
 	if scene != null:
 		_men(oval, scene, club)
@@ -386,7 +397,7 @@ func _paint(words: String) -> Node3D:
 	m.curve_step = 1.0
 	m.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	var bb := m.get_aabb()
-	var k := minf((WORDS_IN_EDGE if ending(entry) == "flag" else WORDS_W) / bb.size.x, WORDS_TALL / bb.size.y)
+	var k := minf(WORDS_W / bb.size.x, WORDS_TALL / bb.size.y)
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	mi.rotation.x = -PI / 2.0
@@ -396,19 +407,14 @@ func _paint(words: String) -> Node3D:
 	var lime := _foil(preload("res://scripts/ui/line_paint.gdshader"))
 	_grass(lime)
 	mi.material_override = lime
-	if ending(entry) == "flag":
-		# The premiers' word is gold leaf (director, 2027-01-02: "gilded, like a shiny footy card").
-		mi.material_override = _foil(preload("res://scripts/ui/gold_paint.gdshader"))
-		return _raised(mi)
 	return mi
 
 
-## The match's turf for a material that shows it (poster_grass.gdshaderinc), worn as the season wore it.
+## The match's turf for a material that shows it (poster_grass.gdshaderinc).
 func _grass(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("blades_tex", Oval3DTurf.BLADES)
 	m.set_shader_parameter("blades_n", Oval3DTurf.BLADES_N)
 	m.set_shader_parameter("patches_tex", Oval3DTurf.PATCHES)
-	m.set_shader_parameter("worn", float(ENDS[ending(entry)]["worn"]))
 
 
 ## The shadow of the grandstand, its flagpoles along the roof, across the corner the sun is in. Nothing of
@@ -441,28 +447,27 @@ static func _stand(oval: Oval3D, sun: Array) -> void:
 		whole.add_child(f)
 
 
-## The gold word as a block standing off the ground: bronze down its lower right, and a dark line round it all,
-## so that it shows on any colour.
-static func _raised(face: MeshInstance3D) -> Node3D:
-	var whole := Node3D.new()
-	var copy := func(off: Vector2, high: float, colour: Color) -> void:
-		var c := face.duplicate() as MeshInstance3D
-		var flat := StandardMaterial3D.new()
-		flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		flat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		flat.albedo_color = colour
-		c.material_override = flat
-		c.position += Vector3(off.x, high, off.y)
-		whole.add_child(c)
-	const DEEP := Vector2(0.17, 0.26)
-	for i in 16:
-		var round_it := Vector2.from_angle(TAU * i / 16.0) * 0.13
-		copy.call(round_it, -0.009, Color("120b06"))
-		copy.call(round_it + DEEP, -0.009, Color("120b06"))
-	for i in range(1, 9):
-		copy.call(DEEP * i / 8.0, -0.001 - 0.0008 * i, Color("7a4a10"))
-	whole.add_child(face)
-	return whole
+## The turf in one colour of the jumper.
+func _cloth(ink: Color) -> ShaderMaterial:
+	var m := _foil(preload("res://scripts/ui/premiers_ground.gdshader"))
+	m.set_shader_parameter("ink", ink)
+	m.set_shader_parameter("huddle", HUDDLE)
+	_grass(m)
+	return m
+
+
+## One shape of the jumper, flat on the turf at a height.
+static func _laid(corners: PackedVector2Array, cloth: ShaderMaterial, high: float) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in Geometry2D.triangulate_polygon(corners):
+		tool.set_normal(Vector3.UP)
+		tool.add_vertex(Vector3(corners[i].x * CHEST.x, high, SHOULDER + corners[i].y * CHEST.y))
+	var mi := MeshInstance3D.new()
+	mi.mesh = tool.commit()
+	mi.material_override = cloth
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 ## The paper in the air and on the ground round the premiers: torn bits in the club's colours and gold. The same page always throws it the same.
@@ -472,10 +477,10 @@ func _paper(oval: Oval3D, worn: Array) -> void:
 	var inks := worn.duplicate()
 	inks.append_array([Color("ffd257"), Color("ffe9a8")])
 	var bit := QuadMesh.new()
-	bit.size = Vector2(0.24, 0.14)
+	bit.size = Vector2(0.2, 0.11)
 	for ink: Color in inks:
-		_throw(oval, rng, bit, ink, 760 / inks.size(), 0.0)
-		_throw(oval, rng, bit, ink, 70 / inks.size(), 5.0)
+		_throw(oval, rng, bit, ink, 420 / inks.size(), 0.0)
+		_throw(oval, rng, bit, ink, 60 / inks.size(), 5.0)
 
 
 func _throw(oval: Oval3D, rng: RandomNumberGenerator, mesh: Mesh, ink: Color, n: int, high: float) -> void:
@@ -484,13 +489,13 @@ func _throw(oval: Oval3D, rng: RandomNumberGenerator, mesh: Mesh, ink: Color, n:
 	mm.mesh = mesh
 	mm.instance_count = n
 	for i in n:
-		# Thickest round the huddle, and none over the men in it or over the word.
+		# Thickest round the huddle, and none over the men in it.
 		var q := HUDDLE
-		while q.distance_to(HUDDLE) < CLEAR or (q.y > 0.6 and q.y < WORDS_FOOT + 0.7):
+		while q.distance_to(HUDDLE) < CLEAR:
 			q = HUDDLE + Vector2.from_angle(rng.randf() * TAU) * (CLEAR + 12.0 * pow(rng.randf(), 1.5))
 		var tip := 0.16 if high == 0.0 else 1.2
 		var b := Basis.from_euler(Vector3(-PI / 2.0 + rng.randf_range(-tip, tip), rng.randf() * TAU, rng.randf_range(-tip, tip)))
-		mm.set_instance_transform(i, Transform3D(b, Vector3(q.x, 0.05 + high * rng.randf(), q.y)))
+		mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * rng.randf_range(0.7, 1.3)), Vector3(q.x, 0.05 + high * rng.randf(), q.y)))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	var paper := _foil(preload("res://scripts/ui/ticker_tape.gdshader"))
@@ -524,7 +529,7 @@ func _men(oval: Oval3D, scene: PackedScene, club: String) -> void:
 		if ap.has_animation(str(pose[0])):
 			ap.play(str(pose[0]))
 			ap.seek(minf(float(pose[1]), ap.current_animation_length - 0.01), true)
-		(p["node"] as Node3D).scale = Vector3.ONE * TALLER
+		(p["node"] as Node3D).scale = Vector3.ONE * (PREMIERS_TALLER if ending(entry) == "flag" else TALLER)
 		_plant(p, places[i][0], float(places[i][1]))
 
 
@@ -564,8 +569,9 @@ func _words() -> void:
 		light.material = _foil(preload("res://scripts/ui/poster_light.gdshader"))
 		page.add_child(light)
 	if ending(entry) == "flag":
-		# The name plate: a gold rule over the club's darkest colour.
-		for part in [[PLATE_TOP - 7.0, 7.0, Color("f0bd4a")], [PLATE_TOP, SIZE.y - PLATE_TOP, plate(str(entry.get("club", "")))]]:
+		# The name plate: a gold rule over the club's darkest colour, and the word on it in the same gold
+		# (director, 2027-01-02: "gilded, like a shiny footy card").
+		for part in [[PLATE_TOP - 6.0, 6.0, Color("dba647")], [PLATE_TOP, SIZE.y - PLATE_TOP, plate(str(entry.get("club", "")))]]:
 			var strip := ColorRect.new()
 			strip.position = Vector2(0.0, part[0])
 			strip.size = Vector2(SIZE.x, part[1])
@@ -575,8 +581,11 @@ func _words() -> void:
 		edge.size = SIZE
 		edge.material = _foil(preload("res://scripts/ui/gold_edge.gdshader"))
 		page.add_child(edge)
-		top = 1272.0
-		side = 88.0
+		side = (SIZE.x - WORD_ON_PLATE) / 2.0
+		var px := int(floorf(200.0 * WORD_ON_PLATE / PAINT.get_string_size(painted(entry), HORIZONTAL_ALIGNMENT_LEFT, -1, 200).x))
+		_line(page, painted(entry), PAINT, px, Vector2(side - 10.0, PLATE_TOP + 6.0), false)
+		(page.get_child(-1) as Label).material = _foil(preload("res://scripts/ui/gold_word.gdshader"))
+		top = 1292.0
 	_line(page, GameDB.club_name(str(entry.get("club", ""))), PAINT, 76, Vector2(side, top), false)
 	_line(page, str(int(entry.get("year", 0))), PAINT, 76, Vector2(side, top), true)
 	var y := top + 92.0

@@ -166,12 +166,21 @@ func _test_file_names() -> void:
 func _test_gold() -> void:
 	for club in GameDB.CLUB_ORDER + ["TAS", "CANB"]:
 		var worn := SeasonPoster.full_colours(club)
-		_is(worn.size(), 3, "%s: its colours" % club)
-		_check(absf((worn[0] as Color).get_luminance() - (worn[1] as Color).get_luminance()) > 0.02
-				or absf((worn[0] as Color).h - (worn[1] as Color).h) > 0.1, "%s: its two colours are told apart" % club)
+		var front := SeasonPosterJumper.front(club)
+		_is(worn.size(), (front["inks"] as Array).size(), "%s: a colour for every ink of its jumper" % club)
+		_check(SeasonPosterJumper.CLUBS.has(club), "%s: its own jumper is drawn" % club)
+		for piece: Array in front["on"]:
+			_check(int(piece[0]) < worn.size(), "%s: every shape has its colour" % club)
+			_check(not Geometry2D.triangulate_polygon(piece[1]).is_empty(), "%s: every shape can be laid" % club)
+			if int(piece[0]) > 0:
+				_check(absf((worn[0] as Color).get_luminance() - (worn[int(piece[0])] as Color).get_luminance()) > 0.02
+						or absf((worn[0] as Color).h - (worn[int(piece[0])] as Color).h) > 0.1, "%s: its colours are told apart" % club)
 		_check(1.05 / (SeasonPoster.plate(club).srgb_to_linear().get_luminance() + 0.05) > 7.0, "%s: white words show on its plate" % club)
-		var design := str(GameDB.club_guernsey(club)["design"])
-		_check(design == "plain" or SeasonPoster.LAID.has(design), "%s: its guernsey's pattern is laid (%s)" % [club, design])
+	for design in SeasonPosterJumper.DESIGNS:
+		_check(GameDB.GUERNSEY_DESIGNS.has(design) and SeasonPosterJumper.CLUBS.has(SeasonPosterJumper.DESIGNS[design]),
+				"A made-up club's %s is cut like a real club's" % design)
+	var nums := SeasonPoster.men({"year": 2026, "club": MY}, 23).map(func(m): return m["num"])
+	_check(nums.all(func(n): return nums.count(n) == 1), "No two men wear one number")
 	Feel.test_motion = true
 	for flag in [true, false]:
 		var frame := SeasonPosterFrame.new(_page({"flag": flag, "finals_tag": "GF"}), 100.0)
