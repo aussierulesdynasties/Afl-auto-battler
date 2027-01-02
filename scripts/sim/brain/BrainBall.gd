@@ -83,8 +83,7 @@ extends RefCounted
 ## has not bounced is taken by any man whose hands reach it, at any speed (as a
 ## handball is taken; a kick's mark is a later step). A bouncing or rolling
 ## ball only as a ground ball is (can_gather): within arm's reach and meeting
-## his hands at no more than gather_speed_limit. One too quick for that he can still get a hand to (can_touch), to knock it on
-## (body.json knock_on).
+## his hands at no more than gather_speed_limit.
 ## Nothing moves it from a data copy the validator refused (BrainData.ok()).
 ##
 ## Settings of the arithmetic, not football: ROLL_BELOW_M.
@@ -160,10 +159,6 @@ var _grip := NAN
 var _fast_grip := NAN
 var _holds_more := NAN
 var _turns := NAN
-## The turf's up share, and how fast it kicks off along the grass as a share of its speed down, over every way up it
-## can land (usual_hop).
-var _usual_up := NAN
-var _usual_kick := NAN
 ## The turf test's landing speed (m/s), and how fast the share falls away above it (see the class notes).
 var _test_down := NAN
 var _falls_off := NAN
@@ -228,15 +223,6 @@ func _init(data: BrainData) -> void:
 		return
 	_turf_lo = sqrt(float(back[0]) / drop)
 	_turf_hi = sqrt(float(back[1]) / drop)
-	_usual_up = 0.0
-	_usual_kick = 0.0
-	for k in range(1, _tilts.size()):
-		# Any way up is as likely as any other: a ball lies nearer flat than on its end more often than not.
-		var often := sin(deg_to_rad(float(_tilts[k]))) - sin(deg_to_rad(float(_tilts[k - 1])))
-		for n in [k - 1, k]:
-			var share := turf_up(float(_ups[n]))
-			_usual_up += 0.5 * often * share
-			_usual_kick += 0.5 * often * float(_kicks[n]) * share / float(_ups[n])
 	_test_down = sqrt(2.0 * _g * drop)
 	var on_end := turf_up(float(_ups[-1]))
 	if not (fast > _test_down and fast_up > 0.0 and fast_up < on_end):
@@ -446,39 +432,10 @@ func middle_height(tilt: float) -> float:
 func can_take(body: Vector2, body_vel: Vector2, reach_top: float) -> bool:
 	if not problems.is_empty() or not (reach_top > _reach):
 		return false
-	var hand := _shoulder(body, reach_top)
+	var hand := Vector3(body.x, body.y, clampf(pos.z, 0.0, reach_top - _reach))
 	if mode == Mode.FLIGHT and not has_bounced:
 		return pos.distance_to(hand) <= _reach
 	return can_gather(hand, Vector3(body_vel.x, body_vel.y, 0.0))
-
-
-## Where his shoulder is when he goes for the ball: an arm below his reach, or as low as the ball.
-func _shoulder(body: Vector2, reach_top: float) -> Vector3:
-	return Vector3(body.x, body.y, clampf(pos.z, 0.0, reach_top - _reach))
-
-
-## True when he can get a hand to a free ball, however fast it goes by him: enough to knock it on
-## (body.json knock_on), not to hold it.
-func can_touch(body: Vector2, reach_top: float) -> bool:
-	return problems.is_empty() and reach_top > _reach and (mode == Mode.FLIGHT or mode == Mode.LOOSE) \
-			and pos.distance_to(_shoulder(body, reach_top)) <= _reach
-
-
-## How long a ball knocked on from `from` to `to` is on its way, in s: one off the grass goes up and over with the
-## least push that gets it there (sqrt(2R/g), R the straight line between the two); one rolling along it is pushed on
-## just hard enough to die there (its roll slows it, roll_decel_mps2).
-func knock_secs(from: Vector3, to: Vector2, rolling: bool) -> float:
-	var far := Vector2(from.x, from.y).distance_to(to)
-	return sqrt(2.0 * far / _roll_decel) if rolling else sqrt(2.0 * Vector2(far, from.z).length() / _g)
-
-
-## How it leaves his hand for that.
-func knock_vel(from: Vector3, to: Vector2, rolling: bool) -> Vector3:
-	var t := knock_secs(from, to, rolling)
-	if t <= 0.0:
-		return Vector3.ZERO
-	var on := (to - Vector2(from.x, from.y)) / t
-	return Vector3(2.0 * on.x, 2.0 * on.y, 0.0) if rolling else Vector3(on.x, on.y, 0.5 * _g * t - from.z / t)
 
 
 ## True when a man whose shoulder is at `hand` moving at `hand_vel` can take
@@ -572,23 +529,6 @@ func _bounce() -> void:
 ## landing speed (see the class notes).
 func _keeps(down: float) -> float:
 	return 1.0 if down <= _test_down else pow(_test_down / down, _falls_off)
-
-
-## Off the grass as a man running at it expects, coming down at `into`, `hopped` when it has bounced already. Nobody
-## can tell which end of an oval ball comes down or how it is turning, so he looks for what it does over every way up
-## it can land (the turf's share there, less the faster it lands), going on the way it was and slowed as every hop
-## slows it. How it really comes up is its own (_bounce): he sees that once it has. No lift when it would rise
-## less than ROLL_BELOW_M: it runs along the grass.
-func usual_hop(into: Vector3, hopped: bool) -> Vector3:
-	var down := maxf(-into.z, 0.0)
-	var up := _usual_up * _keeps(down) * down
-	if up * up / (2.0 * _g) < ROLL_BELOW_M:
-		up = 0.0
-	var on := Vector2(into.x, into.y)
-	var pace := on.length()
-	if pace > 0.0:
-		on *= minf(maxf(pace - _push_takes(up + (down if hopped else 0.0)), _usual_kick * _keeps(down) * down) / pace, 1.0)
-	return Vector3(on.x, on.y, up)
 
 
 ## How fast one coming straight down at `down` kicks off to the side, as Cross's did at this tilt.

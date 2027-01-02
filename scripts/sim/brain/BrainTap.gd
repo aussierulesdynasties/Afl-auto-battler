@@ -38,9 +38,6 @@ extends RefCounted
 ## softer. At the half-width or past it he only brushes the ball. And his arm speed varies from hit to hit (tap_arm_cv,
 ## PARR09): his push times (1 + a normal draw with that spread), never below nothing nor past his fastest.
 ##
-## Any man's hand on a loose ball he knocks on (knock, knocks; body.json knock_on, DIR-2026-12-25-KNOCKON) is the same hit:
-## BrainWorld says how the ball should leave it, and this works back to the push that sends it so.
-##
 ## Left out, each a gap with no line yet: air drag (the tap lands as if in
 ## still air); the ball's turning as it meets the palm (the umpire's throw does
 ## not turn, DIR-2026-12-12-HOLD); his palm's give; the ball's shape at the palm
@@ -57,8 +54,6 @@ const PASSES := 12
 ## A planned landing closer than this to the ball counts as this far when he
 ## scales his push (no dividing by nothing).
 const NEAR_M := 0.1
-## How many times he works back from where a knock on goes to the push it takes.
-const KNOCK_PASSES := 4
 const UP := Vector3(0.0, 0.0, 1.0)
 
 ## Why no tap can be made (missing sourced numbers), [] when it can.
@@ -219,45 +214,6 @@ func tap(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, wild: float,
 	var palm := aimed * arm + body
 	var out := hit(v_in, n, palm)
 	return {"aimed": aimed, "n": n, "planned": planned, "arm": arm, "palm": palm, "vel": out["vel"], "spin": out["spin"]}
-
-
-## How a man knocks on a free ball moving at `v_in` so that it leaves his hand at `want` (body.json knock_on): the way his
-## palm faces, `n`, and how fast it moves that way, `palm`, the same hit as a tap's (hit()) worked back to the push that
-## makes it. {} when he cannot: his hand is behind the ball, `reaching` (level, from him to it), so he can push it on, up,
-## down or across him but not pull it back; it meets the ball and does not draw away from it; and it moves no faster than
-## an arm does (tap_arm_max_mps).
-func knock(v_in: Vector3, want: Vector3, reaching: Vector2) -> Dictionary:
-	var aim := want
-	var n := Vector3.ZERO
-	var palm := 0.0
-	for p in KNOCK_PASSES:
-		var push := aim - v_in
-		if push.is_zero_approx():
-			return {}
-		n = push.normalized()
-		palm = push.length() / _rebound + v_in.dot(n)
-		# The ball rolls off his palm a little as well: he allows for it.
-		aim += want - (hit(v_in, n, n * palm)["vel"] as Vector3)
-	if palm < 0.0 or palm > _arm_max or n.x * reaching.x + n.y * reaching.y < 0.0:
-		return {}
-	return {"n": n, "palm": palm}
-
-
-## The way his palm faces the ball when he meets it `off` its middle (across the ball and up or down it, as a share of its
-## half-width) instead of square along `n`.
-func off_middle(n: Vector3, off: Vector2) -> Vector3:
-	var across := n.cross(UP if absf(n.z) < 0.9 else Vector3.RIGHT).normalized()
-	var by := (across * off.x + across.cross(n) * off.y).limit_length(1.0)
-	return (n * sqrt(maxf(1.0 - by.length_squared(), 0.0)) + by).normalized()
-
-
-## The knock on he planned (knock()), as it comes off: his hand meets the ball off its middle, and his arm's speed varies, as
-## at a tap (tap()). {vel, spin}.
-func knocks(v_in: Vector3, how: Dictionary, wild: float, dice: RandomNumberGenerator) -> Dictionary:
-	var n: Vector3 = how["n"]
-	var off := Vector2(dice.randfn(0.0, wild), dice.randfn(0.0, wild)) / _r
-	var palm := clampf(float(how["palm"]) * (1.0 + dice.randfn(0.0, _arm_cv)), 0.0, _arm_max)
-	return hit(v_in, off_middle(n, off), n * palm)
 
 
 ## How far along the line to the aim (unit `e1`, from `flat`) the ball lands
