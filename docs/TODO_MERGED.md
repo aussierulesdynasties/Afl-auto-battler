@@ -486,3 +486,8 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 214: Merged #2875: Old event cards on the new systems, and staff lines that fit the card (row 214).
 - 214: Merged #2887: How you treat a player can change who he is, and good years with a coach last.
 - T3.R9: Merged #2855: Match day, team selection, player profile and draft night, redrawn plainer.
+- 128: Merged #2907: A coach sacked with no second chance gets one last go in a state league.
+- 200: Merged #2908: Pick rucks on their full Ruck rating, and forecast the ladder the same way.
+- 200: Merged #2914: Draft scouts can get a kid's single skills wrong.
+- 232: Merged #2915: Brain: a spilled tap is grabbed as it bounces up, or tapped on.
+- 171: Merged #2919: Computers say "click", phones say "tap" (row 171).
