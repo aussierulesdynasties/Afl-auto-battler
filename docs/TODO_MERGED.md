@@ -487,3 +487,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 214: Merged #2887: How you treat a player can change who he is, and good years with a coach last.
 - T3.R9: Merged #2855: Match day, team selection, player profile and draft night, redrawn plainer.
 - 128: Merged #2907: A coach sacked with no second chance gets one last go in a state league.
+- 200: Merged #2908: Pick rucks on their full Ruck rating, and forecast the ladder the same way.
