@@ -43,8 +43,9 @@ static func ask(cid: String, job: String, fs := UiKit.SECONDARY) -> Control:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.name = "CoachAsk_%s_%s" % [cid, job]
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var want := ClubMoney.coach_ask(GameState.coaches.get(cid, {}), job)
-	var facts := UiParts.fact_line([["He asks", "%s a season" % ClubMoney.text(want, _year())], _left(cid, job, 0.0)], fs)
+	var c: Dictionary = GameState.coaches.get(cid, {})
+	var want := ClubMoney.coach_ask(c, job)
+	var facts := UiParts.fact_line([[Coaches.said("He asks", c), "%s a season" % ClubMoney.text(want, _year())], _left(cid, job, 0.0)], fs)
 	facts.name = "Ask"
 	v.add_child(facts)
 	if GameState.coach_short(cid, job) > 0:
@@ -63,7 +64,7 @@ static func offers(cid: String, job: String, go: Callable, wide := false) -> Con
 	var what := UiKit.lbl("Our offer: %s." % CoachBoard.job_words(job), UiKit.BODY, UiKit.TEXT, true)
 	what.name = "OfferJob"
 	head.add_child(what)
-	head.add_child(_line("How he weighs the %s, out of 100. At %d or more, he stays." % [
+	head.add_child(_line(Coaches.said("How he weighs the %s, out of 100. At %d or more, he stays.", c) % [
 			GameDB.club_short(str(c.get("club", ""))), int(CoachMarket.STAY_BAR * 100.0)], "OfferRule", UiKit.TEXT))
 	v.add_child(head)
 	var cards: BoxContainer = UiKit.hbox(UiKit.GAP) if wide else UiKit.vbox(UiKit.GAP)
@@ -74,7 +75,7 @@ static func offers(cid: String, job: String, go: Callable, wide := false) -> Con
 		cards.add_child(_offer(cid, job, i, go))
 	if any_short:
 		v.add_child(_line(short_rule(), "OfferShort", UiKit.EMPH, true))
-	v.add_child(_line("He's paid it every season until his deal ends. One approach an off-season.", "OfferTerm", UiKit.TEXT))
+	v.add_child(_line(Coaches.said("He's paid it every season until his deal ends. One approach an off-season.", c), "OfferTerm", UiKit.TEXT))
 	return v
 
 
@@ -82,6 +83,7 @@ static func offers(cid: String, job: String, go: Callable, wide := false) -> Con
 ## club against it on a band from "Comes" to "Stays", and what it leaves us.
 static func _offer(cid: String, job: String, i: int, go: Callable) -> Control:
 	var over: float = OFFERS[i][0]
+	var c: Dictionary = GameState.coaches.get(cid, {})
 	var weight := GameState.coach_offer_weight(cid, job, over)
 	var bar := CoachMarket.STAY_BAR
 	var card := UiKit.panel(UiKit.PANEL_ALT, UiKit.GAP, 4)
@@ -94,10 +96,10 @@ static func _offer(cid: String, job: String, i: int, go: Callable) -> Control:
 	var cost := UiKit.vbox(UiKit.Space.HAIR)
 	cost.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var figure := UiKit.figure(ClubMoney.text(ClubMoney.offer(ClubMoney.coach_ask(GameState.coaches.get(cid, {}), job), over), _year()), UiKit.NUMBER)
+	var figure := UiKit.figure(ClubMoney.text(ClubMoney.offer(ClubMoney.coach_ask(c, job), over), _year()), UiKit.NUMBER)
 	figure.name = "OfferCost"
 	cost.add_child(figure)
-	cost.add_child(_line("a season, %s" % str(OFFERS[i][1]).to_lower(), "OfferOver", UiKit.TEXT))
+	cost.add_child(_line("a season, %s" % Coaches.said(str(OFFERS[i][1]).to_lower(), c), "OfferOver", UiKit.TEXT))
 	top.add_child(cost)
 	var b := UiKit.btn("Offer", UiKit.BODY)
 	b.name = "OfferGo_%s_%d" % [cid, i]

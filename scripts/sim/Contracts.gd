@@ -1013,6 +1013,15 @@ static func payroll(list: Array) -> int:
 	return total
 
 
+## What a club trading for these players pays on top of their wages: one who asked to leave
+## over his pay gets what he asks from his new club (Standoffs, p["wants_pay"]).
+static func raise_due(list: Array) -> int:
+	var total := 0
+	for p in list:
+		total += maxi(0, int(p.get("wants_pay", 0)) - int(p.get("salary", 0))) if p.has("wants_pay") else 0
+	return total
+
+
 ## Retiring at the start of season `year`, and not talked round to play it.
 static func retired_by(p: Dictionary, year: int) -> bool:
 	return year > 0 and int(p.get("retiring", 0)) == year and int(p.get("play_on", 0)) != year
@@ -1130,10 +1139,10 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 	# stays a player short until its next intake (director, 2026-11-11).
 	if (ai_after < min_list() and ai_after < ai_list.size()) or (my_after < min_list() and my_after < my_list.size()):
 		return _verdict(false, "trade_list_under", ctx, {"n": min_list()})
-	var ai_pay := payroll(ai_list) - payroll(give) + payroll(take)
+	var ai_pay := payroll(ai_list) - payroll(give) + payroll(take) + raise_due(take)
 	if ai_pay > cap:
 		return _verdict(false, "trade_their_cap", ctx)
-	var my_pay := payroll(my_list) - payroll(take) + payroll(give)
+	var my_pay := payroll(my_list) - payroll(take) + payroll(give) + raise_due(give)
 	if my_pay > my_cap:
 		return _verdict(false, "trade_your_cap", ctx)
 	# Each side also keeps the room to fill its list to the minimum and take

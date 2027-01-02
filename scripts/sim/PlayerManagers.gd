@@ -33,7 +33,7 @@ const ALL := {
 	"costigan": {"name": "Faye Costigan", "style": "Faye Costigan looks after young players. Each one aged {age} or younger who plays {games} senior games for you in a season adds {points} points to her opinion of you.", "kids": 4},
 }
 ## What each kind of thing moves, in points of his opinion (out of 100).
-const MOVES := {"full": 5, "kept": 5, "sent": 5, "kids": 10, "low": -6, "broke": -5, "word": -10}
+const MOVES := {"full": 5, "kept": 5, "sent": 5, "kids": 10, "low": -6, "wait": -6, "broke": -5, "word": -10}
 ## Each kind in words: whose deal it was, then the year.
 const SAID := {
 	"full": "You paid %s the full asking price in %d",
@@ -41,6 +41,7 @@ const SAID := {
 	"sent": "You traded %s in %d to a club he had asked to join",
 	"kids": "You gave %s regular senior games in %d",
 	"low": "You insulted %s with a low offer in %d",
+	"wait": "You made %s wait for a pay rise in %d",
 	"broke": "Your contract talks with %s broke down in %d",
 	"word": "You broke a promise to %s in %d",
 }

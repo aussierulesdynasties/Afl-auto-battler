@@ -91,6 +91,15 @@ class CopyVoice(Repo):
         self.write("scripts/ui/Screen.gd", 'var a = "Tap the part to colour it"\n# "click here" in a comment\nvar b = "Click the part to colour it"\n')
         self.assertEqual(self.at(copy_voice.check_no_click(self.root, ["scripts/ui"])), ["scripts/ui/Screen.gd:3"])
 
+    def test_tap_fails_and_the_rucks_tap_passes(self):
+        for says in ["Tap a name for his profile", "Pick a colour, then tap the guernsey.", "Replay: tap to skip", "Tapping a name opens it"]:
+            self.assertIsNotNone(copy_voice.TAP.search(says), says)
+        for says in ["Tap Ruck", "Our ruck wins the tap: %d more", "our ruck's tap work", "%s a name for his profile", "He tapes his wrist"]:
+            self.assertIsNone(copy_voice.TAP.search(says), says)
+        self.write("scripts/ui/Screen.gd", 'var a = "%s a name" % ScreenLayout.tap_word()\n# "tap here" in a comment\nvar b = "Tap a name"\n')
+        self.write("scripts/sim/brain/Ruck.gd", 'var a = "he means to tap it to him"\n')
+        self.assertEqual(self.at(copy_voice.check_no_tap(self.root, ["scripts/ui", "scripts/sim"])), ["scripts/ui/Screen.gd:3"])
+
     def test_marks_fail_exactly(self):
         self.write("scripts/ui/Meter.gd", 'var a = "Opinion of you %d/100"\nvar b = "What a goal from %s!"\nvar c = "Opinion of you: %d out of 100"\n')
         got = copy_voice.check_marks(self.root, allow={}, sources=["scripts/ui"])

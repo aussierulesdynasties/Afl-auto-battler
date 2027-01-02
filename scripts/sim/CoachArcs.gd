@@ -61,6 +61,8 @@ const ARC_FACTS := ["chairman", "journalist", "rival_club", "father", "seasons_c
 		# Your president, and who is running against him (Presidents.facts).
 		"challenger", "president_backed", "president_says", "president_wants", "president_no",
 		"president_odds", "president_odds_backed",
+		# What a line calls the assistant and the old one: "he" and "his", or "she" and "her" (Coaches.pronouns).
+		"assistant_he", "assistant_He", "assistant_him", "assistant_his", "old_he", "old_He", "old_him", "old_his", "old_whom",
 		"old_name", "old_job", "old_from", "old_year", "old_how", "old_side", "old_until", "old_said", "old_here",
 		# Your nemesis (Nemesis.facts, Nemesis.live).
 		"nem_scene", "nem_club", "nem_over", "nem_year", "nem_stand", "nem_count", "nem_level", "nem_final_loss",

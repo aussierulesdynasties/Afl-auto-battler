@@ -297,6 +297,12 @@ static func _facts(gs, st: Dictionary, rec: Dictionary, club: Dictionary) -> Dic
 			"old_last", "op_club", "op_side", "op_did"]:
 		if not f.has(k):
 			f[k] = ""
+	for pair in [["assistant", "assistant_id"], ["old", "old_id"]]:
+		var words := Coaches.pronouns({"cid": str(rec.get("mem", {}).get(pair[1], ""))})
+		for w in words:
+			f["%s_%s" % [pair[0], w]] = words[w]
+		f["%s_He" % pair[0]] = str(words["he"]).capitalize()
+	f["old_whom"] = Coaches.whom({"cid": str(rec.get("mem", {}).get("old_id", ""))}, str(rec.get("mem", {}).get("old_name", "")))
 	f.merge(Nemesis.live(gs, club), true)
 	f["old_here"] = OldAssistants.here(gs, str(rec.get("mem", {}).get("old_id", "")), club)
 	if not f.has("old_met"):

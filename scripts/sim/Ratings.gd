@@ -249,14 +249,14 @@ static func select_22(list_players: Array, dual := -1) -> Dictionary:
 		var need: int = slot[1]
 		var added := 0
 		# Ruck is a specialist job: among recognised primary/secondary rucks,
-		# pick the best tap player rather than the highest overall. This keeps
-		# a high-OVR part-timer from displacing the side's actual best ruck.
+		# a listed ruck first, the best Ruck rating of them (by_ruck). This
+		# keeps a high-OVR part-timer from displacing the side's best ruck.
 		if role == "RUCK":
 			var recognised := []
 			for p in pool:
 				if plays_role(p, "RUCK") and not used.has(p["id"]):
 					recognised.append(p)
-			# The best tap player first, but a promised ruck is first in line.
+			# The best ruck first, but a promised ruck is first in line.
 			var first := []
 			var others := []
 			for p in by_ruck(recognised):
@@ -369,11 +369,12 @@ static func key_posts(ground: Array) -> void:
 			ground[at[k]] = laid[k]
 
 
-## True when a player can take the field (not injured, suspended or rested).
+## True when a player can take the field (not injured, suspended, rested or staying home over his pay).
 static func available(p: Dictionary) -> bool:
 	return int(p.get("injury_weeks", 0)) <= 0 \
 			and int(p.get("suspension_weeks", 0)) <= 0 \
 			and not p.has("season_ban") \
+			and not p.has("away_pay") \
 			and not bool(p.get("rested", false))
 
 
@@ -450,7 +451,7 @@ static func select_side(list_players: Array, selection: Dictionary = {}) -> Dict
 					have += 1
 			if role == "RUCK":
 				# A missing named ruck is filled by the best available recognised
-				# ruck in this selection tier, not whichever ruck has the best OVR.
+				# ruck in this selection tier (by_ruck), not the best headline OVR.
 				var recognised := []
 				for p in pool:
 					var id := str(p["id"])
@@ -655,36 +656,59 @@ static func backup_ruck(p: Dictionary) -> bool:
 	return float(p.get("ho", 0.0)) > 0.0 or float(p.get("height_cm", 0.0)) >= BACKUP_RUCK_CM
 
 
-## Who fills an empty ruck spot, in order: rucks, then the backup key
-## forwards (backup_ruck), then everyone else, each by ruck work (by_ruck).
+## Who fills an empty ruck spot, in order: rucks by their Ruck rating
+## (by_ruck), then the backup key forwards (backup_ruck), then everyone else,
+## each of those by the Ruck skill alone: a stand-in is there for the taps, and
+## the full rating would send up a strong midfielder who can't contest one.
 static func ruck_fill_order(players: Array) -> Array:
 	var rucks := []
 	var backups := []
 	var rest := []
-	for p in by_ruck(players):
+	for p in players:
 		if plays_role(p, "RUCK"):
 			rucks.append(p)
 		elif backup_ruck(p):
 			backups.append(p)
 		else:
 			rest.append(p)
-	return rucks + backups + rest
+	return by_ruck(rucks) + _by_taps(backups) + _by_taps(rest)
 
 
-## Players ordered by ruck work, best first (ties by overall), for filling
-## an empty ruck spot with the nearest thing to a ruckman.
+## Who rucks, best first: the listed rucks, then the men who ruck as a second
+## position, each by their rating as a ruck (docs/RATING_REBUILD.md §4: "ruck
+## and key posts by position OVR"); level ratings go to the better Ruck skill.
+## The ruck spot is not won on merit from another line (Director Bible 4.2,
+## item 21), so a star key forward who can ruck stays forward.
+## Example: Luke Jackson (Ruck 85) is ahead of Sean Darcy (77), who taps better.
 static func by_ruck(players: Array) -> Array:
+	var listed := []
+	var second := []
+	for p in players:
+		if str(p.get("role", "")) == "RUCK":
+			listed.append(p)
+		else:
+			second.append(p)
+	var read := func(p): return [line_rating(p, "RUCK"), float(p["attr"]["ruck"])]
+	return _ordered(listed, read) + _ordered(second, read)
+
+
+## Players who aren't rucks ordered by the Ruck skill, best first (ties by
+## overall), for an empty ruck spot.
+static func _by_taps(players: Array) -> Array:
+	return _ordered(players, func(p): return [float(p["attr"]["ruck"]), float(Rating.ovr(p))])
+
+
+## `players` by the two numbers `read` gives each, highest first. Each is read
+## once, not at every comparison.
+static func _ordered(players: Array, read: Callable) -> Array:
 	if players.size() < 2:
 		return players.duplicate()
-	# Each player's ruck work and overall read once, not at every comparison.
-	var keyed := []
-	for p in players:
-		keyed.append([float(p["attr"]["ruck"]), int(Rating.ovr(p)), p])
+	var keyed := players.map(func(p): return [read.call(p), p])
 	keyed.sort_custom(func(a, b):
-		if a[0] != b[0]:
-			return a[0] > b[0]
-		return a[1] > b[1])
-	return keyed.map(func(e): return e[2])
+		if a[0][0] != b[0][0]:
+			return a[0][0] > b[0][0]
+		return a[0][1] > b[0][1])
+	return keyed.map(func(e): return e[1])
 
 
 ## The pool with each trial player listed in his trial position: his own

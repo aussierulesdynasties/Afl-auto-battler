@@ -26,6 +26,7 @@
 			"grievance": "selection|ambition",
 			"who": "Players left out of the side, or whose hopes for the season have gone sour, who feel they are not getting a fair go.",
 			"demand": "a fair go at selection, with one of them picked next week",
+			"wanted": "a fair go at selection",
 			"seat": "development",
 			"agendas": ["youth"]
 		},
@@ -36,6 +37,7 @@
 			"grievance": "promise",
 			"who": "Players who saw you break a promise, to them or to a teammate.",
 			"demand": "you to front the group and own it",
+			"wanted": "{coach} to own up to a broken promise",
 			"seat": "senior_assistant",
 			"agendas": ["standards", "player_care"]
 		},
@@ -47,6 +49,7 @@
 			"senior_games": 120,
 			"who": "Experienced players who no longer rate how you run the club.",
 			"demand": "a say in how the side is picked and how it plays",
+			"wanted": "a say in how the side is picked",
 			"seat": "line_coach",
 			"agendas": ["win_now"]
 		}

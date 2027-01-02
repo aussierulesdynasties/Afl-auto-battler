@@ -347,14 +347,14 @@ static func hire_lines(c: Dictionary, job: String, year: int) -> Dictionary:
 	# The market's rules about him.
 	var bar := poach_rep(job)
 	if bar > 0 and int(c.get("rep", 0)) >= bar:
-		cost.append("Well regarded: rivals may offer him a step up after %d seasons." % CoachMarket.MIN_TENURE)
+		cost.append(Coaches.said("Well regarded: rivals may offer him a step up after %d seasons.", c) % CoachMarket.MIN_TENURE)
 	var age := CoachMarket.age(c, year + 1)
 	if age >= CoachMarket.RETIRE_FROM - 2:
-		cost.append("He is %d: coaches retire from %d." % [age, CoachMarket.RETIRE_FROM])
+		cost.append(Coaches.said("He is %d: coaches retire from %d.", c) % [age, CoachMarket.RETIRE_FROM])
 	if gain.is_empty():
 		gain.append("Nothing beyond an average %s." % (Coaches.job_name(job) if Coaches.office(c) != "" else "coach"))
 	if cost.is_empty():
-		cost.append("Nothing against him.")
+		cost.append(Coaches.said("Nothing against him.", c))
 	return {"gain": gain, "cost": cost}
 
 

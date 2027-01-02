@@ -78,7 +78,7 @@ static func _open_past(host: Control, c: Dictionary) -> void:
 	for text in c["record"]:
 		body.add_child(UiKit.lbl(str(text), UiKit.BODY, UiKit.TEXT))
 	if not (c["story"] as Array).is_empty():
-		body.add_child(UiKit.section("His story"))
+		body.add_child(UiKit.section(Coaches.said("His story", c)))
 		body.add_child(_chapters(c["story"], ""))
 	var done := UiKit.btn("Close", UiKit.NAME)
 	done.name = "PastCoachClose"

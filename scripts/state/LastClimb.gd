@@ -62,9 +62,10 @@ static func terms() -> String:
 	return "If you win a premiership at a state league club, an AFL club will offer you its senior job. If your state league club sacks you, your coaching career is over."
 
 
-## Over the coaches he could carry on as, while the state league jobs are still open to him.
-static func heir_line(him: String) -> String:
-	return "You can carry on in the same league as one of these coaches. If you do, %s won't take a state league job, and he will never coach again." % him
+## Over the coaches he could carry on as, while the state league jobs are still open to him. `c`: Heirs.your_record.
+static func heir_line(him: String, c := {}) -> String:
+	return "You can carry on in the same league as one of these coaches. If you do, %s won't take a state league job, and %s will never coach again." % [
+			him, Coaches.pronouns(c)["he"]]
 
 
 ## The terms once he is there.
