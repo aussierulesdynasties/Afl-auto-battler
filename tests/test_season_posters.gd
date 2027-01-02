@@ -21,7 +21,7 @@ func run(tree: SceneTree) -> void:
 	# A phone.
 	tree.root.size = Vector2i(390, 844)
 	for t in ["_test_endings", "_test_last_line", "_test_long_year", "_test_places", "_test_kept_at_the_close",
-			"_test_old_page", "_test_file_names", "_test_almanac", "_test_said_once", "_test_review"]:
+			"_test_old_page", "_test_file_names", "_test_gold", "_test_almanac", "_test_said_once", "_test_review"]:
 		await Ran.one(self, t, [])
 	SeasonPoster.stand_in = false
 	GameState.reset()
@@ -159,6 +159,30 @@ func _test_file_names() -> void:
 	_check(SeasonPosterFrame.file(a) != SeasonPosterFrame.file(_page({"year": 2032})), "Two seasons keep two pictures")
 	_check(SeasonPosterFrame.file(a) != SeasonPosterFrame.file(_page({SeasonPosters.KEY: {"coach": "Jo"}})),
 			"The same season in another career keeps its own")
+
+
+## The premiers stand on every colour of their guernsey, told apart, over a plate dark enough for its white
+## words; and the light runs over their poster alone.
+func _test_gold() -> void:
+	for club in GameDB.CLUB_ORDER + ["TAS", "CANB"]:
+		var worn := SeasonPoster.full_colours(club)
+		_is(worn.size(), 3, "%s: its colours" % club)
+		_check(absf((worn[0] as Color).get_luminance() - (worn[1] as Color).get_luminance()) > 0.02
+				or absf((worn[0] as Color).h - (worn[1] as Color).h) > 0.1, "%s: its two colours are told apart" % club)
+		_check(1.05 / (SeasonPoster.plate(club).srgb_to_linear().get_luminance() + 0.05) > 7.0, "%s: white words show on its plate" % club)
+		var design := str(GameDB.club_guernsey(club)["design"])
+		_check(design == "plain" or SeasonPoster.LAID.has(design), "%s: its guernsey's pattern is laid (%s)" % [club, design])
+	Feel.test_motion = true
+	for flag in [true, false]:
+		var frame := SeasonPosterFrame.new(_page({"flag": flag, "finals_tag": "GF"}), 100.0)
+		_tree.root.add_child(frame)
+		frame._show(Image.create(108, 162, false, Image.FORMAT_RGB8))
+		_is(frame.material != null, flag, "Light runs over the poster, a flag %s" % str(flag))
+		await _tree.create_timer(1.0).timeout
+		if flag:
+			_check(float((frame.material as ShaderMaterial).get_shader_parameter("at")) > -0.3, "It moves")
+		frame.queue_free()
+	Feel.test_motion = false
 
 
 func _scene(path: String) -> Control:
