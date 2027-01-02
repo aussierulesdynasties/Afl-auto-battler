@@ -71,6 +71,10 @@ func _awards(e: Dictionary) -> Dictionary:
 	var other := "CAR" if club != "CAR" else "SYD"
 	var star: Dictionary = gs.season.lists[other][dice.randi_range(0, 9)]
 	e["brownlow"] = [{"id": str(star["id"]), "name": db.player_display_name(star), "club": other}]
+	var won := str(e.get("premier", ""))
+	if gs.season.lists.has(won):
+		var best: Dictionary = gs.season.lists[won][dice.randi_range(0, 9)]
+		e["norm_smith"] = [{"id": str(best["id"]), "name": db.player_display_name(best), "club": won}]
 	return e
 
 

@@ -166,12 +166,21 @@ func _test_file_names() -> void:
 func _test_gold() -> void:
 	for club in GameDB.CLUB_ORDER + ["TAS", "CANB"]:
 		var worn := SeasonPoster.full_colours(club)
-		_is(worn.size(), 3, "%s: its colours" % club)
-		_check(absf((worn[0] as Color).get_luminance() - (worn[1] as Color).get_luminance()) > 0.02
-				or absf((worn[0] as Color).h - (worn[1] as Color).h) > 0.1, "%s: its two colours are told apart" % club)
+		var front := SeasonPosterJumper.front(club)
+		_is(worn.size(), (front["inks"] as Array).size(), "%s: a colour for every ink of its jumper" % club)
+		_check(SeasonPosterJumper.CLUBS.has(club), "%s: its own jumper is drawn" % club)
+		for piece: Array in front["on"]:
+			_check(int(piece[0]) < worn.size(), "%s: every shape has its colour" % club)
+			_check(not Geometry2D.triangulate_polygon(piece[1]).is_empty(), "%s: every shape can be laid" % club)
+			if int(piece[0]) > 0:
+				_check(absf((worn[0] as Color).get_luminance() - (worn[int(piece[0])] as Color).get_luminance()) > 0.02
+						or absf((worn[0] as Color).h - (worn[int(piece[0])] as Color).h) > 0.1, "%s: its colours are told apart" % club)
 		_check(1.05 / (SeasonPoster.plate(club).srgb_to_linear().get_luminance() + 0.05) > 7.0, "%s: white words show on its plate" % club)
-		var design := str(GameDB.club_guernsey(club)["design"])
-		_check(design == "plain" or SeasonPoster.LAID.has(design), "%s: its guernsey's pattern is laid (%s)" % [club, design])
+	for design in SeasonPosterJumper.DESIGNS:
+		_check(GameDB.GUERNSEY_DESIGNS.has(design) and SeasonPosterJumper.CLUBS.has(SeasonPosterJumper.DESIGNS[design]),
+				"A made-up club's %s is cut like a real club's" % design)
+	var nums := SeasonPoster.men({"year": 2026, "club": MY}, 23).map(func(m): return m["num"])
+	_check(nums.all(func(n): return nums.count(n) == 1), "No two men wear one number")
 	Feel.test_motion = true
 	for flag in [true, false]:
 		var frame := SeasonPosterFrame.new(_page({"flag": flag, "finals_tag": "GF"}), 100.0)
@@ -232,9 +241,16 @@ func _test_said_once() -> void:
 	var about: Control = scene._about(_page({"finals_tag": "PF1", "ladder": 3}), 360.0)
 	_is((about.find_child("PosterPlace", true, false) as Label).text, "Geelong finished 3rd on the ladder.",
 			"A finals side's place on the ladder")
-	var hero: Control = scene._about(_page({"season_hero": [{"name": "Jo Kick", "count": 1}]}), 360.0)
-	_is((hero.find_child("SeasonHero", true, false).find_children("*", "Label", true, false)[0] as Label).text,
-			"Our best player in 1 game", "What the season hero's count is of")
+	# The Norm Smith medallist: the page's own, or the honour roll's for a page kept before it was written there.
+	var medal := [{"name": "Jo Kick", "club": "BRL"}]
+	_is(scene._norm_smith(_page({"norm_smith": medal})), medal[0], "The page's own Norm Smith medallist")
+	GameState.honour_roll.append({"year": 1897, "norm_smith": medal})
+	_is(scene._norm_smith(_page({"year": 1897})), medal[0], "An older page's, off the honour roll")
+	GameState.honour_roll.pop_back()
+	_is(scene._norm_smith(_page({"year": 1897})), {}, "And nobody when nobody is known")
+	var hero: Control = scene._about(_page({"norm_smith": medal, "season_hero": [{"name": "Al Best", "count": 4}]}), 360.0)
+	_check(hero.find_child("NormSmith", true, false) != null and hero.find_child("SeasonHero", true, false) == null,
+			"His row stands where our own best player's did")
 	hero.free()
 	_is(SeasonTale.sentence({"angle": "run_to_flag", "facts": {"run": 16}}, 2031, MY),
 			"We won our last 16 games, including the Grand Final.", "A flag at the end of a run")

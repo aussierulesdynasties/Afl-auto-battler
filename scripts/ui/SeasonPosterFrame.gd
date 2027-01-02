@@ -12,7 +12,7 @@ signal shown
 const DIR := "user://season_posters/"
 const KEEP := 80
 ## The look they were drawn in. Raise it when SeasonPoster draws them differently, and each is drawn again.
-const LOOK := 3
+const LOOK := 8
 ## The light over a premiers' gold poster: how long one crossing takes, and how long until the next (s).
 const CROSS := 1.7
 const REST := 4.5
